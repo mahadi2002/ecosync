@@ -22,6 +22,8 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- Exactly one Super Admin: super_admin_flag is 1 for the Super Admin and NULL
 -- for everyone else. A UNIQUE index allows many NULLs but only one 1, so a
 -- second Super Admin insert fails even if the PHP check is skipped.
+-- The CHECK needs IS NOT NULL: a CHECK that evaluates to NULL passes, so without
+-- it a SUPER_ADMIN row with a NULL flag would get past the UNIQUE index.
 -- ---------------------------------------------------------------------------
 CREATE TABLE users (
     id               INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -36,7 +38,7 @@ CREATE TABLE users (
     UNIQUE KEY uk_users_email (email),
     UNIQUE KEY uk_users_super_admin (super_admin_flag),
     CONSTRAINT chk_users_super_admin_flag CHECK (
-        (role = 'SUPER_ADMIN' AND super_admin_flag = 1)
+        (role = 'SUPER_ADMIN' AND super_admin_flag IS NOT NULL AND super_admin_flag = 1)
         OR (role = 'ADMIN' AND super_admin_flag IS NULL)
     )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
