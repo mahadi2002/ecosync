@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign up - EcoSync</title>
+  <link rel="stylesheet" href="assets/css/app.css">
+  <script src="assets/js/api.js" defer></script>
+  <script src="assets/js/signup.js" defer></script>
+</head>
+<body class="auth">
+  <main>
+    <p class="brand">EcoSync</p>
+    <h1>Sign up</h1>
+    <p class="muted" id="intro">A Super Admin approves new accounts before the first login.</p>
+
+    <form id="signup-form">
+      <label for="full_name">Full name</label>
+      <input id="full_name" name="full_name" autocomplete="name" minlength="2" maxlength="100" required>
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="username" maxlength="190" required>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" aria-describedby="password-hint" required>
+      <p class="hint" id="password-hint">At least 8 characters.</p>
+
+      <!-- Shown only while no Super Admin exists (FR-01). The server checks it again. -->
+      <div id="role-field" hidden>
+        <label for="role">Role</label>
+        <select id="role" name="role">
+          <option value="ADMIN">Admin/Operator</option>
+          <option value="SUPER_ADMIN">Super Admin</option>
+        </select>
+      </div>
+
+      <button type="submit">Create account</button>
+    </form>
+
+    <p class="message" id="message" role="status" hidden></p>
+    <p class="switch">Already have an account? <a href="login.html">Log in</a></p>
+  </main>
+</body>
+</html>
