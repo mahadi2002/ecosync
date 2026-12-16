@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Users - EcoSync</title>
+  <link rel="stylesheet" href="assets/css/app.css">
+  <script src="assets/js/api.js" defer></script>
+  <script src="assets/js/users.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./">EcoSync</a>
+    <span class="who" id="who"></span>
+    <button class="secondary" type="button" id="logout">Log out</button>
+  </header>
+
+  <main class="page">
+    <h1>Users</h1>
+    <p class="muted" id="summary"></p>
+    <p class="message" id="message" role="status" hidden></p>
+
+    <div class="table-wrap" id="table" hidden>
+      <table>
+        <thead>
+          <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Signed up</th><th scope="col">Action</th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </main>
+</body>
+</html>
