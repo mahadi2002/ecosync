@@ -56,6 +56,27 @@ class UserRepository
         return (bool) $this->pdo->query('SELECT EXISTS (SELECT 1 FROM users WHERE super_admin_flag = 1)')->fetchColumn();
     }
 
+    /**
+     * Pending accounts first, then by name.
+     *
+     * @return list<User>
+     */
+    public function all(): array
+    {
+        $rows = $this->pdo->query(
+            'SELECT ' . self::COLUMNS . " FROM users ORDER BY status = 'PENDING' DESC, full_name, id"
+        )->fetchAll();
+        return array_map(User::fromRow(...), $rows);
+    }
+
+    /** False if the status was not $from any more, for example after a click in another tab. */
+    public function changeStatus(int $id, string $from, string $to): bool
+    {
+        $stmt = $this->pdo->prepare('UPDATE users SET status = ? WHERE id = ? AND status = ?');
+        $stmt->execute([$to, $id, $from]);
+        return $stmt->rowCount() === 1;
+    }
+
     /** False if no account has this email. */
     public function updatePassword(string $email, string $passwordHash): bool
     {
