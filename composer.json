@@ -1,0 +1,16 @@
+{
+    "name": "ecosync/ecosync",
+    "description": "EcoSync: carbon-aware building management system",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.1",
+        "ext-pdo": "*",
+        "ext-json": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    }
+}
