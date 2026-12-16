@@ -5,14 +5,22 @@ namespace App\Services;
 
 use App\Exceptions\ConflictException;
 use App\Exceptions\ForbiddenException;
+use App\Exceptions\NotFoundException;
 use App\Exceptions\UnauthorizedException;
 use App\Exceptions\ValidationException;
 use App\Models\User;
 use App\Repositories\UserRepository;
 
-/** Accounts: signup and login (FR-01, FR-02, NFR-01). */
+/** Accounts: signup, login and approval (FR-01, FR-02, FR-03, NFR-01). */
 final class AuthService
 {
+    /** action => [status before, status after] */
+    private const STATUS_ACTIONS = [
+        'approve' => [User::PENDING, User::ACTIVE],
+        'deactivate' => [User::ACTIVE, User::INACTIVE],
+        'reactivate' => [User::INACTIVE, User::ACTIVE],
+    ];
+
     /** Hash of a random string nobody knows. Same cost as the default on PHP 8.1 to 8.3. */
     private const DUMMY_HASH = '$2y$10$MdQr6tmA73Nel/4Nl5TKFOC1gG2wZUmwx1m6ynZ4K5FQ0dG8NmD3m';
 
@@ -75,6 +83,30 @@ final class AuthService
             throw new ForbiddenException('Account not active');
         }
         return $user;
+    }
+
+    /** @return list<User> */
+    public function listUsers(): array
+    {
+        return $this->users->all();
+    }
+
+    /** Approves, deactivates or reactivates an account (FR-03). The caller checks the role. */
+    public function changeStatus(int $userId, mixed $action): User
+    {
+        if (!is_string($action) || !isset(self::STATUS_ACTIONS[$action])) {
+            throw new ValidationException('Action must be approve, deactivate or reactivate');
+        }
+        $user = $this->users->findById($userId) ?? throw new NotFoundException('User not found');
+        if ($user->isSuperAdmin()) {
+            // There is only one, so deactivating it would lock everybody out of this page.
+            throw new ConflictException('The Super Admin account cannot be changed');
+        }
+        [$from, $to] = self::STATUS_ACTIONS[$action];
+        if (!$this->users->changeStatus($userId, $from, $to)) {
+            throw new ConflictException("Cannot $action this account now. Refresh the list");
+        }
+        return $this->users->findById($userId);
     }
 
     /** @param array<string, mixed> $input */
