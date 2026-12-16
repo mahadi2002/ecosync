@@ -1,0 +1,63 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Http;
+
+use App\Database;
+use App\Exceptions\ForbiddenException;
+use App\Exceptions\UnauthorizedException;
+use App\Models\User;
+use App\Repositories\UserRepository;
+
+/** Access checks for the top of every API file (NFR-01). */
+final class Guard
+{
+    public static function method(string ...$allowed): void
+    {
+        if (!in_array(Request::method(), $allowed, true)) {
+            header('Allow: ' . implode(', ', $allowed));
+            Response::error(405, 'Method not allowed');
+        }
+    }
+
+    /** 401 unless an ACTIVE user is logged in. */
+    public static function requireLogin(): User
+    {
+        return self::currentUser() ?? throw new UnauthorizedException();
+    }
+
+    /** The logged-in user, or null. */
+    public static function currentUser(): ?User
+    {
+        $id = Session::userId();
+        if ($id === null) {
+            return null;
+        }
+        // Read from the database on every request, so deactivating an account
+        // locks it out at once and not at its next login.
+        $user = (new UserRepository(Database::connection()))->findById($id);
+        if ($user === null || !$user->isActive()) {
+            Session::logOut();
+            return null;
+        }
+        return $user;
+    }
+
+    /** 403 unless the user has one of the roles. */
+    public static function requireRole(User $user, string ...$roles): void
+    {
+        if (!in_array($user->role, $roles, true)) {
+            throw new ForbiddenException();
+        }
+    }
+
+    /** 403 unless the X-CSRF-Token header matches this session. Call it on every write. */
+    public static function requireCsrf(): void
+    {
+        $sent = (string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+        // hash_equals takes the same time for any wrong token, so timing gives nothing away.
+        if (!hash_equals(Session::csrfToken(), $sent)) {
+            throw new ForbiddenException('Your form expired. Reload the page and try again');
+        }
+    }
+}
