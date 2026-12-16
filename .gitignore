@@ -1,0 +1,14 @@
+# secrets and local config
+.env
+# dependencies
+/vendor/
+composer.lock
+# tooling
+.phpunit.result.cache
+.phpunit.cache/
+coverage/
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

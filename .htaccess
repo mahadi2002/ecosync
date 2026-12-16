@@ -1,0 +1,3 @@
+# The repo sits inside htdocs on XAMPP. Deny everything outside public/
+# so .env, src/ and database/ can never be downloaded.
+Require all denied
