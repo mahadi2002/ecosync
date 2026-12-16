@@ -14,6 +14,7 @@ DROP TABLE IF EXISTS zones;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS external_cache;
 DROP TABLE IF EXISTS settings;
+DROP TABLE IF EXISTS login_attempts;
 
 SET FOREIGN_KEY_CHECKS = 1;
 
@@ -138,4 +139,20 @@ CREATE TABLE settings (
     setting_value VARCHAR(255) NOT NULL,
     description   VARCHAR(255) NULL DEFAULT NULL,
     PRIMARY KEY (setting_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- login_attempts (NFR-01): failed logins of the last minutes, for the rate limit
+-- email_hash is SHA-256 of the typed email, so no address is stored here.
+-- Databases made before this table: run migrations/001_login_attempts.sql.
+-- ---------------------------------------------------------------------------
+CREATE TABLE login_attempts (
+    id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    email_hash   CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    ip           VARCHAR(45) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    attempted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_login_attempts_account (email_hash, ip, attempted_at),
+    KEY idx_login_attempts_ip (ip, attempted_at),
+    KEY idx_login_attempts_time (attempted_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

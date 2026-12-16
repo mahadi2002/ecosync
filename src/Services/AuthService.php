@@ -52,6 +52,10 @@ final class AuthService
         if (mb_strlen($password) < 8 || strlen($password) > 72) {
             throw new ValidationException('Password must be 8 to 72 characters');
         }
+        // bcrypt stops at a null character: password_hash() throws an error on it.
+        if (str_contains($password, "\0")) {
+            throw new ValidationException('Password contains a character that is not allowed');
+        }
         if (!in_array($role, [User::ADMIN, User::SUPER_ADMIN], true)) {
             throw new ValidationException('Unknown role');
         }
@@ -72,7 +76,15 @@ final class AuthService
     /** Checks the password first, then the status, so only the owner learns the status. */
     public function login(string $email, string $password): User
     {
-        $user = $this->users->findByEmail(strtolower(trim($email)));
+        // password_verify() ignores everything after a null character, so the right
+        // password plus "\0anything" would pass. No stored password can contain one.
+        if (str_contains($password, "\0")) {
+            throw new UnauthorizedException('Invalid email or password');
+        }
+        // MySQL treats "ü" and "u" as equal, so "süperadmin@..." would find superadmin@...
+        // and get its own login limit. Signup only accepts plain addresses, so login does too.
+        $email = strtolower(trim($email));
+        $user = filter_var($email, FILTER_VALIDATE_EMAIL) === false ? null : $this->users->findByEmail($email);
 
         // With no such user, still verify against a dummy hash. Otherwise the
         // faster answer would show which emails are registered.
