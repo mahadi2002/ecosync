@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in - EcoSync</title>
+  <link rel="stylesheet" href="assets/css/app.css">
+  <script src="assets/js/api.js" defer></script>
+  <script src="assets/js/login.js" defer></script>
+</head>
+<body class="auth">
+  <main>
+    <p class="brand">EcoSync</p>
+
+    <section id="login" hidden>
+      <h1>Log in</h1>
+      <form id="login-form">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="username" maxlength="190" required>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button type="submit">Log in</button>
+      </form>
+      <p class="switch">No account yet? <a href="signup.html">Sign up</a></p>
+    </section>
+
+    <section id="account" hidden>
+      <h1 id="account-name"></h1>
+      <p class="muted" id="account-role"></p>
+      <div class="actions">
+        <a class="button" href="users.html" id="users-link" hidden>Manage users</a>
+        <button class="secondary" type="button" id="logout">Log out</button>
+      </div>
+    </section>
+
+    <p class="message" id="message" role="status" hidden></p>
+  </main>
+</body>
+</html>
