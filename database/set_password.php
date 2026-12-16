@@ -20,8 +20,8 @@ if ($email === '') {
 
 echo "New password for $email (at least 8 characters): ";
 $password = rtrim((string) fgets(STDIN), "\r\n");
-if (mb_strlen($password) < 8 || strlen($password) > 72) {
-    fwrite(STDERR, "Use 8 to 72 characters. Nothing was changed.\n");
+if (mb_strlen($password) < 8 || strlen($password) > 72 || str_contains($password, "\0")) {
+    fwrite(STDERR, "Use 8 to 72 characters, without null characters. Nothing was changed.\n");
     exit(1);
 }
 
