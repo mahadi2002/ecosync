@@ -1,0 +1,110 @@
+# EcoSync
+
+Carbon-aware building management system for a UIU campus floor.
+CSE 3422 Software Engineering Lab, UIU, Fall 2026, Section H.
+
+Team: Mahadi (lead), Rohana, Masud, Nushrat Shormi.
+
+Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS + Chart.js, JSON REST API, PHPUnit.
+
+## Setup on XAMPP (Windows)
+
+1. Install XAMPP (PHP 8.1 or newer) and start **Apache** and **MySQL** in the XAMPP Control Panel.
+2. Clone the repo into the web folder:
+   ```
+   cd C:\xampp\htdocs
+   git clone https://github.com/mahadi2002/ecosync.git
+   ```
+3. Create the config file:
+   ```
+   cd ecosync
+   copy .env.example .env
+   ```
+   Edit `.env` if your MySQL user or password is not the XAMPP default (`root`, empty password).
+4. Create the database. Open http://localhost/phpmyadmin, click **New**, name it `ecosync`, collation `utf8mb4_unicode_ci`, then **Create**.
+5. With the `ecosync` database selected, use **Import** to run, in this order:
+   1. `database/schema.sql`
+   2. `database/seed.sql`
+
+   Or from a terminal:
+   ```
+   C:\xampp\mysql\bin\mysql -u root ecosync < database\schema.sql
+   C:\xampp\mysql\bin\mysql -u root ecosync < database\seed.sql
+   ```
+6. Open http://localhost/ecosync/public/ in the browser.
+
+Re-running `schema.sql` drops and recreates all tables, so it also wipes the data. Run `seed.sql` again after it.
+
+### Demo login
+
+`seed.sql` creates one Super Admin for local demos:
+
+| Email | Password |
+|---|---|
+| `superadmin@ecosync.local` | `EcoSync@2026` |
+
+This password is only for a local XAMPP database. Change it on any shared machine:
+
+```
+php database/set_password.php superadmin@ecosync.local
+```
+
+### Why only `public/` is served
+
+The repo sits inside `htdocs`, so the root `.htaccess` denies every request and `public/.htaccess` allows only the web folder. That keeps `.env`, `src/` and `database/` from being downloaded. Check it once: http://localhost/ecosync/.env must return **403 Forbidden**.
+
+## Folder layout
+
+```
+public/         web root: HTML pages, assets, api/*.php
+src/            PHP classes (namespace App\): Http, Models, Repositories, Services, Exceptions
+database/       schema.sql, seed.sql, set_password.php
+scenarios/      24-hour scenario CSV files, fallback-external.json
+tests/          Unit, Integration, selenium, postman
+docs/           SRS and diagrams (*.mmd + *.png)
+```
+
+## Coding rules
+
+1. SQL only in `src/Repositories/`, always prepared statements with `?` placeholders.
+2. Logic only in `src/Services/`. API files check the guard, read input, call a service and return JSON.
+3. Validate every input on the server. Browser checks are for convenience only.
+4. In JS, put user text on the page with `textContent`, never `innerHTML`.
+5. No secret in Git. Keys go in `.env`.
+6. One branch per task (`feat/zone-crud`), a PR into `main`, one teammate reviews, CI green before merge.
+
+## Writing an API endpoint
+
+Every API file starts the same way. `bootstrap.php` loads `.env`, the autoloader, the session and a JSON error handler, so a thrown `App\Exceptions\*` exception becomes the right HTTP status automatically.
+
+```php
+<?php
+require __DIR__ . '/../../src/bootstrap.php';   // adjust the ../ depth
+
+use App\Http\Guard;
+use App\Http\Request;
+use App\Http\Response;
+
+Guard::method('GET', 'POST');
+$user = Guard::requireLogin();                    // 401 if not logged in or not ACTIVE
+
+if (Request::method() === 'POST') {
+    Guard::requireCsrf();                         // 403 without a valid X-CSRF-Token header
+    Guard::requireRole($user, 'SUPER_ADMIN');     // 403 for other roles
+    $input = Request::json();
+    // ... call a service ...
+    Response::created($result);
+}
+
+Response::ok($data);
+```
+
+Every response is `{ "ok": true, "data": ... }` or `{ "ok": false, "error": "message" }`.
+
+In page JS, use `assets/js/api.js`. It sends the CSRF header on every write for you:
+
+```js
+const me = await Api.me();                        // redirects to login if the session is gone
+const zones = await Api.get('api/zones.php');
+await Api.post('api/zones.php', { name: 'Room 303', floor: '3', type: 'CLASSROOM' });
+```
