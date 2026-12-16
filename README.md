@@ -53,6 +53,14 @@ php database/set_password.php superadmin@ecosync.local
 
 The repo sits inside `htdocs`, so the root `.htaccess` denies every request and `public/.htaccess` allows only the web folder. That keeps `.env`, `src/` and `database/` from being downloaded. Check it once: http://localhost/ecosync/.env must return **403 Forbidden**.
 
+### Without Apache
+
+PHP's built-in server also works, for example on a laptop that has PHP and MySQL but no XAMPP. Run it from the repo folder and open http://localhost:8090/:
+
+```
+php -S localhost:8090 -t public
+```
+
 ## Folder layout
 
 ```
@@ -100,6 +108,8 @@ Response::ok($data);
 ```
 
 Every response is `{ "ok": true, "data": ... }` or `{ "ok": false, "error": "message" }`.
+
+`GET api/auth/me.php` returns `{ user, csrf_token, super_admin_exists }`, with `user: null` when nobody is logged in. Postman and Selenium tests read the CSRF token from there. Login and signup need the token too.
 
 In page JS, use `assets/js/api.js`. It sends the CSRF header on every write for you:
 
