@@ -52,6 +52,10 @@ final class AuthService
         if (mb_strlen($password) < 8 || strlen($password) > 72) {
             throw new ValidationException('Password must be 8 to 72 characters');
         }
+        // bcrypt stops at a null character: password_hash() throws an error on it.
+        if (str_contains($password, "\0")) {
+            throw new ValidationException('Password contains a character that is not allowed');
+        }
         if (!in_array($role, [User::ADMIN, User::SUPER_ADMIN], true)) {
             throw new ValidationException('Unknown role');
         }
@@ -72,6 +76,11 @@ final class AuthService
     /** Checks the password first, then the status, so only the owner learns the status. */
     public function login(string $email, string $password): User
     {
+        // password_verify() ignores everything after a null character, so the right
+        // password plus "\0anything" would pass. No stored password can contain one.
+        if (str_contains($password, "\0")) {
+            throw new UnauthorizedException('Invalid email or password');
+        }
         $user = $this->users->findByEmail(strtolower(trim($email)));
 
         // With no such user, still verify against a dummy hash. Otherwise the
