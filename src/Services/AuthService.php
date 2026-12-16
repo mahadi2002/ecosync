@@ -81,7 +81,10 @@ final class AuthService
         if (str_contains($password, "\0")) {
             throw new UnauthorizedException('Invalid email or password');
         }
-        $user = $this->users->findByEmail(strtolower(trim($email)));
+        // MySQL treats "ü" and "u" as equal, so "süperadmin@..." would find superadmin@...
+        // and get its own login limit. Signup only accepts plain addresses, so login does too.
+        $email = strtolower(trim($email));
+        $user = filter_var($email, FILTER_VALIDATE_EMAIL) === false ? null : $this->users->findByEmail($email);
 
         // With no such user, still verify against a dummy hash. Otherwise the
         // faster answer would show which emails are registered.
