@@ -5,6 +5,7 @@ declare(strict_types=1);
 
 use App\Env;
 use App\Exceptions\HttpException;
+use App\Exceptions\TooManyRequestsException;
 use App\Http\Response;
 use App\Http\Session;
 
@@ -35,6 +36,9 @@ if (PHP_SAPI !== 'cli') {
     });
 
     set_exception_handler(static function (Throwable $e): void {
+        if ($e instanceof TooManyRequestsException) {
+            header('Retry-After: ' . $e->retryAfter);
+        }
         if ($e instanceof HttpException) {
             Response::error($e->status, $e->getMessage());
         }

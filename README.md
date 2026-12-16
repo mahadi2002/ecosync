@@ -35,6 +35,8 @@ Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS +
 
 Re-running `schema.sql` drops and recreates all tables, so it also wipes the data. Run `seed.sql` again after it.
 
+**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`.
+
 ### Demo login
 
 `seed.sql` creates one Super Admin for local demos:
@@ -42,6 +44,8 @@ Re-running `schema.sql` drops and recreates all tables, so it also wipes the dat
 | Email | Password |
 |---|---|
 | `superadmin@ecosync.local` | `EcoSync@2026` |
+
+After 5 failed logins for one email, login is blocked for up to 15 minutes. To unblock it at once, run `DELETE FROM login_attempts;` in phpMyAdmin.
 
 This password is only for a local XAMPP database. Change it on any shared machine:
 
@@ -66,7 +70,7 @@ php -S localhost:8090 -t public
 ```
 public/         web root: HTML pages, assets, api/*.php
 src/            PHP classes (namespace App\): Http, Models, Repositories, Services, Exceptions
-database/       schema.sql, seed.sql, set_password.php
+database/       schema.sql, seed.sql, migrations/, set_password.php
 scenarios/      24-hour scenario CSV files, fallback-external.json
 tests/          Unit, Integration, selenium, postman
 docs/           SRS and diagrams (*.mmd + *.png)
