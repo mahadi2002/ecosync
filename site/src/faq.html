@@ -45,13 +45,12 @@
       <p>A savings run replays the same recorded day twice: once with no automation (the baseline) and once with the rules on. A device uses its recorded power only while it is on, and the day is stepped through 15 minutes at a time. Saved kWh is the baseline minus the automated energy. CO2 saved is saved kWh times 0.55 kg per kWh. Money saved is saved kWh times 8 BDT per kWh. Until the rules are built, the automated replay uses no rules, so every run saves 0 and the report says automation is not available.</p>
 
       <h2>Is any personal data stored?</h2>
-      <p>On the app, yes, for staff accounts: full name, email, a password hash, role and status. Failed logins are counted per email to block guessing. A QR check-in records only the room, the time and whether it is occupied, not who checked in. This public site has no login, no analytics and no trackers.</p>
+      <p>On the app, yes, for staff accounts: full name, email, a password hash, role and status. Failed logins are counted per account and IP address to block guessing, with the email stored only as a one-way hash. A QR check-in records only the room, the time and whether it is occupied, not who checked in. This public site has no login, no analytics and no trackers.</p>
 
       <h2>How was it tested?</h2>
       <ul>
         <li>PHPUnit unit and integration tests. Integration tests use their own test database, never the live one.</li>
         <li>Selenium browser tests for login and the on/off switch.</li>
-        <li>Postman tests for the API.</li>
         <li>GitHub Actions runs the tests on every pull request.</li>
         <li>For this site, the build checks every file and blocks PHP, SQL, environment and secret files. A browser smoke test opens every page at phone and desktop sizes and fails on console errors or sideways scrolling.</li>
       </ul>
@@ -61,8 +60,7 @@
         <li>The four automation rules. The code has a hook for them, but no rules yet, so nothing switches itself on or off.</li>
         <li>Alerts, and a dashboard view of rule decisions.</li>
         <li>The public Eco Board.</li>
-        <li>The live recorded-day demo on this site. It is still a placeholder.</li>
-        <li>A user manual.</li>
+        <li>A user manual, the Postman API collection and a user trial with students.</li>
       </ul>
       <p>No dates are set for these yet.</p>
     </div>
