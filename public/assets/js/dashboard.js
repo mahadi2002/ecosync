@@ -7,8 +7,6 @@ const LEVEL_NAMES = { LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High', UNKNOWN: 'Unkn
 const STATUS_NAMES = { LIVE: 'live', STALE: 'last known value', NO_DATA: 'no data' };
 const CATEGORY_NAMES = { HVAC: 'HVAC', LIGHTING: 'Lighting', EV_CHARGER: 'EV charger', IT_LOAD: 'IT load' };
 
-// shortcut: mock data until SCRUM-18 wires the real API.
-const loadDashboard = async () => (await fetch('assets/mock/dashboard.json')).json();
 
 function showMessage(text, isError) {
   $('message').textContent = text;
@@ -77,8 +75,8 @@ function deviceRow(device) {
   input.type = 'checkbox';
   input.setAttribute('role', 'switch');
   input.checked = device.state !== 'OFF';
-  input.disabled = true; // SCRUM-18 turns the switches on
   input.setAttribute('aria-label', `${device.name} power`);
+  input.addEventListener('change', () => toggle(device, input));
   label.append(input, el('span', 'slider'));
 
   row.append(info, state, label);
@@ -104,8 +102,26 @@ function renderZones(zones) {
   }));
 }
 
+// FR-06: the server decides. On a refusal (403 safety-critical, 409 changed) the switch flips back.
+async function toggle(device, input) {
+  const state = input.checked ? 'ON' : 'OFF';
+  input.disabled = true;
+  showMessage('', false);
+  try {
+    await Api.post(`api/devices/toggle.php?id=${device.id}`, { state });
+  } catch (error) {
+    input.checked = !input.checked;
+    input.disabled = false;
+    showMessage(error.message, true);
+    return;
+  }
+  showMessage(`${device.name} switched ${state}. Rules leave it alone for the next hour.`, false);
+  // New state, zone load and Active Load KPI in one go.
+  refresh().catch((error) => showMessage(`${device.name} switched ${state}, but the page could not refresh: ${error.message}`, true));
+}
+
 async function refresh() {
-  const data = await loadDashboard();
+  const data = await Api.get('api/dashboard.php');
   renderStatus(data.api_status);
   renderBanner(data.banner, data.api_status);
   renderKpis(data.kpis, data.api_status);
