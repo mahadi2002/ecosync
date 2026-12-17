@@ -24,6 +24,9 @@ final class SiteBuilderTest extends TestCase
         $this->put('site/src/docs.html', '<!doctype html><main><!-- DOCS:demo-script --></main>');
         $this->put('docs/diagrams/use-case.png', 'png1');
         $this->put('docs/diagrams/class-diagram.png', 'png2');
+        $this->put('site/demo-data/timeline.json', '[]');
+        $this->put('site/demo-data/refusals.json', '{}');
+        $this->put('site/demo-data/checkin.json', '{}');
         $this->put('docs/demo-script.md', "# Demo\n\n| a | b |\n|---|---|\n| 1 | 2 |\n");
     }
 
