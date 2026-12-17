@@ -31,6 +31,11 @@ final class SiteBuilder
         '~[A-Za-z0-9.+-]+@ecosync\.local~i' => 'the demo account email',
         '~\b(EcoSync|Operator)@2026\b~i' => 'the demo password',
     ];
+    /** App pages copied into dist/demo/ (a page that does not exist yet is skipped). */
+    private const DEMO_PAGES = ['dashboard.html', 'zones.html', 'checkin.html'];
+    private const DEMO_DATA = ['timeline.json', 'refusals.json', 'checkin.json'];
+    private const DEMO_BANNER = '<div class="demo-banner" role="note"><strong>Demo on a recorded day.</strong> '
+        . 'Changes stay in your browser and reset when you reload. <a href="../index.html">Back to the EcoSync site</a></div>';
     private const HEADERS = <<<'TXT'
 /*
   Content-Security-Policy: default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
@@ -91,6 +96,7 @@ TXT;
         $this->copyTree($src, $this->out);
         $this->copyDiagrams();
         $this->renderDocs();
+        $this->buildDemo();
         $this->check();
         file_put_contents($this->out . '/_headers', self::HEADERS);
 
@@ -210,6 +216,88 @@ TXT;
             $rendered
         );
         file_put_contents($page, str_replace(self::MARKER, $rendered, $html));
+    }
+
+    /** The recorded demo: the app's own pages and JS, with demo-api.js in place of api.js (SCRUM-68). */
+    private function buildDemo(): void
+    {
+        $dataOut = $this->out . '/demo/data';
+        foreach (self::DEMO_DATA as $file) {
+            $from = $this->root . "/site/demo-data/$file";
+            if (!is_file($from) || is_link($from)) {
+                $this->errors[] = "site/demo-data/$file is missing: run php site/recorder/record.php --out=site/demo-data";
+                continue;
+            }
+            $body = (string) file_get_contents($from);
+            if (json_decode($body) === null && trim($body) !== 'null') {
+                $this->errors[] = "site/demo-data/$file is not valid JSON";
+                continue;
+            }
+            if (str_contains($body, '@')) {
+                $this->errors[] = "site/demo-data/$file contains an @: the recording must hold no email address";
+                continue;
+            }
+            $this->makeDir($dataOut);
+            $this->copyFile($from, "$dataOut/$file");
+        }
+
+        $built = 0;
+        foreach (self::DEMO_PAGES as $page) {
+            $from = $this->root . "/public/$page";
+            if (!is_file($from)) {
+                continue;
+            }
+            if (is_link($from)) {
+                $this->errors[] = "symlink not allowed: public/$page";
+                continue;
+            }
+            $html = (string) file_get_contents($from);
+            $swapped = preg_replace('~<script src="assets/js/api\.js" defer></script>~', '<script src="assets/demo-api.js" defer></script>', $html, -1, $count);
+            if ($count !== 1 || $swapped === null) {
+                $this->errors[] = "public/$page has no assets/js/api.js script to swap for demo-api.js";
+                continue;
+            }
+            $html = $swapped;
+            $this->copyDemoAssets($page, $html);
+
+            $html = str_replace('</head>', '  <link rel="stylesheet" href="assets/demo.css">' . "\n</head>", $html);
+            $html = (string) preg_replace('~<a class="brand" href="\./">~', '<a class="brand" href="../">', $html);
+            $html = (string) preg_replace('~(<a\b[^>]*?)\s+href="users\.html"~', '$1', $html);
+            $html = (string) preg_replace(
+                '~<button\b[^>]*\bid="logout"[^>]*>.*?</button>~s',
+                '<a class="button secondary" id="logout" href="../">Leave demo</a>',
+                $html
+            );
+            $html = (string) preg_replace('~(<body\b[^>]*>)~', '$1' . "\n  " . self::DEMO_BANNER, $html, 1);
+            $this->makeDir($this->out . '/demo');
+            file_put_contents($this->out . "/demo/$page", $html);
+            $built++;
+        }
+        if ($built > 0) {
+            foreach (['assets/demo-api.js', 'assets/demo.css'] as $file) {
+                if (!is_file($this->out . "/demo/$file")) {
+                    $this->errors[] = "site/src/demo/$file is missing";
+                }
+            }
+        }
+    }
+
+    /** Copies the scripts and style sheets a demo page names, except api.js. */
+    private function copyDemoAssets(string $page, string $html): void
+    {
+        preg_match_all('~(?:src|href)="assets/(js|css)/([A-Za-z0-9_.-]+\.(?:js|css))"~', $html, $found, PREG_SET_ORDER);
+        foreach ($found as [, $kind, $name]) {
+            if ($name === 'api.js') {
+                continue;
+            }
+            $from = $this->root . "/public/assets/$kind/$name";
+            if (!is_file($from) || is_link($from)) {
+                $this->errors[] = "public/assets/$kind/$name is missing (needed by $page)";
+                continue;
+            }
+            $this->makeDir($this->out . "/demo/assets/$kind");
+            $this->copyFile($from, $this->out . "/demo/assets/$kind/$name");
+        }
     }
 
     private function check(): void
