@@ -1,13 +1,20 @@
--- EcoSync schema, Sprint 2 tables (FR-01 to FR-09, NFR-01)
+-- EcoSync schema: Sprint 2 tables (FR-01 to FR-09, NFR-01) and Sprint 3 tables (FR-10 to FR-16)
 -- Target: MySQL 8.0.16+ or MariaDB 10.4+ (XAMPP). Run inside the `ecosync` database.
 -- Re-running this file DROPS every table and all data. Run seed.sql afterwards.
 --
--- Sprint 3/4 tables (rules, alerts, energy_readings, occupancy_log, scenarios,
--- savings_runs, sim_state) are added later in their own migration.
+-- An existing database keeps its data with the files in migrations/ instead:
+-- 001 login_attempts, 002 external_cache.last_attempt_at, 003 Sprint 3 tables.
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS savings_runs;
+DROP TABLE IF EXISTS sim_state;
+DROP TABLE IF EXISTS scenarios;
+DROP TABLE IF EXISTS occupancy_log;
+DROP TABLE IF EXISTS energy_readings;
+DROP TABLE IF EXISTS alerts;
+DROP TABLE IF EXISTS rules;
 DROP TABLE IF EXISTS device_state_log;
 DROP TABLE IF EXISTS devices;
 DROP TABLE IF EXISTS zones;
@@ -94,7 +101,7 @@ CREATE TABLE devices (
 
 -- ---------------------------------------------------------------------------
 -- device_state_log (FR-06, FR-15)
--- One row per accepted state change. rule_id gets its FK to rules in Sprint 3.
+-- One row per accepted state change. rule_id gets its FK to rules at the end of this file.
 -- Deleting a device (Super Admin only) removes its log rows too.
 -- ---------------------------------------------------------------------------
 CREATE TABLE device_state_log (
@@ -119,13 +126,16 @@ CREATE TABLE device_state_log (
 -- ---------------------------------------------------------------------------
 -- external_cache (FR-09, NFR-05)
 -- One row per source. ok = 0 means the last fetch failed and payload still
--- holds the last good value.
+-- holds the last good value. fetched_at is the time of that good value;
+-- last_attempt_at is the last try, so a dead API is retried once a minute, not
+-- on every dashboard poll. Older databases: run migrations/002_external_cache_attempts.sql.
 -- ---------------------------------------------------------------------------
 CREATE TABLE external_cache (
-    source     VARCHAR(20) NOT NULL,
-    payload    JSON NOT NULL,
-    fetched_at DATETIME NOT NULL,
-    ok         TINYINT(1) NOT NULL DEFAULT 1,
+    source          VARCHAR(20) NOT NULL,
+    payload         JSON NOT NULL,
+    fetched_at      DATETIME NOT NULL,
+    ok              TINYINT(1) NOT NULL DEFAULT 1,
+    last_attempt_at DATETIME NULL DEFAULT NULL,
     PRIMARY KEY (source),
     CONSTRAINT chk_external_cache_source CHECK (source IN ('WEATHER', 'CARBON'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -156,3 +166,138 @@ CREATE TABLE login_attempts (
     KEY idx_login_attempts_ip (ip, attempted_at),
     KEY idx_login_attempts_time (attempted_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- rules (FR-10, FR-11)
+-- condition_key and action_key name code in the RuleEngine, so they are fixed
+-- strings, not free text. priority 1 is checked first. grace_minutes is how long
+-- the condition must hold before the action runs (lights off after 30 minutes).
+-- ---------------------------------------------------------------------------
+CREATE TABLE rules (
+    id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name          VARCHAR(100) NOT NULL,
+    condition_key VARCHAR(40) NOT NULL,
+    action_key    VARCHAR(40) NOT NULL,
+    priority      SMALLINT UNSIGNED NOT NULL,
+    grace_minutes SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    enabled       TINYINT(1) NOT NULL DEFAULT 1,
+    created_by    INT UNSIGNED NULL DEFAULT NULL,
+    created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_rules_name (name),
+    KEY idx_rules_enabled_priority (enabled, priority),
+    CONSTRAINT fk_rules_created_by FOREIGN KEY (created_by) REFERENCES users (id)
+        ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT chk_rules_priority CHECK (priority BETWEEN 1 AND 100),
+    CONSTRAINT chk_rules_grace CHECK (grace_minutes <= 1440),
+    CONSTRAINT chk_rules_enabled CHECK (enabled IN (0, 1))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- alerts (FR-14). device_id is NULL for alerts about an external API.
+-- ---------------------------------------------------------------------------
+CREATE TABLE alerts (
+    id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    device_id  INT UNSIGNED NULL DEFAULT NULL,
+    type       ENUM('OVER_RATED', 'LONG_RUNTIME', 'EMPTY_ZONE', 'AFTER_HOURS',
+                    'SAFETY_BLOCKED', 'API_DOWN') NOT NULL,
+    severity   ENUM('INFO', 'WARNING', 'CRITICAL') NOT NULL,
+    message    VARCHAR(255) NOT NULL,
+    is_read    TINYINT(1) NOT NULL DEFAULT 0,
+    sim_time   DATETIME NULL DEFAULT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_alerts_unread (is_read, created_at),
+    KEY idx_alerts_device (device_id, type, created_at),
+    CONSTRAINT fk_alerts_device FOREIGN KEY (device_id) REFERENCES devices (id)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT chk_alerts_read CHECK (is_read IN (0, 1))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- energy_readings (FR-12, FR-17): watts a device drew at a simulated time.
+-- ---------------------------------------------------------------------------
+CREATE TABLE energy_readings (
+    id        BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    device_id INT UNSIGNED NOT NULL,
+    watts     DECIMAL(8,2) NOT NULL,
+    sim_time  DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_readings_device_time (device_id, sim_time),
+    KEY idx_readings_time (sim_time),
+    CONSTRAINT fk_readings_device FOREIGN KEY (device_id) REFERENCES devices (id)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT chk_readings_watts CHECK (watts >= 0 AND watts <= 30000)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- occupancy_log (FR-13): from the scenario CSV or a QR check-in on a phone.
+-- ---------------------------------------------------------------------------
+CREATE TABLE occupancy_log (
+    id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    zone_id    INT UNSIGNED NOT NULL,
+    occupied   TINYINT(1) NOT NULL,
+    source     ENUM('SCENARIO', 'QR') NOT NULL,
+    sim_time   DATETIME NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_occupancy_zone_time (zone_id, sim_time),
+    CONSTRAINT fk_occupancy_zone FOREIGN KEY (zone_id) REFERENCES zones (id)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT chk_occupancy_flag CHECK (occupied IN (0, 1))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- scenarios (FR-12): csv_path is a file name inside scenarios/, never a full path.
+-- ---------------------------------------------------------------------------
+CREATE TABLE scenarios (
+    id       INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name     VARCHAR(100) NOT NULL,
+    csv_path VARCHAR(100) NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_scenarios_name (name),
+    UNIQUE KEY uq_scenarios_csv (csv_path)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- sim_state (FR-12): exactly one row (id = 1) holding the simulated clock.
+-- ---------------------------------------------------------------------------
+CREATE TABLE sim_state (
+    id             TINYINT UNSIGNED NOT NULL,
+    scenario_id    INT UNSIGNED NULL DEFAULT NULL,
+    sim_time       DATETIME NOT NULL,
+    speed          SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+    running        TINYINT(1) NOT NULL DEFAULT 0,
+    last_tick_real DATETIME(3) NULL DEFAULT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_sim_state_scenario FOREIGN KEY (scenario_id) REFERENCES scenarios (id)
+        ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT chk_sim_state_single CHECK (id = 1),
+    CONSTRAINT chk_sim_state_speed CHECK (speed IN (1, 10, 60)),
+    CONSTRAINT chk_sim_state_running CHECK (running IN (0, 1))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- savings_runs (FR-16): one baseline-vs-automated replay of a scenario.
+-- ---------------------------------------------------------------------------
+CREATE TABLE savings_runs (
+    id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    scenario_id   INT UNSIGNED NOT NULL,
+    baseline_kwh  DECIMAL(10,3) NOT NULL,
+    automated_kwh DECIMAL(10,3) NOT NULL,
+    co2_saved_kg  DECIMAL(10,3) NOT NULL,
+    bdt_saved     DECIMAL(10,2) NOT NULL,
+    created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_savings_scenario (scenario_id, created_at),
+    CONSTRAINT fk_savings_scenario FOREIGN KEY (scenario_id) REFERENCES scenarios (id)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT chk_savings_kwh CHECK (baseline_kwh >= 0 AND automated_kwh >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- device_state_log.rule_id now points at rules (FR-15). Deleting a rule keeps the
+-- log rows and sets rule_id to NULL.
+ALTER TABLE device_state_log
+    ADD CONSTRAINT fk_state_log_rule FOREIGN KEY (rule_id) REFERENCES rules (id)
+        ON DELETE SET NULL ON UPDATE CASCADE;
