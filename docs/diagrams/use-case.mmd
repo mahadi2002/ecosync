@@ -1,0 +1,46 @@
+%% SCRUM-14 use case diagram. Source of docs/diagrams/use-case.png.
+%% Mermaid has no use-case type, so actors are slanted nodes and use cases are stadium nodes.
+flowchart LR
+  SA[/"Super Admin"/]
+  AO[/"Admin/Operator"/]
+  PU[/"Public / phone user"/]
+
+  subgraph EcoSync
+    UC01(["Sign up<br/>FR-01"])
+    UC02(["Log in / log out<br/>FR-02"])
+    UC03(["Approve, deactivate,<br/>reactivate users<br/>FR-03"])
+    UC04(["Create and edit zones<br/>FR-04"])
+    UC04d(["Delete zone<br/>FR-04"])
+    UC05(["Create and edit devices<br/>FR-05"])
+    UC05d(["Delete device and<br/>safety-critical flag<br/>FR-05"])
+    UC06(["Manual ON/OFF,<br/>1 h override<br/>FR-06"])
+    UC06s(["Switch off<br/>safety-critical device<br/>FR-06"])
+    UC07(["View dashboard KPIs<br/>FR-07"])
+    UC08(["View carbon<br/>advisory banner<br/>FR-08"])
+    UC09(["Fetch and cache<br/>weather and carbon<br/>FR-09"])
+    UC10(["Run rule engine<br/>4 rules<br/>FR-10"])
+    UC11(["Manage rules<br/>FR-11"])
+    UC11r(["Read rules<br/>FR-11"])
+    UC12(["Run simulation<br/>play, pause, speed,<br/>step, reset<br/>FR-12"])
+    UC13s(["Occupancy from<br/>scenario<br/>FR-13"])
+    UC13q(["QR check-in<br/>FR-13"])
+    UC14(["View alerts,<br/>mark read<br/>FR-14"])
+    UC15(["Live activity feed<br/>FR-15"])
+    UC16(["Run savings report<br/>FR-16"])
+    UC17(["Load and carbon charts<br/>FR-17"])
+    UC18(["Eco Board, read only<br/>FR-18"])
+  end
+
+  PU --- UC01 & UC13q & UC18
+  SA & AO --- UC02
+  SA --- UC03
+  SA & AO --- UC04 & UC05 & UC06
+  SA --- UC04d & UC05d & UC06s & UC11 & UC16
+  AO --- UC11r
+  SA & AO --- UC07 & UC12 & UC14 & UC15 & UC17
+  UC07 -.->|includes| UC08
+  UC12 -.->|includes| UC10
+  UC12 -.->|includes| UC13s
+  UC09 -.->|feeds| UC07
+  UC09 --- OM[("Open-Meteo<br/>weather")]
+  UC09 --- EM[("Electricity Maps<br/>carbon")]
