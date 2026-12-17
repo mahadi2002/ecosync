@@ -68,11 +68,23 @@ final class DashboardService
                     'devices_total' => count($devices),
                 ],
                 'today_carbon' => ['kwh' => $todayKwh, 'kg' => round($todayKwh * $factor, 2)],
-                // shortcut: null until the savings calculator (FR-16, Sprint 4) stores a run.
-                'carbon_saved' => ['kg' => null],
+                'carbon_saved' => self::carbonSaved($this->dashboard->latestSavingsRun()),
             ],
             'zones' => self::zonesWithDevices($this->dashboard->zones(), $devices),
         ];
+    }
+
+    /**
+     * The latest savings run (FR-16); kg is null until the first run is stored.
+     *
+     * @param array{co2_saved_kg: string|float, created_at: string}|null $run
+     * @return array{kg: float|null, run_at: string|null}
+     */
+    public static function carbonSaved(?array $run): array
+    {
+        return $run === null
+            ? ['kg' => null, 'run_at' => null]
+            : ['kg' => round((float) $run['co2_saved_kg'], 2), 'run_at' => $run['created_at']];
     }
 
     /** @param list<array{state: string, rated_watt: int}> $devices */
