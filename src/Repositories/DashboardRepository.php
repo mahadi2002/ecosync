@@ -60,4 +60,24 @@ class DashboardRepository
             'SELECT co2_saved_kg, created_at FROM savings_runs ORDER BY created_at DESC, id DESC LIMIT 1'
         )->fetch() ?: null;
     }
+
+    /**
+     * kWh drawn on one simulated day: SUM(watts) / 60000, because each reading stands for the
+     * minute it is stamped (SimulationRepository::logMinuteReadings).
+     */
+    public function kwhOfDay(string $day): float
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT COALESCE(SUM(watts), 0) / 60000 FROM energy_readings WHERE sim_time >= ? AND sim_time < ? + INTERVAL 1 DAY'
+        );
+        $stmt->execute(["$day 00:00:00", "$day 00:00:00"]);
+        return (float) $stmt->fetchColumn();
+    }
+
+    /** The simulated day (Y-m-d) from sim_state, or null if the simulation is not set up. */
+    public function simDay(): ?string
+    {
+        $time = $this->pdo->query('SELECT sim_time FROM sim_state WHERE id = 1')->fetchColumn();
+        return $time === false ? null : substr((string) $time, 0, 10);
+    }
 }
