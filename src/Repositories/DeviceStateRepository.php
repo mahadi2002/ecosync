@@ -29,7 +29,9 @@ class DeviceStateRepository
 
     /**
      * Moves the device from $from to $to and logs it, in one transaction.
-     * False if the state was not $from any more (a click in another tab or a rule got there first).
+     * False if the state was not $from any more (a click in another tab or a rule got there first),
+     * or if the device is safety-critical and $mayStopSafetyCritical is false while $to is not ON.
+     * Checking safety_critical inside the UPDATE also catches a device marked safety-critical a moment ago.
      */
     public function changeState(
         int $deviceId,
@@ -38,15 +40,16 @@ class DeviceStateRepository
         string $source,
         ?int $userId,
         ?int $overrideMinutes,
+        bool $mayStopSafetyCritical,
     ): bool {
         $this->pdo->beginTransaction();
         try {
             $update = $this->pdo->prepare(
                 'UPDATE devices
                  SET state = ?, override_until = IF(? IS NULL, override_until, NOW() + INTERVAL ? MINUTE)
-                 WHERE id = ? AND state = ?'
+                 WHERE id = ? AND state = ? AND (safety_critical = 0 OR ? = \'ON\' OR ? = 1)'
             );
-            $update->execute([$to, $overrideMinutes, $overrideMinutes ?? 0, $deviceId, $from]);
+            $update->execute([$to, $overrideMinutes, $overrideMinutes ?? 0, $deviceId, $from, $to, (int) $mayStopSafetyCritical]);
             if ($update->rowCount() !== 1) {
                 $this->pdo->rollBack();
                 return false;
