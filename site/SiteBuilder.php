@@ -11,22 +11,25 @@ use League\CommonMark\MarkdownConverter;
 final class SiteBuilder
 {
     private const MARKER = '<!-- DOCS:demo-script -->';
-    private const DIAGRAMS = ['use-case.png', 'class-diagram.png'];
-    private const TEXT_EXT = ['html', 'css', 'js', 'json', 'txt', 'md', 'svg'];
+    private const REQUIRED_DIAGRAMS = ['use-case.png', 'class-diagram.png'];
+    /** Not searched for leaked text: images only. Every other file is. */
+    private const BINARY_EXT = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'ico', 'avif'];
     private const BAD_EXT = ['php', 'sql', 'env'];
     private const BAD_SEGMENTS = ['.git', 'config', 'vendor'];
     private const LEAK_PATTERNS = [
         '~superadmin@~i',
-        '~EcoSync@2026~i',
+        '~[A-Za-z0-9.+-]+@ecosync\.local~i',
+        '~[A-Za-z]@2026~',
         '~github\.com/mahadi2002/ecosync~i',
         '~ghp_[A-Za-z0-9]{20,}~',
         '~ghs_[A-Za-z0-9]{20,}~',
         '~github_pat_[A-Za-z0-9_]{20,}~',
     ];
-    /** The demo script names the demo login for presenters; the public site gets placeholders. */
+    /** The demo script names the demo logins for presenters; the public site gets placeholders. */
     private const REDACT = [
         '~superadmin@[A-Za-z0-9.-]+~i' => 'the demo Super Admin email',
-        '~EcoSync@2026~i' => 'the demo password',
+        '~[A-Za-z0-9.+-]+@ecosync\.local~i' => 'the demo account email',
+        '~\b[A-Za-z]+@2026\b~' => 'the demo password',
     ];
     private const HEADERS = <<<'TXT'
 /*
@@ -50,35 +53,89 @@ TXT;
     {
         $this->errors = [];
         if (!$this->outIsSafe()) {
-            return ["refusing to build into {$this->out}: it is or holds the repo or site/src"];
+            return ["refusing to build into {$this->out}: inside the repo only site/dist may be used"];
         }
-        $this->removeTree($this->out);
-        mkdir($this->out, 0777, true);
-
         $src = $this->root . '/site/src';
-        if (is_dir($src)) {
-            $this->copyTree($src, $this->out);
-        } else {
-            $this->errors[] = 'site/src is missing';
+        if (!is_dir($src)) {
+            return ['site/src is missing'];
+        }
+        $this->findSymlinks($src, 'site/src');
+        if ($this->errors !== []) {
+            return $this->errors; // nothing is deleted or copied while the source is unsafe
         }
 
-        foreach (self::DIAGRAMS as $file) {
-            $from = $this->root . '/docs/diagrams/' . $file;
-            if (!is_file($from)) {
-                $this->errors[] = "docs/diagrams/$file is missing: merge PR #19 (SCRUM-14) first";
-                continue;
-            }
-            if (!is_dir($this->out . '/img')) {
-                mkdir($this->out . '/img', 0777, true);
-            }
-            copy($from, $this->out . '/img/' . $file);
-        }
-
+        $this->removeTree($this->out);
+        $this->makeDir($this->out);
+        $this->copyTree($src, $this->out);
+        $this->copyDiagrams();
         $this->renderDocs();
         $this->check();
         file_put_contents($this->out . '/_headers', self::HEADERS);
 
         return $this->errors;
+    }
+
+    /** The output folder is emptied first: outside the repo anything goes, inside it only site/dist. */
+    private function outIsSafe(): bool
+    {
+        $root = $this->absolute($this->root);
+        $out = $this->absolute($this->out);
+        if ($out === '/' || str_starts_with($root, $out)) {
+            return false; // the repo itself, or a folder above it
+        }
+        if (!str_starts_with($out, $root)) {
+            return true;
+        }
+        return str_starts_with($out, $root . 'site/dist/');
+    }
+
+    /** Absolute path with a trailing slash; resolves the longest existing part through realpath. */
+    private function absolute(string $path): string
+    {
+        $tail = '';
+        $head = $path;
+        while (realpath($head) === false && $head !== dirname($head)) {
+            $tail = '/' . basename($head) . $tail;
+            $head = dirname($head);
+        }
+        $real = realpath($head);
+        return rtrim(($real !== false ? $real : $head) . $tail, '/') . '/';
+    }
+
+    private function findSymlinks(string $dir, string $rel): void
+    {
+        foreach (scandir($dir) ?: [] as $e) {
+            if ($e === '.' || $e === '..') {
+                continue;
+            }
+            if (is_link("$dir/$e")) {
+                $this->errors[] = "symlink not allowed in the site source: $rel/$e";
+            } elseif (is_dir("$dir/$e")) {
+                $this->findSymlinks("$dir/$e", "$rel/$e");
+            }
+        }
+    }
+
+    private function copyDiagrams(): void
+    {
+        $dir = $this->root . '/docs/diagrams';
+        foreach (self::REQUIRED_DIAGRAMS as $file) {
+            if (!is_file("$dir/$file")) {
+                $this->errors[] = "docs/diagrams/$file is missing: merge PR #19 (SCRUM-14) first";
+            }
+        }
+        $pngs = glob("$dir/*.png") ?: [];
+        if ($pngs === []) {
+            return;
+        }
+        $this->makeDir($this->out . '/img');
+        foreach ($pngs as $from) {
+            if (is_link($from)) {
+                $this->errors[] = 'symlink not allowed in docs/diagrams: ' . basename($from);
+                continue;
+            }
+            $this->copyFile($from, $this->out . '/img/' . basename($from));
+        }
     }
 
     private function renderDocs(): void
@@ -104,36 +161,30 @@ TXT;
         $env->addExtension(new GithubFlavoredMarkdownExtension());
         $markdown = (string) preg_replace(array_keys(self::REDACT), array_values(self::REDACT), (string) file_get_contents($md));
         $rendered = (new MarkdownConverter($env))->convert($markdown)->getContent();
-        // The page already has its h1 and h2, so the script's headings start at h3.
-        $rendered = (string) preg_replace_callback('~<(/?)h([1-4])\b~', static fn (array $m): string => '<' . $m[1] . 'h' . ((int) $m[2] + 2), $rendered);
+        // The page already has its h1 and h2, so the script's headings start at h3 (h6 at most).
+        $rendered = (string) preg_replace_callback(
+            '~<(/?)h([1-6])\b~',
+            static fn (array $m): string => '<' . $m[1] . 'h' . min((int) $m[2] + 2, 6),
+            $rendered
+        );
         file_put_contents($page, str_replace(self::MARKER, $rendered, $html));
-    }
-
-    /** The output folder is emptied first, so it must not be the repo root, site/, or a folder above them. */
-    private function outIsSafe(): bool
-    {
-        $abs = static function (string $p): string {
-            $real = realpath($p);
-            return rtrim($real !== false ? $real : $p, '/') . '/';
-        };
-        $out = $abs($this->out);
-        foreach ([$this->root, $this->root . '/site/src'] as $keep) {
-            if (str_starts_with($abs($keep), $out)) {
-                return false;
-            }
-        }
-        return $out !== '/';
     }
 
     private function check(): void
     {
+        // regex => label shown in the error; the deploy token's value is never printed.
+        $patterns = array_combine(self::LEAK_PATTERNS, self::LEAK_PATTERNS);
+        $deployToken = (string) getenv('CLOUDFLARE_API_TOKEN');
+        if (strlen($deployToken) >= 8) {
+            $patterns['~' . preg_quote($deployToken, '~') . '~'] = 'the deploy token';
+        }
         $files = [];
         $this->walk($this->out, '', $files);
         foreach ($files as $rel) {
             $segments = explode('/', $rel);
             $name = end($segments);
             $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
-            if (in_array($ext, self::BAD_EXT, true) || str_starts_with($name, '.env')) {
+            if (in_array($ext, self::BAD_EXT, true) || str_starts_with($name, '.env') || $name === '.git') {
                 $this->errors[] = "forbidden file in output: $rel";
             }
             foreach (array_slice($segments, 0, -1) as $seg) {
@@ -142,66 +193,101 @@ TXT;
                     break;
                 }
             }
-            if ($name === '.git') {
-                $this->errors[] = "forbidden path in output: $rel";
-            }
-            if (!in_array($ext, self::TEXT_EXT, true)) {
+            if (in_array($ext, self::BINARY_EXT, true)) {
                 continue;
             }
             $body = (string) file_get_contents($this->out . '/' . $rel);
-            foreach (self::LEAK_PATTERNS as $re) {
-                if (preg_match($re, $body)) {
-                    $this->errors[] = "forbidden content in $rel: matches $re";
-                }
-            }
+            $this->scan($rel, $body, $patterns);
             if ($ext === 'html') {
-                $this->checkLinks($rel, $body);
+                $this->checkLinks($rel, $body, $patterns);
+            } elseif ($ext === 'css' && preg_match('~url\(\s*[\'"]?\s*(https?:)?//~i', $body)) {
+                $this->errors[] = "$rel: external url() not allowed";
             }
         }
     }
 
-    private function checkLinks(string $rel, string $html): void
+    /** @param array<string, string> $patterns regex => label */
+    private function scan(string $where, string $text, array $patterns): void
     {
-        if (!preg_match_all('~<[a-z][^>]*?\s(href|src)\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))~i', $html, $m, PREG_SET_ORDER)) {
+        foreach ($patterns as $re => $label) {
+            if (preg_match($re, $text)) {
+                $this->errors[] = "forbidden content in $where: matches $label";
+            }
+        }
+    }
+
+    /** @param array<string, string> $patterns */
+    private function checkLinks(string $rel, string $html, array $patterns): void
+    {
+        $doc = new DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        $doc->loadHTML('<?xml encoding="utf-8"?>' . $html, LIBXML_NONET);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        foreach ((new DOMXPath($doc))->query('//*[@href or @src or @srcset]') ?: [] as $el) {
+            if (!$el instanceof DOMElement) {
+                continue;
+            }
+            $isAnchor = strtolower($el->tagName) === 'a';
+            if ($el->hasAttribute('srcset')) {
+                foreach (explode(',', $el->getAttribute('srcset')) as $candidate) {
+                    $url = trim(explode(' ', trim($candidate))[0] ?? '');
+                    if ($url !== '') {
+                        $this->checkUrl($rel, 'srcset', $url, false, $patterns);
+                    }
+                }
+            }
+            foreach (['href', 'src'] as $attr) {
+                if ($el->hasAttribute($attr)) {
+                    $this->checkUrl($rel, $attr, trim($el->getAttribute($attr)), $isAnchor && $attr === 'href', $patterns);
+                }
+            }
+        }
+    }
+
+    /** @param array<string, string> $patterns */
+    private function checkUrl(string $rel, string $attr, string $url, bool $isAnchorHref, array $patterns): void
+    {
+        $this->scan("$rel ($attr $url)", $url, $patterns);
+        if ($url === '' || $url[0] === '#') {
             return;
         }
-        foreach ($m as $hit) {
-            $isSrc = strtolower($hit[1]) === 'src';
-            $isAnchor = (bool) preg_match('~^<a[\s]~i', $hit[0]);
-            $url = html_entity_decode(trim($hit[2] !== '' ? $hit[2] : ($hit[3] ?? '') . ($hit[4] ?? '')));
-            if ($url === '' || $url[0] === '#' || preg_match('~^data:~i', $url)) {
-                continue;
+        if (preg_match('~^data:~i', $url)) {
+            if ($isAnchorHref || $attr === 'href') {
+                $this->errors[] = "$rel: data: URL not allowed in $attr";
             }
-            if (preg_match('~^(https?:)?//~i', $url)) {
-                if ($isSrc || !$isAnchor) {
-                    $this->errors[] = "$rel: external " . $hit[1] . " not allowed: $url";
-                }
-                continue;
+            return;
+        }
+        if (preg_match('~^(https?:)?//~i', $url)) {
+            if (!$isAnchorHref) {
+                $this->errors[] = "$rel: external $attr not allowed: $url";
             }
-            if (preg_match('~^mailto:~i', $url) && !$isSrc) {
-                continue;
-            }
-            if (preg_match('~^[a-z][a-z0-9+.-]*:~i', $url)) {
-                $this->errors[] = "$rel: disallowed URL scheme: $url";
-                continue;
-            }
-            $path = preg_replace('~[?#].*$~', '', $url);
-            if ($path === '') {
-                continue;
-            }
-            $path = rawurldecode($path);
-            $base = $path[0] === '/' ? '' : (dirname($rel) === '.' ? '' : dirname($rel));
-            $target = $this->normalize($base . '/' . $path);
-            if ($target === null) {
-                $this->errors[] = "$rel: link escapes output: $url";
-                continue;
-            }
-            if (str_ends_with($path, '/') || $target === '') {
-                $target = ltrim($target . '/index.html', '/');
-            }
-            if (!is_file($this->out . '/' . $target)) {
-                $this->errors[] = "$rel: broken link to $url";
-            }
+            return;
+        }
+        if (preg_match('~^mailto:~i', $url) && $isAnchorHref) {
+            return;
+        }
+        if (preg_match('~^[a-z][a-z0-9+.-]*:~i', $url)) {
+            $this->errors[] = "$rel: disallowed URL scheme: $url";
+            return;
+        }
+        $path = (string) preg_replace('~[?#].*$~', '', $url);
+        if ($path === '') {
+            return;
+        }
+        $path = rawurldecode($path);
+        $base = $path[0] === '/' ? '' : (dirname($rel) === '.' ? '' : dirname($rel));
+        $target = $this->normalize($base . '/' . $path);
+        if ($target === null) {
+            $this->errors[] = "$rel: link escapes output: $url";
+            return;
+        }
+        if (str_ends_with($path, '/') || $target === '') {
+            $target = ltrim($target . '/index.html', '/');
+        }
+        if (!is_file($this->out . '/' . $target)) {
+            $this->errors[] = "$rel: broken link to $url";
         }
     }
 
@@ -246,14 +332,26 @@ TXT;
 
     private function copyTree(string $from, string $to): void
     {
-        if (!is_dir($to)) {
-            mkdir($to, 0777, true);
-        }
+        $this->makeDir($to);
         foreach (scandir($from) ?: [] as $e) {
             if ($e === '.' || $e === '..') {
                 continue;
             }
-            is_dir("$from/$e") ? $this->copyTree("$from/$e", "$to/$e") : copy("$from/$e", "$to/$e");
+            is_dir("$from/$e") ? $this->copyTree("$from/$e", "$to/$e") : $this->copyFile("$from/$e", "$to/$e");
+        }
+    }
+
+    private function copyFile(string $from, string $to): void
+    {
+        if (!@copy($from, $to)) {
+            $this->errors[] = "could not copy $from";
+        }
+    }
+
+    private function makeDir(string $dir): void
+    {
+        if (!is_dir($dir) && !@mkdir($dir, 0777, true) && !is_dir($dir)) {
+            $this->errors[] = "could not create $dir";
         }
     }
 
