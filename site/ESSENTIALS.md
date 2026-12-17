@@ -1,0 +1,37 @@
+# Essentials: EcoSync showcase website
+
+## Product
+A static public site at ecosync.mahadihasantanmay.com: what EcoSync is, its design, a demo on a recorded day, and progress. Details: `site/PRD.md`.
+
+## Stack
+- Pages: plain HTML, CSS, vanilla JS (same as the app); no framework, no bundler
+- Build and recorder: PHP 8.1+ CLI using the app's own classes (`vendor/autoload.php`), MariaDB 10.11 in the Action
+- Docs rendering: league/commonmark (composer dev dependency), HTML stripped, unsafe links off
+- Tests: PHPUnit 10.5 (recorder, build); Playwright (smoke test, preinstalled Chromium)
+- Host: Cloudflare Workers static assets via `wrangler deploy` from GitHub Actions (after G3)
+
+## Data
+- `recording/timeline.json`: only minutes where something changed: tick state (clock, occupancy, events, rule decisions) + dashboard, zones, devices answers; demo-api uses the last entry at or before the visitor's minute
+- `recording/refusals.json`: manual change as Admin Operator → null or { status, message }
+- `recording/checkin.json`: fixed demo tokens → zone names, plus the BAD_TOKEN message
+- `progress.json`: SCRUM key → merged PR titles (first line, emails/URLs removed) and dates; untagged merges only counted
+
+## Modules
+- `site/src/`: the site's own pages
+- `site/src/demo/demo-api.js`: all 7 members of `Api` in `public/assets/js/api.js` (session, me, get, post, put, patch, delete), serves the recording; visitor check-ins in localStorage
+- `site/recorder/`: record.php, progress.php (run in CI only)
+- `site/build.php`: allowlist copy to `site/dist/`, checks, `_headers`
+
+## Boundaries
+- The site never changes files in `public/` or `src/`; it copies them at build time
+- demo-api answers only from the recording plus the visitor's in-memory overlay
+- Never: a login page, real data, the README, PHP, SQL, `.env`, `vendor/`, demo credentials, links into the private repo or a token in `dist/`
+- Never: duplicate app logic in JS except `activeLoadWatts` (parity-tested)
+
+## Rules for every change
+- textContent only, never innerHTML with data; CSP without inline script
+- Every build check fails closed: a missing recording or blocked file stops the deploy
+- Actions pinned to commit SHAs; secrets only in the deploy job on `main`
+
+## Where to look
+`site/PRD.md` (stories) · `site/ARCHITECTURE.md` (design, demo-api contract, ADRs) · `site/PLAYBOOK.md` (plan, change log)
