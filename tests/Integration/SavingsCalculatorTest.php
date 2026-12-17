@@ -1,0 +1,216 @@
+<?php
+declare(strict_types=1);
+
+namespace Tests\Integration;
+
+use App\Exceptions\ConflictException;
+use App\Repositories\DashboardRepository;
+use App\Repositories\DeviceStateRepository;
+use App\Repositories\SavingsRepository;
+use App\Repositories\SettingsRepository;
+use App\Repositories\SimulationRepository;
+use App\Services\DashboardService;
+use App\Services\SavingsCalculator;
+use App\Simulation\NoRules;
+use App\Simulation\RuleRunner;
+use App\Simulation\ScenarioLoader;
+use App\Simulation\SimulationEngine;
+use DateTimeImmutable;
+use PDO;
+
+/** SCRUM-36 (FR-16): baseline vs automated replay of the seeded UIU weekday scenario. */
+final class SavingsCalculatorTest extends DatabaseTestCase
+{
+    /** @var list<array<string, mixed>>|null device states as seeded */
+    private static ?array $seedDevices = null;
+
+    protected function setUp(): void
+    {
+        $pdo = $this->pdo();
+        self::$seedDevices ??= $pdo->query('SELECT id, state, override_until FROM devices ORDER BY id')->fetchAll();
+        $restore = $pdo->prepare('UPDATE devices SET state = ?, override_until = ? WHERE id = ?');
+        foreach (self::$seedDevices as $row) {
+            $restore->execute([$row['state'], $row['override_until'], $row['id']]);
+        }
+        $pdo->exec('DELETE FROM savings_runs');
+        $this->engine()->pause();
+        $this->engine()->reset();
+    }
+
+    private function engine(): SimulationEngine
+    {
+        return new SimulationEngine(
+            new SimulationRepository($this->pdo()),
+            new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'),
+            new NoRules(),
+        );
+    }
+
+    private function calculator(RuleRunner $rules): SavingsCalculator
+    {
+        $pdo = $this->pdo();
+        return new SavingsCalculator(
+            new SimulationRepository($pdo),
+            new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'),
+            new SavingsRepository($pdo),
+            new SettingsRepository($pdo),
+            $rules,
+        );
+    }
+
+    /** A stand-in for the RuleEngine: switches AC-301 off at 15:30, when Room 301 is empty. */
+    private function acOffAtHalfPastThree(): RuleRunner
+    {
+        $pdo = $this->pdo();
+        $id = (int) $pdo->query("SELECT id FROM devices WHERE name = 'AC-301'")->fetchColumn();
+        return new class (new DeviceStateRepository($pdo), $id) implements RuleRunner {
+            public function __construct(private readonly DeviceStateRepository $devices, private readonly int $id)
+            {
+            }
+
+            public function run(DateTimeImmutable $simTime): array
+            {
+                if ($simTime->format('H:i:s') < '15:30:00') {
+                    return [];
+                }
+                $switched = $this->devices->changeState($this->id, 'ON', 'OFF', 'RULE', null, null, false);
+                return $switched ? [['device' => 'AC-301', 'action' => 'OFF']] : [];
+            }
+        };
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function rows(string $sql): array
+    {
+        return $this->pdo()->query($sql)->fetchAll();
+    }
+
+    public function testARuleThatSwitchesOffSavesEnergyAndTheRunIsStored(): void
+    {
+        $result = $this->calculator($this->acOffAtHalfPastThree())->run();
+
+        // AC-301 draws 1500 W from 14:00; off from 15:30 to 24:00 saves 8.5 h x 1.5 kW.
+        self::assertLessThan($result['baseline_kwh'], $result['automated_kwh']);
+        self::assertEqualsWithDelta(12.75, $result['saved_kwh'], 0.0005);
+        self::assertEqualsWithDelta(12.75 * 0.55, $result['co2_saved_kg'], 0.0005);
+        self::assertEqualsWithDelta(102.0, $result['bdt_saved'], 0.005);
+        self::assertTrue($result['automation_available']);
+        self::assertSame(1, $result['rule_decisions']);
+        self::assertSame('UIU weekday', $result['scenario']['name']);
+
+        $stored = $this->rows('SELECT * FROM savings_runs');
+        self::assertCount(1, $stored);
+        self::assertSame($result['id'], (int) $stored[0]['id']);
+        self::assertEqualsWithDelta($result['baseline_kwh'], (float) $stored[0]['baseline_kwh'], 0.0005);
+        self::assertEqualsWithDelta($result['automated_kwh'], (float) $stored[0]['automated_kwh'], 0.0005);
+        self::assertEqualsWithDelta(7.013, (float) $stored[0]['co2_saved_kg'], 0.0011);
+        self::assertSame('102.00', (string) $stored[0]['bdt_saved']);
+    }
+
+    public function testTheBaselineCountsEveryScenarioReadingWithAllDevicesOn(): void
+    {
+        $result = $this->calculator(new NoRules())->run();
+
+        // Hand total of uiu-weekday.csv, each reading held until the device's next one or midnight.
+        $wattHours = 1150 * 6 + 1120 * 3.5 + 1180 * 2.5 + 1210 * 8 + 1160 * 3.5 + 1140 * 0.5 // Server Rack
+            + 140 * 12 + 150 * 8 + 140 * 4                                                 // Network Switch
+            + 1450 * 5.5 + 1500 * 10                                                       // AC-301
+            + 240 * 15.5 + 290 * 15.5                                                      // Lights-301, Projector-301
+            + 1900 * 5.5 + 1950 * 1 + 2250 * 1 + 1980 * 8                                  // AC-Lab4
+            + 360 * 15.5 + 4100 * 3 + 600 * 2.5 + 4300 * 3 + 650 * 7                       // Lights-Lab4, PCs-Lab4
+            + 1150 * 9.5 + 1100 * 5.5 + 160 * 15                                           // AC-Faculty, Lights-Faculty
+            + 1480 * (12 + 1 / 6) + 240 * (12 + 1 / 6);                                    // AC-302, Lights-302 from 11:50
+        self::assertEqualsWithDelta($wattHours / 1000, $result['baseline_kwh'], 0.0005);
+    }
+
+    public function testWithoutRulesNothingIsSavedAndAutomationIsReportedMissing(): void
+    {
+        $calculator = $this->calculator(new NoRules());
+        $result = $calculator->run();
+
+        self::assertFalse($result['automation_available']);
+        self::assertGreaterThan(0.0, $result['baseline_kwh']);
+        self::assertSame($result['baseline_kwh'], $result['automated_kwh']);
+        self::assertSame(0.0, $result['co2_saved_kg']);
+        self::assertSame(0.0, $result['bdt_saved']);
+
+        $history = $calculator->history();
+        self::assertFalse($history['automation_available']);
+        self::assertSame($result['id'], $history['latest']['id']);
+        self::assertCount(1, $history['runs']);
+    }
+
+    public function testDeviceStatesClockAndTheDaysDataArePutBack(): void
+    {
+        $pdo = $this->pdo();
+        $engine = $this->engine();
+        $engine->step(240);
+        $engine->step(240);
+        $engine->step(75); // 09:15, readings and occupancy of the morning stored
+        $engine->setSpeed(10);
+        $pdo->exec("UPDATE devices SET state = 'OFF', override_until = '2026-12-17 11:00:00' WHERE name = 'AC-Lab4'");
+        $pdo->exec("UPDATE devices SET state = 'OFF' WHERE name = 'Lights-301'");
+
+        $devicesBefore = $this->rows('SELECT id, state, override_until FROM devices ORDER BY id');
+        $clockBefore = $this->rows('SELECT scenario_id, sim_time, speed, running, last_tick_real FROM sim_state');
+        $readingsBefore = $this->rows('SELECT device_id, watts, sim_time FROM energy_readings ORDER BY sim_time, device_id');
+        $occupancyBefore = $this->rows("SELECT zone_id, occupied, sim_time FROM occupancy_log WHERE source = 'SCENARIO' ORDER BY sim_time, zone_id");
+        $logBefore = $this->rows('SELECT id FROM device_state_log ORDER BY id');
+        self::assertNotEmpty($readingsBefore);
+        self::assertNotEmpty($occupancyBefore);
+
+        $this->calculator($this->acOffAtHalfPastThree())->run();
+
+        self::assertSame($devicesBefore, $this->rows('SELECT id, state, override_until FROM devices ORDER BY id'));
+        self::assertSame($clockBefore, $this->rows('SELECT scenario_id, sim_time, speed, running, last_tick_real FROM sim_state'));
+        self::assertSame($readingsBefore, $this->rows('SELECT device_id, watts, sim_time FROM energy_readings ORDER BY sim_time, device_id'));
+        self::assertSame($occupancyBefore, $this->rows("SELECT zone_id, occupied, sim_time FROM occupancy_log WHERE source = 'SCENARIO' ORDER BY sim_time, zone_id"));
+        self::assertSame($logBefore, $this->rows('SELECT id FROM device_state_log ORDER BY id'), 'rule rows of the replay are removed');
+
+        $state = $engine->state();
+        self::assertSame('2026-12-21 09:15:00', $state['sim_time']);
+        self::assertFalse($state['running']);
+    }
+
+    public function testRefusesWhileTheSimulationPlays(): void
+    {
+        $this->engine()->play();
+        try {
+            $this->calculator(new NoRules())->run();
+            self::fail('Expected a 409');
+        } catch (ConflictException $e) {
+            self::assertSame(409, $e->status);
+        } finally {
+            $this->engine()->pause();
+        }
+        self::assertSame([], $this->rows('SELECT id FROM savings_runs'));
+    }
+
+    public function testRefusesWhileAnotherRunHoldsTheLock(): void
+    {
+        $other = new PDO(
+            sprintf('mysql:host=%s;port=%s;dbname=%s', getenv('TEST_DB_HOST'), getenv('TEST_DB_PORT'), getenv('TEST_DB_NAME')),
+            (string) getenv('TEST_DB_USER'),
+            (string) getenv('TEST_DB_PASS'),
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
+        );
+        self::assertTrue((new SavingsRepository($other))->acquireLock());
+        try {
+            $this->expectException(ConflictException::class);
+            $this->calculator(new NoRules())->run();
+        } finally {
+            (new SavingsRepository($other))->releaseLock();
+        }
+    }
+
+    public function testTheDashboardCardShowsTheLatestRun(): void
+    {
+        $result = $this->calculator($this->acOffAtHalfPastThree())->run();
+
+        $dashboard = new DashboardService(new DashboardRepository($this->pdo()), new SettingsRepository($this->pdo()));
+        $saved = $dashboard->build(new DateTimeImmutable())['kpis']['carbon_saved'];
+
+        self::assertSame(round($result['co2_saved_kg'], 2), $saved['kg']);
+        self::assertSame($result['created_at'], $saved['run_at']);
+    }
+}
