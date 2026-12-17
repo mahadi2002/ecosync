@@ -210,4 +210,4 @@ Each room's QR code holds `checkin.html?token=<qr_token>` (the 32-character `zon
 | `GET /api/occupancy.php?token=...` | | The room's `name`, `floor` and `occupied` (from `occupancy_log` at the simulated time, as the dashboard shows it) |
 | `POST /api/occupancy.php` | `{"token":"...","occupied":true}` | Marks the room in use (or empty with `false`), sets `zones.occupied` and writes an `occupancy_log` row with source `QR` at the simulated time |
 
-A wrong or unknown token is a 404 with the same message, and the zone id is never sent to the phone. POST needs the `X-CSRF-Token` from `GET /api/auth/me.php`, which `api.js` sends. To make a room's link for testing: `SELECT name, qr_token FROM zones;`
+A wrong or unknown token is a 404 with the same message, and the zone id is never sent to the phone. POST needs the `X-CSRF-Token` from `GET /api/auth/me.php`, which `api.js` sends. The Super Admin finds each room's link on the Zones page (Check-in page) to print as its QR code.
