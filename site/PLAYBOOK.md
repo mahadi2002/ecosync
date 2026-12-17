@@ -72,8 +72,8 @@ Roles active: frontend (static pages), devops (build script, later the workflow)
 
 | Task | Files (owned by this agent only) | Model | Check command | Status |
 |---|---|---|---|---|
-| 67a build script + tests | `site/build.php`, `site/tests/`, `tests/Site/`, `phpunit.xml`, `composer.json`, `composer.lock`, `.gitignore` | Sonnet (leak checks are security-relevant) | `vendor/bin/phpunit --testsuite Site` and `node site/tests/smoke.mjs` | todo |
-| 67b pages and style | `site/src/**` | Haiku (LOW: static HTML/CSS) | opened by the smoke test, 0 console errors, no broken links | todo |
+| 67a build script + tests | `site/build.php`, `site/SiteBuilder.php`, `site/tests/`, `tests/Site/`, `phpunit.xml`, `composer.json`, `.gitignore` | Sonnet (leak checks are security-relevant) | `vendor/bin/phpunit --testsuite Site` and `node site/tests/smoke.mjs <url> <dist>` | done |
+| 67b pages and style | `site/src/**` | Haiku (LOW: static HTML/CSS) | opened by the smoke test, 0 console errors, no broken links | done |
 | 68 recorder + demo-api | later | Sonnet | later | todo |
 | 69 progress | later | Haiku | later | todo |
 
@@ -90,10 +90,13 @@ Research and review: Opus. Fixes go back to the same agent; after two failed fix
 - Done: G1 approved; ARCHITECTURE.md and ESSENTIALS.md drafted.
 - Done: plan critique by a fresh Opus reviewer; 15 findings, 14 applied, 1 shortened (see ARCHITECTURE.md).
 - 2026-12-17: **G2 approved** by Mahadi ("Approve G2").
-- Next step: SCRUM-67 (67a + 67b in parallel).
+- 2026-12-17: SCRUM-67 done on `feat/site-skeleton`. Checks: Site suite 61 OK, Unit 75 OK; real build (with the PR #19 diagrams) exit 0; smoke test 10/10 (5 pages at 390 and 1280 px), 0 console errors. Three Opus reviews; the last approved. Regression proofs: leak check, output guard (`..` bypass needs both guards removed to fail), deploy-token blanking, demo-login redaction.
+- Accepted trade-offs: diagrams are 1.3 MB PNGs (compress later); the build fails until PR #19 merges (by design); `composer.lock` stays ignored like the rest of the repo.
+- Next step: SCRUM-68 (recorder + demo-api).
 
 ## Change log
 - 2026-12-17: playbook and PRD drafted from Mahadi's answers.
 - 2026-12-17: G1 approved. Architecture and essentials drafted for G2.
 - 2026-12-17: plan critique applied. Demo user is Admin Operator; changes-only recording; README not published; progress from merged PRs only; QR codes moved to later; US-3/4/5/6 reworded (no rules until SCRUM-26).
 - 2026-12-17: G2 approved; task split for SCRUM-67 added.
+- 2026-12-17: SCRUM-67 built. Review fixes: the build only writes to site/dist inside the repo, refuses symlinks, scans every file and URL, redacts all demo logins in docs, and never prints the deploy token.
