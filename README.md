@@ -213,3 +213,7 @@ Each room's QR code holds `checkin.html?token=<qr_token>` (the 32-character `zon
 | `POST /api/occupancy.php` | `{"token":"...","occupied":true}` | Marks the room in use (or empty with `false`), sets `zones.occupied` and writes an `occupancy_log` row with source `QR` at the simulated time |
 
 A wrong or unknown token is a 404 with the same message, and the zone id is never sent to the phone. POST needs the `X-CSRF-Token` from `GET /api/auth/me.php`, which `api.js` sends. The Super Admin finds each room's link on the Zones page (Check-in page) to print as its QR code.
+
+## Test coverage (SCRUM-40)
+
+`composer coverage` runs PHPUnit with PCOV or Xdebug and writes the HTML report to `build/coverage/index.html`. Setup, including Xdebug on XAMPP, is in `tests/README.md`. CI uploads the same report as the `coverage-report` artifact on every run.
