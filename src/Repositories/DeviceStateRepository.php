@@ -1,0 +1,67 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Repositories;
+
+use PDO;
+use Throwable;
+
+/**
+ * Device state changes and their log rows (FR-06, FR-15).
+ * DeviceService (P2) and the rule engine (Sprint 3) can reuse changeState().
+ */
+class DeviceStateRepository
+{
+    public function __construct(private readonly PDO $pdo)
+    {
+    }
+
+    /** @return array<string, mixed>|null id, name, category, rated_watt, safety_critical, state, override_until */
+    public function find(int $id): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT id, zone_id, name, category, rated_watt, priority, safety_critical, state, override_until
+             FROM devices WHERE id = ?'
+        );
+        $stmt->execute([$id]);
+        return $stmt->fetch() ?: null;
+    }
+
+    /**
+     * Moves the device from $from to $to and logs it, in one transaction.
+     * False if the state was not $from any more (a click in another tab or a rule got there first),
+     * or if the device is safety-critical and $mayStopSafetyCritical is false while $to is not ON.
+     * Checking safety_critical inside the UPDATE also catches a device marked safety-critical a moment ago.
+     */
+    public function changeState(
+        int $deviceId,
+        string $from,
+        string $to,
+        string $source,
+        ?int $userId,
+        ?int $overrideMinutes,
+        bool $mayStopSafetyCritical,
+    ): bool {
+        $this->pdo->beginTransaction();
+        try {
+            $update = $this->pdo->prepare(
+                'UPDATE devices
+                 SET state = ?, override_until = IF(? IS NULL, override_until, NOW() + INTERVAL ? MINUTE)
+                 WHERE id = ? AND state = ? AND (safety_critical = 0 OR ? = \'ON\' OR ? = 1)'
+            );
+            $update->execute([$to, $overrideMinutes, $overrideMinutes ?? 0, $deviceId, $from, $to, (int) $mayStopSafetyCritical]);
+            if ($update->rowCount() !== 1) {
+                $this->pdo->rollBack();
+                return false;
+            }
+            $this->pdo->prepare(
+                'INSERT INTO device_state_log (device_id, from_state, to_state, source, user_id) VALUES (?, ?, ?, ?, ?)'
+            )->execute([$deviceId, $from, $to, $source, $userId]);
+            $this->pdo->commit();
+            return true;
+        } catch (Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
+    }
+}

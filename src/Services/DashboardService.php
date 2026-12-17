@@ -1,0 +1,212 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Repositories\DashboardRepository;
+use App\Repositories\SettingsRepository;
+use DateTimeImmutable;
+
+/** Everything the dashboard shows: KPI cards, advisory banner, zones with devices (FR-07, FR-08, NFR-05). */
+final class DashboardService
+{
+    // Grid carbon in g CO2/kWh. Bangladesh is mostly gas-fired, so it sits around 500-700.
+    private const CARBON_MEDIUM_FROM = 400;
+    private const CARBON_HIGH_FROM = 600;
+    // Shortwave radiation in W/m2. FR-10 starts delayed heavy loads when solar is HIGH.
+    private const SOLAR_MEDIUM_FROM = 200;
+    private const SOLAR_HIGH_FROM = 500;
+    // ExternalDataService refreshes every 5 minutes; older than 10 means a fetch failed or nobody refreshed.
+    private const LIVE_FOR_MINUTES = 10;
+
+    private const BANNERS = [
+        'HIGH' => ['Grid carbon is high', 'Pause EV charging and delay heavy loads. Switch off what empty rooms do not need.'],
+        'MEDIUM' => ['Grid carbon is moderate', 'Run only what is needed. Heavy loads can wait for a cleaner hour.'],
+        'LOW' => ['Grid carbon is low', 'A good time for heavy loads such as EV charging.'],
+        'UNKNOWN' => ['Grid carbon not available', 'No carbon data has been fetched yet. Devices keep running as they are.'],
+    ];
+
+    public function __construct(
+        private readonly DashboardRepository $dashboard,
+        private readonly SettingsRepository $settings,
+    ) {
+    }
+
+    /** @return array<string, mixed> the GET /api/dashboard.php shape */
+    public function build(DateTimeImmutable $now): array
+    {
+        $settings = $this->settings->all();
+        $cache = $this->dashboard->externalCache();
+        $devices = array_map(self::device(...), $this->dashboard->devices());
+
+        $carbonRow = $cache['CARBON'] ?? null;
+        $weatherRow = $cache['WEATHER'] ?? null;
+        $intensity = self::carbonIntensity($carbonRow['payload'] ?? null);
+        $carbonLevel = self::carbonLevel($intensity);
+        $weather = self::weather($weatherRow['payload'] ?? null);
+
+        // shortcut: devices.energy_kwh stands in for today's energy until energy_readings
+        // arrive in Sprint 3; then sum today's readings instead.
+        $todayKwh = round(array_sum(array_column($devices, 'energy_kwh')), 3);
+        $factor = (float) ($settings['carbon_factor_kg_per_kwh'] ?? 0.55);
+
+        $status = [
+            'carbon' => ['status' => self::sourceStatus($carbonRow, $now), 'fetched_at' => $carbonRow['fetched_at'] ?? null],
+            'weather' => ['status' => self::sourceStatus($weatherRow, $now), 'fetched_at' => $weatherRow['fetched_at'] ?? null],
+        ];
+
+        return [
+            'generated_at' => $now->format('Y-m-d H:i:s'),
+            'api_status' => $status + ['overall' => self::worstStatus(array_column($status, 'status'))],
+            'banner' => self::banner($carbonLevel, $intensity),
+            'kpis' => [
+                'grid_carbon' => ['g_per_kwh' => $intensity, 'level' => $carbonLevel, 'zone' => $carbonRow['payload']['zone'] ?? null],
+                'weather' => $weather + ['solar_level' => self::solarLevel($weather['solar_w_m2'])],
+                'active_load' => [
+                    'watts' => self::activeLoadWatts($devices),
+                    'devices_on' => count(array_filter($devices, static fn (array $d): bool => $d['state'] === 'ON')),
+                    'devices_total' => count($devices),
+                ],
+                'today_carbon' => ['kwh' => $todayKwh, 'kg' => round($todayKwh * $factor, 2)],
+                // shortcut: null until the savings calculator (FR-16, Sprint 4) stores a run.
+                'carbon_saved' => ['kg' => null],
+            ],
+            'zones' => self::zonesWithDevices($this->dashboard->zones(), $devices),
+        ];
+    }
+
+    /** @param list<array{state: string, rated_watt: int}> $devices */
+    public static function activeLoadWatts(array $devices): int
+    {
+        $watts = 0;
+        foreach ($devices as $device) {
+            if ($device['state'] === 'ON') {
+                $watts += (int) $device['rated_watt'];
+            }
+        }
+        return $watts;
+    }
+
+    public static function carbonLevel(?int $gramsPerKwh): string
+    {
+        return match (true) {
+            $gramsPerKwh === null => 'UNKNOWN',
+            $gramsPerKwh >= self::CARBON_HIGH_FROM => 'HIGH',
+            $gramsPerKwh >= self::CARBON_MEDIUM_FROM => 'MEDIUM',
+            default => 'LOW',
+        };
+    }
+
+    public static function solarLevel(?float $wattsPerM2): string
+    {
+        return match (true) {
+            $wattsPerM2 === null => 'UNKNOWN',
+            $wattsPerM2 >= self::SOLAR_HIGH_FROM => 'HIGH',
+            $wattsPerM2 >= self::SOLAR_MEDIUM_FROM => 'MEDIUM',
+            default => 'LOW',
+        };
+    }
+
+    /**
+     * LIVE, STALE (show the last value with its time) or NO_DATA (NFR-05).
+     *
+     * @param array{ok: int, fetched_at: string}|null $row
+     */
+    public static function sourceStatus(?array $row, DateTimeImmutable $now): string
+    {
+        if ($row === null) {
+            return 'NO_DATA';
+        }
+        $ageSeconds = $now->getTimestamp() - (new DateTimeImmutable($row['fetched_at']))->getTimestamp();
+        return $row['ok'] === 1 && $ageSeconds <= self::LIVE_FOR_MINUTES * 60 ? 'LIVE' : 'STALE';
+    }
+
+    /**
+     * Reads the Electricity Maps answer as stored (carbonIntensity) or a flat carbon_intensity.
+     */
+    public static function carbonIntensity(mixed $payload): ?int
+    {
+        $value = is_array($payload) ? ($payload['carbonIntensity'] ?? $payload['carbon_intensity'] ?? null) : null;
+        return is_int($value) || is_float($value) ? (int) round($value) : null;
+    }
+
+    /** @return array{level: string, title: string, message: string, g_per_kwh: int|null} */
+    public static function banner(string $carbonLevel, ?int $gramsPerKwh): array
+    {
+        [$title, $message] = self::BANNERS[$carbonLevel] ?? self::BANNERS['UNKNOWN'];
+        return ['level' => $carbonLevel, 'title' => $title, 'message' => $message, 'g_per_kwh' => $gramsPerKwh];
+    }
+
+    /**
+     * Open-Meteo "current" block, as stored or flattened.
+     *
+     * @return array{temperature_c: float|null, cloud_cover_pct: float|null, solar_w_m2: float|null}
+     */
+    private static function weather(mixed $payload): array
+    {
+        $current = is_array($payload) ? (is_array($payload['current'] ?? null) ? $payload['current'] : $payload) : [];
+        $number = static fn (string $key): ?float => is_int($current[$key] ?? null) || is_float($current[$key] ?? null) ? (float) $current[$key] : null;
+        return [
+            'temperature_c' => $number('temperature_2m'),
+            'cloud_cover_pct' => $number('cloud_cover'),
+            'solar_w_m2' => $number('shortwave_radiation'),
+        ];
+    }
+
+    /** @param list<string> $statuses */
+    private static function worstStatus(array $statuses): string
+    {
+        foreach (['NO_DATA', 'STALE'] as $bad) {
+            if (in_array($bad, $statuses, true)) {
+                return $bad;
+            }
+        }
+        return 'LIVE';
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
+    private static function device(array $row): array
+    {
+        return [
+            'id' => (int) $row['id'],
+            'zone_id' => (int) $row['zone_id'],
+            'name' => $row['name'],
+            'category' => $row['category'],
+            'rated_watt' => (int) $row['rated_watt'],
+            'priority' => $row['priority'],
+            'safety_critical' => (bool) $row['safety_critical'],
+            'state' => $row['state'],
+            'override_until' => $row['override_until'],
+            'active_hours' => (float) $row['active_hours'],
+            'energy_kwh' => (float) $row['energy_kwh'],
+        ];
+    }
+
+    /**
+     * @param list<array<string, mixed>> $zones
+     * @param list<array<string, mixed>> $devices
+     * @return list<array<string, mixed>>
+     */
+    private static function zonesWithDevices(array $zones, array $devices): array
+    {
+        $byZone = [];
+        foreach ($devices as $device) {
+            $byZone[$device['zone_id']][] = $device;
+        }
+        return array_map(static function (array $zone) use ($byZone): array {
+            $zoneDevices = $byZone[(int) $zone['id']] ?? [];
+            return [
+                'id' => (int) $zone['id'],
+                'name' => $zone['name'],
+                'floor' => $zone['floor'],
+                'type' => $zone['type'],
+                'occupied' => (bool) $zone['occupied'],
+                'load_watts' => self::activeLoadWatts($zoneDevices),
+                'devices' => $zoneDevices,
+            ];
+        }, $zones);
+    }
+}
