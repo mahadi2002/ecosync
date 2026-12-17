@@ -47,7 +47,8 @@ final class DeviceToggleService
         self::checkManualChange($device['state'], $state, (bool) $device['safety_critical'], $user->role);
 
         $minutes = max(1, (int) ($this->settings->all()['override_minutes'] ?? 60));
-        if (!$this->devices->changeState($deviceId, $device['state'], $state, 'MANUAL', $user->id, $minutes)) {
+        $mayStop = $user->role === User::SUPER_ADMIN;
+        if (!$this->devices->changeState($deviceId, $device['state'], $state, 'MANUAL', $user->id, $minutes, $mayStop)) {
             throw new ConflictException('This device changed a moment ago. Refresh and try again');
         }
         return self::output($this->devices->find($deviceId) ?? throw new NotFoundException('Device not found'));
