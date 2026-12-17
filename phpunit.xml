@@ -19,6 +19,13 @@
             <directory suffix=".php">src</directory>
         </include>
     </source>
+    <!--
+        Coverage (SCRUM-40, NFR-06). Run it with "composer coverage"; it needs PCOV or Xdebug.
+        The report paths (build/coverage/ HTML, build/clover.xml, text summary) are given on the
+        command line by that script, not here: a <report> here makes every plain run without a
+        coverage driver warn, and failOnWarning would then fail it.
+    -->
+    <coverage includeUncoveredFiles="true" ignoreDeprecatedCodeUnits="true"/>
     <php>
         <!-- Integration tests use their own database, which they wipe and rebuild. Never point this at "ecosync". -->
         <env name="TEST_DB_HOST" value="127.0.0.1"/>
