@@ -23,6 +23,11 @@ final class SiteBuilder
         '~ghs_[A-Za-z0-9]{20,}~',
         '~github_pat_[A-Za-z0-9_]{20,}~',
     ];
+    /** The demo script names the demo login for presenters; the public site gets placeholders. */
+    private const REDACT = [
+        '~superadmin@[A-Za-z0-9.-]+~i' => 'the demo Super Admin email',
+        '~EcoSync@2026~i' => 'the demo password',
+    ];
     private const HEADERS = <<<'TXT'
 /*
   Content-Security-Policy: default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
@@ -44,6 +49,9 @@ TXT;
     public function build(): array
     {
         $this->errors = [];
+        if (!$this->outIsSafe()) {
+            return ["refusing to build into {$this->out}: it is or holds the repo or site/src"];
+        }
         $this->removeTree($this->out);
         mkdir($this->out, 0777, true);
 
@@ -94,8 +102,27 @@ TXT;
         $env = new Environment(['html_input' => 'strip', 'allow_unsafe_links' => false]);
         $env->addExtension(new CommonMarkCoreExtension());
         $env->addExtension(new GithubFlavoredMarkdownExtension());
-        $rendered = (new MarkdownConverter($env))->convert((string) file_get_contents($md))->getContent();
+        $markdown = (string) preg_replace(array_keys(self::REDACT), array_values(self::REDACT), (string) file_get_contents($md));
+        $rendered = (new MarkdownConverter($env))->convert($markdown)->getContent();
+        // The page already has its h1 and h2, so the script's headings start at h3.
+        $rendered = (string) preg_replace_callback('~<(/?)h([1-4])\b~', static fn (array $m): string => '<' . $m[1] . 'h' . ((int) $m[2] + 2), $rendered);
         file_put_contents($page, str_replace(self::MARKER, $rendered, $html));
+    }
+
+    /** The output folder is emptied first, so it must not be the repo root, site/, or a folder above them. */
+    private function outIsSafe(): bool
+    {
+        $abs = static function (string $p): string {
+            $real = realpath($p);
+            return rtrim($real !== false ? $real : $p, '/') . '/';
+        };
+        $out = $abs($this->out);
+        foreach ([$this->root, $this->root . '/site/src'] as $keep) {
+            if (str_starts_with($abs($keep), $out)) {
+                return false;
+            }
+        }
+        return $out !== '/';
     }
 
     private function check(): void

@@ -2,6 +2,7 @@
 .env
 # dependencies
 /vendor/
+composer.lock
 # tooling
 .phpunit.result.cache
 .phpunit.cache/
