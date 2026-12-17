@@ -1,0 +1,18 @@
+{
+  "note": "Sample values for offline demos only (NFR-07). Not a real reading. Used once, when the database has no weather or carbon value yet and the API cannot be reached.",
+  "recorded_at": "2026-12-17 12:00:00",
+  "WEATHER": {
+    "current": {
+      "time": "2026-12-17T12:00",
+      "temperature_2m": 24.0,
+      "cloud_cover": 20,
+      "shortwave_radiation": 450
+    }
+  },
+  "CARBON": {
+    "zone": null,
+    "carbonIntensity": 550,
+    "datetime": "2026-12-17T06:00:00.000Z",
+    "isEstimated": true
+  }
+}
