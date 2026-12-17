@@ -96,6 +96,80 @@ class SimulationRepository
         return $stmt->rowCount() === 1;
     }
 
+    /**
+     * One reading per ON device per simulated minute from $firstMinute to $lastMinute (minutes
+     * of the day, inclusive), written with a single multi-row INSERT. A reading stamped HH:MM:00
+     * stands for that whole minute, so a day's kWh is SUM(watts) / 60000 (SCRUM-37).
+     *
+     * Watts are the device's latest reading of the day at or before that minute (the scenario's
+     * value), else its rated_watt. A device that already has a reading at that exact minute
+     * (a scenario row written just before) is skipped, so one device never has two readings
+     * for one minute. Returns the number of rows written.
+     *
+     * Retention: not pruned; at most devices x 1440 rows per simulated day, and reset or a
+     * replay of the same day clears them (clearDay). Older days are kept as history.
+     */
+    public function logMinuteReadings(string $day, int $firstMinute, int $lastMinute): int
+    {
+        if ($firstMinute > $lastMinute) {
+            return 0;
+        }
+        $devices = $this->pdo->query("SELECT id, rated_watt FROM devices WHERE state = 'ON' ORDER BY id")->fetchAll();
+        if ($devices === []) {
+            return 0;
+        }
+        $windowStart = sprintf('%s %s', $day, gmdate('H:i:s', $firstMinute * 60));
+        $windowEnd = sprintf('%s %s', $day, gmdate('H:i:s', $lastMinute * 60));
+
+        $latest = [];
+        $before = $this->pdo->prepare(
+            'SELECT r.device_id, r.watts FROM energy_readings r
+             WHERE r.sim_time >= ? AND r.sim_time < ?
+               AND r.id = (SELECT MAX(r2.id) FROM energy_readings r2 WHERE r2.device_id = r.device_id
+                           AND r2.sim_time = (SELECT MAX(r3.sim_time) FROM energy_readings r3
+                                              WHERE r3.device_id = r.device_id AND r3.sim_time >= ? AND r3.sim_time < ?))'
+        );
+        $before->execute(["$day 00:00:00", $windowStart, "$day 00:00:00", $windowStart]);
+        foreach ($before->fetchAll() as $row) {
+            $latest[(int) $row['device_id']] = (float) $row['watts'];
+        }
+
+        $inWindow = []; // device id => [second of day => watts]
+        $stmt = $this->pdo->prepare(
+            'SELECT device_id, watts, TIME_TO_SEC(TIME(sim_time)) AS second FROM energy_readings
+             WHERE sim_time BETWEEN ? AND ? ORDER BY sim_time, id'
+        );
+        $stmt->execute([$windowStart, $windowEnd]);
+        foreach ($stmt->fetchAll() as $row) {
+            $inWindow[(int) $row['device_id']][(int) $row['second']] = (float) $row['watts'];
+        }
+
+        $values = [];
+        foreach ($devices as $device) {
+            $id = (int) $device['id'];
+            $watts = $latest[$id] ?? (float) $device['rated_watt'];
+            for ($minute = $firstMinute; $minute <= $lastMinute; $minute++) {
+                $second = $minute * 60;
+                $scenario = $inWindow[$id] ?? [];
+                foreach ($scenario as $at => $w) { // the latest scenario value at or before this minute
+                    if ($at <= $second) {
+                        $watts = $w;
+                    }
+                }
+                if (isset($scenario[$second])) {
+                    continue;
+                }
+                // values are an int id, a float and a generated timestamp: nothing user-supplied
+                $values[] = sprintf("(%d, %.2F, '%s %s')", $id, $watts, $day, gmdate('H:i:s', $second));
+            }
+        }
+        if ($values === []) {
+            return 0;
+        }
+        $this->pdo->exec('INSERT INTO energy_readings (device_id, watts, sim_time) VALUES ' . implode(', ', $values));
+        return count($values);
+    }
+
     /** Removes what an earlier replay of this simulated day wrote, so a reset starts clean. */
     public function clearDay(string $dayStart, string $dayEnd): void
     {
