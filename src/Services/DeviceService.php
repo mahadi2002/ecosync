@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\ConflictException;
 use App\Exceptions\ForbiddenException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationException;
@@ -13,6 +14,7 @@ final class DeviceService
 {
     private const ALLOWED_CATEGORIES = ['HVAC', 'LIGHTING', 'EV_CHARGER', 'IT_LOAD'];
     private const ALLOWED_PRIORITIES = ['HIGH', 'LOW'];
+    private const EV_RESTRICTED_STATES = ['THROTTLED', 'PAUSED'];
 
     private DeviceRepository $devices;
 
@@ -35,13 +37,11 @@ final class DeviceService
 
     /**
      * @param array<string, mixed> $input
-     * @param array<string, mixed>|User $actor
      * @return array<string, mixed>
      */
-    public function create(array $input, array|User $actor): array
+    public function create(array $input, User $actor): array
     {
-        $role = $this->extractRole($actor);
-        $isSuperAdmin = $role === 'SUPER_ADMIN';
+        $isSuperAdmin = $actor->isSuperAdmin();
 
         if (!$isSuperAdmin && array_key_exists('safety_critical', $input) && (bool) $input['safety_critical']) {
             throw new ForbiddenException('Only Super Admin can set safety_critical.');
@@ -62,18 +62,16 @@ final class DeviceService
 
     /**
      * @param array<string, mixed> $input
-     * @param array<string, mixed>|User $actor
      * @return array<string, mixed>
      */
-    public function update(int $id, array $input, array|User $actor): array
+    public function update(int $id, array $input, User $actor): array
     {
         $existing = $this->devices->findById($id);
         if ($existing === null) {
             throw new NotFoundException('Device not found.');
         }
 
-        $role = $this->extractRole($actor);
-        $isSuperAdmin = $role === 'SUPER_ADMIN';
+        $isSuperAdmin = $actor->isSuperAdmin();
 
         [$zoneId, $name, $category, $ratedWatt, $priority] = $this->validateInput($input);
 
@@ -81,15 +79,27 @@ final class DeviceService
             throw new NotFoundException('Selected zone does not exist.');
         }
 
+        $previousCategory = strtoupper((string) ($existing['category'] ?? ''));
+        $currentState = strtoupper((string) ($existing['state'] ?? ''));
+        if (
+            $previousCategory === 'EV_CHARGER'
+            && $category !== 'EV_CHARGER'
+            && in_array($currentState, self::EV_RESTRICTED_STATES, true)
+        ) {
+            throw new ConflictException(
+                "Cannot change category from EV_CHARGER while device state is {$currentState}."
+            );
+        }
+
         if (array_key_exists('safety_critical', $input)) {
             $requestedSafety = (bool) $input['safety_critical'];
-            $currentSafety = (bool) $existing['safety_critical'];
+            $currentSafety = (bool) ($existing['safety_critical'] ?? false);
             if (!$isSuperAdmin && $requestedSafety !== $currentSafety) {
                 throw new ForbiddenException('Only Super Admin can change safety_critical.');
             }
             $safetyCritical = $isSuperAdmin ? (int) $requestedSafety : (int) $currentSafety;
         } else {
-            $safetyCritical = (int) (bool) $existing['safety_critical'];
+            $safetyCritical = (int) (bool) ($existing['safety_critical'] ?? false);
         }
 
         $this->devices->update($id, $zoneId, $name, $category, $ratedWatt, $priority, $safetyCritical);
@@ -105,26 +115,6 @@ final class DeviceService
         }
 
         $this->devices->delete($id);
-    }
-
-    /**
-     * @param array<string, mixed>|User $actor
-     */
-    private function extractRole(array|User $actor): string
-    {
-        if (is_array($actor)) {
-            return strtoupper((string) ($actor['role'] ?? ''));
-        }
-
-        if (property_exists($actor, 'role')) {
-            return strtoupper((string) $actor->role);
-        }
-
-        if (method_exists($actor, 'getRole')) {
-            return strtoupper((string) $actor->getRole());
-        }
-
-        return '';
     }
 
     /**

@@ -36,11 +36,7 @@ if ($method === 'POST') {
     Response::created($device);
 }
 
-$rawId = $_GET['id'] ?? '';
-if (!ctype_digit((string) $rawId) || (int) $rawId <= 0) {
-    throw new ValidationException('A valid device id is required.');
-}
-$id = (int) $rawId;
+$id = Request::queryId();
 
 if ($method === 'PUT') {
     $input = Request::json();
