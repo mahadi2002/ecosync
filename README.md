@@ -258,12 +258,11 @@ Use case and class diagrams live in `docs/diagrams/`. The Mermaid sources are th
 - Use case diagram: [`use-case.mmd`](docs/diagrams/use-case.mmd), image [`use-case.png`](docs/diagrams/use-case.png)
 - Class diagram: [`class-diagram.mmd`](docs/diagrams/class-diagram.mmd), image [`class-diagram.png`](docs/diagrams/class-diagram.png)
 
-Render both from the repo root with the pinned mermaid-cli. The config file `/tmp/mmdc/p.json` holds the Chrome path and a wide viewport, so the class diagram is not scaled down to the default 800 px. Create it first:
+Render both from the repo root with the pinned mermaid-cli (needs Node.js; the first run downloads a headless Chrome). `docs/diagrams/puppeteer-config.json` sets a wide viewport, so the class diagram is not scaled down to 800 px:
 
 ```
-mkdir -p /tmp/mmdc && printf '{"executablePath":"/opt/pw-browsers/chromium-1243/chrome-linux64/chrome","args":["--no-sandbox"],"defaultViewport":{"width":6000,"height":2400}}' > /tmp/mmdc/p.json
-PUPPETEER_SKIP_DOWNLOAD=1 npx -y @mermaid-js/mermaid-cli@12.2.0 -p /tmp/mmdc/p.json -b white -s 2 -i docs/diagrams/use-case.mmd -o docs/diagrams/use-case.png
-PUPPETEER_SKIP_DOWNLOAD=1 npx -y @mermaid-js/mermaid-cli@12.2.0 -p /tmp/mmdc/p.json -b white -s 2 -i docs/diagrams/class-diagram.mmd -o docs/diagrams/class-diagram.png
+npx -y @mermaid-js/mermaid-cli@12.2.0 -p docs/diagrams/puppeteer-config.json -b white -s 2 -i docs/diagrams/use-case.mmd -o docs/diagrams/use-case.png
+npx -y @mermaid-js/mermaid-cli@12.2.0 -p docs/diagrams/puppeteer-config.json -b white -s 2 -i docs/diagrams/class-diagram.mmd -o docs/diagrams/class-diagram.png
 ```
 
-`-p` is only needed where Chrome is not found automatically. The `executablePath` line is for this machine. Elsewhere you can drop `executablePath`, or the whole `-p` option if Chrome is found automatically. The `defaultViewport` line is needed for the wide class diagram, wherever you render it.
+On Linux without a Chrome download, add `"executablePath"` (your Chrome) and `"args": ["--no-sandbox"]` to that config.
