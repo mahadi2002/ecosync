@@ -1,6 +1,6 @@
 # Playbook: EcoSync showcase website
 
-Date: 2026-12-17 · Status: approved (G1, 2026-12-17), G2 pending · Source of truth for the showcase site (SCRUM-66)
+Date: 2026-12-17 · Status: approved (G1 and G2, 2026-12-17), building SCRUM-67 · Source of truth for the showcase site (SCRUM-66)
 
 The EcoSync app itself is planned by `docs/` and the architecture PDF. This playbook covers only the public website in `site/`.
 
@@ -68,7 +68,18 @@ Links: `site/PRD.md`. `site/ARCHITECTURE.md`, `site/ESSENTIALS.md`. Stages, each
 5. **SCRUM-70 Deploy:** Cloudflare project and token (**G3**), preview smoke test, then the subdomain (**G4**) · check: the main flow on the live URL.
 
 ## Task split
-Filled in at stage 3.6 after G1 and G2. Planned: one Haiku agent for SCRUM-67 (LOW risk, static pages), one Sonnet agent for SCRUM-68 (the recorder runs PHP against a database, MEDIUM), one Haiku agent for SCRUM-69. Opus reviews each result; a fresh Opus reviewer for anything Opus writes.
+Roles active: frontend (static pages), devops (build script, later the workflow), appsec (build leak checks, CSP). Not active: backend (no server), sre (no uptime target; static CDN).
+
+| Task | Files (owned by this agent only) | Model | Check command | Status |
+|---|---|---|---|---|
+| 67a build script + tests | `site/build.php`, `site/tests/`, `tests/Site/`, `phpunit.xml`, `composer.json`, `composer.lock`, `.gitignore` | Sonnet (leak checks are security-relevant) | `vendor/bin/phpunit --testsuite Site` and `node site/tests/smoke.mjs` | todo |
+| 67b pages and style | `site/src/**` | Haiku (LOW: static HTML/CSS) | opened by the smoke test, 0 console errors, no broken links | todo |
+| 68 recorder + demo-api | later | Sonnet | later | todo |
+| 69 progress | later | Haiku | later | todo |
+
+Interface between 67a and 67b: `docs.html` holds `<!-- DOCS:demo-script -->` once, which the build replaces; diagrams are `img/use-case.png` and `img/class-diagram.png`; `progress.html` and `demo/index.html` are "coming soon" stubs until 68/69.
+
+Research and review: Opus. Fixes go back to the same agent; after two failed fixes, Opus takes the task over.
 
 ## Deploy and rollback
 - Host: Cloudflare Workers static assets (or Pages), URL `https://ecosync.mahadihasantanmay.com`. GitHub secrets (names only): `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
@@ -78,9 +89,11 @@ Filled in at stage 3.6 after G1 and G2. Planned: one Haiku agent for SCRUM-67 (L
 ## Progress
 - Done: G1 approved; ARCHITECTURE.md and ESSENTIALS.md drafted.
 - Done: plan critique by a fresh Opus reviewer; 15 findings, 14 applied, 1 shortened (see ARCHITECTURE.md).
-- Next step: G2, then SCRUM-67.
+- 2026-12-17: **G2 approved** by Mahadi ("Approve G2").
+- Next step: SCRUM-67 (67a + 67b in parallel).
 
 ## Change log
 - 2026-12-17: playbook and PRD drafted from Mahadi's answers.
 - 2026-12-17: G1 approved. Architecture and essentials drafted for G2.
 - 2026-12-17: plan critique applied. Demo user is Admin Operator; changes-only recording; README not published; progress from merged PRs only; QR codes moved to later; US-3/4/5/6 reworded (no rules until SCRUM-26).
+- 2026-12-17: G2 approved; task split for SCRUM-67 added.
