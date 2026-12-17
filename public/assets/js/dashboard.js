@@ -83,15 +83,21 @@ function deviceRow(device) {
   return row;
 }
 
+// Zone name => occupied at the simulated time (scenario and QR check-ins), from the simulation panel.
+let simOccupancy = {};
+let lastZones = [];
+
 function renderZones(zones) {
+  lastZones = zones;
   $('zones').replaceChildren(...zones.map((zone) => {
     const card = el('article', 'zone');
     const head = el('header', 'zone-head');
     const title = el('h3', '', zone.name);
+    const occupied = simOccupancy[zone.name] ?? zone.occupied;
     head.append(
       title,
       el('span', 'muted', `Floor ${zone.floor}`),
-      el('span', `badge ${zone.occupied ? 'active' : ''}`, zone.occupied ? 'Occupied' : 'Empty'),
+      el('span', `badge ${occupied ? 'active' : ''}`, occupied ? 'Occupied' : 'Empty'),
       el('span', 'zone-load', watts(zone.load_watts)),
     );
     const list = el('ul', 'devices');
@@ -125,6 +131,22 @@ async function toggle(device, input) {
   });
 }
 
+let refreshing = null;
+
+// While the simulation runs: device changes come from the scenario and the rules, so the
+// dashboard reloads after any tick that changed something (NFR-02: within 1 second).
+function onSimTick(state, changed) {
+  const occupancyChanged = Object.keys(state.occupancy).some((name) => simOccupancy[name] !== state.occupancy[name]);
+  simOccupancy = state.occupancy;
+  if (changed) {
+    refreshing ??= refresh()
+      .catch((error) => showMessage(error.message, true))
+      .finally(() => { refreshing = null; });
+  } else if (occupancyChanged) {
+    renderZones(lastZones);
+  }
+}
+
 async function refresh() {
   const data = await Api.get('api/dashboard.php');
   renderStatus(data.api_status);
@@ -151,4 +173,8 @@ $('logout').addEventListener('click', async () => {
   $('role').textContent = ROLE_NAMES[me.role];
   $('users-link').hidden = me.role !== 'SUPER_ADMIN';
   await refresh();
+  await SimPanel.start({
+    onTick: onSimTick,
+    onError: (text) => showMessage(text, text !== ''),
+  }).then((state) => onSimTick(state, false));
 })().catch((error) => showMessage(error.message, true));
