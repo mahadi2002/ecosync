@@ -49,7 +49,7 @@ function renderKpis({ grid_carbon: carbon, weather, active_load: load, today_car
   $('kpi-weather').textContent = orDash(weather.temperature_c, ' °C');
   $('kpi-weather-sub').textContent = weather.solar_w_m2 === null
     ? 'No weather data yet'
-    : `Solar ${LEVEL_NAMES[weather.solar_level].toLowerCase()} (${weather.solar_w_m2} W/m²), clouds ${weather.cloud_cover_pct}%`;
+    : `Solar ${LEVEL_NAMES[weather.solar_level].toLowerCase()} (${weather.solar_w_m2} W/m²), clouds ${orDash(weather.cloud_cover_pct, '%')}`;
 
   $('kpi-load').textContent = watts(load.watts);
   $('kpi-load-sub').textContent = `${load.devices_on} of ${load.devices_total} devices on`;
@@ -107,17 +107,22 @@ async function toggle(device, input) {
   const state = input.checked ? 'ON' : 'OFF';
   input.disabled = true;
   showMessage('', false);
+  let changed;
   try {
-    await Api.post(`api/devices/toggle.php?id=${device.id}`, { state });
+    changed = await Api.post(`api/devices/toggle.php?id=${device.id}`, { state });
   } catch (error) {
     input.checked = !input.checked;
     input.disabled = false;
     showMessage(error.message, true);
     return;
   }
-  showMessage(`${device.name} switched ${state}. Rules leave it alone for the next hour.`, false);
+  const until = changed.override_until ? ` Rules leave it alone until ${time(changed.override_until)}.` : '';
+  showMessage(`${device.name} switched ${state}.${until}`, false);
   // New state, zone load and Active Load KPI in one go.
-  refresh().catch((error) => showMessage(`${device.name} switched ${state}, but the page could not refresh: ${error.message}`, true));
+  refresh().catch((error) => {
+    input.disabled = false;
+    showMessage(`${device.name} switched ${state}, but the page could not refresh: ${error.message}`, true);
+  });
 }
 
 async function refresh() {
