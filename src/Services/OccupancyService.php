@@ -30,7 +30,13 @@ final class OccupancyService
     /** @return array{zone: array{name: string, floor: string, occupied: bool}} */
     public function lookup(mixed $token): array
     {
-        return ['zone' => self::publicZone($this->zone($token))];
+        $zone = $this->zone($token);
+        // Same answer as the dashboard and the rules: the log at the simulated time.
+        $simTime = $this->repo->simTime();
+        if ($simTime !== null) {
+            $zone['occupied'] = $this->repo->occupiedAt($zone['id'], $simTime) ?? false;
+        }
+        return ['zone' => self::publicZone($zone)];
     }
 
     /**
@@ -45,8 +51,7 @@ final class OccupancyService
             throw new ValidationException('occupied must be true or false');
         }
         $zone = $this->zone($token);
-        $simTime = $this->repo->simTime() ?? ($this->clock)()->format('Y-m-d H:i:s');
-        $this->repo->checkIn($zone['id'], $occupied, $simTime);
+        $simTime = $this->repo->checkIn($zone['id'], $occupied, ($this->clock)()->format('Y-m-d H:i:s'));
         $zone['occupied'] = $occupied;
         return ['zone' => self::publicZone($zone), 'sim_time' => $simTime];
     }
