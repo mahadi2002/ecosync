@@ -157,4 +157,25 @@ final class EnergyReadingsTest extends DatabaseTestCase
 
         self::assertSame(0.0, $this->dashboard()['kwh']); // no readings yet today
     }
+
+    public function testMoreThanOneChunkOfRowsIsWritten(): void
+    {
+        $this->pdo()->exec("UPDATE devices SET state = 'ON'");
+        $devices = (int) $this->value('SELECT COUNT(*) FROM devices');
+        $minutes = (int) ceil(1200 / $devices); // well over 2 chunks of 500 rows
+        $this->engine()->step($minutes - 1);    // minutes 0..$minutes-1
+
+        self::assertGreaterThan(1000, $devices * $minutes);
+        self::assertSame((string) ($devices * $minutes), $this->value('SELECT COUNT(*) FROM energy_readings'));
+        self::assertSame((string) $minutes, $this->value('SELECT COUNT(DISTINCT sim_time) FROM energy_readings'));
+    }
+
+    public function testRowsAreWrittenOutsideATransactionToo(): void
+    {
+        $written = (new SimulationRepository($this->pdo()))->logMinuteReadings('2026-12-21', 0, 599);
+
+        self::assertSame(1200, $written); // 2 ON devices x 600 minutes: 3 chunks, own transaction
+        self::assertSame('1200', $this->value('SELECT COUNT(*) FROM energy_readings'));
+        self::assertFalse($this->pdo()->inTransaction());
+    }
 }
