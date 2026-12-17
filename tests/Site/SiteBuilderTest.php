@@ -226,6 +226,7 @@ final class SiteBuilderTest extends TestCase
     public function testRefusesAnOutputFolderInsideTheRepoOtherThanSiteDist(string $rel): void
     {
         $this->put('.git/HEAD', 'ref');
+        mkdir($this->root . '/site/dist'); // an earlier build left it; the .. bypass needs it to exist
         $out = rtrim($this->root . '/' . $rel, '/');
         $errors = (new \SiteBuilder($this->root, $out))->build();
         $this->assertNotSame([], $errors);
@@ -237,7 +238,7 @@ final class SiteBuilderTest extends TestCase
         $this->assertFileDoesNotExist($this->root . '/.git/index.html');
         $this->assertFileDoesNotExist($this->root . '/docs/index.html');
         $this->assertFileDoesNotExist($this->root . '/index.html');
-        $this->assertDirectoryDoesNotExist($this->root . '/site/dist');
+        $this->assertFileDoesNotExist($this->root . '/site/dist/index.html');
     }
 
     public function testSiteDistInsideTheRepoIsAllowed(): void
