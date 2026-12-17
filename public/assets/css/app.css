@@ -156,7 +156,25 @@ label.check input { width: auto; }
 .row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .name-cell { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 
+/* Simulation panel on the dashboard (SCRUM-31) */
+.sim { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 20px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.sim h2 { margin: 0; color: var(--muted); font-size: .875rem; font-weight: 600; }
+.sim-time { display: flex; align-items: center; gap: 10px; margin: 2px 0 0; }
+.sim-time #sim-clock { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sim-clock .muted { margin: 0; font-size: .875rem; }
+.sim-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.sim-controls #sim-play { min-width: 92px; }
+.sim-speeds { display: inline-flex; }
+.sim-speeds button { border-radius: 0; margin-left: -1px; }
+.sim-speeds button:first-child { border-radius: var(--radius) 0 0 var(--radius); margin-left: 0; }
+.sim-speeds button:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.sim-speeds button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.sim-last { flex-basis: 100%; margin: 0; font-size: .875rem; }
+.sim-last:empty { display: none; }
+.sim-message { flex-basis: 100%; margin: 0; }
+
 @media (max-width: 560px) {
+  .sim-controls { margin-left: 0; }
   .auth main { padding: 24px 20px; }
   .topbar, .page { padding-left: 16px; padding-right: 16px; }
   .topbar button { padding: 5px 12px; font-size: .875rem; }
