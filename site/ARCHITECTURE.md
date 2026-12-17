@@ -1,6 +1,6 @@
 # Architecture: EcoSync showcase website
 
-Date: 2026-12-17 · Gate: G2 pending · Playbook: `site/PLAYBOOK.md` · Short version: `site/ESSENTIALS.md`
+Date: 2026-12-17 · Gate: G2 approved on 2026-12-17 · Playbook: `site/PLAYBOOK.md` · Short version: `site/ESSENTIALS.md`
 
 ## Components and data flow
 
