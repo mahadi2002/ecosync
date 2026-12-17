@@ -133,6 +133,16 @@ final class SiteBuilderTest extends TestCase
             'ghp token' => ['site/src/a.json', '{"t":"ghp_' . str_repeat('a', 24) . '"}'],
             'ghs token' => ['site/src/a.txt', 'ghs_' . str_repeat('B', 22)],
             'pat token' => ['site/src/a.svg', 'github_pat_' . str_repeat('1', 25)],
+            'no extension' => ['site/src/notes', 'EcoSync@2026'],
+            'mjs file' => ['site/src/a.mjs', 'superadmin@x'],
+            'webmanifest' => ['site/src/m.webmanifest', 'ghp_' . str_repeat('a', 24)],
+            'operator password' => ['site/src/a.txt', 'Operator@2026'],
+            'demo account email' => ['site/src/a.txt', 'operator@ecosync.local'],
+            'srcset external' => ['site/src/index.html', '<img src="a.png" srcset="https://evil.example/x.png 1x">'],
+            'css external url' => ['site/src/site.css', 'body { background: url(https://evil.example/t.png); }'],
+            'data anchor' => ['site/src/index.html', '<a href="data:text/html,hi">x</a>'],
+            'entity github link' => ['site/src/index.html', '<a href="https://github&#46;com/mahadi2002/ecosync">x</a>'],
+            'gt inside attribute' => ['site/src/index.html', '<a title="a>b" href="missing.html">x</a>'],
         ];
     }
 
@@ -198,5 +208,75 @@ final class SiteBuilderTest extends TestCase
         $this->assertStringContainsString('<h3>Title</h3>', $html);
         $this->assertStringContainsString('<h4>Part</h4>', $html);
         $this->assertStringNotContainsString('<h1>', $html);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function unsafeOuts(): array
+    {
+        return ['.git' => ['.git'], 'docs' => ['docs'], 'inside src' => ['site/src/out'], 'repo root' => [''], 'site' => ['site']];
+    }
+
+    #[DataProvider('unsafeOuts')]
+    public function testRefusesAnOutputFolderInsideTheRepoOtherThanSiteDist(string $rel): void
+    {
+        $this->put('.git/HEAD', 'ref');
+        $out = rtrim($this->root . '/' . $rel, '/');
+        $errors = (new \SiteBuilder($this->root, $out))->build();
+        $this->assertNotSame([], $errors);
+        $this->assertFileExists($this->root . '/.git/HEAD');
+        $this->assertFileExists($this->root . '/docs/demo-script.md');
+        $this->assertFileExists($this->root . '/site/src/index.html');
+        $this->assertDirectoryDoesNotExist($this->root . '/site/src/out');
+    }
+
+    public function testSiteDistInsideTheRepoIsAllowed(): void
+    {
+        $this->assertSame([], (new \SiteBuilder($this->root, $this->root . '/site/dist'))->build());
+        $this->assertFileExists($this->root . '/site/dist/index.html');
+    }
+
+    public function testSymlinkInSourceFails(): void
+    {
+        $this->put('secret.txt', 'DB_PASS=hunter2');
+        symlink('../../secret.txt', $this->root . '/site/src/s.txt');
+        $this->assertNotSame([], $this->build());
+    }
+
+    public function testDeployTokenValueInOutputFails(): void
+    {
+        putenv('CLOUDFLARE_API_TOKEN=cf-test-token-value-1234567890');
+        try {
+            $this->put('site/src/a.txt', 'cf-test-token-value-1234567890');
+            $errors = $this->build();
+            $this->assertNotSame([], $errors);
+            $this->assertStringNotContainsString('cf-test-token-value', implode("\n", $errors));
+        } finally {
+            putenv('CLOUDFLARE_API_TOKEN');
+        }
+    }
+
+    public function testAllDocsHeadingLevelsKeepTheirOrder(): void
+    {
+        $this->put('docs/demo-script.md', "### Three\n\n##### Five\n");
+        $this->assertSame([], $this->build());
+        $html = (string) file_get_contents($this->out . '/docs.html');
+        $this->assertStringContainsString('<h5>Three</h5>', $html);
+        $this->assertStringContainsString('<h6>Five</h6>', $html);
+    }
+
+    public function testOperatorLoginInDocsIsReplaced(): void
+    {
+        $this->put('docs/demo-script.md', "`operator@ecosync.local` / `Operator@2026`\n");
+        $this->assertSame([], $this->build());
+        $html = (string) file_get_contents($this->out . '/docs.html');
+        $this->assertStringNotContainsString('Operator@2026', $html);
+        $this->assertStringNotContainsString('operator@ecosync.local', $html);
+    }
+
+    public function testEveryDiagramIsCopied(): void
+    {
+        $this->put('docs/diagrams/device-state.png', 'png3');
+        $this->assertSame([], $this->build());
+        $this->assertFileExists($this->out . '/img/device-state.png');
     }
 }
