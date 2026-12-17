@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 require __DIR__ . '/../../src/bootstrap.php';
 
-use App\Exceptions\ValidationException;
 use App\Http\Guard;
 use App\Http\Request;
 use App\Http\Response;
@@ -27,11 +26,7 @@ if ($method === 'POST') {
     Response::created($zone);
 }
 
-$rawId = $_GET['id'] ?? '';
-if (!ctype_digit((string) $rawId) || (int) $rawId <= 0) {
-    throw new ValidationException('A valid zone id is required.');
-}
-$id = (int) $rawId;
+$id = Request::queryId();
 
 if ($method === 'PUT') {
     $input = Request::json();
