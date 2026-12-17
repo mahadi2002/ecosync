@@ -169,4 +169,34 @@ final class SiteBuilderTest extends TestCase
         $this->put('site/src/index.html', '<script src="https://cdn.example.com/a.js"></script>');
         $this->assertNotSame([], $this->build());
     }
+
+    public function testDemoLoginInDocsIsReplacedNotPublished(): void
+    {
+        $this->put('docs/demo-script.md', "Demo login: `superadmin@ecosync.local` / `EcoSync@2026`.\n");
+        $this->assertSame([], $this->build());
+        $html = (string) file_get_contents($this->out . '/docs.html');
+        $this->assertStringNotContainsStringIgnoringCase('superadmin@', $html);
+        $this->assertStringNotContainsString('EcoSync@2026', $html);
+        $this->assertStringContainsString('the demo Super Admin email', $html);
+    }
+
+    public function testRefusesAnOutputFolderThatHoldsTheSource(): void
+    {
+        $errors = (new \SiteBuilder($this->root, $this->root))->build();
+        $this->assertNotSame([], $errors);
+        $this->assertFileExists($this->root . '/site/src/index.html');
+        $errors = (new \SiteBuilder($this->root, $this->root . '/site'))->build();
+        $this->assertNotSame([], $errors);
+        $this->assertFileExists($this->root . '/site/src/index.html');
+    }
+
+    public function testDocsHeadingsSitBelowThePageHeadings(): void
+    {
+        $this->put('docs/demo-script.md', "# Title\n\n## Part\n");
+        $this->assertSame([], $this->build());
+        $html = (string) file_get_contents($this->out . '/docs.html');
+        $this->assertStringContainsString('<h3>Title</h3>', $html);
+        $this->assertStringContainsString('<h4>Part</h4>', $html);
+        $this->assertStringNotContainsString('<h1>', $html);
+    }
 }
