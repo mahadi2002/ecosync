@@ -131,7 +131,22 @@ async function toggle(device, input) {
   });
 }
 
-let refreshing = null;
+let refreshing = false;
+let refreshAgain = false; // a change arrived while a refresh was on its way
+
+// One refresh at a time, plus one more if something changed meanwhile, so no change is missed.
+async function refreshForSim() {
+  if (refreshing) {
+    refreshAgain = true;
+    return;
+  }
+  refreshing = true;
+  do {
+    refreshAgain = false;
+    await refresh().catch((error) => showMessage(error.message, true));
+  } while (refreshAgain);
+  refreshing = false;
+}
 
 // While the simulation runs: device changes come from the scenario and the rules, so the
 // dashboard reloads after any tick that changed something (NFR-02: within 1 second).
@@ -139,9 +154,7 @@ function onSimTick(state, changed) {
   const occupancyChanged = Object.keys(state.occupancy).some((name) => simOccupancy[name] !== state.occupancy[name]);
   simOccupancy = state.occupancy;
   if (changed) {
-    refreshing ??= refresh()
-      .catch((error) => showMessage(error.message, true))
-      .finally(() => { refreshing = null; });
+    refreshForSim();
   } else if (occupancyChanged) {
     renderZones(lastZones);
   }
@@ -175,6 +188,5 @@ $('logout').addEventListener('click', async () => {
   await refresh();
   await SimPanel.start({
     onTick: onSimTick,
-    onError: (text) => showMessage(text, text !== ''),
   }).then((state) => onSimTick(state, false));
 })().catch((error) => showMessage(error.message, true));
