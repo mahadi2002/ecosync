@@ -213,3 +213,15 @@ Each room's QR code holds `checkin.html?token=<qr_token>` (the 32-character `zon
 | `POST /api/occupancy.php` | `{"token":"...","occupied":true}` | Marks the room in use (or empty with `false`), sets `zones.occupied` and writes an `occupancy_log` row with source `QR` at the simulated time |
 
 A wrong or unknown token is a 404 with the same message, and the zone id is never sent to the phone. POST needs the `X-CSRF-Token` from `GET /api/auth/me.php`, which `api.js` sends. The Super Admin finds each room's link on the Zones page (Check-in page) to print as its QR code.
+
+## Browser tests (SCRUM-41)
+
+Selenium tests for login and the dashboard ON/OFF switch live in `tests/selenium` (Python, pytest). Run them against a test database, never `ecosync`:
+
+```
+pip install -r tests/selenium/requirements.txt
+php -S 127.0.0.1:8000 -t public
+python -m pytest tests/selenium -v
+```
+
+Setup, settings and what the tests leave in the database are in `tests/selenium/README.md`. PHPUnit does not run them.
