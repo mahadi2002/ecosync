@@ -122,3 +122,27 @@ const me = await Api.me();                        // redirects to login if the s
 const zones = await Api.get('api/zones.php');
 await Api.post('api/zones.php', { name: 'Room 303', floor: '3', type: 'CLASSROOM' });
 ```
+
+## Dashboard API (P3)
+
+`GET api/dashboard.php` (SA, AO) returns:
+
+```
+{ generated_at,
+  api_status: { carbon: {status, fetched_at}, weather: {status, fetched_at}, overall },   // LIVE | STALE | NO_DATA
+  banner: { level, title, message, g_per_kwh },                                        // level LOW | MEDIUM | HIGH | UNKNOWN
+  kpis: { grid_carbon: {g_per_kwh, level, zone},
+          weather: {temperature_c, cloud_cover_pct, solar_w_m2, solar_level},
+          active_load: {watts, devices_on, devices_total},                             // sum of rated_watt of ON devices
+          today_carbon: {kwh, kg},
+          carbon_saved: {kg} },                                                        // null until Sprint 4
+  zones: [ { id, name, floor, type, occupied, load_watts, devices: [ {id, name, category, rated_watt, safety_critical, state, override_until, ...} ] } ] }
+```
+
+Carbon levels: LOW below 400 g/kWh, MEDIUM from 400, HIGH from 600. A source is LIVE when its `external_cache` row has `ok = 1` and is at most 10 minutes old, otherwise STALE with its last value.
+
+The dashboard reads `external_cache.payload` as the API sent it: Electricity Maps `{ "zone": "BD", "carbonIntensity": 642 }` and Open-Meteo `{ "current": { "temperature_2m": 24.1, "cloud_cover": 35, "shortwave_radiation": 410 } }`. Flat keys (`carbon_intensity`, `temperature_2m` at the top) also work.
+
+`POST api/devices/toggle.php?id=` with `{ "state": "ON" | "OFF" }` (SA, AO) switches a device, sets `override_until` to now + `override_minutes`, and logs a MANUAL row in `device_state_log`. It returns 403 when an Admin/Operator switches off a safety-critical device and 409 when the state changed in the meantime. Asking for the current state changes nothing.
+
+Unit tests for this live in `tests/Unit/` (namespace `Tests\Unit`). Until the PHPUnit setup lands (SCRUM-21), run them with `phpunit --bootstrap src/bootstrap.php tests/Unit`.
