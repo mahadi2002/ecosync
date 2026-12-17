@@ -1,0 +1,172 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Site;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+require_once __DIR__ . '/../../site/SiteBuilder.php';
+
+final class SiteBuilderTest extends TestCase
+{
+    private string $tmp;
+    private string $root;
+    private string $out;
+
+    protected function setUp(): void
+    {
+        $this->tmp = sys_get_temp_dir() . '/sitebuild_' . bin2hex(random_bytes(6));
+        $this->root = $this->tmp . '/root';
+        $this->out = $this->tmp . '/out';
+        $this->put('site/src/index.html', '<!doctype html><a href="docs.html">docs</a><img src="img/use-case.png">');
+        $this->put('site/src/docs.html', '<!doctype html><main><!-- DOCS:demo-script --></main>');
+        $this->put('docs/diagrams/use-case.png', 'png1');
+        $this->put('docs/diagrams/class-diagram.png', 'png2');
+        $this->put('docs/demo-script.md', "# Demo\n\n| a | b |\n|---|---|\n| 1 | 2 |\n");
+    }
+
+    protected function tearDown(): void
+    {
+        $this->rmrf($this->tmp);
+    }
+
+    private function put(string $rel, string $body): void
+    {
+        $p = $this->root . '/' . $rel;
+        if (!is_dir(dirname($p))) {
+            mkdir(dirname($p), 0777, true);
+        }
+        file_put_contents($p, $body);
+    }
+
+    private function rmrf(string $p): void
+    {
+        if (is_link($p) || is_file($p)) {
+            unlink($p);
+            return;
+        }
+        if (!is_dir($p)) {
+            return;
+        }
+        foreach (scandir($p) as $e) {
+            if ($e !== '.' && $e !== '..') {
+                $this->rmrf($p . '/' . $e);
+            }
+        }
+        rmdir($p);
+    }
+
+    /** @return list<string> */
+    private function build(): array
+    {
+        return (new \SiteBuilder($this->root, $this->out))->build();
+    }
+
+    public function testSuccessWritesFiles(): void
+    {
+        $this->assertSame([], $this->build());
+        $this->assertFileExists($this->out . '/index.html');
+        $this->assertFileExists($this->out . '/img/use-case.png');
+        $this->assertFileExists($this->out . '/img/class-diagram.png');
+        $headers = file_get_contents($this->out . '/_headers');
+        $this->assertStringContainsString("/*\n  Content-Security-Policy: default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'\n", $headers);
+        $this->assertStringContainsString('  X-Content-Type-Options: nosniff', $headers);
+        $this->assertStringContainsString('  Referrer-Policy: no-referrer', $headers);
+    }
+
+    public function testOutIsEmptiedFirst(): void
+    {
+        mkdir($this->out, 0777, true);
+        file_put_contents($this->out . '/stale.txt', 'x');
+        $this->build();
+        $this->assertFileDoesNotExist($this->out . '/stale.txt');
+    }
+
+    public function testDocsRenderedWithTableAndSanitized(): void
+    {
+        $this->put('docs/demo-script.md', "| a | b |\n|---|---|\n| 1 | 2 |\n\n<script>alert(1)</script>\n\n[x](javascript:alert(1))\n");
+        $this->assertSame([], $this->build());
+        $html = file_get_contents($this->out . '/docs.html');
+        $this->assertStringContainsString('<table>', $html);
+        $this->assertStringNotContainsString('<script', $html);
+        $this->assertStringNotContainsString('javascript:', $html);
+        $this->assertStringNotContainsString('DOCS:demo-script', $html);
+    }
+
+    public function testMissingDiagramFails(): void
+    {
+        unlink($this->root . '/docs/diagrams/class-diagram.png');
+        $this->assertContains(
+            'docs/diagrams/class-diagram.png is missing: merge PR #19 (SCRUM-14) first',
+            $this->build()
+        );
+    }
+
+    public function testMissingMarkerFails(): void
+    {
+        $this->put('site/src/docs.html', '<!doctype html>none');
+        $this->assertNotSame([], $this->build());
+    }
+
+    public function testDuplicateMarkerFails(): void
+    {
+        $this->put('site/src/docs.html', '<!-- DOCS:demo-script --><!-- DOCS:demo-script -->');
+        $this->assertNotSame([], $this->build());
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function leaks(): array
+    {
+        return [
+            'php file' => ['site/src/x.php', '<?php'],
+            'env file' => ['site/src/.env', 'A=1'],
+            'env variant' => ['site/src/.env.local', 'A=1'],
+            'sql file' => ['site/src/a.sql', 'select 1'],
+            'vendor dir' => ['site/src/vendor/a.txt', 'x'],
+            'config dir' => ['site/src/config/a.txt', 'x'],
+            '.git dir' => ['site/src/.git/HEAD', 'x'],
+            'superadmin' => ['site/src/a.txt', 'mail SuperAdmin@example.com'],
+            'password' => ['site/src/a.js', 'ecosync@2026'],
+            'github link' => ['site/src/a.txt', 'https://GitHub.com/mahadi2002/EcoSync/issues'],
+            'ghp token' => ['site/src/a.json', '{"t":"ghp_' . str_repeat('a', 24) . '"}'],
+            'ghs token' => ['site/src/a.txt', 'ghs_' . str_repeat('B', 22)],
+            'pat token' => ['site/src/a.svg', 'github_pat_' . str_repeat('1', 25)],
+        ];
+    }
+
+    #[DataProvider('leaks')]
+    public function testLeakFails(string $path, string $body): void
+    {
+        $this->put($path, $body);
+        $this->assertNotSame([], $this->build());
+    }
+
+    public function testBrokenRelativeLinkFails(): void
+    {
+        $this->put('site/src/index.html', '<a href="nope.html">x</a>');
+        $errs = $this->build();
+        $this->assertNotSame([], $errs);
+        $this->assertStringContainsString('nope.html', implode("\n", $errs));
+    }
+
+    public function testDirectoryLinkResolvesToIndex(): void
+    {
+        $this->put('site/src/foo/index.html', '<p>foo</p>');
+        $this->put('site/src/index.html', '<a href="foo/?a=1#b">x</a><a href="#top">t</a><a href="mailto:a@b.c">m</a><img src="data:image/png;base64,AA">');
+        $this->assertSame([], $this->build());
+    }
+
+    public function testExternalAnchorPasses(): void
+    {
+        $this->put('site/src/index.html', '<a href="https://example.com/x">x</a>');
+        $this->assertSame([], $this->build());
+    }
+
+    public function testExternalSrcFails(): void
+    {
+        $this->put('site/src/index.html', '<script src="https://cdn.example.com/a.js"></script>');
+        $this->assertNotSame([], $this->build());
+    }
+}
