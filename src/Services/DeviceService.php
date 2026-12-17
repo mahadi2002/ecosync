@@ -6,6 +6,7 @@ namespace App\Services;
 use App\Exceptions\ForbiddenException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationException;
+use App\Models\User;
 use App\Repositories\DeviceRepository;
 
 final class DeviceService
@@ -34,12 +35,12 @@ final class DeviceService
 
     /**
      * @param array<string, mixed> $input
-     * @param array<string, mixed> $actor
+     * @param array<string, mixed>|User $actor
      * @return array<string, mixed>
      */
-    public function create(array $input, array $actor): array
+    public function create(array $input, array|User $actor): array
     {
-        $role = strtoupper((string) ($actor['role'] ?? ''));
+        $role = $this->extractRole($actor);
         $isSuperAdmin = $role === 'SUPER_ADMIN';
 
         if (!$isSuperAdmin && array_key_exists('safety_critical', $input) && (bool) $input['safety_critical']) {
@@ -61,17 +62,17 @@ final class DeviceService
 
     /**
      * @param array<string, mixed> $input
-     * @param array<string, mixed> $actor
+     * @param array<string, mixed>|User $actor
      * @return array<string, mixed>
      */
-    public function update(int $id, array $input, array $actor): array
+    public function update(int $id, array $input, array|User $actor): array
     {
         $existing = $this->devices->findById($id);
         if ($existing === null) {
             throw new NotFoundException('Device not found.');
         }
 
-        $role = strtoupper((string) ($actor['role'] ?? ''));
+        $role = $this->extractRole($actor);
         $isSuperAdmin = $role === 'SUPER_ADMIN';
 
         [$zoneId, $name, $category, $ratedWatt, $priority] = $this->validateInput($input);
@@ -104,6 +105,26 @@ final class DeviceService
         }
 
         $this->devices->delete($id);
+    }
+
+    /**
+     * @param array<string, mixed>|User $actor
+     */
+    private function extractRole(array|User $actor): string
+    {
+        if (is_array($actor)) {
+            return strtoupper((string) ($actor['role'] ?? ''));
+        }
+
+        if (property_exists($actor, 'role')) {
+            return strtoupper((string) $actor->role);
+        }
+
+        if (method_exists($actor, 'getRole')) {
+            return strtoupper((string) $actor->getRole());
+        }
+
+        return '';
     }
 
     /**
