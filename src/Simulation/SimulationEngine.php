@@ -1,0 +1,232 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Simulation;
+
+use App\Exceptions\ConflictException;
+use App\Exceptions\ValidationException;
+use App\Repositories\SimulationRepository;
+use Closure;
+use DateTimeImmutable;
+use Throwable;
+
+/**
+ * The simulated clock (SCRUM-29, FR-12, FR-13).
+ *
+ * PHP on XAMPP has no background process, so the dashboard calls tick() every second.
+ * Each tick moves the clock by (real seconds since the last tick) x speed, applies the
+ * scenario rows that fall inside that window, then runs the rules once.
+ * A scenario row at 08:30 is applied when the clock reaches 08:30:00, and never twice.
+ * Reset goes back to 00:00:00 and the first tick or step then applies the 00:00 rows.
+ *
+ * The simulated day ends at 23:59:59; the clock then stops on its own.
+ */
+final class SimulationEngine
+{
+    public const SPEEDS = [1, 10, 60];
+    /** A tab that slept for a minute must not jump the clock by an hour at 60x. */
+    public const MAX_REAL_SECONDS_PER_TICK = 5.0;
+    public const DEFAULT_STEP_MINUTES = 15;
+    private const DAY_SECONDS = 86_399;
+
+    /** @var Closure(): DateTimeImmutable */
+    private readonly Closure $clock;
+
+    /** @param (Closure(): DateTimeImmutable)|null $clock */
+    public function __construct(
+        private readonly SimulationRepository $repo,
+        private readonly ScenarioLoader $loader,
+        private readonly RuleRunner $rules,
+        ?Closure $clock = null,
+    ) {
+        $this->clock = $clock ?? static fn (): DateTimeImmutable => new DateTimeImmutable();
+    }
+
+    /** Current state without moving the clock. */
+    public function state(): array
+    {
+        return $this->inTransaction(fn (array $s): array => [$s, [], false]);
+    }
+
+    /** Advances the clock if it is running. Called by the dashboard every second. */
+    public function tick(): array
+    {
+        $now = ($this->clock)();
+        return $this->inTransaction(function (array $s) use ($now): array {
+            if (!$s['running']) {
+                return [$s, [], false];
+            }
+            $realSeconds = $s['last_tick_real'] === null
+                ? 0.0
+                : self::secondsBetween(new DateTimeImmutable($s['last_tick_real']), $now);
+            $simSeconds = (int) floor(min(max($realSeconds, 0.0), self::MAX_REAL_SECONDS_PER_TICK) * $s['speed']);
+            $s['last_tick_real'] = $now->format('Y-m-d H:i:s.v');
+            return $this->advance($s, $simSeconds);
+        });
+    }
+
+    public function play(): array
+    {
+        $now = ($this->clock)();
+        return $this->inTransaction(function (array $s) use ($now): array {
+            if (self::secondOfDay($s['sim_time']) >= self::DAY_SECONDS) {
+                throw new ConflictException('The simulated day is over. Reset it to play again.');
+            }
+            $s['running'] = true;
+            $s['last_tick_real'] = $now->format('Y-m-d H:i:s.v');
+            return [$s, [], false];
+        });
+    }
+
+    public function pause(): array
+    {
+        return $this->inTransaction(function (array $s): array {
+            $s['running'] = false;
+            $s['last_tick_real'] = null;
+            return [$s, [], false];
+        });
+    }
+
+    public function setSpeed(mixed $speed): array
+    {
+        if (!is_int($speed) || !in_array($speed, self::SPEEDS, true)) {
+            throw new ValidationException('speed must be 1, 10 or 60');
+        }
+        $now = ($this->clock)();
+        return $this->inTransaction(function (array $s) use ($speed, $now): array {
+            $s['speed'] = $speed;
+            if ($s['running']) {
+                $s['last_tick_real'] = $now->format('Y-m-d H:i:s.v'); // new speed counts from now
+            }
+            return [$s, [], false];
+        });
+    }
+
+    /** Moves the clock forward by whole simulated minutes, running or not. */
+    public function step(mixed $minutes = self::DEFAULT_STEP_MINUTES): array
+    {
+        if (!is_int($minutes) || $minutes < 1 || $minutes > 240) {
+            throw new ValidationException('minutes must be a whole number from 1 to 240');
+        }
+        return $this->inTransaction(fn (array $s): array => $this->advance($s, $minutes * 60));
+    }
+
+    /** Back to 00:00 of the same simulated day, paused, with that day's replay data cleared. */
+    public function reset(?int $scenarioId = null): array
+    {
+        if ($scenarioId !== null && !$this->repo->scenarioExists($scenarioId)) {
+            throw new ValidationException('No scenario with that id');
+        }
+        return $this->inTransaction(function (array $s) use ($scenarioId): array {
+            $day = substr($s['sim_time'], 0, 10);
+            $this->repo->clearDay("$day 00:00:00", "$day 23:59:59");
+            if ($scenarioId !== null) {
+                $s['scenario_id'] = $scenarioId;
+                $this->repo->saveState($scenarioId, $s['sim_time'], $s['speed'], false, null);
+                $s = $this->repo->lockState() ?? $s;
+            }
+            $s['sim_time'] = "$day 00:00:00";
+            $s['running'] = false;
+            $s['last_tick_real'] = null;
+            return [$s, [], false]; // the 00:00 rows are applied by the first tick or step
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $s
+     * @return array{0: array<string, mixed>, 1: list<array<string, mixed>>, 2: bool}
+     */
+    private function advance(array $s, int $simSeconds): array
+    {
+        $from = self::secondOfDay($s['sim_time']);
+        $to = min($from + max($simSeconds, 0), self::DAY_SECONDS);
+        if ($to === $from) {
+            if ($from >= self::DAY_SECONDS) {
+                $s['running'] = false;
+            }
+            return [$s, [], false];
+        }
+        $day = substr($s['sim_time'], 0, 10);
+        // From 00:00:00 the 00:00 rows are still due; after that a row is due once
+        // the clock has passed its minute.
+        $events = $this->applyRows($s, $from === 0 ? -1 : intdiv($from, 60), intdiv($to, 60), $day);
+        $s['sim_time'] = $day . ' ' . gmdate('H:i:s', $to);
+        if ($to >= self::DAY_SECONDS) {
+            $s['running'] = false;
+            $s['last_tick_real'] = null;
+        }
+        return [$s, $events, true];
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function applyRows(array $s, int $fromMinute, int $toMinute, string $day): array
+    {
+        if ($s['csv_path'] === null) {
+            return [];
+        }
+        $events = [];
+        try {
+            $rows = $this->loader->load($s['csv_path']);
+        } catch (ScenarioException $e) {
+            throw new ConflictException('Scenario file problem: ' . $e->getMessage());
+        }
+        foreach (ScenarioLoader::dueBetween($rows, $fromMinute, $toMinute) as $row) {
+            $at = "$day {$row->time()}:00";
+            if ($row->type === ScenarioRow::OCCUPANCY) {
+                $written = $this->repo->logOccupancy($row->target, $row->value === 1.0, $at);
+            } else {
+                $written = $this->repo->logReadingIfOn($row->target, $row->value, $at);
+            }
+            if ($written) {
+                $events[] = ['time' => $row->time(), 'type' => $row->type, 'target' => $row->target, 'value' => $row->value];
+            }
+        }
+        return $events;
+    }
+
+    /**
+     * Runs $change on the locked state, saves it, commits, then runs the rules if the
+     * clock moved. The rules run after the commit because they open their own transactions.
+     *
+     * @param callable(array<string, mixed>): array{0: array<string, mixed>, 1: list<array<string, mixed>>, 2: bool} $change
+     */
+    private function inTransaction(callable $change): array
+    {
+        $this->repo->begin();
+        try {
+            $s = $this->repo->lockState();
+            if ($s === null) {
+                throw new ConflictException('Simulation is not set up. Import database/migrations/003_sprint3_tables.sql.');
+            }
+            [$s, $events, $moved] = $change($s);
+            $this->repo->saveState($s['scenario_id'], $s['sim_time'], $s['speed'], $s['running'], $s['last_tick_real']);
+            $this->repo->commit();
+        } catch (Throwable $e) {
+            $this->repo->rollBack();
+            throw $e;
+        }
+
+        $decisions = $moved ? $this->rules->run(new DateTimeImmutable($s['sim_time'])) : [];
+        return [
+            'scenario' => $s['scenario_id'] === null ? null : ['id' => $s['scenario_id'], 'name' => $s['scenario_name']],
+            'sim_time' => $s['sim_time'],
+            'speed' => $s['speed'],
+            'running' => $s['running'],
+            'day_over' => self::secondOfDay($s['sim_time']) >= self::DAY_SECONDS,
+            'occupancy' => $this->repo->occupancyAt($s['sim_time']),
+            'events' => $events,
+            'rule_decisions' => $decisions,
+        ];
+    }
+
+    public static function secondOfDay(string $dateTime): int
+    {
+        [$h, $m, $sec] = array_map('intval', explode(':', substr($dateTime, 11, 8)));
+        return $h * 3600 + $m * 60 + $sec;
+    }
+
+    private static function secondsBetween(DateTimeImmutable $a, DateTimeImmutable $b): float
+    {
+        return (float) $b->format('U.u') - (float) $a->format('U.u');
+    }
+}
