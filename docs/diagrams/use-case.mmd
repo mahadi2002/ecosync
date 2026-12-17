@@ -17,18 +17,18 @@ flowchart LR
     UC06s(["Switch off<br/>safety-critical device<br/>FR-06"])
     UC07(["View dashboard KPIs<br/>FR-07"])
     UC08(["View carbon<br/>advisory banner<br/>FR-08"])
-    UC09(["Fetch and cache<br/>weather and carbon<br/>FR-09"])
+    UC09(["Fetch weather and carbon,<br/>cache 5 min, fallback<br/>FR-09"])
     UC10(["Run rule engine<br/>4 rules<br/>FR-10"])
     UC11(["Manage rules<br/>FR-11"])
     UC11r(["Read rules<br/>FR-11"])
     UC12(["Run simulation<br/>play, pause, speed,<br/>step, reset<br/>FR-12"])
     UC13s(["Occupancy from<br/>scenario<br/>FR-13"])
-    UC13q(["QR check-in<br/>FR-13"])
+    UC13q(["QR check-in<br/>(no login)<br/>FR-13"])
     UC14(["View alerts,<br/>mark read<br/>FR-14"])
     UC15(["Live activity feed<br/>FR-15"])
     UC16(["Run savings report<br/>FR-16"])
     UC17(["Load and carbon charts<br/>FR-17"])
-    UC18(["Eco Board, read only<br/>FR-18"])
+    UC18(["Eco Board, read only<br/>(no login)<br/>FR-18"])
   end
 
   PU --- UC01 & UC13q & UC18

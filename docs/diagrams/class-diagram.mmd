@@ -99,7 +99,7 @@ classDiagram
 
   namespace Repositories {
     class UserRepository {
-      +findById(id) User
+      +findById(id) ?User
       +findByEmail(email) User
       +all() array
       +changeStatus(id, from, to) bool
@@ -117,12 +117,12 @@ classDiagram
     }
     class DeviceRepository {
       +findAll(zoneId) array
-      +findById(id) array
+      +findById(id) ?array
       +create(zoneId, name, category, ratedWatt, priority, safetyCritical) int
       +delete(id) void
     }
     class DeviceStateRepository {
-      +find(id) array
+      +find(id) ?array
       +changeState(deviceId, from, to, source, userId, overrideMinutes, mayStopSafetyCritical) bool
     }
     class SettingsRepository {
@@ -132,7 +132,7 @@ classDiagram
       +zones() array
       +devices() array
       +externalCache() array
-      +latestSavingsRun() array
+      +latestSavingsRun() ?array
     }
     class ExternalCacheRepository {
       +states() array
@@ -141,12 +141,12 @@ classDiagram
       +tryLock() bool
     }
     class OccupancyRepository {
-      +findZoneByToken(token) array
-      +occupiedAt(zoneId, simTime) bool
+      +findZoneByToken(token) ?array
+      +occupiedAt(zoneId, simTime) ?bool
       +checkIn(zoneId, occupied, fallbackTime) string
     }
     class SimulationRepository {
-      +lockState() array
+      +lockState() ?array
       +saveState(scenarioId, simTime, speed, running, lastTickReal) void
       +logOccupancy(zoneName, occupied, simTime) bool
       +logReadingIfOn(deviceName, watts, simTime) bool
@@ -198,4 +198,7 @@ classDiagram
   SimulationEngine ..> ScenarioLoader : uses
   SimulationEngine ..> RuleRunner : uses
   NoRules ..|> RuleRunner : implements
-  StateTrackingRunner ..|> RuleRunner : implements, wraps inner
+  StateTrackingRunner ..|> RuleRunner : implements
+  StateTrackingRunner o-- RuleRunner : inner
+  SavingsCalculator *-- SimulationEngine : replays with
+  SavingsCalculator *-- StateTrackingRunner : tracks with
