@@ -1,0 +1,18 @@
+<?php
+declare(strict_types=1);
+
+// POST: advance the simulated clock by (real seconds since the last tick) x speed,
+// apply the scenario rows in that window and run the rules once (FR-12). SA, AO.
+// The dashboard calls this every second while the simulation is playing.
+require __DIR__ . '/../../../src/bootstrap.php';
+
+use App\Database;
+use App\Http\Guard;
+use App\Http\Response;
+use App\Simulation\SimulationEngineFactory;
+
+Guard::method('POST');
+Guard::requireLogin();
+Guard::requireCsrf();
+
+Response::ok(SimulationEngineFactory::create(Database::connection())->tick());
