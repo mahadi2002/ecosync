@@ -10,10 +10,21 @@ use App\Http\Response;
 use App\Repositories\DashboardRepository;
 use App\Repositories\SettingsRepository;
 use App\Services\DashboardService;
+use App\Services\ExternalDataServiceFactory;
 
 Guard::method('GET');
 Guard::requireLogin();
 
 $pdo = Database::connection();
+$now = new DateTimeImmutable();
+
+// Refresh weather and carbon if the cache is older than 5 minutes (FR-09).
+// A refresh problem must never blank the dashboard (NFR-05), so it is only logged.
+try {
+    ExternalDataServiceFactory::create($pdo)->refreshIfDue($now);
+} catch (Throwable $e) {
+    error_log('EcoSync: external refresh error: ' . $e->getMessage());
+}
+
 $service = new DashboardService(new DashboardRepository($pdo), new SettingsRepository($pdo));
-Response::ok($service->build(new DateTimeImmutable()));
+Response::ok($service->build($now));
