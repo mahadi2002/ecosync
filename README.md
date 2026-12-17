@@ -1,5 +1,7 @@
 # EcoSync
 
+[![CI](https://github.com/mahadi2002/ecosync/actions/workflows/ci.yml/badge.svg)](https://github.com/mahadi2002/ecosync/actions/workflows/ci.yml)
+
 Carbon-aware building management system for a UIU campus floor.
 CSE 3422 Software Engineering Lab, UIU, Fall 2026, Section H.
 
@@ -35,7 +37,7 @@ Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS +
 
 Re-running `schema.sql` drops and recreates all tables, so it also wipes the data. Run `seed.sql` again after it.
 
-**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`.
+**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, and the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`. Import them in number order.
 
 ### Demo login
 
@@ -65,13 +67,50 @@ PHP's built-in server also works, for example on a laptop that has PHP and MySQL
 php -S localhost:8090 -t public
 ```
 
+### Live weather and carbon data
+
+The dashboard refreshes weather (Open-Meteo, no key) and grid carbon (Electricity Maps) by itself when the cached values are older than 5 minutes. To refresh by hand, or from Windows Task Scheduler:
+
+```
+C:\xampp\php\php.exe bin\refresh-external.php
+```
+
+- Put the Electricity Maps key in `.env` as `CARBON_API_KEY`. Without it, carbon shows the sample value from `scenarios/fallback-external.json`, marked as not live.
+- When an API is down, the dashboard keeps the last good value and shows its time. A dead API is retried once a minute.
+- If the PHP error log says **SSL certificate problem**, XAMPP's PHP has no CA bundle. Download `cacert.pem` from https://curl.se/docs/caextract.html, save it as `C:\xampp\php\extras\ssl\cacert.pem`, set `curl.cainfo` to that path in `C:\xampp\php\php.ini`, and restart Apache. Do not turn certificate checks off.
+
+## Tests
+
+```
+composer install
+vendor/bin/phpunit
+```
+
+Integration tests rebuild their own database, `ecosync_test`, never `ecosync`. See `tests/README.md`. GitHub Actions runs the same tests on every pull request.
+
+
+## Scenario files
+
+A scenario is one simulated day, read by `src/Simulation/ScenarioLoader.php`. Rows must be in time order:
+
+```
+sim_time,type,target,value
+08:30,occupancy,Room 301,1
+08:30,reading,AC-301,1450
+```
+
+- `occupancy`: the target is a zone name, and the value is 1 (occupied) or 0 (empty).
+- `reading`: the target is a device name, and the value is the watts it draws while ON (0 to 20000).
+- Names must match the zones and devices in the database exactly. `tests/Integration/Sprint3SchemaTest.php` checks this for `uiu-weekday.csv`.
+
 ## Folder layout
 
 ```
 public/         web root: HTML pages, assets, api/*.php
-src/            PHP classes (namespace App\): Http, Models, Repositories, Services, Exceptions
+bin/            command-line scripts (refresh-external.php)
+src/            PHP classes (namespace App\): Http, External, Models, Repositories, Services, Simulation, Exceptions
 database/       schema.sql, seed.sql, migrations/, set_password.php
-scenarios/      24-hour scenario CSV files, fallback-external.json
+scenarios/      24-hour scenario CSV files (uiu-weekday.csv), fallback-external.json
 tests/          Unit, Integration, selenium, postman
 docs/           SRS and diagrams (*.mmd + *.png)
 ```
@@ -146,3 +185,18 @@ The dashboard reads `external_cache.payload` as the API sent it: Electricity Map
 `POST api/devices/toggle.php?id=` with `{ "state": "ON" | "OFF" }` (SA, AO) switches a device, sets `override_until` to now + `override_minutes`, and logs a MANUAL row in `device_state_log`. It returns 403 when an Admin/Operator switches off a safety-critical device and 409 when the state changed in the meantime. Asking for the current state changes nothing.
 
 Unit tests for this live in `tests/Unit/` (namespace `Tests\Unit`). Until the PHPUnit setup lands (SCRUM-21), run them with `phpunit --bootstrap src/bootstrap.php tests/Unit`.
+
+## Simulation API (SCRUM-29)
+
+The page that runs the simulation calls `POST /api/simulation/tick.php` once a second while it plays. Only one tab should do this; other screens read `GET /api/simulation/control.php`.
+
+| Call | Body | Does |
+|---|---|---|
+| `GET /api/simulation/control.php` | | Current clock, speed, occupancy |
+| `POST /api/simulation/control.php` | `{"action":"play"}` / `{"action":"pause"}` | Start or stop the clock |
+| | `{"action":"speed","speed":60}` | 1, 10 or 60 |
+| | `{"action":"step","minutes":15}` | Move forward 1 to 240 simulated minutes |
+| | `{"action":"reset","scenario_id":1}` | Back to 00:00, paused, clears that day's replay data (QR check-ins stay); `scenario_id` is optional |
+| `POST /api/simulation/tick.php` | | Advance by real seconds x speed (at most 5 real seconds per tick), apply the CSV rows due, run the rules |
+
+Every response has `sim_time`, `speed`, `running`, `day_over`, `occupancy` (zone name to true/false), `events` (rows applied in this call) and `rule_decisions`. Readings are stored only for devices that are ON. Rules plug in through `App\Simulation\RuleRunner`; until the RuleEngine (SCRUM-26) exists, `NoRules` is used.
