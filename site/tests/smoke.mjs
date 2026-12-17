@@ -1,7 +1,7 @@
-// Usage: node site/tests/smoke.mjs [baseUrl]   (default http://127.0.0.1:8098/)
-// Opens every .html file under site/dist in Chromium at 390x844 and 1280x800.
+// Usage: node site/tests/smoke.mjs [baseUrl] [distDir]   (defaults http://127.0.0.1:8098/ and site/dist next to this script)
+// distDir must be the folder the server is serving. Opens every .html file in it in Chromium at 390x844 and 1280x800.
 import { createRequire } from 'node:module';
-import { readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -19,7 +19,12 @@ try {
 }
 
 const base = (process.argv[2] || 'http://127.0.0.1:8098/').replace(/\/?$/, '/');
-const dist = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
+const dist = process.argv[3] || join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
+
+if (!existsSync(dist)) {
+  console.error(`FAIL no build at ${dist}: run php site/build.php first`);
+  process.exit(1);
+}
 
 function walk(dir) {
   return readdirSync(dir).flatMap((e) => {
