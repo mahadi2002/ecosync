@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard - EcoSync</title>
+  <link rel="stylesheet" href="assets/css/app.css">
+  <script src="assets/js/api.js" defer></script>
+  <script src="assets/js/dashboard.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./">EcoSync</a>
+    <nav class="nav" aria-label="Main">
+      <a href="dashboard.html" aria-current="page">Dashboard</a>
+      <a href="zones.html">Zones</a>
+      <a href="users.html" id="users-link" hidden>Users</a>
+    </nav>
+    <span class="badge" id="api-status" title="Weather and grid carbon data">APIs: loading</span>
+    <span class="who"><span id="who"></span> <span class="badge role" id="role"></span></span>
+    <button class="secondary" type="button" id="refresh">Refresh</button>
+    <button class="secondary" type="button" id="logout">Log out</button>
+  </header>
+
+  <main class="page">
+    <h1>Dashboard</h1>
+    <p class="muted" id="updated"></p>
+    <p class="message" id="message" role="status" hidden></p>
+
+    <section class="banner" id="banner" aria-live="polite" hidden>
+      <strong id="banner-title"></strong>
+      <span id="banner-message"></span>
+    </section>
+
+    <section class="kpis" aria-label="Key figures">
+      <article class="kpi">
+        <h2>Grid carbon</h2>
+        <p class="value" id="kpi-carbon">-</p>
+        <p class="sub" id="kpi-carbon-sub"></p>
+      </article>
+      <article class="kpi">
+        <h2>Weather and solar</h2>
+        <p class="value" id="kpi-weather">-</p>
+        <p class="sub" id="kpi-weather-sub"></p>
+      </article>
+      <article class="kpi">
+        <h2>Active load</h2>
+        <p class="value" id="kpi-load">-</p>
+        <p class="sub" id="kpi-load-sub"></p>
+      </article>
+      <article class="kpi">
+        <h2>Today's carbon</h2>
+        <p class="value" id="kpi-today">-</p>
+        <p class="sub" id="kpi-today-sub"></p>
+      </article>
+      <article class="kpi">
+        <h2>Carbon saved today</h2>
+        <p class="value" id="kpi-saved">-</p>
+        <p class="sub" id="kpi-saved-sub"></p>
+      </article>
+    </section>
+
+    <h2 class="section-title">Zones and devices</h2>
+    <section class="zones" id="zones" aria-label="Zones"></section>
+  </main>
+</body>
+</html>
