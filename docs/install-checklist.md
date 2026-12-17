@@ -1,0 +1,110 @@
+# Demo laptop checklist (SCRUM-24)
+
+For the 50% update on Saturday 19 Dec 2026. One laptop runs everything: XAMPP on Windows,
+repo at `C:\xampp\htdocs\ecosync`, database `ecosync`. The spoken part is in `docs/demo-script.md`.
+
+Commands below are for **Command Prompt (cmd)**, not PowerShell: PowerShell does not accept `<` for
+the `mysql` imports.
+
+## The night before
+
+1. **PHP version.** `C:\xampp\php\php.exe -v` must say 8.1 or newer. XAMPP 8.0.x or 7.x will not run the app.
+2. **XAMPP.** Open the XAMPP Control Panel, start **Apache** and **MySQL**, both green.
+   If Windows Firewall asks about Apache (httpd.exe), allow it on **private** networks; the phone needs it.
+3. **Latest code.**
+   ```
+   cd C:\xampp\htdocs\ecosync
+   git checkout main
+   git pull
+   ```
+4. **Database.** Pick one:
+   - **Clean start (recommended for the demo laptop).** Wipes all data and makes new QR tokens, so do it
+     *before* step 9 (QR code), never after.
+     ```
+     C:\xampp\mysql\bin\mysql -u root ecosync < database\schema.sql
+     C:\xampp\mysql\bin\mysql -u root ecosync < database\seed.sql
+     ```
+   - **Keep the data.** Import the migrations in order. All three are safe to run again.
+     ```
+     C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\001_login_attempts.sql
+     C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\002_external_cache_attempts.sql
+     C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\003_sprint3_tables.sql
+     ```
+     In phpMyAdmin: select `ecosync`, **Import**, one file at a time in that order.
+5. **`.env`.** `C:\xampp\htdocs\ecosync\.env` exists (copy of `.env.example`) with
+   `DB_NAME=ecosync`, `DB_USER=root`, `DB_PASS=` (empty on a default XAMPP) and `APP_DEBUG=0`.
+   In Notepad, check it was not saved as `.env.txt` (turn on "File name extensions" in Explorer's View menu).
+6. **Smoke test.**
+   - http://localhost/ecosync/public/ opens the login page; log in as `superadmin@ecosync.local` / `EcoSync@2026`.
+   - http://localhost/ecosync/.env shows **403 Forbidden**.
+   - The dashboard shows the banner, five KPI cards, four rooms and the Simulation panel.
+7. **Rehearse twice** with `docs/demo-script.md` and a timer (target 5:00). After each run, do the
+   cleanup in the next section.
+8. **LAN address.** Connect the laptop to the network you will use in class (or its own Mobile Hotspot,
+   see "If something fails"). In cmd: `ipconfig`, note the **IPv4 Address** of the Wi-Fi adapter,
+   for example `192.168.0.105`.
+9. **QR code for Room 302.** Zones page, Room 302 row, right-click **Check-in page**, copy the link.
+   Replace `localhost` with the LAN address:
+   `http://192.168.0.105/ecosync/public/checkin.html?token=<32 characters>`.
+   Make a QR code from that link (any QR generator), or send the link to the demo phone.
+   Open it on the phone: it must show "Room 302, Floor 3". Do not tap the buttons.
+   A new `schema.sql` import changes the token: make the QR again after any clean start.
+10. **Backup screenshots** of the dashboard, the Zones page, the Users page, the phone check-in page and the
+    Operator refusal message, in one folder on the desktop. Not in the repo.
+11. Charger, power plan "never sleep" while plugged in, browser zoom 125% for the projector.
+
+## Cleanup after a rehearsal (and once on the morning of the demo)
+
+phpMyAdmin, select `ecosync`, **SQL** tab, paste, **Go**. It removes what the demo adds and puts devices
+back to their seed state. It keeps the QR tokens.
+
+```sql
+DELETE FROM occupancy_log WHERE source = 'QR';
+DELETE FROM devices WHERE zone_id IN (SELECT id FROM zones WHERE name = 'Room 303');
+DELETE FROM zones WHERE name = 'Room 303';
+DELETE FROM users WHERE email = 'operator@ecosync.local';
+DELETE FROM login_attempts;
+UPDATE devices SET override_until = NULL,
+  state = IF(name IN ('AC-301','Lights-301','AC-Lab4','Lights-Lab4','Server Rack','Lights-Faculty','Network Switch'), 'ON', 'OFF');
+```
+
+QR check-ins survive a simulation Reset on purpose, so without the first line a check-in from the last
+rehearsal shows up again when the clock passes that time.
+
+## 15 minutes before
+
+1. XAMPP Control Panel: Apache and MySQL green.
+2. Run the cleanup SQL above if anything was clicked since the last cleanup.
+3. **Window 1** (normal browser window), log in as the Super Admin. Open three tabs:
+   `dashboard.html`, `zones.html`, `users.html` (all under http://localhost/ecosync/public/).
+4. **Park the simulation at 08:15**, on the dashboard tab:
+   - Click **Reset**, OK.
+   - Press F12, **Console** tab, paste and press Enter:
+     ```js
+     for (const m of [240, 240, 15]) await Api.post('api/simulation/control.php', { action: 'step', minutes: m });
+     ```
+   - Press F5. The panel shows **08:15:00 Paused**. Close the console.
+   - No console? Click **Step 15 min** 33 times instead.
+   - Set the speed to **1x** so the 60x click is visible in the demo.
+5. **Window 2**: a private / incognito window on http://localhost/ecosync/public/signup.html.
+6. **Phone** on the same network as the laptop, the Room 302 check-in page open and showing "Empty".
+   Screen timeout off. Nushrat holds it.
+7. Check the network state: with internet the top badge says "APIs live"; without it,
+   "APIs: last known values". Both are fine; the presenter says which one it is.
+8. Notifications off (Windows Focus assist), other apps closed, laptop on the charger.
+
+## If something fails
+
+| Problem | What to do |
+|---|---|
+| A page says "Cannot reach the server" | Apache or MySQL stopped. Restart it in the XAMPP Control Panel, press F5. Show the screenshots meanwhile. |
+| MySQL will not start (port 3306 in use) | Another MySQL is running. Stop it in Windows Services, or set the XAMPP port and `DB_PORT` in `.env` to the same new port. |
+| Login says "Too many login attempts" | phpMyAdmin SQL: `DELETE FROM login_attempts;` |
+| Login works but every API call fails | `.env` is missing or wrong (`DB_NAME`, `DB_PASS`). Fix it and press F5. |
+| No internet | Nothing to fix. The dashboard shows the last stored values with their time, or the sample from `scenarios/fallback-external.json` on a fresh database. |
+| Dashboard takes about 5 seconds to load on a slow Wi-Fi | That is the weather API timing out once a minute. Use the laptop's Mobile Hotspot with no internet, or wait for the next load. |
+| Phone cannot open the check-in page | Classroom Wi-Fi often blocks phone-to-laptop traffic. Turn on Windows **Mobile hotspot**, connect the phone to it, run `ipconfig` again (hotspot address is usually `192.168.137.1`) and use that address. If it still fails, open the Check-in page in a laptop tab instead. |
+| Room badge did not change after a check-in | If the simulation is paused, press F5 on the dashboard (the Refresh button does not reload simulated occupancy). |
+| Simulation panel shows an error or the day is over | Reset, then park at 08:15 again (step 4 above). |
+| "Email already registered" or "zone already exists" | Cleanup was skipped. Use `operator2@ecosync.local` or `Room 304`. |
+| Using `php -S` instead of Apache | Start it as `C:\xampp\php\php.exe -S 0.0.0.0:8090 -t public` so the phone can reach it, and use port 8090 in the phone link without `/ecosync/public`. |
