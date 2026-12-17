@@ -8,6 +8,8 @@ use PDO;
 /** SQL for the simulated clock (sim_state) and what a tick writes (FR-12, FR-13). */
 class SimulationRepository
 {
+    private const INSERT_CHUNK = 500;
+
     public function __construct(private readonly PDO $pdo)
     {
     }
@@ -144,13 +146,13 @@ class SimulationRepository
             $inWindow[(int) $row['device_id']][(int) $row['second']] = (float) $row['watts'];
         }
 
-        $values = [];
+        $rows = []; // flat [device_id, watts, sim_time] triples
         foreach ($devices as $device) {
             $id = (int) $device['id'];
             $watts = $latest[$id] ?? (float) $device['rated_watt'];
+            $scenario = $inWindow[$id] ?? [];
             for ($minute = $firstMinute; $minute <= $lastMinute; $minute++) {
                 $second = $minute * 60;
-                $scenario = $inWindow[$id] ?? [];
                 foreach ($scenario as $at => $w) { // the latest scenario value at or before this minute
                     if ($at <= $second) {
                         $watts = $w;
@@ -159,15 +161,38 @@ class SimulationRepository
                 if (isset($scenario[$second])) {
                     continue;
                 }
-                // values are an int id, a float and a generated timestamp: nothing user-supplied
-                $values[] = sprintf("(%d, %.2F, '%s %s')", $id, $watts, $day, gmdate('H:i:s', $second));
+                $rows[] = [$id, $watts, $day . ' ' . gmdate('H:i:s', $second)];
             }
         }
-        if ($values === []) {
+        if ($rows === []) {
             return 0;
         }
-        $this->pdo->exec('INSERT INTO energy_readings (device_id, watts, sim_time) VALUES ' . implode(', ', $values));
-        return count($values);
+
+        // Multi-row INSERTs of at most INSERT_CHUNK rows; all chunks commit together or not at all.
+        $ownTransaction = !$this->pdo->inTransaction();
+        if ($ownTransaction) {
+            $this->pdo->beginTransaction();
+        }
+        try {
+            $statements = []; // row count => prepared statement
+            foreach (array_chunk($rows, self::INSERT_CHUNK) as $chunk) {
+                $n = count($chunk);
+                $statements[$n] ??= $this->pdo->prepare(
+                    'INSERT INTO energy_readings (device_id, watts, sim_time) VALUES '
+                    . implode(', ', array_fill(0, $n, '(?, ?, ?)'))
+                );
+                $statements[$n]->execute(array_merge(...$chunk));
+            }
+            if ($ownTransaction) {
+                $this->pdo->commit();
+            }
+        } catch (\Throwable $e) {
+            if ($ownTransaction && $this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $e;
+        }
+        return count($rows);
     }
 
     /** Removes what an earlier replay of this simulated day wrote, so a reset starts clean. */
