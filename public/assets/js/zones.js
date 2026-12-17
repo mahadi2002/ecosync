@@ -80,6 +80,15 @@ function renderZones() {
       loadDevices().catch((error) => showMessage(error.message, true));
       $('devices-title').scrollIntoView({ behavior: 'smooth' });
     }));
+    if (isSuperAdmin() && zone.qr_token) {
+      // The link to print as the room's QR code (FR-13). It opens the check-in page with no login.
+      const link = el('a', 'button secondary', 'Check-in page');
+      link.href = `checkin.html?token=${encodeURIComponent(zone.qr_token)}`;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.setAttribute('aria-label', `Check-in page for ${zone.name} (link for its QR code)`);
+      actions.append(link);
+    }
     if (isSuperAdmin()) {
       actions.append(button('Delete', 'danger', `Delete ${zone.name}`, async (event) => {
         if (!window.confirm(`Delete the zone "${zone.name}"?`)) return;
