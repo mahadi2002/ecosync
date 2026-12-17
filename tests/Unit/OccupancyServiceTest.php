@@ -20,36 +20,46 @@ final class OccupancyServiceTest extends TestCase
     {
         $repo = $this->createMock(OccupancyRepository::class);
         $repo->method('findZoneByToken')->with(self::TOKEN)->willReturn(self::ZONE);
+        $repo->method('simTime')->willReturn(null);
 
         $result = (new OccupancyService($repo))->lookup(self::TOKEN);
 
         self::assertSame(['zone' => ['name' => 'Room 301', 'floor' => '3', 'occupied' => false]], $result);
     }
 
-    public function testCheckInUsesTheSimulatedClock(): void
+    public function testLookupReadsOccupancyAtTheSimulatedTime(): void
     {
         $repo = $this->createMock(OccupancyRepository::class);
-        $repo->method('findZoneByToken')->willReturn(self::ZONE);
+        $repo->method('findZoneByToken')->willReturn(self::ZONE); // zones.occupied says empty
         $repo->method('simTime')->willReturn('2026-12-21 08:45:00');
-        $repo->expects(self::once())->method('checkIn')->with(7, true, '2026-12-21 08:45:00');
+        $repo->method('occupiedAt')->with(7, '2026-12-21 08:45:00')->willReturn(true);
 
-        $result = (new OccupancyService($repo))->checkIn(self::TOKEN, true);
-
-        self::assertTrue($result['zone']['occupied']);
-        self::assertSame('2026-12-21 08:45:00', $result['sim_time']);
+        self::assertTrue((new OccupancyService($repo))->lookup(self::TOKEN)['zone']['occupied']);
     }
 
-    public function testCheckInFallsBackToRealTimeWithoutASimulation(): void
+    public function testLookupWithNoLogRowIsEmpty(): void
     {
         $repo = $this->createMock(OccupancyRepository::class);
         $repo->method('findZoneByToken')->willReturn(['occupied' => true] + self::ZONE);
-        $repo->method('simTime')->willReturn(null);
-        $repo->expects(self::once())->method('checkIn')->with(7, false, '2026-12-17 10:00:00');
+        $repo->method('simTime')->willReturn('2026-12-21 08:45:00');
+        $repo->method('occupiedAt')->willReturn(null);
+
+        self::assertFalse((new OccupancyService($repo))->lookup(self::TOKEN)['zone']['occupied']);
+    }
+
+    public function testCheckInReturnsTheTimeTheRepositoryWrote(): void
+    {
+        $repo = $this->createMock(OccupancyRepository::class);
+        $repo->method('findZoneByToken')->willReturn(self::ZONE);
+        $repo->expects(self::once())->method('checkIn')
+            ->with(7, true, '2026-12-17 10:00:00')
+            ->willReturn('2026-12-21 08:45:00');
 
         $clock = static fn (): DateTimeImmutable => new DateTimeImmutable('2026-12-17 10:00:00');
-        $result = (new OccupancyService($repo, $clock))->checkIn(self::TOKEN, false);
+        $result = (new OccupancyService($repo, $clock))->checkIn(self::TOKEN, true);
 
-        self::assertFalse($result['zone']['occupied']);
+        self::assertTrue($result['zone']['occupied']);
+        self::assertSame('2026-12-21 08:45:00', $result['sim_time']);
     }
 
     /** @return array<string, array{mixed}> */
