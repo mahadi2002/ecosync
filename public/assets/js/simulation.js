@@ -4,17 +4,21 @@
 // While the clock runs, this page calls POST api/simulation/tick.php once a second.
 // The server moves the clock by the real time since the last tick, so a second tab
 // that also ticks does not make the clock run faster.
-//   SimPanel.start({ onTick(state, changed) {...}, onError(message) {...} });  // message '' clears it
+//   SimPanel.start({ onTick(state, changed) {...} });  // errors show in the panel's own #sim-message
 const SimPanel = (() => {
   const TICK_MS = 1000;
   const $ = (id) => document.getElementById(id);
   let timer = null;
   let ticking = false; // a slow tick is never overlapped by the next one
   let acting = false; // one button action at a time
-  let failing = false; // the last tick failed and its message is on screen
   let actions = 0; // counts button actions, so a tick answer older than the last action is dropped
-  let hooks = { onTick() {}, onError() {} };
+  let hooks = { onTick() {} };
   let last = null; // the latest state from the server
+
+  function showError(text) {
+    $('sim-message').textContent = text;
+    $('sim-message').hidden = text === '';
+  }
 
   // Play needs a day that is not over; reset always works.
   function enableButtons(state) {
@@ -67,9 +71,10 @@ const SimPanel = (() => {
     document.querySelectorAll('#simulation button').forEach((button) => { button.disabled = true; });
     try {
       const state = await Api.post('api/simulation/control.php', { action, ...body });
+      showError('');
       apply(state, true); // buttons are rare: refresh the whole dashboard after each
     } catch (error) {
-      hooks.onError(error.message);
+      showError(error.message);
     } finally {
       acting = false;
       enableButtons(last);
@@ -83,12 +88,12 @@ const SimPanel = (() => {
     try {
       const state = await Api.post('api/simulation/tick.php');
       // A pause clicked while this tick was on its way must not show "Running" again.
-      if (before === actions) apply(state, state.events.length > 0 || state.rule_decisions.length > 0);
-      if (failing) hooks.onError(''); // working again: take the error away
-      failing = false;
+      const changed = state.events.length > 0 || state.rule_decisions.length > 0;
+      showError('');
+      if (before === actions) apply(state, changed);
+      else if (changed) hooks.onTick(state, true); // still reload what this tick changed
     } catch (error) {
-      hooks.onError(`Simulation stopped updating: ${error.message}`);
-      failing = true;
+      showError(`Simulation stopped updating: ${error.message}`);
       // Logged out or no longer allowed: ticking again every second would only repeat the error.
       if (error.status === 401 || error.status === 403) stopTicking();
     } finally {

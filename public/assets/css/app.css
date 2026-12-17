@@ -184,3 +184,4 @@ label.check input { width: auto; }
 @media (max-width: 560px) {
   .sim-controls { margin-left: 0; }
 }
+.sim-message { flex-basis: 100%; margin: 0; }
