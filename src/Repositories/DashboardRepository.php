@@ -48,4 +48,16 @@ class DashboardRepository
         }
         return $bySource;
     }
+
+    /**
+     * The newest savings run (FR-16), for the carbon-saved card.
+     *
+     * @return array{co2_saved_kg: string, created_at: string}|null
+     */
+    public function latestSavingsRun(): ?array
+    {
+        return $this->pdo->query(
+            'SELECT co2_saved_kg, created_at FROM savings_runs ORDER BY created_at DESC, id DESC LIMIT 1'
+        )->fetch() ?: null;
+    }
 }
