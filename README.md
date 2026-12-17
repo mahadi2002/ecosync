@@ -1,5 +1,7 @@
 # EcoSync
 
+[![CI](https://github.com/mahadi2002/ecosync/actions/workflows/ci.yml/badge.svg)](https://github.com/mahadi2002/ecosync/actions/workflows/ci.yml)
+
 Carbon-aware building management system for a UIU campus floor.
 CSE 3422 Software Engineering Lab, UIU, Fall 2026, Section H.
 
@@ -35,7 +37,7 @@ Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS +
 
 Re-running `schema.sql` drops and recreates all tables, so it also wipes the data. Run `seed.sql` again after it.
 
-**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`.
+**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`.
 
 ### Demo login
 
@@ -65,11 +67,33 @@ PHP's built-in server also works, for example on a laptop that has PHP and MySQL
 php -S localhost:8090 -t public
 ```
 
+### Live weather and carbon data
+
+The dashboard refreshes weather (Open-Meteo, no key) and grid carbon (Electricity Maps) by itself when the cached values are older than 5 minutes. To refresh by hand, or from Windows Task Scheduler:
+
+```
+C:\xampp\php\php.exe bin\refresh-external.php
+```
+
+- Put the Electricity Maps key in `.env` as `CARBON_API_KEY`. Without it, carbon shows the sample value from `scenarios/fallback-external.json`, marked as not live.
+- When an API is down, the dashboard keeps the last good value and shows its time. A dead API is retried once a minute.
+- If the PHP error log says **SSL certificate problem**, XAMPP's PHP has no CA bundle. Download `cacert.pem` from https://curl.se/docs/caextract.html, save it as `C:\xampp\php\extras\ssl\cacert.pem`, set `curl.cainfo` to that path in `C:\xampp\php\php.ini`, and restart Apache. Do not turn certificate checks off.
+
+## Tests
+
+```
+composer install
+vendor/bin/phpunit
+```
+
+Integration tests rebuild their own database, `ecosync_test`, never `ecosync`. See `tests/README.md`. GitHub Actions runs the same tests on every pull request.
+
 ## Folder layout
 
 ```
 public/         web root: HTML pages, assets, api/*.php
-src/            PHP classes (namespace App\): Http, Models, Repositories, Services, Exceptions
+bin/            command-line scripts (refresh-external.php)
+src/            PHP classes (namespace App\): Http, External, Models, Repositories, Services, Exceptions
 database/       schema.sql, seed.sql, migrations/, set_password.php
 scenarios/      24-hour scenario CSV files, fallback-external.json
 tests/          Unit, Integration, selenium, postman
