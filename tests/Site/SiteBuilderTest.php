@@ -142,6 +142,9 @@ final class SiteBuilderTest extends TestCase
             'css external url' => ['site/src/site.css', 'body { background: url(https://evil.example/t.png); }'],
             'data anchor' => ['site/src/index.html', '<a href="data:text/html,hi">x</a>'],
             'entity github link' => ['site/src/index.html', '<a href="https://github&#46;com/mahadi2002/ecosync">x</a>'],
+            'entity password in text' => ['site/src/index.html', '<p>Operator&#64;2026</p>'],
+            'style block url' => ['site/src/index.html', '<style>body{background:url(https://evil.example/a.png)}</style>'],
+            'css import' => ['site/src/site.css', '@import "https://evil.example/a.css";'],
             'gt inside attribute' => ['site/src/index.html', '<a title="a>b" href="missing.html">x</a>'],
         ];
     }
@@ -213,7 +216,10 @@ final class SiteBuilderTest extends TestCase
     /** @return array<string, array{string}> */
     public static function unsafeOuts(): array
     {
-        return ['.git' => ['.git'], 'docs' => ['docs'], 'inside src' => ['site/src/out'], 'repo root' => [''], 'site' => ['site']];
+        return [
+            '.git' => ['.git'], 'docs' => ['docs'], 'inside src' => ['site/src/out'], 'repo root' => [''], 'site' => ['site'],
+            'dotdot to .git' => ['site/dist/nope/../../../.git'], 'dotdot to docs' => ['site/dist/../../docs'],
+        ];
     }
 
     #[DataProvider('unsafeOuts')]
@@ -278,5 +284,42 @@ final class SiteBuilderTest extends TestCase
         $this->put('docs/diagrams/device-state.png', 'png3');
         $this->assertSame([], $this->build());
         $this->assertFileExists($this->out . '/img/device-state.png');
+    }
+
+    public function testDeployTokenNeverAppearsInAnyError(): void
+    {
+        putenv('CLOUDFLARE_API_TOKEN=cfTOKENsecret123');
+        try {
+            $this->put('site/src/index.html', '<a href="https://x.example/?t=cfTOKENsecret123">a</a><img src="https://x.example/cfTOKENsecret123.png"><a href="cfTOKENsecret123.html">b</a>');
+            $errors = $this->build();
+            $this->assertNotSame([], $errors);
+            $this->assertStringNotContainsString('cfTOKENsecret123', implode("\n", $errors));
+        } finally {
+            putenv('CLOUDFLARE_API_TOKEN');
+        }
+    }
+
+    public function testSymlinkedSourceFolderFails(): void
+    {
+        $this->put('ext/src/index.html', '<p>x</p>');
+        $this->rmrf($this->root . '/site/src');
+        symlink($this->root . '/ext/src', $this->root . '/site/src');
+        $errors = (new \SiteBuilder($this->root, $this->root . '/ext/src/out'))->build();
+        $this->assertNotSame([], $errors);
+        $this->assertDirectoryDoesNotExist($this->root . '/ext/src/out');
+    }
+
+    public function testOrdinaryAtSignsAreNotRedactedOrRefused(): void
+    {
+        $this->put('docs/demo-script.md', "Contact a@2026.org or Summit@2026.\n");
+        $this->put('site/src/index.html', '<p>Join us at Summit@2026 or mail team@2026.events.org</p>');
+        $this->assertSame([], $this->build());
+        $this->assertStringContainsString('a@2026.org', (string) file_get_contents($this->out . '/docs.html'));
+    }
+
+    public function testDataUrlInSrcsetFailsWithItsOwnMessage(): void
+    {
+        $this->put('site/src/index.html', '<img src="data:image/png;base64,AA" srcset="data:image/png;base64,AAAA 1x">');
+        $this->assertContains('index.html: data: URL not allowed in srcset', $this->build());
     }
 }

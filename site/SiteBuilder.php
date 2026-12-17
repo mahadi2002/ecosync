@@ -19,7 +19,7 @@ final class SiteBuilder
     private const LEAK_PATTERNS = [
         '~superadmin@~i',
         '~[A-Za-z0-9.+-]+@ecosync\.local~i',
-        '~[A-Za-z]@2026~',
+        '~(EcoSync|Operator)@2026~i',
         '~github\.com/mahadi2002/ecosync~i',
         '~ghp_[A-Za-z0-9]{20,}~',
         '~ghs_[A-Za-z0-9]{20,}~',
@@ -29,7 +29,7 @@ final class SiteBuilder
     private const REDACT = [
         '~superadmin@[A-Za-z0-9.-]+~i' => 'the demo Super Admin email',
         '~[A-Za-z0-9.+-]+@ecosync\.local~i' => 'the demo account email',
-        '~\b[A-Za-z]+@2026\b~' => 'the demo password',
+        '~\b(EcoSync|Operator)@2026\b~i' => 'the demo password',
     ];
     private const HEADERS = <<<'TXT'
 /*
@@ -52,12 +52,15 @@ TXT;
     public function build(): array
     {
         $this->errors = [];
-        if (!$this->outIsSafe()) {
-            return ["refusing to build into {$this->out}: inside the repo only site/dist may be used"];
-        }
         $src = $this->root . '/site/src';
+        if (is_link($src)) {
+            return ['site/src must be a real folder, not a symlink'];
+        }
         if (!is_dir($src)) {
             return ['site/src is missing'];
+        }
+        if (!$this->outIsSafe()) {
+            return ["refusing to build into {$this->out}: inside the repo only site/dist may be used, with no . or .. in the path"];
         }
         $this->findSymlinks($src, 'site/src');
         if ($this->errors !== []) {
@@ -66,22 +69,45 @@ TXT;
 
         $this->removeTree($this->out);
         $this->makeDir($this->out);
+        if ($this->errors !== []) {
+            return $this->errors;
+        }
         $this->copyTree($src, $this->out);
         $this->copyDiagrams();
         $this->renderDocs();
         $this->check();
         file_put_contents($this->out . '/_headers', self::HEADERS);
 
-        return $this->errors;
+        return $this->withoutDeployToken($this->errors);
+    }
+
+    /**
+     * Messages quote file names and URLs, which could hold the deploy token: blank it out.
+     * @param list<string> $errors
+     * @return list<string>
+     */
+    private function withoutDeployToken(array $errors): array
+    {
+        $token = (string) getenv('CLOUDFLARE_API_TOKEN');
+        if (strlen($token) < 8) {
+            return $errors;
+        }
+        return array_map(static fn (string $e): string => str_replace($token, '[deploy token]', $e), $errors);
     }
 
     /** The output folder is emptied first: outside the repo anything goes, inside it only site/dist. */
     private function outIsSafe(): bool
     {
+        foreach (explode('/', $this->out) as $segment) {
+            if ($segment === '.' || $segment === '..') {
+                return false; // spelled-out paths only, so the prefix checks below can't be walked around
+            }
+        }
         $root = $this->absolute($this->root);
         $out = $this->absolute($this->out);
-        if ($out === '/' || str_starts_with($root, $out)) {
-            return false; // the repo itself, or a folder above it
+        $src = $this->absolute($this->root . '/site/src');
+        if ($out === '/' || str_starts_with($root, $out) || str_starts_with($out, $src)) {
+            return false; // the repo itself, a folder above it, or inside the source
         }
         if (!str_starts_with($out, $root)) {
             return true;
@@ -198,10 +224,14 @@ TXT;
             }
             $body = (string) file_get_contents($this->out . '/' . $rel);
             $this->scan($rel, $body, $patterns);
+            if ($ext === 'html' || $ext === 'css') {
+                if (preg_match('~(url\(|@import)\s*[\'"]?\s*(https?:)?//~i', html_entity_decode($body))) {
+                    $this->errors[] = "$rel: external url() or @import not allowed";
+                }
+            }
             if ($ext === 'html') {
+                $this->scan("$rel (decoded)", html_entity_decode($body, ENT_QUOTES | ENT_HTML5), $patterns);
                 $this->checkLinks($rel, $body, $patterns);
-            } elseif ($ext === 'css' && preg_match('~url\(\s*[\'"]?\s*(https?:)?//~i', $body)) {
-                $this->errors[] = "$rel: external url() not allowed";
             }
         }
     }
@@ -231,7 +261,9 @@ TXT;
             }
             $isAnchor = strtolower($el->tagName) === 'a';
             if ($el->hasAttribute('srcset')) {
-                foreach (explode(',', $el->getAttribute('srcset')) as $candidate) {
+                $srcset = trim($el->getAttribute('srcset'));
+                $candidates = preg_match('~^data:~i', $srcset) ? [$srcset] : explode(',', $srcset);
+                foreach ($candidates as $candidate) {
                     $url = trim(explode(' ', trim($candidate))[0] ?? '');
                     if ($url !== '') {
                         $this->checkUrl($rel, 'srcset', $url, false, $patterns);
@@ -254,7 +286,7 @@ TXT;
             return;
         }
         if (preg_match('~^data:~i', $url)) {
-            if ($isAnchorHref || $attr === 'href') {
+            if ($attr !== 'src') {
                 $this->errors[] = "$rel: data: URL not allowed in $attr";
             }
             return;
