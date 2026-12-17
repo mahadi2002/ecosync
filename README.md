@@ -1,5 +1,7 @@
 # EcoSync
 
+[![CI](https://github.com/mahadi2002/ecosync/actions/workflows/ci.yml/badge.svg)](https://github.com/mahadi2002/ecosync/actions/workflows/ci.yml)
+
 Carbon-aware building management system for a UIU campus floor.
 CSE 3422 Software Engineering Lab, UIU, Fall 2026, Section H.
 
