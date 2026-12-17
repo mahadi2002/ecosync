@@ -1,6 +1,6 @@
 # Playbook: EcoSync showcase website
 
-Date: 2026-12-17 · Status: draft, waiting for G1 · Source of truth for the showcase site (SCRUM-66)
+Date: 2026-12-17 · Status: approved (G1, 2026-12-17), G2 pending · Source of truth for the showcase site (SCRUM-66)
 
 The EcoSync app itself is planned by `docs/` and the architecture PDF. This playbook covers only the public website in `site/`.
 
@@ -43,24 +43,24 @@ Pick: **A**, decided by Mahadi. B stays the "app" stage if it is ever needed.
 3. **Build and deploy from GitHub Actions** with `wrangler deploy`, not Cloudflare's own Git build. The recorder needs PHP + MariaDB, which the Actions runner has like CI, and Cloudflare's build image does not. This needs one Cloudflare API token as a GitHub secret (G3).
 4. **Progress data from the GitHub REST API at build time**, with the Action's built-in `GITHUB_TOKEN`. No new token. The page is plain HTML, so no token reaches the browser.
 5. **The demo is the real `public/*.html` and `assets/js` from `main`**, copied at build time with `api.js` replaced by `demo-api.js`. No second copy of the pages to keep in sync.
-6. **The visitor is a "Demo visitor" Super Admin**, so every button is visible. There is no login page on the site.
-7. **One snapshot per 5 simulated minutes** (288 per day, about 1–2 MB as JSON, served compressed). The simulation panel plays them at 1x/10x/60x.
+6. **The visitor is a "Demo visitor" Admin Operator** (changed at G2 from Super Admin, so the app's safety refusal shows). There is no login page on the site.
+7. **The recording keeps only the minutes where something changed** (about 20–50 entries today, under 300 kB). The simulation panel plays them at 1x/10x/60x.
 
-**Decisions:** 2026-12-17, the ten answers above, Mahadi.
+**Decisions:** 2026-12-17, the ten answers above, Mahadi. 2026-12-17: **G1 approved** by Mahadi ("Approve G1"), including the defaults above and publishing the app's client files and merged PR titles.
 
 ## Scope
-- **MVP:** Home (problem, what it does, team), How it works (diagrams, state machine, 4 rules), Live demo (dashboard, zones, QR check-in on recorded data), Progress (merged work by SCRUM ticket), Docs (demo script, README). Deployed on the subdomain, rebuilt on every merge to `main`.
-- **Later:** rules, alerts, reports and Eco Board pages in the demo once SCRUM-28/34/38/39 merge (they join automatically when their pages land in `public/`); photos; the backup video embedded (SCRUM-63); a live app at `ecosync-app.` (direction B).
+- **MVP:** Home (problem, what it does, team), How it works (diagrams, state machine, 4 rules), Live demo (dashboard, zones, check-in on recorded data), Progress (merged work by SCRUM ticket), Docs (demo script). Deployed on the subdomain, rebuilt on every merge to `main`.
+- **Later:** QR codes on How it works (needs a build-time QR generator), rules, alerts, reports and Eco Board pages in the demo once SCRUM-28/34/38/39 merge (they join automatically when their pages land in `public/`); photos; the backup video embedded (SCRUM-63); a live app at `ecosync-app.` (direction B).
 - **Not in scope:** real logins, real user data, any server or database online, Jira data, analytics or cookies, paid anything.
 - **Weak points and risks:**
-  - **The repo is private.** Publishing the site makes the app's HTML/CSS/JS public (no PHP, SQL or `.env`), and the Progress page shows merged PR titles and dates. Links to GitHub would 404 for visitors, so the page shows no links into the repo. **Needs your OK at G1.**
+  - **The repo is private.** Publishing the site makes the app's HTML/CSS/JS public (no PHP, SQL or `.env`), and the Progress page shows merged PR titles and dates. Links to GitHub would 404 for visitors, so the page shows no links into the repo. Approved at G1.
   - **PRs #17/#18/#19 are not merged yet.** The diagrams (SCRUM-14) and the occupancy fix (SCRUM-24) reach the site only after they merge.
   - **Demo honesty.** Every demo page shows a banner: "Demo: recorded simulation, changes reset on reload".
   - **Leaking build files.** The build copies an allowlist of files only, and a check fails the build if any `.php`, `.env`, `.sql` or `config/` file is in the output.
   - **The demo drifts from the app.** It is rebuilt from `main` on every merge, and the build fails if a page calls an API the recording does not have.
 
 ## Plan
-Links: `site/PRD.md`. ARCHITECTURE.md and ESSENTIALS.md for the site come after G1 (3.3). Stages, each ending in something you can open:
+Links: `site/PRD.md`. `site/ARCHITECTURE.md`, `site/ESSENTIALS.md`. Stages, each ending in something you can open:
 1. **SCRUM-67 Skeleton:** `site/src/` pages Home, How it works, Docs and a build script that writes `site/dist/` · check: `php -S 127.0.0.1:8098 -t site/dist` and a Playwright run that opens every page with no console errors and no broken links.
 2. **SCRUM-68 Recorder + demo:** `site/recorder/record.php` (runs the real SimulationEngine on a test database, saves JSON), `site/src/demo/demo-api.js`, the build step that copies `public/` pages · check: a Playwright run that plays a full day at 60x, toggles a device, sees the safety block, checks in a room, with no console errors; plus a test that every API the pages call is in the recording.
 3. **SCRUM-69 Progress:** `site/recorder/progress.php` reads merged PRs and commits on `main` and groups them by `SCRUM-xx` · check: a unit test on sample API JSON and the page renders.
@@ -76,8 +76,11 @@ Filled in at stage 3.6 after G1 and G2. Planned: one Haiku agent for SCRUM-67 (L
 - Triggers: a page is blank or 404, the demo throws console errors, or any file that is not in the allowlist is served.
 
 ## Progress
-- Done: plan agreed, host and data source decided, SCRUM-66/69 updated.
-- Next step: your G1 answer, then ARCHITECTURE.md + ESSENTIALS.md for the site (G2), then SCRUM-67.
+- Done: G1 approved; ARCHITECTURE.md and ESSENTIALS.md drafted.
+- Done: plan critique by a fresh Opus reviewer; 15 findings, 14 applied, 1 shortened (see ARCHITECTURE.md).
+- Next step: G2, then SCRUM-67.
 
 ## Change log
 - 2026-12-17: playbook and PRD drafted from Mahadi's answers.
+- 2026-12-17: G1 approved. Architecture and essentials drafted for G2.
+- 2026-12-17: plan critique applied. Demo user is Admin Operator; changes-only recording; README not published; progress from merged PRs only; QR codes moved to later; US-3/4/5/6 reworded (no rules until SCRUM-26).

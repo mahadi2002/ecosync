@@ -1,6 +1,6 @@
 # PRD: EcoSync showcase website
 
-Version: 0.1 · Date: 2026-12-17 · Gate: G1 pending
+Version: 0.2 · Date: 2026-12-17 · Gate: G1 approved on 2026-12-17
 Playbook: `site/PLAYBOOK.md` · Jira: SCRUM-66 (epic), SCRUM-67/68/69/70
 
 ## Problem and goal
@@ -24,28 +24,28 @@ As an examiner, I want the diagrams and rules so that I can judge the design.
 - Given a diagram image fails to load, then its alt text describes it.
 
 ### US-3 Try the dashboard (Live demo)
-As a visitor, I want to use the real dashboard on a simulated day so that I can see automation work.
-- Given I open `/demo/dashboard.html`, then the real dashboard loads as "Demo visitor" (Super Admin) with no login, and a banner says "Demo: recorded simulation, changes reset on reload".
-- Given I press Play at 60x, then the clock, KPI cards, banner, zone occupancy and devices follow the recorded day, and the panel shows the last scenario event, as in the app.
-- Given I switch a normal device ON/OFF, then its state changes in my copy, the same way the app allows it.
-- Given I try a change the app refuses (for example an automatic switch-off of a safety-critical device), then I see the same refusal message as the app.
+As a visitor, I want to use the real dashboard on a simulated day so that I see how EcoSync reacts.
+- Given I open `/demo/dashboard.html`, then the real dashboard loads as "Demo visitor" (Admin Operator) with no login, and a banner says "Demo: recorded simulation, changes stay in your browser and reset on reload".
+- Given I press Play at 60x, then the clock, zone occupancy and the "Last scenario event" line follow the recorded UIU weekday, as in the app. Once the rule engine (SCRUM-26) is merged, the next build also shows rule decisions and the devices they change.
+- Given I switch a normal device ON or OFF, then its state and the active load card change in my copy, the way the app allows it.
+- Given I try to switch off a safety-critical device, then I see the app's own refusal message (NFR-03).
 - Given I reload, then everything resets to the recording.
 
-### US-4 Check in to a room (demo QR)
-As a classmate on a phone, I want to try QR check-in so that I see occupancy come from a phone.
-- Given I open `/demo/checkin.html?zone=<token>` from a QR code on the How it works page, then I can check in and out.
-- Given I then open the dashboard in the same browser, then that room shows Occupied or Empty to match.
-- Given a token that is not in the recording, then I see the app's "room not found" message.
+### US-4 Check in to a room (demo)
+As a visitor, I want to try room check-in so that I see occupancy coming from a phone.
+- Given I open a room's check-in link from the demo index (`/demo/checkin.html?token=<demo token>`), then I can check in and out.
+- Given the dashboard is open in another tab of the same browser, then that room shows Occupied or Empty to match, within a second.
+- Given a token that is not in the recording, then I see the app's message "This QR code is not valid. Scan the code on the room door again."
 
 ### US-5 See progress (Progress)
 As a faculty member, I want to see what is done so that I can follow the project between reviews.
-- Given I open `/progress.html`, then I see each SCRUM ticket mentioned in merged PRs or commits on `main`, with the latest merge date, newest first, and the date the site was built.
-- Given a merge with no `SCRUM-xx` in its title or message, then it appears under "Other".
+- Given I open `/progress.html`, then I see "Work merged so far": each SCRUM ticket named in a merged PR title on `main`, with its titles and latest merge date, newest first, and the date the site was built.
+- Given merged PRs with no `SCRUM-xx` in the title, then only their number is shown ("+N other merges"), not their titles.
 - The page shows no links into the private repo and no token.
 
 ### US-6 Read the docs (Docs)
-As a team member, I want the demo script and README on the site so that I can read them on my phone before presenting.
-- Given I open `/docs.html`, then I see the demo script and README rendered as HTML, from the same files on `main`.
+As a team member, I want the demo script on the site so that I can read it on my phone before presenting.
+- Given I open `/docs.html`, then I see `docs/demo-script.md` from `main` rendered as HTML. The README is not published (it holds the demo admin password and private links).
 
 ### US-7 Stay current
 As the team, we want the site rebuilt on every merge to `main` so that the demo and progress are never stale.
@@ -86,17 +86,19 @@ As the team, we want the site rebuilt on every merge to `main` so that the demo 
 | Slow or lost network after load | The demo keeps playing (recording already loaded); a failed load shows the app's "Cannot reach the server" message | US-3 |
 | Play pressed twice, or Step while playing | Same behavior as the app's simulation panel | US-3 |
 | Many toggles, then reload | Resets to the recording; nothing is saved | US-3 |
-| Unknown or long check-in token, non-English text in the URL | "Room not found", no crash, nothing shown as HTML | US-4 |
+| Unknown or long check-in token, non-English text in the URL | The app's invalid-QR message, no crash, nothing shown as HTML | US-4 |
+| Check-in in one tab, dashboard in another | The dashboard updates through the `storage` event | US-4 |
+| Diagrams not merged yet (PR #19) | The build fails with a clear message; the live site stays on the previous version | US-2, US-7 |
 | GitHub API down or rate-limited during build | The build fails and the live site stays on the previous version | US-5, US-7 |
 | A new page in `public/` calls an API the recording lacks | The build fails with the page and API named | US-7 |
 | `.php`, `.env`, `.sql` or `config/` files in the output | The build fails | US-7 |
 
 ## Data and privacy
 - Personal data collected: none. Recordings come from the seed data and the UIU scenario CSV on a throwaway test database.
-- Shown publicly: team names and roles; merged PR titles and dates from a private repo (needs Mahadi's OK at G1); the app's client-side HTML/CSS/JS.
+- Shown publicly: team names and roles; merged PR titles and dates from a private repo (approved by Mahadi at G1); the app's client-side HTML/CSS/JS.
 - Retention and deletion: each deploy replaces the last; Cloudflare keeps old versions for rollback.
 
-## Open questions (G1)
-1. The repo is private. Is it OK that the site makes the app's HTML/CSS/JS public and shows merged PR titles on the Progress page?
+## Open questions
+1. (Answered at G1: yes.)
 2. Team: names and roles only (my default), or photos? Full names as in the README ("Nushrat Shormi"), or as you want them shown?
 3. Merge PRs #17/#18/#19 before SCRUM-67 so the diagrams and occupancy fix are on the site from the start?
