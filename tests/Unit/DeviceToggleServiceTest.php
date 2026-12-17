@@ -6,6 +6,9 @@ namespace Tests\Unit;
 use App\Exceptions\ConflictException;
 use App\Exceptions\ForbiddenException;
 use App\Models\User;
+use App\Repositories\DeviceStateRepository;
+use App\Repositories\SettingsRepository;
+use App\Services\DeviceStateMachine;
 use App\Services\DeviceToggleService;
 use PHPUnit\Framework\TestCase;
 
@@ -15,25 +18,25 @@ final class DeviceToggleServiceTest extends TestCase
     public function testOperatorCannotSwitchOffSafetyCriticalDevice(): void
     {
         $this->expectException(ForbiddenException::class);
-        DeviceToggleService::checkManualChange('ON', 'OFF', true, User::ADMIN);
+        DeviceToggleService::checkManualChange('ON', 'OFF', true, User::ADMIN, 'IT_LOAD');
     }
 
     public function testSuperAdminCanSwitchOffSafetyCriticalDevice(): void
     {
-        DeviceToggleService::checkManualChange('ON', 'OFF', true, User::SUPER_ADMIN);
+        DeviceToggleService::checkManualChange('ON', 'OFF', true, User::SUPER_ADMIN, 'IT_LOAD');
         $this->addToAssertionCount(1);
     }
 
     public function testOperatorCanSwitchOnSafetyCriticalDevice(): void
     {
-        DeviceToggleService::checkManualChange('OFF', 'ON', true, User::ADMIN);
+        DeviceToggleService::checkManualChange('OFF', 'ON', true, User::ADMIN, 'IT_LOAD');
         $this->addToAssertionCount(1);
     }
 
     public function testPausedEvChargerCanBeSwitchedOffByHand(): void
     {
-        DeviceToggleService::checkManualChange('PAUSED', 'OFF', false, User::ADMIN);
-        DeviceToggleService::checkManualChange('THROTTLED', 'OFF', false, User::ADMIN);
+        DeviceToggleService::checkManualChange('PAUSED', 'OFF', false, User::ADMIN, 'EV_CHARGER');
+        DeviceToggleService::checkManualChange('THROTTLED', 'OFF', false, User::ADMIN, 'EV_CHARGER');
         $this->addToAssertionCount(2);
     }
 
@@ -41,6 +44,30 @@ final class DeviceToggleServiceTest extends TestCase
     {
         // The state machine only lets the rules move PAUSED or THROTTLED back to ON.
         $this->expectException(ConflictException::class);
-        DeviceToggleService::checkManualChange('PAUSED', 'ON', false, User::SUPER_ADMIN);
+        DeviceToggleService::checkManualChange('PAUSED', 'ON', false, User::SUPER_ADMIN, 'EV_CHARGER');
+    }
+
+    public function testToggleLogsAndThrowsForRefusedManualChange(): void
+    {
+        $row = ['id' => 9, 'zone_id' => 1, 'name' => 'Bay charger', 'category' => 'EV_CHARGER',
+            'safety_critical' => 0, 'state' => 'PAUSED', 'override_until' => null];
+        $devices = $this->createMock(DeviceStateRepository::class);
+        $devices->method('find')->willReturn($row);
+        $devices->expects($this->never())->method('changeState');
+        $settings = $this->createMock(SettingsRepository::class);
+        $lines = [];
+        $machine = new DeviceStateMachine(function (string $m) use (&$lines): void {
+            $lines[] = $m;
+        });
+        $admin = new User(1, 'Root', 'root@example.com', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-01-01 00:00:00');
+
+        try {
+            (new DeviceToggleService($devices, $settings, $machine))->toggle($admin, 9, 'ON');
+            $this->fail('Expected ConflictException');
+        } catch (ConflictException $e) {
+            $this->assertSame('A PAUSED device cannot be switched ON by hand', $e->getMessage());
+        }
+        $this->assertCount(1, $lines);
+        $this->assertStringContainsString('device #9 Bay charger PAUSED->ON by MANUAL', $lines[0]);
     }
 }
