@@ -1,0 +1,128 @@
+<?php
+declare(strict_types=1);
+
+namespace Tests\Unit;
+
+use App\Simulation\ScenarioException;
+use App\Simulation\ScenarioLoader;
+use App\Simulation\ScenarioRow;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+final class ScenarioLoaderTest extends TestCase
+{
+    private const HEAD = "sim_time,type,target,value\n";
+
+    public function testParsesRowsIntoMinutes(): void
+    {
+        $rows = ScenarioLoader::parse(self::HEAD . "00:00,occupancy,Room 301,0\n08:30,reading,AC-301,1450.5\n");
+
+        self::assertCount(2, $rows);
+        self::assertSame(0, $rows[0]->minute);
+        self::assertSame(ScenarioRow::OCCUPANCY, $rows[0]->type);
+        self::assertSame(510, $rows[1]->minute);
+        self::assertSame('08:30', $rows[1]->time());
+        self::assertSame('AC-301', $rows[1]->target);
+        self::assertSame(1450.5, $rows[1]->value);
+        self::assertSame(3, $rows[1]->line);
+    }
+
+    public function testAcceptsBomCrlfBlankLinesAndQuotedNames(): void
+    {
+        $text = "\xEF\xBB\xBFsim_time,type,target,value\r\n\r\n09:00,occupancy,\"Room 301\",1\r\n";
+        $rows = ScenarioLoader::parse($text);
+
+        self::assertCount(1, $rows);
+        self::assertSame('Room 301', $rows[0]->target);
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function badFiles(): array
+    {
+        return [
+            'empty'            => ['', 'empty'],
+            'wrong header'     => ["time,type,target,value\n", 'header'],
+            'three columns'    => [self::HEAD . "08:00,reading,AC-301\n", '4 columns'],
+            'hour 24'          => [self::HEAD . "24:00,reading,AC-301,10\n", 'HH:MM'],
+            'no leading zero'  => [self::HEAD . "8:00,reading,AC-301,10\n", 'HH:MM'],
+            'out of order'     => [self::HEAD . "09:00,reading,AC-301,10\n08:00,reading,AC-301,10\n", 'time order'],
+            'unknown type'     => [self::HEAD . "08:00,power,AC-301,10\n", 'occupancy or reading'],
+            'empty target'     => [self::HEAD . "08:00,reading,,10\n", 'target'],
+            'negative value'   => [self::HEAD . "08:00,reading,AC-301,-5\n", 'number'],
+            'text value'       => [self::HEAD . "08:00,reading,AC-301,abc\n", 'number'],
+            'occupancy 2'      => [self::HEAD . "08:00,occupancy,Room 301,2\n", '0 or 1'],
+            'reading too high' => [self::HEAD . "08:00,reading,AC-301,20001\n", 'at most'],
+        ];
+    }
+
+    #[DataProvider('badFiles')]
+    public function testRejectsBadFilesWithLineNumber(string $text, string $expected): void
+    {
+        $this->expectException(ScenarioException::class);
+        $this->expectExceptionMessageMatches('/' . preg_quote($expected, '/') . '/');
+        ScenarioLoader::parse($text);
+    }
+
+    public function testErrorNamesTheLine(): void
+    {
+        try {
+            ScenarioLoader::parse(self::HEAD . "08:00,reading,AC-301,10\n08:05,reading,AC-301,x\n");
+            self::fail('Expected ScenarioException');
+        } catch (ScenarioException $e) {
+            self::assertStringStartsWith('Line 3:', $e->getMessage());
+        }
+    }
+
+    public function testDueBetweenNeverReturnsARowTwice(): void
+    {
+        $rows = ScenarioLoader::parse(self::HEAD
+            . "00:00,occupancy,Lab 4,0\n08:30,occupancy,Lab 4,1\n08:30,reading,AC-Lab4,1900\n09:00,occupancy,Lab 4,0\n");
+
+        $first = ScenarioLoader::dueBetween($rows, -1, 510);
+        $second = ScenarioLoader::dueBetween($rows, 510, 540);
+
+        self::assertCount(3, $first);
+        self::assertCount(1, $second);
+        self::assertSame(540, $second[0]->minute);
+        self::assertSame([], ScenarioLoader::dueBetween($rows, 540, 1439));
+    }
+
+    public function testUnknownTargetsAreListed(): void
+    {
+        $rows = ScenarioLoader::parse(self::HEAD . "08:00,occupancy,Room 999,1\n08:00,reading,AC-301,10\n08:00,reading,Room 301,10\n");
+
+        $problems = ScenarioLoader::unknownTargets($rows, ['Room 301'], ['AC-301']);
+
+        self::assertSame([
+            'Line 2: no zone named "Room 999"',
+            'Line 4: no device named "Room 301"',
+        ], $problems);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function unsafeNames(): array
+    {
+        return [
+            'parent folder' => ['../.env'],
+            'absolute path' => ['/etc/passwd'],
+            'subfolder'     => ['sub/uiu.csv'],
+            'not csv'       => ['fallback-external.json'],
+            'upper case'    => ['UIU.csv'],
+        ];
+    }
+
+    #[DataProvider('unsafeNames')]
+    public function testLoadOnlyAcceptsPlainCsvNames(string $name): void
+    {
+        $this->expectException(ScenarioException::class);
+        (new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'))->load($name);
+    }
+
+    public function testShippedUiuWeekdayScenarioIsValid(): void
+    {
+        $rows = (new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'))->load('uiu-weekday.csv');
+
+        self::assertGreaterThan(40, count($rows));
+        self::assertSame(0, $rows[0]->minute);
+    }
+}
