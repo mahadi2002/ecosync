@@ -22,6 +22,11 @@
         }
     },
     "scripts": {
-        "test": "phpunit"
+        "test": "phpunit",
+        "coverage": [
+            "Composer\\Config::disableProcessTimeout",
+            "@putenv XDEBUG_MODE=coverage",
+            "@php -d pcov.enabled=1 vendor/bin/phpunit --coverage-html build/coverage --coverage-clover build/clover.xml --coverage-text"
+        ]
     }
 }

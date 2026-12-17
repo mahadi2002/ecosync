@@ -1,0 +1,92 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Simulation;
+
+/**
+ * Turns one simulated day of readings and state changes into kWh (FR-16).
+ * Pure maths, no database, so it is unit-tested on its own.
+ *
+ * How a device's draw is counted:
+ * - A reading holds from its second until that device's next reading or the end of the day.
+ * - Before its first reading a device draws nothing.
+ * - While the device is OFF or PAUSED it draws nothing. When it goes ON again the last
+ *   reading counts again (the engine stores no readings while a device is off, so the
+ *   last one before it went off is the best value there is).
+ * - While THROTTLED it draws half of its reading. Only EV chargers can be THROTTLED or
+ *   PAUSED (chk_devices_ev_states). Half is an estimate: the schema stores no charging
+ *   rate, and a throttled charger still draws, only less.
+ */
+final class EnergyIntegrator
+{
+    public const DAY_END_SECOND = 86_400;
+
+    /** Share of the reading a device draws in each state. */
+    private const STATE_FACTOR = [
+        'ON' => 1.0,
+        'THROTTLED' => 0.5,
+        'OFF' => 0.0,
+        'PAUSED' => 0.0,
+    ];
+
+    /**
+     * @param list<array{device_id: int, second: int, watts: float}> $readings
+     * @param list<array{device_id: int, second: int, state: string}> $changes state changes in the order they happened
+     * @param array<int, string> $initialStates device id => state at 00:00; a device not listed starts ON
+     */
+    public static function kwh(array $readings, array $changes, array $initialStates = [], int $dayEnd = self::DAY_END_SECOND): float
+    {
+        $total = 0.0;
+        foreach (self::byDevice($readings, $changes) as $deviceId => $events) {
+            $total += self::deviceWattSeconds($events, $initialStates[$deviceId] ?? 'ON', $dayEnd);
+        }
+        return $total / 3_600_000; // watt-seconds to kWh
+    }
+
+    public static function stateFactor(string $state): float
+    {
+        return self::STATE_FACTOR[$state] ?? 0.0;
+    }
+
+    /**
+     * @param list<array{device_id: int, second: int, watts: float}> $readings
+     * @param list<array{device_id: int, second: int, state: string}> $changes
+     * @return array<int, list<array{second: int, order: int, watts?: float, state?: string}>>
+     */
+    private static function byDevice(array $readings, array $changes): array
+    {
+        $events = [];
+        $order = 0;
+        foreach ($readings as $r) {
+            $events[$r['device_id']][] = ['second' => $r['second'], 'order' => $order++, 'watts' => (float) $r['watts']];
+        }
+        foreach ($changes as $c) {
+            $events[$c['device_id']][] = ['second' => $c['second'], 'order' => $order++, 'state' => $c['state']];
+        }
+        foreach ($events as &$list) {
+            // Same second: keep the given order, so the last change at a second wins.
+            usort($list, static fn (array $a, array $b): int => [$a['second'], $a['order']] <=> [$b['second'], $b['order']]);
+        }
+        unset($list);
+        return $events;
+    }
+
+    /** @param list<array{second: int, order: int, watts?: float, state?: string}> $events sorted by time */
+    private static function deviceWattSeconds(array $events, string $state, int $dayEnd): float
+    {
+        $watts = 0.0;
+        $from = 0;
+        $sum = 0.0;
+        foreach ($events as $event) {
+            $at = max(0, min($event['second'], $dayEnd));
+            $sum += $watts * self::stateFactor($state) * ($at - $from);
+            $from = $at;
+            if (isset($event['watts'])) {
+                $watts = $event['watts'];
+            } else {
+                $state = (string) $event['state'];
+            }
+        }
+        return $sum + $watts * self::stateFactor($state) * max(0, $dayEnd - $from);
+    }
+}
