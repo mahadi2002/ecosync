@@ -1,0 +1,133 @@
+'use strict';
+
+// Dashboard (FR-07, FR-08). Built on the GET api/dashboard.php shape documented in README.md.
+const $ = (id) => document.getElementById(id);
+const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
+const LEVEL_NAMES = { LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High', UNKNOWN: 'Unknown' };
+const STATUS_NAMES = { LIVE: 'live', STALE: 'last known value', NO_DATA: 'no data' };
+const CATEGORY_NAMES = { HVAC: 'HVAC', LIGHTING: 'Lighting', EV_CHARGER: 'EV charger', IT_LOAD: 'IT load' };
+
+// shortcut: mock data until SCRUM-18 wires the real API.
+const loadDashboard = async () => (await fetch('assets/mock/dashboard.json')).json();
+
+function showMessage(text, isError) {
+  $('message').textContent = text;
+  $('message').classList.toggle('error', isError);
+  $('message').hidden = text === '';
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text; // never innerHTML: names come from users
+  return node;
+}
+
+const time = (dateTime) => (dateTime ? dateTime.slice(11, 16) : '');
+const watts = (w) => (w >= 1000 ? `${(w / 1000).toFixed(2)} kW` : `${w} W`);
+const orDash = (value, unit) => (value === null || value === undefined ? '-' : `${value}${unit}`);
+
+function renderStatus(status) {
+  const badge = $('api-status');
+  badge.className = `badge status-${status.overall.toLowerCase()}`;
+  badge.textContent = { LIVE: 'APIs live', STALE: 'APIs: last known values', NO_DATA: 'APIs: no data' }[status.overall];
+  badge.title = `Carbon: ${STATUS_NAMES[status.carbon.status]} ${time(status.carbon.fetched_at)}. `
+    + `Weather: ${STATUS_NAMES[status.weather.status]} ${time(status.weather.fetched_at)}.`;
+}
+
+function renderBanner(banner, status) {
+  $('banner').className = `banner level-${banner.level.toLowerCase()}`;
+  $('banner-title').textContent = banner.g_per_kwh === null ? banner.title : `${banner.title} (${banner.g_per_kwh} g CO2/kWh)`;
+  const stale = status.carbon.status === 'STALE' ? ` Last updated at ${time(status.carbon.fetched_at)}.` : '';
+  $('banner-message').textContent = banner.message + stale;
+  $('banner').hidden = false;
+}
+
+function renderKpis({ grid_carbon: carbon, weather, active_load: load, today_carbon: today, carbon_saved: saved }, status) {
+  $('kpi-carbon').textContent = orDash(carbon.g_per_kwh, ' g/kWh');
+  $('kpi-carbon-sub').textContent = `${LEVEL_NAMES[carbon.level]}${carbon.zone ? `, zone ${carbon.zone}` : ''}`
+    + (status.carbon.status === 'STALE' ? `, at ${time(status.carbon.fetched_at)}` : '');
+
+  $('kpi-weather').textContent = orDash(weather.temperature_c, ' °C');
+  $('kpi-weather-sub').textContent = weather.solar_w_m2 === null
+    ? 'No weather data yet'
+    : `Solar ${LEVEL_NAMES[weather.solar_level].toLowerCase()} (${weather.solar_w_m2} W/m²), clouds ${weather.cloud_cover_pct}%`;
+
+  $('kpi-load').textContent = watts(load.watts);
+  $('kpi-load-sub').textContent = `${load.devices_on} of ${load.devices_total} devices on`;
+
+  $('kpi-today').textContent = `${today.kg} kg CO2`;
+  $('kpi-today-sub').textContent = `${today.kwh} kWh used today`;
+
+  $('kpi-saved').textContent = orDash(saved.kg, ' kg CO2');
+  $('kpi-saved-sub').textContent = saved.kg === null ? 'Shown after the first simulation run' : 'Compared with automation off';
+}
+
+function deviceRow(device) {
+  const row = el('li', 'device');
+  const info = el('div', 'device-info');
+  const name = el('span', 'device-name', device.name);
+  info.append(name, el('span', 'muted', `${CATEGORY_NAMES[device.category]}, ${watts(device.rated_watt)}`));
+  if (device.safety_critical) info.append(el('span', 'badge safety', 'Safety-critical'));
+
+  const state = el('span', `badge state-${device.state.toLowerCase()}`, device.state);
+
+  const label = el('label', 'switch');
+  const input = el('input');
+  input.type = 'checkbox';
+  input.setAttribute('role', 'switch');
+  input.checked = device.state !== 'OFF';
+  input.disabled = true; // SCRUM-18 turns the switches on
+  input.setAttribute('aria-label', `${device.name} power`);
+  label.append(input, el('span', 'slider'));
+
+  row.append(info, state, label);
+  return row;
+}
+
+function renderZones(zones) {
+  $('zones').replaceChildren(...zones.map((zone) => {
+    const card = el('article', 'zone');
+    const head = el('header', 'zone-head');
+    const title = el('h3', '', zone.name);
+    head.append(
+      title,
+      el('span', 'muted', `Floor ${zone.floor}`),
+      el('span', `badge ${zone.occupied ? 'active' : ''}`, zone.occupied ? 'Occupied' : 'Empty'),
+      el('span', 'zone-load', watts(zone.load_watts)),
+    );
+    const list = el('ul', 'devices');
+    if (zone.devices.length === 0) list.append(el('li', 'muted', 'No devices in this zone yet.'));
+    else list.append(...zone.devices.map(deviceRow));
+    card.append(head, list);
+    return card;
+  }));
+}
+
+async function refresh() {
+  const data = await loadDashboard();
+  renderStatus(data.api_status);
+  renderBanner(data.banner, data.api_status);
+  renderKpis(data.kpis, data.api_status);
+  renderZones(data.zones);
+  $('updated').textContent = `Updated at ${time(data.generated_at)}`;
+}
+
+$('refresh').addEventListener('click', () => refresh().catch((error) => showMessage(error.message, true)));
+
+$('logout').addEventListener('click', async () => {
+  try {
+    await Api.post('api/auth/logout.php');
+    window.location.assign('login.html');
+  } catch (error) {
+    showMessage(error.message, true);
+  }
+});
+
+(async () => {
+  const me = await Api.me();
+  $('who').textContent = me.full_name;
+  $('role').textContent = ROLE_NAMES[me.role];
+  $('users-link').hidden = me.role !== 'SUPER_ADMIN';
+  await refresh();
+})().catch((error) => showMessage(error.message, true));
