@@ -1,0 +1,50 @@
+sim_time,type,target,value
+00:00,occupancy,Room 301,0
+00:00,occupancy,Room 302,0
+00:00,occupancy,Lab 4,0
+00:00,occupancy,Faculty Office,0
+00:00,reading,Server Rack,1150
+00:00,reading,Network Switch,140
+06:00,reading,Server Rack,1120
+08:30,occupancy,Room 301,1
+08:30,reading,AC-301,1450
+08:30,reading,Lights-301,240
+08:30,reading,Projector-301,290
+08:30,occupancy,Lab 4,1
+08:30,reading,AC-Lab4,1900
+08:30,reading,Lights-Lab4,360
+08:30,reading,PCs-Lab4,4100
+09:00,occupancy,Faculty Office,1
+09:00,reading,AC-Faculty,1150
+09:00,reading,Lights-Faculty,160
+09:30,reading,Server Rack,1180
+10:00,occupancy,Room 301,0
+10:10,occupancy,Room 301,1
+11:30,occupancy,Lab 4,0
+11:30,reading,PCs-Lab4,600
+11:40,occupancy,Room 301,0
+11:50,occupancy,Room 302,1
+11:50,reading,AC-302,1480
+11:50,reading,Lights-302,240
+12:00,reading,Server Rack,1210
+12:00,reading,Network Switch,150
+13:00,occupancy,Faculty Office,0
+13:20,occupancy,Room 302,0
+14:00,occupancy,Faculty Office,1
+14:00,occupancy,Room 301,1
+14:00,reading,AC-301,1500
+14:00,occupancy,Lab 4,1
+14:00,reading,AC-Lab4,1950
+14:00,reading,PCs-Lab4,4300
+15:00,reading,AC-Lab4,2250
+15:30,occupancy,Room 301,0
+15:40,occupancy,Room 302,1
+16:00,reading,AC-Lab4,1980
+17:00,occupancy,Lab 4,0
+17:00,reading,PCs-Lab4,650
+17:10,occupancy,Room 302,0
+17:30,occupancy,Faculty Office,0
+18:30,reading,AC-Faculty,1100
+20:00,reading,Server Rack,1160
+20:00,reading,Network Switch,140
+23:30,reading,Server Rack,1140

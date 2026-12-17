@@ -1,5 +1,6 @@
 -- EcoSync demo data (SCRUM-7). Run after schema.sql, on an empty database.
--- Contents: 1 Super Admin, 4 UIU zones, 12 devices, 5 settings.
+-- Contents: 1 Super Admin, 4 UIU zones, 12 devices, 5 settings, 4 rules,
+-- 1 scenario and the simulation clock.
 
 SET NAMES utf8mb4;
 START TRANSACTION;
@@ -39,5 +40,23 @@ INSERT INTO settings (setting_key, setting_value, description) VALUES
 ('working_hours_start',      '09:00', 'Start of working hours'),
 ('working_hours_end',        '18:00', 'End of working hours'),
 ('override_minutes',         '60',    'How long a manual switch beats the rules');
+
+-- The 4 rules of FR-10. created_by is the Super Admin from this seed.
+INSERT INTO rules (name, condition_key, action_key, priority, grace_minutes, enabled, created_by)
+SELECT r.name, r.condition_key, r.action_key, r.priority, r.grace_minutes, 1,
+       (SELECT id FROM users WHERE super_admin_flag = 1)
+FROM (
+    SELECT 'Pause EV chargers at high carbon' AS name, 'CARBON_HIGH' AS condition_key,
+           'PAUSE_EV_CHARGERS' AS action_key, 1 AS priority, 0 AS grace_minutes
+    UNION ALL SELECT 'Raise AC setpoint at high carbon', 'CARBON_HIGH', 'RAISE_AC_SETPOINT_2C', 2, 0
+    UNION ALL SELECT 'Lights off in empty zones', 'ZONE_EMPTY', 'LIGHTS_OFF', 3, 30
+    UNION ALL SELECT 'Start delayed heavy loads at high solar', 'SOLAR_HIGH', 'START_DEFERRED_LOADS', 4, 0
+) AS r;
+
+INSERT INTO scenarios (name, csv_path) VALUES ('UIU weekday', 'uiu-weekday.csv');
+
+-- The simulated clock starts paused at midnight of a fixed demo day, at 1x.
+INSERT INTO sim_state (id, scenario_id, sim_time, speed, running, last_tick_real)
+SELECT 1, id, '2026-12-21 00:00:00', 1, 0, NULL FROM scenarios WHERE csv_path = 'uiu-weekday.csv';
 
 COMMIT;

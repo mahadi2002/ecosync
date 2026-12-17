@@ -64,7 +64,7 @@ abstract class DatabaseTestCase extends TestCase
     }
 
     /** Runs a .sql file one statement at a time. Statements end with ";" at the end of a line. */
-    private static function runSqlFile(string $file): void
+    protected static function runSqlFile(string $file): void
     {
         $lines = array_filter(
             explode("\n", str_replace("\r\n", "\n", (string) file_get_contents($file))),
