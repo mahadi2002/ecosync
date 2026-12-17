@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zones and devices - EcoSync</title>
+  <link rel="stylesheet" href="assets/css/app.css">
+  <script src="assets/js/api.js" defer></script>
+  <script src="assets/js/zones.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./">EcoSync</a>
+    <nav class="nav" aria-label="Main">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="zones.html" aria-current="page">Zones</a>
+      <a href="users.html" id="users-link" hidden>Users</a>
+    </nav>
+    <span class="who"><span id="who"></span> <span class="badge role" id="role"></span></span>
+    <button class="secondary" type="button" id="logout">Log out</button>
+  </header>
+
+  <main class="page">
+    <h1>Zones and devices</h1>
+    <p class="message" id="message" role="status" hidden></p>
+
+    <section class="panel" aria-labelledby="zones-title">
+      <div class="panel-head">
+        <h2 id="zones-title">Zones</h2>
+        <button type="button" id="zone-add">Add zone</button>
+      </div>
+
+      <form class="card-form" id="zone-form" hidden novalidate>
+        <h3 id="zone-form-title">Add zone</h3>
+        <div class="form-grid">
+          <div>
+            <label for="zone-name">Name</label>
+            <input id="zone-name" name="name" maxlength="100" required>
+          </div>
+          <div>
+            <label for="zone-floor">Floor</label>
+            <input id="zone-floor" name="floor" maxlength="20" required>
+          </div>
+          <div>
+            <label for="zone-type">Type</label>
+            <select id="zone-type" name="type" required>
+              <option value="CLASSROOM">Classroom</option>
+              <option value="LAB">Lab</option>
+              <option value="OFFICE">Office</option>
+              <option value="HOME_ROOM">Home room</option>
+              <option value="EV_BAY">EV bay</option>
+            </select>
+          </div>
+          <div class="wide">
+            <label for="zone-description">Description <span class="muted">(optional)</span></label>
+            <input id="zone-description" name="description" maxlength="500">
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" id="zone-save">Save zone</button>
+          <button class="secondary" type="button" id="zone-cancel">Cancel</button>
+        </div>
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">Name</th><th scope="col">Floor</th><th scope="col">Type</th><th scope="col">Devices</th><th scope="col">Description</th><th scope="col">Actions</th></tr>
+          </thead>
+          <tbody id="zone-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="devices-title">
+      <div class="panel-head">
+        <h2 id="devices-title">Devices</h2>
+        <label class="inline" for="zone-filter">Zone
+          <select id="zone-filter"><option value="">All zones</option></select>
+        </label>
+        <button type="button" id="device-add">Add device</button>
+      </div>
+
+      <form class="card-form" id="device-form" hidden novalidate>
+        <h3 id="device-form-title">Add device</h3>
+        <div class="form-grid">
+          <div>
+            <label for="device-zone">Zone</label>
+            <select id="device-zone" name="zone_id" required></select>
+          </div>
+          <div>
+            <label for="device-name">Name</label>
+            <input id="device-name" name="name" maxlength="100" required>
+          </div>
+          <div>
+            <label for="device-category">Category</label>
+            <select id="device-category" name="category" required>
+              <option value="HVAC">HVAC</option>
+              <option value="LIGHTING">Lighting</option>
+              <option value="EV_CHARGER">EV charger</option>
+              <option value="IT_LOAD">IT load</option>
+            </select>
+          </div>
+          <div>
+            <label for="device-watt">Rated watts</label>
+            <input id="device-watt" name="rated_watt" type="number" min="1" max="20000" step="1" required>
+            <p class="hint">1 to 20000 W</p>
+          </div>
+          <div>
+            <label for="device-priority">Priority</label>
+            <select id="device-priority" name="priority">
+              <option value="LOW">Low</option>
+              <option value="HIGH">High</option>
+            </select>
+          </div>
+          <div id="safety-field" hidden>
+            <label class="check"><input type="checkbox" id="device-safety" name="safety_critical"> Safety-critical</label>
+            <p class="hint">Only the Super Admin can switch it off.</p>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" id="device-save">Save device</button>
+          <button class="secondary" type="button" id="device-cancel">Cancel</button>
+        </div>
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">Name</th><th scope="col">Zone</th><th scope="col">Category</th><th scope="col">Watts</th><th scope="col">State</th><th scope="col">Active hours</th><th scope="col">kWh</th><th scope="col">Actions</th></tr>
+          </thead>
+          <tbody id="device-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
