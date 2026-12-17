@@ -144,6 +144,8 @@ final class SiteBuilderTest extends TestCase
             'entity github link' => ['site/src/index.html', '<a href="https://github&#46;com/mahadi2002/ecosync">x</a>'],
             'entity password in text' => ['site/src/index.html', '<p>Operator&#64;2026</p>'],
             'style block url' => ['site/src/index.html', '<style>body{background:url(https://evil.example/a.png)}</style>'],
+            'html5 entity url' => ['site/src/index.html', '<p style="background:url(https&colon;//evil.example/a.png)">x</p>'],
+            'css escaped url' => ['site/src/site.css', 'a { background: url("\\/\\/evil.example/a.png"); }'],
             'css import' => ['site/src/site.css', '@import "https://evil.example/a.css";'],
             'gt inside attribute' => ['site/src/index.html', '<a title="a>b" href="missing.html">x</a>'],
         ];
@@ -327,5 +329,47 @@ final class SiteBuilderTest extends TestCase
     {
         $this->put('site/src/index.html', '<img src="data:image/png;base64,AA" srcset="data:image/png;base64,AAAA 1x">');
         $this->assertContains('index.html: data: URL not allowed in srcset', $this->build());
+    }
+
+    public function testDeployTokenNeverAppearsInEarlyErrors(): void
+    {
+        putenv('CLOUDFLARE_API_TOKEN=cfTOKENsecret123');
+        try {
+            $this->put('elsewhere.txt', 'x');
+            symlink($this->root . '/elsewhere.txt', $this->root . '/site/src/cfTOKENsecret123.html');
+            $errors = $this->build();
+            $this->assertNotSame([], $errors);
+            $this->assertStringNotContainsString('cfTOKENsecret123', implode("\n", $errors));
+            $errors = (new \SiteBuilder($this->root, $this->tmp . '/cfTOKENsecret123/../o3'))->build();
+            $this->assertNotSame([], $errors);
+            $this->assertStringNotContainsString('cfTOKENsecret123', implode("\n", $errors));
+        } finally {
+            putenv('CLOUDFLARE_API_TOKEN');
+        }
+    }
+
+    public function testPercentEncodedTokenInALinkFails(): void
+    {
+        putenv('CLOUDFLARE_API_TOKEN=cfTOKENsecret123');
+        try {
+            $this->put('site/src/index.html', '<a href="https://x.example/?t=%63fTOKENsecret123">a</a>');
+            $this->assertNotSame([], $this->build());
+        } finally {
+            putenv('CLOUDFLARE_API_TOKEN');
+        }
+    }
+
+    public function testDotRootAndDotOutStillWork(): void
+    {
+        $cwd = getcwd();
+        chdir($this->root);
+        try {
+            $this->assertSame([], (new \SiteBuilder('.', './site/dist'))->build());
+            $this->assertFileExists($this->root . '/site/dist/index.html');
+            $this->assertNotSame([], (new \SiteBuilder('.', './docs'))->build());
+            $this->assertFileExists($this->root . '/docs/demo-script.md');
+        } finally {
+            chdir((string) $cwd);
+        }
     }
 }

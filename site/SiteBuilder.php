@@ -44,14 +44,30 @@ TXT;
 
     public function __construct(private string $root, private string $out)
     {
-        $this->root = rtrim($root, '/');
-        $this->out = rtrim($out, '/');
+        $this->root = self::spelledOut($root);
+        $this->out = self::spelledOut($out);
+    }
+
+    /** Absolute path from the current folder, with "." and empty segments dropped ("..", if any, kept). */
+    private static function spelledOut(string $path): string
+    {
+        if ($path === '' || $path[0] !== '/') {
+            $path = getcwd() . '/' . $path;
+        }
+        $kept = array_filter(explode('/', $path), static fn (string $seg): bool => $seg !== '' && $seg !== '.');
+        return '/' . implode('/', $kept);
     }
 
     /** @return list<string> failure messages; empty means success */
     public function build(): array
     {
         $this->errors = [];
+        return $this->withoutDeployToken($this->run());
+    }
+
+    /** @return list<string> */
+    private function run(): array
+    {
         $src = $this->root . '/site/src';
         if (is_link($src)) {
             return ['site/src must be a real folder, not a symlink'];
@@ -60,7 +76,7 @@ TXT;
             return ['site/src is missing'];
         }
         if (!$this->outIsSafe()) {
-            return ["refusing to build into {$this->out}: inside the repo only site/dist may be used, with no . or .. in the path"];
+            return ["refusing to build into {$this->out}: inside the repo only site/dist may be used, with no .. in the path"];
         }
         $this->findSymlinks($src, 'site/src');
         if ($this->errors !== []) {
@@ -78,7 +94,7 @@ TXT;
         $this->check();
         file_put_contents($this->out . '/_headers', self::HEADERS);
 
-        return $this->withoutDeployToken($this->errors);
+        return $this->errors;
     }
 
     /**
@@ -99,7 +115,7 @@ TXT;
     private function outIsSafe(): bool
     {
         foreach (explode('/', $this->out) as $segment) {
-            if ($segment === '.' || $segment === '..') {
+            if ($segment === '..') {
                 return false; // spelled-out paths only, so the prefix checks below can't be walked around
             }
         }
@@ -225,7 +241,8 @@ TXT;
             $body = (string) file_get_contents($this->out . '/' . $rel);
             $this->scan($rel, $body, $patterns);
             if ($ext === 'html' || $ext === 'css') {
-                if (preg_match('~(url\(|@import)\s*[\'"]?\s*(https?:)?//~i', html_entity_decode($body))) {
+                $plain = str_replace('\\', '', html_entity_decode($body, ENT_QUOTES | ENT_HTML5));
+                if (preg_match('~(url\(|@import)\s*[\'"]?\s*(https?:)?//~i', $plain)) {
                     $this->errors[] = "$rel: external url() or @import not allowed";
                 }
             }
@@ -282,6 +299,7 @@ TXT;
     private function checkUrl(string $rel, string $attr, string $url, bool $isAnchorHref, array $patterns): void
     {
         $this->scan("$rel ($attr $url)", $url, $patterns);
+        $this->scan("$rel ($attr, decoded)", rawurldecode($url), $patterns);
         if ($url === '' || $url[0] === '#') {
             return;
         }
