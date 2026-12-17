@@ -174,7 +174,7 @@ await Api.post('api/zones.php', { name: 'Room 303', floor: '3', type: 'CLASSROOM
           weather: {temperature_c, cloud_cover_pct, solar_w_m2, solar_level},
           active_load: {watts, devices_on, devices_total},                             // sum of rated_watt of ON devices
           today_carbon: {kwh, kg},
-          carbon_saved: {kg} },                                                        // null until Sprint 4
+          carbon_saved: {kg, run_at} },                                                        // kg null before the first savings run
   zones: [ { id, name, floor, type, occupied, load_watts, devices: [ {id, name, category, rated_watt, safety_critical, state, override_until, ...} ] } ] }
 ```
 
