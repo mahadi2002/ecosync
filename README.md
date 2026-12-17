@@ -37,7 +37,7 @@ Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS +
 
 Re-running `schema.sql` drops and recreates all tables, so it also wipes the data. Run `seed.sql` again after it.
 
-**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`.
+**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, and the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`. Import them in number order.
 
 ### Demo login
 
@@ -88,14 +88,29 @@ vendor/bin/phpunit
 
 Integration tests rebuild their own database, `ecosync_test`, never `ecosync`. See `tests/README.md`. GitHub Actions runs the same tests on every pull request.
 
+
+## Scenario files
+
+A scenario is one simulated day, read by `src/Simulation/ScenarioLoader.php`. Rows must be in time order:
+
+```
+sim_time,type,target,value
+08:30,occupancy,Room 301,1
+08:30,reading,AC-301,1450
+```
+
+- `occupancy`: the target is a zone name, and the value is 1 (occupied) or 0 (empty).
+- `reading`: the target is a device name, and the value is the watts it draws while ON (0 to 20000).
+- Names must match the zones and devices in the database exactly. `tests/Integration/Sprint3SchemaTest.php` checks this for `uiu-weekday.csv`.
+
 ## Folder layout
 
 ```
 public/         web root: HTML pages, assets, api/*.php
 bin/            command-line scripts (refresh-external.php)
-src/            PHP classes (namespace App\): Http, External, Models, Repositories, Services, Exceptions
+src/            PHP classes (namespace App\): Http, External, Models, Repositories, Services, Simulation, Exceptions
 database/       schema.sql, seed.sql, migrations/, set_password.php
-scenarios/      24-hour scenario CSV files, fallback-external.json
+scenarios/      24-hour scenario CSV files (uiu-weekday.csv), fallback-external.json
 tests/          Unit, Integration, selenium, postman
 docs/           SRS and diagrams (*.mmd + *.png)
 ```
