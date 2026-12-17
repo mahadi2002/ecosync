@@ -30,7 +30,7 @@ class OccupancyRepository
         ];
     }
 
-    /** The simulated clock, or null before migration 003 is imported. */
+    /** The simulated clock, or null if sim_state has no row. */
     public function simTime(): ?string
     {
         $value = $this->pdo->query('SELECT sim_time FROM sim_state WHERE id = 1')->fetchColumn();
@@ -38,20 +38,42 @@ class OccupancyRepository
     }
 
     /**
-     * Marks the zone occupied or empty and writes one QR row to occupancy_log, both or neither.
-     * last_occupied_at keeps the last real time the room was marked in use.
+     * Occupied or not at $simTime, from the latest occupancy_log row at or before it,
+     * the same way the simulation reads it. Null if the zone has no row yet.
      */
-    public function checkIn(int $zoneId, bool $occupied, string $simTime): void
+    public function occupiedAt(int $zoneId, string $simTime): ?bool
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT occupied FROM occupancy_log WHERE zone_id = ? AND sim_time <= ?
+             ORDER BY sim_time DESC, id DESC LIMIT 1'
+        );
+        $stmt->execute([$zoneId, $simTime]);
+        $value = $stmt->fetchColumn();
+        return $value === false ? null : (int) $value === 1;
+    }
+
+    /**
+     * Marks the zone occupied or empty and writes one QR row to occupancy_log, both or neither.
+     * The row is stamped with the simulated clock, read under the same lock a tick takes,
+     * so a tick cannot slip a later scenario row in between. Without a clock row,
+     * $fallbackTime is used. last_occupied_at keeps the last real time the room was in use.
+     *
+     * @return string the time written to occupancy_log
+     */
+    public function checkIn(int $zoneId, bool $occupied, string $fallbackTime): string
     {
         $this->pdo->beginTransaction();
         try {
+            $simTime = $this->pdo->query('SELECT sim_time FROM sim_state WHERE id = 1 FOR UPDATE')->fetchColumn();
+            $at = $simTime === false ? $fallbackTime : (string) $simTime;
             $this->pdo->prepare(
                 'UPDATE zones SET occupied = ?, last_occupied_at = IF(? = 1, NOW(), last_occupied_at) WHERE id = ?'
             )->execute([(int) $occupied, (int) $occupied, $zoneId]);
             $this->pdo->prepare(
                 "INSERT INTO occupancy_log (zone_id, occupied, source, sim_time) VALUES (?, ?, 'QR', ?)"
-            )->execute([$zoneId, (int) $occupied, $simTime]);
+            )->execute([$zoneId, (int) $occupied, $at]);
             $this->pdo->commit();
+            return $at;
         } catch (Throwable $e) {
             $this->pdo->rollBack();
             throw $e;

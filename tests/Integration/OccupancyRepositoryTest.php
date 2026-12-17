@@ -31,7 +31,10 @@ final class OccupancyRepositoryTest extends DatabaseTestCase
         $zoneId = (int) $pdo->query("SELECT id FROM zones WHERE name = 'Room 302'")->fetchColumn();
         $repo = new OccupancyRepository($pdo);
 
-        $repo->checkIn($zoneId, true, '2026-12-21 09:05:00');
+        $pdo->exec("UPDATE sim_state SET sim_time = '2026-12-21 09:05:00' WHERE id = 1");
+        self::assertSame('2026-12-21 09:05:00', $repo->checkIn($zoneId, true, '2000-01-01 00:00:00'));
+        self::assertTrue($repo->occupiedAt($zoneId, '2026-12-21 09:05:00'));
+        self::assertNull($repo->occupiedAt($zoneId, '2026-12-21 09:04:59'));
 
         $zone = $pdo->query("SELECT occupied, last_occupied_at FROM zones WHERE id = $zoneId")->fetch();
         self::assertSame(1, (int) $zone['occupied']);
@@ -43,8 +46,26 @@ final class OccupancyRepositoryTest extends DatabaseTestCase
         // The simulation sees the check-in.
         self::assertTrue((new SimulationRepository($pdo))->occupancyAt('2026-12-21 09:10:00')['Room 302']);
 
-        $repo->checkIn($zoneId, false, '2026-12-21 10:00:00');
+        $pdo->exec("UPDATE sim_state SET sim_time = '2026-12-21 10:00:00' WHERE id = 1");
+        $repo->checkIn($zoneId, false, '2000-01-01 00:00:00');
         self::assertSame(0, (int) $pdo->query("SELECT occupied FROM zones WHERE id = $zoneId")->fetchColumn());
         self::assertFalse((new SimulationRepository($pdo))->occupancyAt('2026-12-21 10:00:00')['Room 302']);
+        $pdo->exec("UPDATE sim_state SET sim_time = '2026-12-21 00:00:00' WHERE id = 1");
+    }
+
+    public function testCheckInWithoutAClockRowUsesTheFallbackTime(): void
+    {
+        $pdo = $this->pdo();
+        $zoneId = (int) $pdo->query("SELECT id FROM zones WHERE name = 'Room 301'")->fetchColumn();
+        $saved = $pdo->query('SELECT * FROM sim_state WHERE id = 1')->fetch();
+        $pdo->exec('DELETE FROM sim_state');
+        try {
+            $repo = new OccupancyRepository($pdo);
+            self::assertNull($repo->simTime());
+            self::assertSame('2026-12-17 10:00:00', $repo->checkIn($zoneId, true, '2026-12-17 10:00:00'));
+        } finally {
+            $pdo->prepare('INSERT INTO sim_state (id, scenario_id, sim_time, speed, running, last_tick_real) VALUES (?, ?, ?, ?, ?, ?)')
+                ->execute(array_values($saved));
+        }
     }
 }
