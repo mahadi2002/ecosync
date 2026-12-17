@@ -183,3 +183,18 @@ The dashboard reads `external_cache.payload` as the API sent it: Electricity Map
 `POST api/devices/toggle.php?id=` with `{ "state": "ON" | "OFF" }` (SA, AO) switches a device, sets `override_until` to now + `override_minutes`, and logs a MANUAL row in `device_state_log`. It returns 403 when an Admin/Operator switches off a safety-critical device and 409 when the state changed in the meantime. Asking for the current state changes nothing.
 
 Unit tests for this live in `tests/Unit/` (namespace `Tests\Unit`). Until the PHPUnit setup lands (SCRUM-21), run them with `phpunit --bootstrap src/bootstrap.php tests/Unit`.
+
+## Simulation API (SCRUM-29)
+
+The page that runs the simulation calls `POST /api/simulation/tick.php` once a second while it plays. Only one tab should do this; other screens read `GET /api/simulation/control.php`.
+
+| Call | Body | Does |
+|---|---|---|
+| `GET /api/simulation/control.php` | | Current clock, speed, occupancy |
+| `POST /api/simulation/control.php` | `{"action":"play"}` / `{"action":"pause"}` | Start or stop the clock |
+| | `{"action":"speed","speed":60}` | 1, 10 or 60 |
+| | `{"action":"step","minutes":15}` | Move forward 1 to 240 simulated minutes |
+| | `{"action":"reset","scenario_id":1}` | Back to 00:00, paused, clears that day's replay data (QR check-ins stay); `scenario_id` is optional |
+| `POST /api/simulation/tick.php` | | Advance by real seconds x speed (at most 5 real seconds per tick), apply the CSV rows due, run the rules |
+
+Every response has `sim_time`, `speed`, `running`, `day_over`, `occupancy` (zone name to true/false), `events` (rows applied in this call) and `rule_decisions`. Readings are stored only for devices that are ON. Rules plug in through `App\Simulation\RuleRunner`; until the RuleEngine (SCRUM-26) exists, `NoRules` is used.
