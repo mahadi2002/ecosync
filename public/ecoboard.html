@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Eco Board - EcoSync</title>
+  <link rel="stylesheet" href="assets/css/app.css">
+  <link rel="stylesheet" href="assets/css/ecoboard.css">
+  <script src="assets/js/ecoboard.js" defer></script>
+</head>
+<body class="ecoboard">
+  <main class="board">
+    <header class="board-head">
+      <h1>EcoSync Eco Board</h1>
+      <p class="board-updated" id="updated" aria-live="off">Last updated: -</p>
+    </header>
+
+    <p class="board-error" id="error" role="alert" hidden></p>
+
+    <section class="board-grid" aria-label="Building energy now">
+      <article class="tile tile-load">
+        <h2>Power in use</h2>
+        <p class="big"><span id="load">-</span> <span class="unit">kW</span></p>
+        <p class="sub" id="load-sub"></p>
+      </article>
+      <article class="tile">
+        <h2>Rooms in use</h2>
+        <p class="big"><span id="zones">-</span></p>
+        <p class="sub" id="zones-sub"></p>
+      </article>
+      <article class="tile">
+        <h2>Grid carbon</h2>
+        <p class="big"><span id="carbon">-</span> <span class="unit">g/kWh</span></p>
+        <p class="sub" id="carbon-sub"></p>
+      </article>
+    </section>
+
+    <section class="board-grid" aria-label="Savings from automation">
+      <article class="tile tile-save">
+        <h2>Energy saved</h2>
+        <p class="big"><span id="saved-kwh">-</span> <span class="unit">kWh</span></p>
+      </article>
+      <article class="tile tile-save">
+        <h2>CO2 avoided</h2>
+        <p class="big"><span id="saved-co2">-</span> <span class="unit">kg</span></p>
+      </article>
+      <article class="tile tile-save">
+        <h2>Money saved</h2>
+        <p class="big"><span id="saved-bdt">-</span> <span class="unit">BDT</span></p>
+      </article>
+    </section>
+    <p class="board-note" id="saved-note"></p>
+  </main>
+</body>
+</html>
