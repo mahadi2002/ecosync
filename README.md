@@ -225,3 +225,28 @@ python -m pytest tests/selenium -v
 ```
 
 Setup, settings and what the tests leave in the database are in `tests/selenium/README.md`. PHPUnit does not run them.
+
+## Savings report (SCRUM-36)
+
+FR-16: replays the scenario day twice, with automation off (baseline, `NoRules`) and with the rules on, and compares the energy. `src/Services/SavingsCalculator.php` does the run; `src/Simulation/EnergyIntegrator.php` turns readings into kWh.
+
+| Call | Who | Does |
+|---|---|---|
+| `POST /api/savings/run.php` | SA | Runs both replays (a second or less), stores a `savings_runs` row, returns it with 201 |
+| `GET /api/savings.php` | SA, AO | `{ automation_available, latest, runs }`, the last 10 runs, newest first |
+
+A run returns `baseline_kwh`, `automated_kwh`, `saved_kwh`, `co2_saved_kg` (saved kWh x `carbon_factor_kg_per_kwh`, 0.55) and `bdt_saved` (saved kWh x `tariff_bdt_per_kwh`, 8), plus `automation_available` and `rule_decisions`. It is refused with 409 while the simulation plays or while another run is going.
+
+How a run works:
+
+- Both replays start at 00:00 with every device ON and no manual override, and step through the day 15 minutes at a time; the rules run after each step.
+- A reading counts from its time until that device's next reading or midnight. OFF and PAUSED draw nothing; a device that goes ON again draws its last reading. THROTTLED (EV chargers only) counts as half.
+- Afterwards the device states and overrides, the clock, and the day's readings and scenario occupancy are put back as they were. Rule log rows written during the replays are removed, since those decisions never happened.
+
+Until the RuleEngine (SCRUM-26) is passed in `SavingsCalculatorFactory`, the automated replay also uses `NoRules`, so every run saves 0 and says `automation_available: false`.
+
+The dashboard's carbon-saved card (`kpis.carbon_saved`) now shows `{ kg, run_at }` of the latest run, and `kg: null` before the first run.
+
+## Test coverage (SCRUM-40)
+
+`composer coverage` runs PHPUnit with PCOV or Xdebug and writes the HTML report to `build/coverage/index.html`. Setup, including Xdebug on XAMPP, is in `tests/README.md`. CI uploads the same report as the `coverage-report` artifact on every run.

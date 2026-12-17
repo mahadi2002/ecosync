@@ -52,3 +52,65 @@ jobs:
           TEST_DB_USER: root
           TEST_DB_PASS: ci-root
           TEST_DB_REQUIRED: '1'
+
+  coverage:
+    # Line coverage report (SCRUM-40, NFR-06). Report only for now: no percentage fails the build.
+    # The 80% line gate for RuleEngine and DeviceStateMachine is added once those classes exist (SCRUM-26, SCRUM-13).
+    name: Coverage (PHP 8.2, PCOV)
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci-root
+          MARIADB_DATABASE: ecosync_test
+        ports:
+          - 3306/tcp
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=10s --health-timeout=5s --health-retries=5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring, curl
+          coverage: pcov
+          tools: composer
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Run PHPUnit with coverage
+        run: |
+          set -o pipefail
+          mkdir -p build
+          composer coverage | tee build/coverage.txt
+        env:
+          TEST_DB_HOST: 127.0.0.1
+          TEST_DB_PORT: ${{ job.services.mariadb.ports['3306'] }}
+          TEST_DB_NAME: ecosync_test
+          TEST_DB_USER: root
+          TEST_DB_PASS: ci-root
+          TEST_DB_REQUIRED: '1'
+
+      - name: Coverage summary
+        if: always()
+        run: |
+          if [ -f build/coverage.txt ]; then
+            sed -n '/Code Coverage Report/,$p' build/coverage.txt
+            { echo '```'; sed -n '/Code Coverage Report/,$p' build/coverage.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: |
+            build/coverage/
+            build/clover.xml
+            build/coverage.txt
+          if-no-files-found: warn
