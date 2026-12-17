@@ -2,7 +2,6 @@
 .env
 # dependencies
 /vendor/
-composer.lock
 # tooling
 .phpunit.result.cache
 .phpunit.cache/
@@ -13,3 +12,5 @@ coverage/
 Thumbs.db
 .idea/
 .vscode/
+# static site build output
+site/dist/
