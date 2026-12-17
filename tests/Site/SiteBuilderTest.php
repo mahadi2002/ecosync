@@ -22,6 +22,7 @@ final class SiteBuilderTest extends TestCase
         $this->out = $this->tmp . '/out';
         $this->put('site/src/index.html', '<!doctype html><a href="docs.html">docs</a><img src="img/use-case.png">');
         $this->put('site/src/docs.html', '<!doctype html><main><!-- DOCS:demo-script --></main>');
+        $this->put('site/src/progress.html', '<!doctype html><main><!-- PROGRESS:body --></main>');
         $this->put('docs/diagrams/use-case.png', 'png1');
         $this->put('docs/diagrams/class-diagram.png', 'png2');
         $this->put('docs/demo-script.md', "# Demo\n\n| a | b |\n|---|---|\n| 1 | 2 |\n");
