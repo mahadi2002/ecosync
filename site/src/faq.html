@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FAQ: EcoSync</title>
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html">EcoSync</a>
+      <nav aria-label="Main">
+        <ul class="nav-list">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="how-it-works.html">How it works</a></li>
+          <li><a href="demo/index.html">Live demo</a></li>
+          <li><a href="progress.html">Progress</a></li>
+          <li><a href="faq.html" aria-current="page">FAQ</a></li>
+          <li><a href="docs.html">Docs</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <h1>FAQ</h1>
+
+      <h2>Is this real hardware?</h2>
+      <p>No. Each device is a record in the database, with a name, a rated power and an on/off state. The power a device draws comes from a recorded UIU weekday in a scenario file. The app does not yet send commands to real switches.</p>
+
+      <h2>Where does the carbon data come from?</h2>
+      <p>Grid carbon, in grams of CO2 per kWh, comes from the Electricity Maps API. Weather comes from Open-Meteo, which needs no key. Carbon is live only when the server has an Electricity Maps key. Without one, the app shows a sample value from <code>scenarios/fallback-external.json</code> and marks it as not live. Levels are low below 400 g/kWh, medium from 400 and high from 600.</p>
+
+      <h2>What happens when the internet API is down?</h2>
+      <p>The server keeps the last good value and shows the time it was fetched. A value counts as live only while it is at most 10 minutes old. A failed API is retried once a minute. If nothing was ever fetched and there is no network, the sample file is used. The dashboard still loads.</p>
+
+      <h2>Who can switch devices?</h2>
+      <p>The Super Admin and an Admin Operator can switch a device on or off from the dashboard. An Admin Operator cannot switch off a safety-critical device. The server refuses it, and only the Super Admin can do it. A manual change is kept for 60 minutes by default, so the rules will leave it alone. Anyone with a room's QR code can mark that room as in use or empty, but cannot change devices.</p>
+
+      <h2>How are savings calculated?</h2>
+      <p>A savings run replays the same recorded day twice: once with no automation (the baseline) and once with the rules on. A device uses its recorded power only while it is on, and the day is stepped through 15 minutes at a time. Saved kWh is the baseline minus the automated energy. CO2 saved is saved kWh times 0.55 kg per kWh. Money saved is saved kWh times 8 BDT per kWh. Until the rules are built, the automated replay uses no rules, so every run saves 0 and the report says automation is not available.</p>
+
+      <h2>Is any personal data stored?</h2>
+      <p>On the app, yes, for staff accounts: full name, email, a password hash, role and status. Failed logins are counted per email to block guessing. A QR check-in records only the room, the time and whether it is occupied, not who checked in. This public site has no login, no analytics and no trackers.</p>
+
+      <h2>How was it tested?</h2>
+      <ul>
+        <li>PHPUnit unit and integration tests. Integration tests use their own test database, never the live one.</li>
+        <li>Selenium browser tests for login and the on/off switch.</li>
+        <li>Postman tests for the API.</li>
+        <li>GitHub Actions runs the tests on every pull request.</li>
+        <li>For this site, the build checks every file and blocks PHP, SQL, environment and secret files. A browser smoke test opens every page at phone and desktop sizes and fails on console errors or sideways scrolling.</li>
+      </ul>
+
+      <h2>What is left to build?</h2>
+      <ul>
+        <li>The four automation rules. The code has a hook for them, but no rules yet, so nothing switches itself on or off.</li>
+        <li>Alerts, and a dashboard view of rule decisions.</li>
+        <li>The public Eco Board.</li>
+        <li>The live recorded-day demo on this site. It is still a placeholder.</li>
+        <li>A user manual.</li>
+      </ul>
+      <p>No dates are set for these yet.</p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>EcoSync, a software engineering course project at United International University. Demo data only.</p>
+    </div>
+  </footer>
+</body>
+</html>
