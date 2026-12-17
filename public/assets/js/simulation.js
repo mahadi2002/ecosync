@@ -46,7 +46,7 @@ const SimPanel = (() => {
 
     const event = state.events.at(-1);
     if (event) {
-      const what = event.type === 'OCCUPANCY'
+      const what = event.type === 'occupancy'
         ? `${event.target} ${event.value === 1 ? 'occupied' : 'empty'}`
         : `${event.target} drew ${event.value} W`;
       $('sim-last').textContent = `Last scenario event: ${event.time} ${what}`;
