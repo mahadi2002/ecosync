@@ -199,6 +199,6 @@ The page that runs the simulation calls `POST /api/simulation/tick.php` once a s
 | | `{"action":"reset","scenario_id":1}` | Back to 00:00, paused, clears that day's replay data (QR check-ins stay); `scenario_id` is optional |
 | `POST /api/simulation/tick.php` | | Advance by real seconds x speed (at most 5 real seconds per tick), apply the CSV rows due, run the rules |
 
-Every response has `sim_time`, `speed`, `running`, `day_over`, `occupancy` (zone name to true/false), `events` (rows applied in this call) and `rule_decisions`. Readings are stored only for devices that are ON. Rules plug in through `App\Simulation\RuleRunner`; until the RuleEngine (SCRUM-26) exists, `NoRules` is used.
-
 The dashboard's simulation panel (SCRUM-31, `assets/js/simulation.js`) has Play/Pause, 1x/10x/60x, Step 15 min and Reset. While the clock runs it ticks once a second and reloads the dashboard after any tick that applied scenario rows or rule decisions; zone badges follow the simulated occupancy.
+
+Every response has `sim_time`, `speed`, `running`, `day_over`, `occupancy` (zone name to true/false), `events` (rows applied in this call) and `rule_decisions`. Readings are stored only for devices that are ON. Rules plug in through `App\Simulation\RuleRunner`; until the RuleEngine (SCRUM-26) exists, `NoRules` is used.
