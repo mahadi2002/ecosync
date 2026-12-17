@@ -140,6 +140,22 @@ td button { padding: 5px 12px; font-size: .875rem; }
 .switch input:disabled + .slider { opacity: .55; }
 @media (prefers-reduced-motion: reduce) { .switch .slider, .switch .slider::after { transition: none; } }
 
+/* Zones and devices page (SCRUM-16) */
+.panel { margin-top: 28px; }
+.panel-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.panel-head h2 { margin: 0; margin-right: auto; font-size: 1.125rem; }
+label.inline { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; }
+label.inline select { width: auto; padding: 7px 10px; }
+label.check { display: flex; align-items: center; gap: 8px; margin-top: 40px; }
+label.check input { width: auto; }
+.card-form { margin-top: 16px; padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.card-form h3 { margin: 0; font-size: 1rem; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 16px; }
+.form-grid .wide { grid-column: 1 / -1; }
+.card-form .form-grid label { margin-top: 14px; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.name-cell { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+
 @media (max-width: 560px) {
   .auth main { padding: 24px 20px; }
   .topbar, .page { padding-left: 16px; padding-right: 16px; }
