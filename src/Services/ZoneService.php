@@ -11,6 +11,7 @@ use App\Repositories\ZoneRepository;
 final class ZoneService
 {
     private const ALLOWED_TYPES = ['CLASSROOM', 'LAB', 'OFFICE', 'HOME_ROOM', 'EV_BAY'];
+    private const MAX_DESCRIPTION_LENGTH = 1000;
 
     private ZoneRepository $zones;
 
@@ -79,7 +80,7 @@ final class ZoneService
         $deviceCount = $this->zones->countDevices($id);
         if ($deviceCount > 0) {
             throw new ConflictException(
-                "Cannot delete this zone because it still has {$deviceCount} device(s)."
+                "Cannot delete zone because it still has {$deviceCount} device(s)."
             );
         }
 
@@ -88,16 +89,11 @@ final class ZoneService
 
     /**
      * @param array<string, mixed> $input
-     * @return array{0: string, 1: string, 2: string, 3: string|null}
+     * @return array{0: string, 1: int, 2: string, 3: string}
      */
     private function validateInput(array $input): array
     {
         $name = trim((string) ($input['name'] ?? ''));
-        $floor = trim((string) ($input['floor'] ?? ''));
-        $type = strtoupper(trim((string) ($input['type'] ?? '')));
-        $rawDesc = isset($input['description']) ? trim((string) $input['description']) : '';
-        $description = $rawDesc === '' ? null : $rawDesc;
-
         if ($name === '') {
             throw new ValidationException('Zone name is required.');
         }
@@ -105,15 +101,24 @@ final class ZoneService
             throw new ValidationException('Zone name must be 100 characters or fewer.');
         }
 
-        if ($floor === '') {
-            throw new ValidationException('Floor is required.');
+        $rawFloor = $input['floor'] ?? null;
+        if (is_bool($rawFloor) || (!is_int($rawFloor) && !(is_string($rawFloor) && preg_match('/^-?\d+$/', $rawFloor)))) {
+            throw new ValidationException('Floor must be an integer.');
         }
-        if (mb_strlen($floor) > 20) {
-            throw new ValidationException('Floor must be 20 characters or fewer.');
+        $floor = (int) $rawFloor;
+
+        $type = strtoupper(trim((string) ($input['type'] ?? '')));
+        if (!in_array($type, self::ALLOWED_TYPES, true)) {
+            throw new ValidationException(
+                'Invalid zone type. Allowed: ' . implode(', ', self::ALLOWED_TYPES) . '.'
+            );
         }
 
-        if (!in_array($type, self::ALLOWED_TYPES, true)) {
-            throw new ValidationException('Invalid zone type. Allowed: ' . implode(', ', self::ALLOWED_TYPES) . '.');
+        $description = trim((string) ($input['description'] ?? ''));
+        if (mb_strlen($description) > self::MAX_DESCRIPTION_LENGTH) {
+            throw new ValidationException(
+                'Description must be ' . self::MAX_DESCRIPTION_LENGTH . ' characters or fewer.'
+            );
         }
 
         return [$name, $floor, $type, $description];

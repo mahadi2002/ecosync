@@ -4,7 +4,9 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Database;
+use App\Exceptions\ConflictException;
 use PDO;
+use PDOException;
 
 final class ZoneRepository
 {
@@ -33,6 +35,7 @@ final class ZoneRepository
 
         foreach ($rows as &$row) {
             $row['id'] = (int) $row['id'];
+            $row['floor'] = (int) $row['floor'];
             $row['occupied'] = (bool) $row['occupied'];
             $row['device_count'] = (int) $row['device_count'];
         }
@@ -62,6 +65,7 @@ final class ZoneRepository
         }
 
         $row['id'] = (int) $row['id'];
+        $row['floor'] = (int) $row['floor'];
         $row['occupied'] = (bool) $row['occupied'];
         $row['device_count'] = (int) $row['device_count'];
 
@@ -88,30 +92,61 @@ final class ZoneRepository
         return (int) $stmt->fetchColumn();
     }
 
-    public function create(string $name, string $floor, string $type, ?string $description, string $qrToken): int
+    public function create(string $name, int $floor, string $type, string $description, string $qrToken): int
     {
-        $sql = 'INSERT INTO zones (name, floor, type, description, qr_token)
-                VALUES (?, ?, ?, ?, ?)';
+        try {
+            $stmt = $this->pdo->prepare(
+                'INSERT INTO zones (name, floor, type, description, qr_token)
+                 VALUES (?, ?, ?, ?, ?)'
+            );
+            $stmt->execute([$name, $floor, $type, $description, $qrToken]);
 
-        $stmt = $this->pdo->prepare($sql);
-        $stmt->execute([$name, $floor, $type, $description, $qrToken]);
+            return (int) $this->pdo->lastInsertId();
+        } catch (PDOException $e) {
+            if ($this->isIntegrityConflict($e)) {
+                throw new ConflictException('A zone conflict occurred while creating the zone.', 0, $e);
+            }
 
-        return (int) $this->pdo->lastInsertId();
+            throw $e;
+        }
     }
 
-    public function update(int $id, string $name, string $floor, string $type, ?string $description): void
+    public function update(int $id, string $name, int $floor, string $type, string $description): void
     {
-        $sql = 'UPDATE zones
-                SET name = ?, floor = ?, type = ?, description = ?
-                WHERE id = ?';
+        try {
+            $stmt = $this->pdo->prepare(
+                'UPDATE zones
+                 SET name = ?, floor = ?, type = ?, description = ?
+                 WHERE id = ?'
+            );
+            $stmt->execute([$name, $floor, $type, $description, $id]);
+        } catch (PDOException $e) {
+            if ($this->isIntegrityConflict($e)) {
+                throw new ConflictException('A zone conflict occurred while updating the zone.', 0, $e);
+            }
 
-        $stmt = $this->pdo->prepare($sql);
-        $stmt->execute([$name, $floor, $type, $description, $id]);
+            throw $e;
+        }
     }
 
     public function delete(int $id): void
     {
-        $stmt = $this->pdo->prepare('DELETE FROM zones WHERE id = ?');
-        $stmt->execute([$id]);
+        try {
+            $stmt = $this->pdo->prepare('DELETE FROM zones WHERE id = ?');
+            $stmt->execute([$id]);
+        } catch (PDOException $e) {
+            if ($this->isIntegrityConflict($e)) {
+                throw new ConflictException('Zone cannot be deleted while devices still belong to it.', 0, $e);
+            }
+
+            throw $e;
+        }
+    }
+
+    private function isIntegrityConflict(PDOException $e): bool
+    {
+        $sqlState = (string) ($e->errorInfo[0] ?? $e->getCode());
+
+        return $sqlState === '23000';
     }
 }
