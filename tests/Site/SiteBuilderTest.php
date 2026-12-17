@@ -233,6 +233,11 @@ final class SiteBuilderTest extends TestCase
         $this->assertFileExists($this->root . '/docs/demo-script.md');
         $this->assertFileExists($this->root . '/site/src/index.html');
         $this->assertDirectoryDoesNotExist($this->root . '/site/src/out');
+        // Nothing may be written anywhere in the repo either.
+        $this->assertFileDoesNotExist($this->root . '/.git/index.html');
+        $this->assertFileDoesNotExist($this->root . '/docs/index.html');
+        $this->assertFileDoesNotExist($this->root . '/index.html');
+        $this->assertDirectoryDoesNotExist($this->root . '/site/dist');
     }
 
     public function testSiteDistInsideTheRepoIsAllowed(): void
