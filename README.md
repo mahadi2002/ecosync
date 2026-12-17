@@ -106,7 +106,7 @@ sim_time,type,target,value
 ```
 public/         web root: HTML pages, assets, api/*.php
 bin/            command-line scripts (refresh-external.php)
-src/            PHP classes (namespace App\): Http, External, Models, Repositories, Services, Exceptions
+src/            PHP classes (namespace App\): Http, External, Models, Repositories, Services, Simulation, Exceptions
 database/       schema.sql, seed.sql, migrations/, set_password.php
 scenarios/      24-hour scenario CSV files (uiu-weekday.csv), fallback-external.json
 tests/          Unit, Integration, selenium, postman
