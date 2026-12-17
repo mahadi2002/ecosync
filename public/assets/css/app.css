@@ -143,4 +143,9 @@ td button { padding: 5px 12px; font-size: .875rem; }
 @media (max-width: 560px) {
   .auth main { padding: 24px 20px; }
   .topbar, .page { padding-left: 16px; padding-right: 16px; }
+  .topbar button { padding: 5px 12px; font-size: .875rem; }
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .kpi { padding: 12px; }
+  .kpi .value { font-size: 1.25rem; }
+  .zones { grid-template-columns: 1fr; }
 }
