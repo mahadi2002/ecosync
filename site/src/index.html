@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EcoSync: carbon-aware building management</title>
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html">EcoSync</a>
+      <nav aria-label="Main">
+        <ul class="nav-list">
+          <li><a href="index.html" aria-current="page">Home</a></li>
+          <li><a href="how-it-works.html">How it works</a></li>
+          <li><a href="demo/index.html">Live demo</a></li>
+          <li><a href="progress.html">Progress</a></li>
+          <li><a href="docs.html">Docs</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <div class="wrap">
+      <section class="hero" aria-labelledby="hero-title">
+        <h1 id="hero-title">EcoSync: carbon-aware building management</h1>
+        <p>EcoSync switches devices in a building on and off by rules, so energy is not wasted in empty rooms or at peak-carbon hours. Piloted on a UIU campus floor, where classrooms and labs follow the class routine. Hardware is simulated; weather and grid carbon come from real APIs (Open-Meteo, Electricity Maps).</p>
+      </section>
+
+      <h2>The problem</h2>
+      <p>Lights, AC and chargers run in empty rooms and at hours when the grid is dirtiest, and nobody sees the waste.</p>
+
+      <h2>What it does</h2>
+      <ul>
+        <li>A live dashboard with KPI cards: grid carbon, weather and solar, active load, occupied zones, carbon saved.</li>
+        <li>A carbon advisory banner.</li>
+        <li>ON/OFF control per device.</li>
+        <li>4 automation rules.</li>
+        <li>A 24-hour simulation at 1x, 10x or 60x.</li>
+        <li>QR room check-in from a phone.</li>
+        <li>Alerts.</li>
+        <li>A savings report in kWh, kg CO2 and BDT.</li>
+        <li>A public Eco Board for the lobby.</li>
+      </ul>
+
+      <h2>The 4 rules</h2>
+      <ul>
+        <li>Pause EV chargers when grid carbon is High.</li>
+        <li>Raise the AC setpoint by 2 °C when grid carbon is High.</li>
+        <li>Turn lights off when a zone has been empty for 30 minutes.</li>
+        <li>Start delayed heavy loads when solar is High.</li>
+      </ul>
+
+      <h2>Try it</h2>
+      <p>
+        <a class="button-link" href="demo/index.html">Open the live demo</a>
+        <a class="button-link" href="how-it-works.html">See how it works</a>
+      </p>
+
+      <h2>Team</h2>
+      <ul>
+        <li>Mahadi Hasan Tanmay, project lead</li>
+        <li>Rohana Akter Nisha, backend</li>
+        <li>Masud Sarrowar, frontend</li>
+        <li>Nushrat Shormi, testing and documentation</li>
+      </ul>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>EcoSync, a software engineering course project at United International University. Demo data only.</p>
+    </div>
+  </footer>
+</body>
+</html>
