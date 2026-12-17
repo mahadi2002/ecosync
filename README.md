@@ -234,3 +234,7 @@ How a run works:
 Until the RuleEngine (SCRUM-26) is passed in `SavingsCalculatorFactory`, the automated replay also uses `NoRules`, so every run saves 0 and says `automation_available: false`.
 
 The dashboard's carbon-saved card (`kpis.carbon_saved`) now shows `{ kg, run_at }` of the latest run, and `kg: null` before the first run.
+
+## Test coverage (SCRUM-40)
+
+`composer coverage` runs PHPUnit with PCOV or Xdebug and writes the HTML report to `build/coverage/index.html`. Setup, including Xdebug on XAMPP, is in `tests/README.md`. CI uploads the same report as the `coverage-report` artifact on every run.
