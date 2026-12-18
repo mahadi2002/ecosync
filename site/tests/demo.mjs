@@ -139,7 +139,7 @@ try {
   // Rules list the recorded rules; alerts list the recorded day and mark read in memory.
   const rules = await open();
   await rules.goto(`${base}demo/rules.html`, { waitUntil: 'networkidle' });
-  check((await rules.locator('#rule-rows tr').count()) === 4, 'rules page lists the 4 recorded rules');
+  check((await rules.locator('#rule-rows > li').count()) === 4, 'rules page lists the 4 recorded rules');
   await shot(rules, 'rules-1280');
 
   const alerts = await open();
