@@ -1,0 +1,181 @@
+# Architecture: EcoSync showcase website
+
+Date: 2026-12-17 · Gate: G2 approved on 2026-12-17 · Playbook: `site/PLAYBOOK.md` · Short version: `site/ESSENTIALS.md`
+
+## Components and data flow
+
+```mermaid
+flowchart LR
+  subgraph GH["GitHub Actions (site.yml), on PR and on push to main"]
+    DB[(MariaDB 10.11\nthrowaway)]
+    REC["recorder/record.php\nreal SimulationEngine + services"]
+    PROG["recorder/progress.php\nGitHub REST, GITHUB_TOKEN"]
+    BUILD["build.php\nallowlist copy + checks"]
+    REC <--> DB
+    REC -->|recording/*.json| BUILD
+    PROG -->|progress.json| BUILD
+    SRC["site/src/*.html, css, js"] --> BUILD
+    APP["public/*.html + assets/ from main"] --> BUILD
+  end
+  BUILD -->|site/dist/| DEPLOY["wrangler deploy\n(main only, after G3)"]
+  DEPLOY --> CF["Cloudflare Workers static assets\necosync.mahadihasantanmay.com"]
+  CF --> V["Visitor browser\ndemo-api.js serves the recording"]
+```
+
+Nothing runs on a server. Every page is a static file. The only moving part online is the visitor's browser.
+
+## Folder layout
+
+```
+site/
+  PLAYBOOK.md PRD.md ARCHITECTURE.md ESSENTIALS.md
+  src/                  index.html, how-it-works.html, progress.html, docs.html, demo/index.html, site.css, site.js
+  src/demo/demo-api.js  stand-in for public/assets/js/api.js
+  recorder/record.php   writes recording/*.json from a fresh database
+  recorder/progress.php writes progress.json from the GitHub API
+  build.php             writes dist/ and fails on any check
+  tests/                PHPUnit for recorder, progress and build; Playwright smoke test
+  dist/                 build output (git-ignored)
+```
+
+## What the demo can show today
+The engine is wired with `NoRules` until SCRUM-26 lands (`src/Simulation/SimulationEngineFactory.php:9`). Scenario rows only log readings and occupancy, so on the recorded day **devices, active load and KPIs do not change by themselves**. What moves: the clock, zone occupancy, the "Last scenario event" line, and anything the visitor toggles or checks in. When SCRUM-26 swaps in the RuleEngine, the next build records rule decisions and device changes with no change to the site.
+
+## Recording (SCRUM-68)
+
+`record.php` runs on a fresh database loaded with `schema.sql`, the migrations and `seed.sql`, the same as CI. It calls the app's own classes with a fixed clock. No HTTP, no network and no copy of the logic.
+
+1. **Setup:**
+   - Set each zone's `qr_token` to a fixed demo token (`demo-<zone id>` padded to 32 characters), so links stay the same across builds and never match the lab laptop's real tokens.
+   - Load `scenarios/fallback-external.json` into `external_cache`, so weather and carbon show as sample data.
+   - Call `reset()`, then `setSpeed(60)` (the seed speed is 1).
+2. **Record changes only:** step one simulated minute at a time through the day. Save an entry to `timeline.json` only when something changed: `events` or `rule_decisions` not empty, or the dashboard/zones/devices answers differ from the last saved ones (compared with `generated_at` removed). Each entry holds the minute, the tick state (clock, occupancy, events, rule decisions) and the three answers. demo-api uses the **last entry at or before** the visitor's minute. With today's 49 scenario rows that is about 20–50 entries. Every entry stays under 300 kB in total.
+3. **`refusals.json`:** run `DeviceToggleService::checkManualChange()` for every from × to × safety-critical × category as **ADMIN_OPERATOR**, storing `null` or `{ status, message }` from the exception (403 for the safety rule, 409 for moves that aren't allowed). Toggle answers also return `override_until` = visitor time + 1 hour, as the app does.
+4. **`checkin.json`:** demo token → zone name, plus `OccupancyService::BAD_TOKEN` for unknown tokens (status 404).
+
+## demo-api.js contract
+
+`demo-api.js` mirrors **all members** of `Api` in `public/assets/js/api.js`: `session`, `me`, `get`, `post`, `put`, `patch`, `delete`. Errors are thrown the same way (`Error` with `.message` and `.status`).
+
+| Call from the pages | Demo answer |
+|---|---|
+| `session` | `{ user: Demo visitor, ADMIN_OPERATOR, csrf_token: "demo", super_admin_exists: true }` |
+| `me` | the same user (never redirects) |
+| GET `simulation/control.php` | the visitor's clock: starts at 00:00, paused, speed 60 |
+| POST `simulation/control.php` play, pause, speed, step, reset | the `SimulationEngine` rules (speeds 1/10/60, step 1–240, the same validation messages), applied to an in-memory clock |
+| POST `simulation/tick.php` | clock += real seconds × speed (same cap as the engine); returns the state at that minute, merging `events` and `rule_decisions` from the minutes passed, with the visitor's check-ins laid over `occupancy` by zone name |
+| GET `dashboard.php`, `zones.php`, `devices.php` | the entry at or before the visitor's minute, with the visitor's toggles and check-ins laid on top; `generated_at` set from the visitor's clock; active load recomputed with a JS copy of `activeLoadWatts` (5 lines, parity test) |
+| POST `devices/toggle.php` | `refusals.json` decides: a refusal returns its own status and message; an allowed move changes the visitor's copy and returns the device with `override_until` |
+| GET/POST `occupancy.php?token=` | `checkin.json`; check-in state stored in `localStorage`; the dashboard listens to the `storage` event, so another tab updates too |
+| zones/devices POST, PUT, DELETE; logout | 403 "Not available in the demo" |
+| anything else | 404 plus `console.error`; the Playwright test fails on any console error |
+
+Visitor changes last until reset, reload or the next recorded change to the same device. The banner says changes are local and reset on reload.
+
+## Build (`build.php`)
+
+1. Copy `site/src/` into `dist/`.
+2. **Copy the app pages** from an allowlist (`dashboard.html`, `zones.html`, `checkin.html`; later rules, alerts, reports and Eco Board when they exist) and `public/assets/` into `dist/demo/`.
+   - Swap the `api.js` script tag for `demo-api.js`.
+   - Insert a static banner (`role="note"`, no script).
+   - Point the brand link (`./`) at `../`, remove the `users.html` link, and turn Logout into a link to `../`.
+   - A page on the allowlist that doesn't exist yet is skipped.
+3. Copy `recording/` into `dist/demo/recording/`, `progress.json` into `dist/`, and `docs/diagrams/*.png` into `dist/img/`.
+   - The build **fails with a clear message** if the diagrams are missing (they arrive with PR #19).
+4. **Docs:** render `docs/demo-script.md` only, never the README, which holds the demo admin password and links to the private repo. Rendering uses `league/commonmark` (composer dev dependency) with `html_input: strip` and `allow_unsafe_links: false`.
+5. **Fail the build if `dist/` contains:**
+   - a `.php`, `.sql`, `.env`, `.git`, `config/` or `vendor/` path;
+   - the strings `superadmin@` or `EcoSync@2026`;
+   - a link to `github.com/mahadi2002/ecosync`;
+   - a token pattern (`ghp_`, `ghs_`, `github_pat_`, the Cloudflare token);
+   - an `<a href>` to a missing file;
+   - an `Api.<member>('api/...')` call in a copied page's JS that demo-api doesn't answer.
+6. **Write `_headers`:**
+   - CSP `default-src 'self'; img-src 'self' data:; frame-ancestors 'none'`
+   - `X-Content-Type-Options: nosniff`
+   - `Referrer-Policy: no-referrer`
+
+   Support for `_headers` on Workers static assets is ⚠ to be confirmed at SCRUM-70; if it's missing, the fallback is a `<meta>` CSP.
+
+## Progress (SCRUM-69)
+
+- `progress.php` reads `GET /repos/{repo}/pulls?state=closed&base=main`: 100 per page, at most 5 pages, using the Action's `GITHUB_TOKEN`, and keeping **only PRs with `merged_at`**. It doesn't read commits, because they carry trailers, emails and branch names.
+- For each PR it keeps the first line of the title, with emails and URLs removed by regex, plus the merge date.
+- It groups PRs by `SCRUM-\d+`. PRs with no key are only **counted** ("+N other merges"); their titles aren't shown.
+- It writes `{ built_at, tickets: [{ key, last_merged, titles: [...] }], other_count }`.
+- The page renders with `textContent` only and has no links to GitHub or Jira.
+
+## Workflow (`.github/workflows/site.yml`)
+
+- **Triggers:**
+  - `pull_request`: build and test, then upload `dist/` as an artifact.
+  - `push` to `main`: build, test, deploy.
+  - Both only when `public/`, `src/`, `site/`, `docs/`, `database/` or `scenarios/` change, to save Actions minutes.
+- **Permissions:** `contents: read`, `pull-requests: read`.
+- **Deploy job:** runs only on `main` and only when the secrets exist. It uses `cloudflare/wrangler-action` pinned to a commit SHA. It stays off until G3. It deploys assets only, with no Worker script.
+- **No git tags:** the workflow run log and Cloudflare's version list identify each deploy.
+- `concurrency: site-deploy` stops two deploys from overlapping.
+
+## ADR-1 Recorded demo instead of a live backend
+- **Context:** free PHP + MySQL hosting means sleep after idle, card checks or database changes (hosting research, 2026-12-17).
+- **Decision:** record the real engine's output on every build and replay it in the browser.
+- **Trade-off:** writes stay in the visitor's browser, and what isn't recorded can't be shown. Until SCRUM-26 merges, the recording shows occupancy and scenario events, not automation.
+- **Revisit:** if faculty need a shared live state (direction B: Render + TiDB).
+
+## ADR-2 Cloudflare Workers static assets, deployed from GitHub Actions
+- **Context:** DNS is already on Cloudflare. The recorder needs PHP and MariaDB, which the Actions runner has.
+- **Options:**
+  - Pages with Git integration: can't run the recorder.
+  - Pages via wrangler.
+  - Workers static assets via wrangler.
+- **Decision:** Workers static assets, assets only. Fall back to Pages if the custom domain is simpler there at SCRUM-70.
+- **Trade-off:** one Cloudflare API token stored as a GitHub secret (G3). No Cloudflare preview URL per PR; the PR artifact takes that role.
+
+## ADR-3 Progress from GitHub, not Jira
+- **Decision:** Mahadi chose GitHub as the source; there is no Jira token.
+- **Trade-off:** tickets without merged work don't appear. The page title says "Work merged so far".
+
+## Demo user: Admin Operator, not Super Admin
+As Super Admin, the manual safety refusal never fires (`DeviceToggleService.php:60`). As Admin Operator, a visitor who switches off a safety-critical device gets the app's real 403 message, which shows NFR-03 in action. The only things an Admin Operator can't see are the users page and zone/device delete, which the demo blocks anyway.
+
+## Threat model (STRIDE, short)
+| Threat | Handling |
+|---|---|
+| Spoofing: a look-alike login | No login page is copied; the banner states demo mode |
+| Tampering: a fork PR, or a changed third-party Action | Deploy only on `push` to `main`; PR jobs get no secrets; Actions pinned to SHAs |
+| Information disclosure: PHP, `.env`, SQL, credentials, real QR tokens, tokens or private links in `dist/` | Allowlist copy, fixed demo tokens, README not published, build fails on the patterns in Build step 5 |
+| Information disclosure: private PR text | Merged PR titles only, first line, emails and URLs removed, untagged titles only counted |
+| Denial of service | Static files on Cloudflare's CDN; no origin |
+| Elevation of privilege: XSS through titles or Markdown | `textContent` rendering, CommonMark with HTML stripped and unsafe links blocked, CSP without inline script |
+
+## Cost
+| | Expected (≈50 visitors/day) | 10x |
+|---|---|---|
+| Cloudflare Workers static assets | $0 (static asset requests free ⚠ checked at SCRUM-70) | $0 |
+| GitHub Actions, private repo | $0 within the free minutes (⚠ 2,000/month, checked at SCRUM-70). CI runs 3 jobs per PR and per push, and the site adds about 4 min per run; with path filters, about 60 merges/month ≈ 500–700 min in total | builds scale with merges, not visitors |
+| Domain | already owned | — |
+
+## What breaks first
+1. **Actions minutes**, if PRs and pushes become frequent (CI + site). Fix: path filters, build on `main` only.
+2. **Recording drift:** a new page or API call that demo-api doesn't know fails the build (by design).
+3. **Missing diagrams:** the build fails until PR #19 merges.
+
+## Plan critique (fresh Opus reviewer, 2026-12-17)
+Applied:
+1. No rules yet (`NoRules`): US-3 reworded, recording simplified.
+2. Copied pages link to `./`, `users.html` and `login.html`: links rewritten at build, demo index page added.
+3. Check-in uses `?token=` and `BAD_TOKEN`: fixed.
+4. `sessionStorage` is per tab: switched to `localStorage` plus the `storage` event; US-4 is now a same-device link, not a cross-device QR code.
+5. Check-ins must also change the tick's `occupancy` map: added to the contract.
+6. Refusals are 403 or 409 and never fire for Super Admin: status recorded, demo user is Admin Operator, `override_until` returned.
+7. `generated_at` broke the dedupe: removed before comparing, fixed clock.
+8. "Fallback" is not a dashboard status: `external_cache` seeded from the fallback JSON and labelled sample data.
+9. `delete` and the full session shape were missing: all 7 members mirrored; the API check uses `Api.<member>` calls.
+10. The README holds demo credentials and private links: not published; the build fails on them.
+11. 1,440-row recording was overkill: changes-only timeline.
+12. Deploy tags needed write permission: tags dropped; progress uses PRs only; CommonMark instead of a hand-written converter.
+13. Commit trailers and untagged titles could leak: commits dropped, untagged titles only counted, emails and URLs removed.
+14. Empty diagrams, QR generator, random tokens, seed speed: build fails clearly on missing diagrams, QR codes dropped from the MVP, fixed demo tokens, `setSpeed(60)`.
+15. Minutes estimate left out CI; `_headers` and free-tier claims unverified: estimate redone with path filters; both marked ⚠ for SCRUM-70; banner uses `role="note"`.
+
+Rejected: "drop the STRIDE table". build-studio requires a short threat model, so it was shortened instead.
