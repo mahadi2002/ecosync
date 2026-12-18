@@ -43,13 +43,16 @@ function renderBanner(banner, status) {
 
 function renderKpis({ grid_carbon: carbon, weather, active_load: load, today_carbon: today, carbon_saved: saved }, status) {
   $('kpi-carbon').textContent = orDash(carbon.g_per_kwh, ' g/kWh');
-  $('kpi-carbon-sub').textContent = `${LEVEL_NAMES[carbon.level]}${carbon.zone ? `, zone ${carbon.zone}` : ''}`
-    + (status.carbon.status === 'STALE' ? `, at ${time(status.carbon.fetched_at)}` : '');
+  $('kpi-carbon-sub').textContent = carbon.source === 'scenario'
+    ? `${LEVEL_NAMES[carbon.level]} (scenario)`
+    : `${LEVEL_NAMES[carbon.level]}${carbon.zone ? `, zone ${carbon.zone}` : ''}`
+      + (status.carbon.status === 'STALE' ? `, at ${time(status.carbon.fetched_at)}` : '');
 
   $('kpi-weather').textContent = orDash(weather.temperature_c, ' °C');
   $('kpi-weather-sub').textContent = weather.solar_w_m2 === null
     ? 'No weather data yet'
-    : `Solar ${LEVEL_NAMES[weather.solar_level].toLowerCase()} (${weather.solar_w_m2} W/m²), clouds ${orDash(weather.cloud_cover_pct, '%')}`;
+    : `Solar ${LEVEL_NAMES[weather.solar_level].toLowerCase()} (${weather.solar_w_m2} W/m²`
+      + `${weather.solar_source === 'scenario' ? ', scenario' : ''}), clouds ${orDash(weather.cloud_cover_pct, '%')}`;
 
   $('kpi-load').textContent = watts(load.watts);
   $('kpi-load-sub').textContent = `${load.devices_on} of ${load.devices_total} devices on`;

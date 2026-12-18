@@ -132,8 +132,9 @@ Take questions.
 ## Things not to claim
 
 - **Today's carbon** is the seed total from `devices.energy_kwh`, not live metering.
-- Carbon without an Electricity Maps key is always the sample value (550 g, moderate), marked as not live.
-  With a key and internet, the real grid value shows, and above 600 g the two high-carbon rules run.
+- During the simulation, grid carbon and sunshine come from the scenario file, and the cards say "(scenario)":
+  550 g (moderate) all day, 680 g (high) from 17:00 to 20:00, and strong sun from 11:00 to 14:00 (SCRUM-89).
+  They are illustrative values, not live readings. Outside a scenario value, the live API or the sample is used.
 - "Raise AC setpoint" is recorded as not supported: the devices have no setpoint, so it changes nothing.
 - No rule switches lights back on when a room fills up: at 08:30 Room 301 is occupied with its lights off.
 - **Active load** is the rated watts of the devices that are ON, not a reading; occupancy does not change it.

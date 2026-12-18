@@ -189,7 +189,9 @@ final class SimulationEngine
         }
         foreach (ScenarioLoader::dueBetween($rows, $fromMinute, $toMinute) as $row) {
             $at = "$day {$row->time()}:00";
-            if ($row->type === ScenarioRow::OCCUPANCY) {
+            if (isset(ScenarioRow::LEVELS[$row->type])) {
+                $written = true; // nothing to store: ScenarioLevels reads it from the file (SCRUM-89)
+            } elseif ($row->type === ScenarioRow::OCCUPANCY) {
                 $written = $this->repo->logOccupancy($row->target, $row->value === 1.0, $at);
             } else {
                 $written = $this->repo->logReadingIfOn($row->target, $row->value, $at);

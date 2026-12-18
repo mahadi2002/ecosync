@@ -104,6 +104,14 @@ sim_time,type,target,value
 
 - `occupancy`: the target is a zone name, and the value is 1 (occupied) or 0 (empty).
 - `reading`: the target is a device name, and the value is the watts it draws while ON (0 to 20000).
+- `carbon` (SCRUM-89): the target is `grid`, and the value is the grid carbon intensity in g CO2/kWh (0 to 1500).
+- `solar` (SCRUM-89): the target is `sky`, and the value is the solar radiation in W/m² (0 to 1200).
+- A `carbon` or `solar` row holds from its time until the next row of the same type. While the simulation runs,
+  it wins over the live API value for the rules and the dashboard (the card then says "scenario"), so the
+  carbon and solar rules fire at known times with or without internet (`src/Simulation/ScenarioLevels.php`).
+  A scenario with no such rows uses the live values, as before. `uiu-weekday.csv` sets 550 g/kWh all day except
+  the 17:00 to 20:00 evening peak (680 g/kWh, HIGH), and strong sun from 11:00 to 14:00 (620 W/m², HIGH).
+  These values are illustrative; their sources are tracked in `docs/research-figures.md` (SCRUM-72).
 - Names must match the zones and devices in the database exactly. `tests/Integration/Sprint3SchemaTest.php` checks this for `uiu-weekday.csv`.
 
 ## Folder layout
@@ -220,7 +228,7 @@ The page that runs the simulation calls `POST /api/simulation/tick.php` once a s
 
 The dashboard's simulation panel (SCRUM-31, `assets/js/simulation.js`) has Play/Pause, 1x/10x/60x, Step 15 min and Reset. While the clock runs it ticks once a second and reloads the dashboard after any tick that applied scenario rows or rule decisions; zone badges follow the simulated occupancy.
 
-Every response has `sim_time`, `speed`, `running`, `day_over`, `occupancy` (zone name to true/false), `events` (rows applied in this call) and `rule_decisions`. Readings are stored only for devices that are ON. Rules plug in through `App\Simulation\RuleRunner`: `SimulationEngineFactory` passes the `RuleEngine` (SCRUM-26), which runs the enabled rules from the Rules page after every tick. A rule that tries to switch off a safety-critical device is refused and raises a SAFETY_BLOCKED alert.
+Every response has `sim_time`, `speed`, `running`, `day_over`, `occupancy` (zone name to true/false), `events` (rows applied in this call) and `rule_decisions`. Readings are stored only for devices that are ON. Rules plug in through `App\Simulation\RuleRunner`: `SimulationEngineFactory` passes the `RuleEngine` (SCRUM-26), which runs the enabled rules from the Rules page after every tick. A rule that tries to switch off a safety-critical device is refused and raises a SAFETY_BLOCKED alert. The rules read grid carbon and solar from the scenario's `carbon` and `solar` rows when it has them (see Scenario files), otherwise from the live APIs.
 
 ## QR check-in (SCRUM-32)
 

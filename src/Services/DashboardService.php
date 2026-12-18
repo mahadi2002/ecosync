@@ -5,6 +5,7 @@ namespace App\Services;
 
 use App\Repositories\DashboardRepository;
 use App\Repositories\SettingsRepository;
+use App\Simulation\ScenarioLevels;
 use DateTimeImmutable;
 
 /** Everything the dashboard shows: KPI cards, advisory banner, zones with devices (FR-07, FR-08, NFR-05). */
@@ -29,6 +30,7 @@ final class DashboardService
     public function __construct(
         private readonly DashboardRepository $dashboard,
         private readonly SettingsRepository $settings,
+        private readonly ?ScenarioLevels $scenarioLevels = null,
     ) {
     }
 
@@ -41,9 +43,14 @@ final class DashboardService
 
         $carbonRow = $cache['CARBON'] ?? null;
         $weatherRow = $cache['WEATHER'] ?? null;
-        $intensity = self::carbonIntensity($carbonRow['payload'] ?? null);
+        // A carbon or solar value the running scenario sets wins over the live API (SCRUM-89).
+        $scenario = $this->scenarioLevels?->now() ?? ['carbon' => null, 'solar' => null];
+        $intensity = $scenario['carbon'] ?? self::carbonIntensity($carbonRow['payload'] ?? null);
         $carbonLevel = self::carbonLevel($intensity);
         $weather = self::weather($weatherRow['payload'] ?? null);
+        if ($scenario['solar'] !== null) {
+            $weather['solar_w_m2'] = $scenario['solar'];
+        }
 
         // Today is the simulated day: the sum of its energy_readings (FR-15, FR-17).
         $todayKwh = round($this->dashboard->kwhOfDay($this->dashboard->simDay() ?? $now->format('Y-m-d')), 3);
@@ -59,8 +66,16 @@ final class DashboardService
             'api_status' => $status + ['overall' => self::worstStatus(array_column($status, 'status'))],
             'banner' => self::banner($carbonLevel, $intensity),
             'kpis' => [
-                'grid_carbon' => ['g_per_kwh' => $intensity, 'level' => $carbonLevel, 'zone' => $carbonRow['payload']['zone'] ?? null],
-                'weather' => $weather + ['solar_level' => self::solarLevel($weather['solar_w_m2'])],
+                'grid_carbon' => [
+                    'g_per_kwh' => $intensity,
+                    'level' => $carbonLevel,
+                    'zone' => $carbonRow['payload']['zone'] ?? null,
+                    'source' => $scenario['carbon'] === null ? 'api' : 'scenario',
+                ],
+                'weather' => $weather + [
+                    'solar_level' => self::solarLevel($weather['solar_w_m2']),
+                    'solar_source' => $scenario['solar'] === null ? 'api' : 'scenario',
+                ],
                 'active_load' => [
                     'watts' => self::activeLoadWatts($devices),
                     'devices_on' => count(array_filter($devices, static fn (array $d): bool => $d['state'] === 'ON')),

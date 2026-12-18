@@ -10,6 +10,8 @@ namespace App\Simulation;
  *   sim_time,type,target,value
  *   08:30,occupancy,Room 301,1
  *   08:30,reading,AC-301,1450
+ *   17:00,carbon,grid,680      (SCRUM-89: grid carbon in g CO2/kWh from 17:00)
+ *   11:00,solar,sky,620        (SCRUM-89: solar radiation in W/m2 from 11:00)
  *
  * Rows must be in time order. A reading is what the device draws while it is ON;
  * whether it is ON is decided by the rules and manual switches, not by the file.
@@ -85,8 +87,8 @@ final class ScenarioLoader
             if ($minute < $lastMinute) {
                 throw new ScenarioException("Line $lineNo: rows must be in time order ($time comes after an earlier row)");
             }
-            if ($type !== ScenarioRow::OCCUPANCY && $type !== ScenarioRow::READING) {
-                throw new ScenarioException("Line $lineNo: type must be occupancy or reading");
+            if ($type !== ScenarioRow::OCCUPANCY && $type !== ScenarioRow::READING && !isset(ScenarioRow::LEVELS[$type])) {
+                throw new ScenarioException("Line $lineNo: type must be occupancy, reading, carbon or solar");
             }
             if ($target === '' || mb_strlen($target) > 100) {
                 throw new ScenarioException("Line $lineNo: target must be a zone or device name of 1 to 100 characters");
@@ -100,6 +102,15 @@ final class ScenarioLoader
             }
             if ($type === ScenarioRow::READING && $number > self::MAX_WATTS) {
                 throw new ScenarioException("Line $lineNo: reading must be at most " . self::MAX_WATTS . ' W');
+            }
+            if (isset(ScenarioRow::LEVELS[$type])) {
+                [$wantTarget, $max] = ScenarioRow::LEVELS[$type];
+                if ($target !== $wantTarget) {
+                    throw new ScenarioException("Line $lineNo: a $type row must have target $wantTarget");
+                }
+                if ($number > $max) {
+                    throw new ScenarioException("Line $lineNo: $type value must be at most $max");
+                }
             }
             if (count($rows) >= self::MAX_ROWS) {
                 throw new ScenarioException('Scenario has more than ' . self::MAX_ROWS . ' rows');
@@ -129,6 +140,30 @@ final class ScenarioLoader
     }
 
     /**
+     * The grid carbon (g/kWh) and solar (W/m2) the scenario sets at $minute: the latest
+     * carbon and solar rows at or before it. Null where the scenario has set none yet,
+     * so the live API values are used instead (SCRUM-89).
+     *
+     * @param list<ScenarioRow> $rows
+     * @return array{carbon: int|null, solar: float|null}
+     */
+    public static function levelsAt(array $rows, int $minute): array
+    {
+        $levels = ['carbon' => null, 'solar' => null];
+        foreach ($rows as $r) {
+            if ($r->minute > $minute) {
+                break; // rows are in time order
+            }
+            if ($r->type === ScenarioRow::CARBON) {
+                $levels['carbon'] = (int) round($r->value);
+            } elseif ($r->type === ScenarioRow::SOLAR) {
+                $levels['solar'] = $r->value;
+            }
+        }
+        return $levels;
+    }
+
+    /**
      * Targets that match no zone (occupancy rows) or no device (reading rows).
      *
      * @param list<ScenarioRow> $rows
@@ -142,6 +177,9 @@ final class ScenarioLoader
         $devices = array_flip($deviceNames);
         $problems = [];
         foreach ($rows as $r) {
+            if (isset(ScenarioRow::LEVELS[$r->type])) {
+                continue; // the target was checked when parsing
+            }
             $known = $r->type === ScenarioRow::OCCUPANCY ? isset($zones[$r->target]) : isset($devices[$r->target]);
             if (!$known) {
                 $kind = $r->type === ScenarioRow::OCCUPANCY ? 'zone' : 'device';
