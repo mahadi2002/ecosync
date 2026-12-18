@@ -1,0 +1,215 @@
+'use strict';
+
+// Weekly energy report (SCRUM-92). Built on GET api/reports/weekly.php?week=YYYY-Www.
+const $ = (id) => document.getElementById(id);
+const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
+const ALERT_NAMES = {
+  OVER_RATED: 'Over rated power',
+  LONG_RUNTIME: 'Long runtime',
+  EMPTY_ZONE: 'Device on in an empty zone',
+  AFTER_HOURS: 'On after hours',
+  SAFETY_BLOCKED: 'Safety device kept on',
+  API_DOWN: 'External data down',
+};
+let chart = null;
+let lastReport = null; // kept so the chart can be redrawn in the other theme or for print
+
+// Chart colours come from the theme tokens, so the chart follows light and dark.
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function scaleStyle(title) {
+  const text = cssVar('--text-2');
+  const grid = cssVar('--border');
+  return { title: { display: true, text: title, color: text }, ticks: { color: text }, grid: { color: grid }, border: { color: grid } };
+}
+
+function showMessage(text, isError) {
+  $('message').textContent = text;
+  $('message').classList.toggle('error', isError);
+  $('message').hidden = text === '';
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text; // never innerHTML
+  return node;
+}
+
+function cell(className, text, label) {
+  const node = el('td', className, text);
+  if (label) node.dataset.label = label; // shown first when the table stacks on a phone
+  return node;
+}
+
+const fmt = (n, digits) => Number(n).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+// "2026-12-21" -> "21 Dec 2026", built from the parts so the browser's time zone cannot shift the day.
+function longDate(ymd) {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function renderDays(report) {
+  const data = {
+    labels: report.days.map((d) => d.weekday),
+    datasets: [{ label: 'kWh', data: report.days.map((d) => d.kwh), backgroundColor: cssVar('--primary') }],
+  };
+  if (chart) {
+    chart.destroy();
+    chart = null;
+  }
+  chart = new Chart($('day-chart'), {
+    type: 'bar',
+    data,
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false, // draws at once, so a redraw for print is ready before the page is printed
+      scales: { x: scaleStyle('Day'), y: { beginAtZero: true, ...scaleStyle('kWh') } },
+      plugins: { legend: { display: false } },
+    },
+  });
+  $('day-rows').replaceChildren(...report.days.map((d) => {
+    const row = el('tr');
+    row.append(cell('', `${d.weekday} ${longDate(d.date)}`), cell('num', fmt(d.kwh, 3), 'kWh'));
+    return row;
+  }));
+  $('busiest').textContent = report.busiest_day
+    ? `Busiest day: ${report.busiest_day.weekday} ${longDate(report.busiest_day.date)}, ${fmt(report.busiest_day.kwh, 2)} kWh.`
+    : '';
+}
+
+function renderSavings(savings) {
+  const latest = savings.latest;
+  $('split').hidden = true;
+  if (latest === null) {
+    $('savings-summary').textContent = 'No savings run this week.';
+    return;
+  }
+  const runs = savings.runs === 1 ? '1 savings run' : `${savings.runs} savings runs`;
+  $('savings-summary').textContent = `${runs} this week. Latest, run #${latest.id} on ${latest.created_at.slice(0, 16)}: `
+    + `saved ${fmt(latest.saved_kwh, 2)} kWh, ${fmt(latest.co2_saved_kg, 2)} kg CO2 and BDT ${fmt(latest.bdt_saved, 2)}.`;
+  const split = latest.by_rule;
+  if (!split) {
+    $('savings-summary').textContent += ' The per-rule split is not available for this run.';
+    return;
+  }
+  const rows = split.rules.map((r) => ({ name: r.name, decisions: String(r.decisions), kwh: r.kwh, kg: r.kg, bdt: r.bdt }));
+  if (split.combined) rows.push({ name: 'Combined effects', decisions: '-', ...split.combined });
+  if (rows.length === 0) {
+    $('savings-summary').textContent += ' No rule acted in that run.';
+    return;
+  }
+  $('rule-rows').replaceChildren(...rows.map((r) => {
+    const row = el('tr');
+    row.append(
+      el('td', '', r.name),
+      cell('num', r.decisions, 'Decisions'),
+      cell('num', fmt(r.kwh, 3), 'Saved kWh'),
+      cell('num', fmt(r.kg, 3), 'CO2 saved kg'),
+      cell('num', fmt(r.bdt, 2), 'BDT saved'),
+    );
+    return row;
+  }));
+  $('split').hidden = false;
+}
+
+function renderAlerts(alerts) {
+  $('alerts-summary').textContent = alerts.total === 0
+    ? 'No alerts this week.'
+    : `${alerts.total} ${alerts.total === 1 ? 'alert' : 'alerts'} this week.`;
+  $('alert-rows').replaceChildren(...Object.entries(alerts.by_type).map(([type, count]) => {
+    const row = el('tr');
+    row.append(el('td', '', ALERT_NAMES[type] || type), cell('num', String(count), 'Alerts'));
+    return row;
+  }));
+}
+
+function render(report) {
+  lastReport = report;
+  $('report').hidden = false;
+  $('range').textContent = `${longDate(report.start)} to ${longDate(report.end)} (${report.week})`;
+  $('week').value = report.week;
+  $('empty').hidden = report.has_data;
+  $('energy').hidden = !report.has_data;
+  if (report.has_data) {
+    $('kpi-kwh').textContent = `${fmt(report.totals.kwh, 2)} kWh`;
+    $('kpi-kwh-sub').textContent = 'Total for the week';
+    $('kpi-co2').textContent = `${fmt(report.totals.co2_kg, 2)} kg`;
+    $('kpi-co2-sub').textContent = `At ${fmt(report.carbon_factor_kg_per_kwh, 2)} kg per kWh`;
+    $('kpi-bdt').textContent = `BDT ${fmt(report.totals.bdt, 2)}`;
+    $('kpi-bdt-sub').textContent = `At BDT ${fmt(report.tariff_bdt_per_kwh, 2)} per kWh`;
+    renderDays(report);
+  } else if (chart) {
+    chart.destroy();
+    chart = null;
+  }
+  renderSavings(report.savings);
+  renderAlerts(report.alerts);
+}
+
+async function load(week) {
+  const query = week ? `?week=${encodeURIComponent(week)}` : '';
+  try {
+    render(await Api.get(`api/reports/weekly.php${query}`));
+    showMessage('', false);
+  } catch (error) {
+    showMessage(error.message, true);
+  }
+}
+
+// Redraw the chart with the other theme's colours (theme.js dispatches 'themechange').
+document.addEventListener('themechange', () => {
+  if (lastReport && lastReport.has_data) renderDays(lastReport);
+});
+
+// Paper is white, so the chart is drawn with the light colours while printing (a dark theme
+// would give light text on white). Some browsers send beforeprint/afterprint, some only change
+// the print media query; both are handled and the first one to arrive wins.
+let printing = false;
+let themeBeforePrint = null;
+function startPrint() {
+  if (printing) return;
+  printing = true;
+  const root = document.documentElement;
+  themeBeforePrint = root.getAttribute('data-theme');
+  root.setAttribute('data-theme', 'light');
+  if (lastReport && lastReport.has_data) renderDays(lastReport);
+}
+function endPrint() {
+  if (!printing) return;
+  printing = false;
+  document.documentElement.setAttribute('data-theme', themeBeforePrint || 'light');
+  if (lastReport && lastReport.has_data) renderDays(lastReport);
+}
+window.addEventListener('beforeprint', startPrint);
+window.addEventListener('afterprint', endPrint);
+if (window.matchMedia) {
+  window.matchMedia('print').addEventListener('change', (event) => (event.matches ? startPrint() : endPrint()));
+}
+
+$('print').addEventListener('click', () => window.print());
+$('week').addEventListener('change', () => {
+  if ($('week').value) load($('week').value);
+});
+$('refresh').addEventListener('click', () => load($('week').value || null));
+
+$('logout').addEventListener('click', async () => {
+  try {
+    await Api.post('api/auth/logout.php');
+    window.location.assign('login.html');
+  } catch (error) {
+    showMessage(error.message, true);
+  }
+});
+
+(async () => {
+  const me = await Api.me();
+  $('who').textContent = me.full_name;
+  $('role').textContent = ROLE_NAMES[me.role];
+  $('users-link').hidden = me.role !== 'SUPER_ADMIN';
+  await load(null);
+})().catch((error) => showMessage(error.message, true));
