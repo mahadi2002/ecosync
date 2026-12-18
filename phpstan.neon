@@ -1,0 +1,8 @@
+parameters:
+    level: 6
+    paths:
+        - src
+        - public/api
+    tmpDir: build/phpstan
+    bootstrapFiles:
+        - src/bootstrap.php
