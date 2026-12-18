@@ -1,0 +1,50 @@
+# Bug log (SCRUM-44)
+
+Every problem found by testing, the trial or a review, and what happened to it. It feeds the report's testing
+section (§5) and its limitations (§10).
+
+## How bugs are handled
+
+- **Log it:** a Jira Task with the label `bug`, in the format of [CONTRIBUTING.md §8](../../CONTRIBUTING.md#8-non-code-tickets-testing-research-documents),
+  assigned to the page's owner (§9). Add a row below in the same pull request as the fix, or straight away if it
+  will not be fixed.
+- **Triage** (Mahadi, once a day while the trial runs): Jira filter `project = SCRUM AND labels = bug AND status != Done`.
+  Set the severity, assign the owner, put it in the current sprint, and close duplicates with a link.
+- **Severity:** Blocker (the demo cannot continue), Major (a wrong result), Minor (looks wrong).
+- **Rule:** Blocker and Major are fixed by **6 January 2027**. Minor is fixed if there is time; otherwise it goes in
+  the report's "Known limitations", on purpose and in the open.
+- **Each fix:** its own small pull request, with a test that fails before the fix and passes after where it can
+  be tested. The tester re-tests and comments "verified" on the ticket before it is closed.
+
+## Open
+
+| Key | Page | Found by | Severity | Owner | Status |
+|---|---|---|---|---|---|
+| | | | | | |
+
+None yet. The student trial (SCRUM-43) and the device, manual and accessibility runs (SCRUM-71, 60, 81) add rows here.
+
+## Fixed
+
+Found before the formal test runs, by code review, the automated checks or the site review.
+
+| Found | Page | Problem | Found by | Severity | Fix |
+|---|---|---|---|---|---|
+| Sprint 3 | Dashboard, rules | Manual overrides used the real clock (`NOW()`), so in a fast simulation they expired at the wrong time | Code review | Major | Use the simulation clock everywhere; regression test |
+| Sprint 3 | Dashboard, zones | Occupancy showed the real time, not the simulated time | Rehearsal (SCRUM-24) | Major | PR #17, PR #20 (SCRUM-65) |
+| 18 Dec 2026 | Showcase site home | "Watch a day run" button text failed contrast on the dark band (axe) | Site review | Minor | PR #58 |
+| 18 Dec 2026 | Showcase site, demo | The call-to-action and the demo notice were not in a landmark (axe) | Site review | Minor | PR #58 |
+| 18 Dec 2026 | Showcase site home | Rules table cramped and scrolled sideways on phones | Site review | Minor | PR #58: one card per rule |
+| 18 Dec 2026 | Dashboard (demo) | "Last updated at 12:00" shown next to scenario values, which have no fetch time | Site review | Minor | PR #58: "Set by the scenario." |
+| 18 Dec 2026 | Dashboard | Carbon level written "Medium" while the site and docs say "Moderate" | Site review | Minor | PR #58 |
+| 18 Dec 2026 | Showcase site | Team roles out of date | Team lead | Major | PR #58 |
+| 18 Dec 2026 | Tests | The weekly-report HTTP tests failed on any machine with a local `.env`: the app's `.env` overrode the test database settings | Full test run before the release | Major (every team laptop) | `Env::load` keeps the first value loaded; `EnvTest` fails without the fix |
+| 18 Dec 2026 | All app pages | At 1024 to 1440 px the theme button (and on the dashboard Refresh and Log out) wrapped onto a second row on the left | Report screenshots (SCRUM-45) | Minor | The name and buttons wrap as one right-aligned group |
+
+## Accepted (known limitations)
+
+| Problem | Why it stays | Where it is listed |
+|---|---|---|
+| Rules 1 and 2 fire but change nothing (no EV charger, no AC setpoint) | Being added in SCRUM-76 | Report §10, demo script "Things not to claim" |
+| Lights do not come back on when a room fills | Rule 5 is SCRUM-77 | Demo script "Things not to claim" |
+| A manual switch shows the real time in Live activity, rule decisions the simulated time | Low impact; the demo avoids pointing at it | Demo script |

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EcoSync: poster</title>
+<!-- Source of poster.pdf (A3, SCRUM-87). Edit here, then rebuild: node docs/presentation/build-pdf.mjs -->
+<style>
+@font-face { font-family: "Inter"; src: url("../../public/assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("../../public/assets/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; }
+@page { size: 297mm 420mm; margin: 0; }
+:root { --text: #18181B; --text-2: #52525B; --border: #E4E4E7; --primary: #FACC15; --primary-soft: #FEF9C3; --band: #18181B; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { width: 297mm; height: 420mm; font-family: "Inter", system-ui, sans-serif; color: var(--text); background: #FAFAFA;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; display: flex; flex-direction: column; }
+h1, h2 { font-family: "Plus Jakarta Sans", "Inter", sans-serif; letter-spacing: -0.02em; margin: 0; }
+header { background: var(--band); color: #FAFAFA; padding: 16mm 16mm 12mm; display: grid; grid-template-columns: 1fr 44mm; gap: 10mm; align-items: center; }
+header h1 { font-size: 30mm; font-weight: 800; line-height: 1; }
+header p { margin: 4mm 0 0; font-size: 6.4mm; line-height: 1.35; color: #D4D4D8; }
+.course { font-size: 4mm; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #D4D4D8; margin-bottom: 5mm; display: flex; align-items: center; gap: 3mm; }
+.course::before { content: ""; width: 8mm; height: 1.6mm; border-radius: 1mm; background: var(--primary); }
+.qr { background: #fff; border-radius: 4mm; padding: 3mm; width: 44mm; height: 44mm; }
+.qr img { width: 100%; height: 100%; display: block; }
+main { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 8mm; padding: 10mm 16mm; }
+.box { background: #fff; border: 0.3mm solid var(--border); border-radius: 5mm; padding: 8mm; display: flex; flex-direction: column; }
+.box h2 { font-size: 9mm; font-weight: 800; display: flex; align-items: center; gap: 3mm; }
+.box h2 span { display: inline-grid; place-items: center; width: 9mm; height: 9mm; border-radius: 50%; background: var(--primary); font-size: 5mm; }
+.box ul { margin: 5mm 0 0; padding-left: 5mm; font-size: 4.6mm; line-height: 1.45; }
+.box li { margin-bottom: 1.8mm; }
+.box img { width: 100%; border-radius: 3mm; border: 0.3mm solid var(--border); margin-top: auto; }
+.nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin: 5mm 0; }
+.n { background: var(--primary-soft); border-radius: 3mm; padding: 3mm 4mm; }
+.n b { display: block; font-family: "Plus Jakarta Sans", sans-serif; font-size: 10mm; font-weight: 800; letter-spacing: -0.02em; }
+.n small { font-size: 3.6mm; color: var(--text-2); }
+.n.hl { background: var(--primary); }
+.n.hl small { color: var(--text); }
+footer { padding: 0 16mm 10mm; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; font-size: 3.8mm; color: var(--text-2); }
+footer strong { display: block; color: var(--text); font-size: 4.2mm; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="course">CSE 3422 Software Engineering Lab · UIU · Fall 2026 · Section H</div>
+    <h1>EcoSync</h1>
+    <p>Carbon-aware energy management for one university floor: see the load, act on the grid, prove the saving.</p>
+  </div>
+  <div class="qr"><img src="img/qr-site.svg" alt="QR code to ecosync.mahadihasantanmay.com"></div>
+</header>
+<main>
+  <section class="box">
+    <h2><span>1</span>Problem</h2>
+    <ul>
+      <li>Classroom ACs, lights and projectors stay on in empty rooms.</li>
+      <li>Bangladesh's power sector emitted 588 g CO2 per kWh in 2022 (Climate Analytics).</li>
+      <li>Nobody sees the load or the grid's carbon in real time, so nobody can prove a saving.</li>
+    </ul>
+  </section>
+  <section class="box">
+    <h2><span>2</span>Solution</h2>
+    <ul>
+      <li>A dashboard of live load and grid carbon, room by room.</li>
+      <li>Rules switch off what empty rooms do not need, in priority order, and never a safety-critical device.</li>
+      <li>QR check-ins, alerts, a lobby leaderboard and a weekly report.</li>
+    </ul>
+  </section>
+  <section class="box">
+    <h2><span>3</span>Results</h2>
+    <ul><li>A UIU weekday replayed twice, rules off and on.</li></ul>
+    <div class="nums">
+      <div class="n hl"><b>14.62</b><small>kWh saved a day (8.6%)</small></div>
+      <div class="n"><b>8.04</b><small>kg CO2 avoided</small></div>
+      <div class="n"><b>116.96</b><small>BDT saved</small></div>
+    </div>
+    <img src="img/reports.png" alt="Savings report" style="height: 92mm; object-fit: cover; object-position: top;">
+  </section>
+  <section class="box">
+    <h2><span>4</span>How we built it</h2>
+    <ul>
+      <li>Plain PHP 8 in layers: Guard, services, repositories (prepared statements only), MariaDB.</li>
+      <li>872 tests, 90.8% line coverage, PHPStan level 6, Selenium and an automated demo run.</li>
+      <li>Six Jira sprints, 59 reviewed pull requests, CI on every change.</li>
+      <li>Live at ecosync.mahadihasantanmay.com: the real app replaying a recorded day.</li>
+    </ul>
+    <img src="img/ecoboard.png" alt="Eco Board leaderboard" style="height: 62mm; object-fit: cover; object-position: top;">
+  </section>
+</main>
+<footer>
+  <div><strong>Mahadi Hasan Tanmay</strong>Team lead and project architect, frontend and backend</div>
+  <div><strong>Rohana Akter Nisha</strong>Backend</div>
+  <div><strong>Masud Sarrowar</strong>Frontend and backend</div>
+  <div><strong>Nushrat Shormi</strong>Testing and documentation</div>
+</footer>
+</body>
+</html>
