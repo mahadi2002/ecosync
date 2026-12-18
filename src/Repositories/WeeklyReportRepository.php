@@ -27,24 +27,16 @@ class WeeklyReportRepository
         return $days;
     }
 
-    /** Savings runs stored in the week, by their created_at. */
-    public function countSavingsRuns(string $from, string $to): int
-    {
-        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM savings_runs WHERE created_at BETWEEN ? AND ?');
-        $stmt->execute([$from, $to]);
-        return (int) $stmt->fetchColumn();
-    }
-
-    /** @return array<string, mixed>|null the newest savings run stored in the week (a row shaped like SavingsRepository::findRun) */
-    public function latestSavingsRun(string $from, string $to): ?array
+    /** @return array<string, mixed>|null the newest savings run of all time (a row shaped like SavingsRepository::findRun) */
+    public function latestSavingsRun(): ?array
     {
         $stmt = $this->pdo->prepare(
             'SELECT r.id, r.scenario_id, c.name AS scenario_name, r.baseline_kwh, r.automated_kwh,
                     r.co2_saved_kg, r.bdt_saved, r.by_rule, r.created_at
              FROM savings_runs r JOIN scenarios c ON c.id = r.scenario_id
-             WHERE r.created_at BETWEEN ? AND ? ORDER BY r.created_at DESC, r.id DESC LIMIT 1'
+             ORDER BY r.created_at DESC, r.id DESC LIMIT 1'
         );
-        $stmt->execute([$from, $to]);
+        $stmt->execute();
         return $stmt->fetch() ?: null;
     }
 

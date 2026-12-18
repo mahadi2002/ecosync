@@ -44,7 +44,7 @@ The structure is layered. Keep each piece in its layer:
 | Layer | Folder | Rule |
 |---|---|---|
 | API endpoint | `public/api/*.php` | Only: `Guard` (login, role, CSRF) → read input → call one service → `Response::ok` / `Response::created`. No SQL, no business logic. |
-| Service | `src/Services`, `src/Simulation` | Business rules. Throws `ValidationException` (422), `ForbiddenException` (403), `NotFoundException` (404), `ConflictException` (409). |
+| Service | `src/Services`, `src/Simulation` | Business rules. Throws `ValidationException` (400), `ForbiddenException` (403), `NotFoundException` (404), `ConflictException` (409). |
 | Repository | `src/Repositories` | The **only** place with SQL. Prepared statements with `?` only; never put a variable inside the SQL string. |
 | Page | `public/*.html` + `public/assets/js/*.js` | Data goes into the page with `textContent`, never `innerHTML`. Calls go through `Api.get/post/...` in `api.js`, which adds the CSRF header. |
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Database;
-use App\Exceptions\HttpException;
+use App\Exceptions\ValidationException;
 use App\Repositories\SettingsRepository;
 use App\Repositories\SimulationRepository;
 use App\Repositories\WeeklyReportRepository;
@@ -35,19 +35,19 @@ final class WeeklyReportService
 
     /**
      * @return array{week: string, start: DateTimeImmutable, end: DateTimeImmutable}
-     * @throws HttpException 422 for anything but a real ISO week from 2020 to 2100
+     * @throws ValidationException 400 for anything but a real ISO week from 2020 to 2100
      */
     public static function parseWeek(string $week): array
     {
         // \z, not $: "$" would let a trailing newline through.
         if (!preg_match('/^(20(?:2\d|[3-9]\d)|2100)-W(0[1-9]|[1-4]\d|5[0-3])\z/', $week, $m)) {
-            throw new HttpException(422, 'Week must look like 2026-W52 (ISO week, 01 to 53, years 2020 to 2100).');
+            throw new ValidationException('Week must look like 2026-W52 (ISO week, 01 to 53, years 2020 to 2100).');
         }
         $zone = new DateTimeZone('Asia/Dhaka');
         $start = (new DateTimeImmutable('now', $zone))->setISODate((int) $m[1], (int) $m[2], 1)->setTime(0, 0, 0);
         // Week 53 of a year with 52 weeks rolls into week 01 of the next year: refuse it.
         if ($start->format('o-\WW') !== $week) {
-            throw new HttpException(422, "Year {$m[1]} has no week {$m[2]}.");
+            throw new ValidationException("Year {$m[1]} has no week {$m[2]}.");
         }
         return ['week' => $week, 'start' => $start, 'end' => $start->modify('+6 days')->setTime(23, 59, 59)];
     }
@@ -64,7 +64,7 @@ final class WeeklyReportService
 
     /**
      * @return array<string, mixed>
-     * @throws HttpException 422 for a bad week
+     * @throws ValidationException 400 for a bad week
      */
     public function report(?string $week): array
     {
@@ -88,7 +88,7 @@ final class WeeklyReportService
             }
         }
 
-        $run = $this->reports->latestSavingsRun($from, $to);
+        $run = $this->reports->latestSavingsRun();
         $counts = $this->reports->alertCountsByType($from, $to);
         $byType = [];
         foreach (self::ALERT_TYPES as $type) {
@@ -109,8 +109,7 @@ final class WeeklyReportService
             ],
             'days' => $days,
             'busiest_day' => $busiest,
-            'savings' => [
-                'runs' => $this->reports->countSavingsRuns($from, $to),
+            'savings' => [ // the latest comparison overall: runs are stamped with the real clock, the week is simulated
                 'latest' => $run === null ? null : SavingsCalculator::runRow($run),
             ],
             'alerts' => ['total' => array_sum($byType), 'by_type' => $byType],
