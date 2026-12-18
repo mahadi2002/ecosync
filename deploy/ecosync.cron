@@ -1,0 +1,6 @@
+# EcoSync live server jobs (CR-001). Installed to /etc/cron.d/ecosync by deploy/setup-server.sh.
+SHELL=/bin/sh
+* * * * *  ecosync  php /srv/ecosync/bin/live-tick.php >> /var/log/ecosync/live-tick.log 2>&1
+*/5 * * * * ecosync php /srv/ecosync/bin/refresh-external.php >> /var/log/ecosync/external.log 2>&1
+0 3 * * *  ecosync  php /srv/ecosync/bin/demo-reset.php >> /var/log/ecosync/demo-reset.log 2>&1
+30 3 * * * root     /srv/ecosync/deploy/backup.sh >> /var/log/ecosync/backup.log 2>&1

@@ -61,7 +61,24 @@ Switching (above) is one direction. In the other, a meter, a smart plug's power 
    `{"device": "AC-301", "watts": 1480}` or `{"zone": "Room 301", "occupied": true}`.
 3. In live mode (`APP_MODE=live`), the device or zone stops following the scenario while its sensor keeps reporting, and the dashboard tags it **Sensor**. Ten minutes of silence raise a warning and hand it back to the simulated day.
 
-The full contract (fields, limits, error codes) is in the README, "Readings API". An MQTT listener that turns a plug's own MQTT messages into these readings is planned (SCRUM-100).
+The full contract (fields, limits, error codes) is in the README, "Readings API".
+
+### Or over MQTT (SCRUM-100)
+
+Many smart plugs speak MQTT already. `bin/mqtt-bridge.php` subscribes to the broker and stores what sensors publish, with the same value checks as the API:
+
+| Topic | Payload |
+|---|---|
+| `ecosync/<device name>/watts` | a number (`1480`), or a Tasmota SENSOR message (`{"ENERGY":{"Power":1480}}`) |
+| `ecosync/<zone name>/occupied` | `1`/`0`, `true`/`false` or `ON`/`OFF` |
+
+Anything else is logged and dropped. On the live server the broker gives each sensor its own login on port 8883 (TLS), and the ACL in `deploy/mosquitto/ecosync.acl` lets it publish only to its own topic, so a plug cannot report for another. For a Tasmota plug, set its MQTT host to the server, its login, and a rule that publishes `ENERGY.Power` to `ecosync/<device>/watts` (or point its telemetry topic there). Try it locally:
+
+```
+mosquitto -p 1883 &
+php bin/mqtt-bridge.php &
+mosquitto_pub -t ecosync/AC-301/watts -m 1480
+```
 
 ## Safety notes
 
