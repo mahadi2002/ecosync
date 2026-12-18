@@ -44,7 +44,7 @@
   <div class="wrap prose">
     <details open>
       <summary>Is this real hardware?</summary>
-      <p>No. Each device is a record in the database, with a name, a rated power and an on/off state. The power a device draws comes from a recorded UIU weekday in a scenario file. A proof of concept can already send the same switch commands to smart plugs over MQTT (tested with a local broker), but the demo floor stays simulated.</p>
+      <p>Not yet. Each device is a record in the database, with a name, a rated power and an on/off state, and by default the power it draws comes from a recorded UIU weekday in a scenario file. The app can already take real data: a meter, smart plug or room sensor sends readings with its own key, or publishes them over MQTT, and that device then follows its sensor instead of the scenario. Smart plugs can also be switched over MQTT. All of this is tested with a local broker; no real plugs are installed yet, and this site's demo replays the recorded day.</p>
     </details>
 
     <details>
@@ -75,7 +75,7 @@
     <details>
       <summary>How was it tested?</summary>
       <ul>
-        <li>PHPUnit unit and integration tests. Integration tests use their own test database, never the live one.</li>
+        <li>910 PHPUnit unit and integration tests, about 91% of the code's lines, and static analysis with PHPStan. Integration tests use their own test database, never the live one.</li>
         <li>Selenium browser tests for login and the on/off switch.</li>
         <li>GitHub Actions runs the tests on every pull request.</li>
         <li>For this site, the build checks every file and blocks PHP, SQL, environment and secret files. A browser smoke test opens every page at phone and desktop sizes and fails on console errors or sideways scrolling.</li>
@@ -87,6 +87,7 @@
       <ul>
         <li>Rules 1 and 2 (pause EV chargers, raise the AC setpoint) run but have nothing to act on yet: the recorded floor has no EV charger and no setpoint. Both are being added.</li>
         <li>Lights that come back on when a room fills, a what-if planner that shows a rule set's saving before it is turned on, and a "best time to run" suggestion from the solar forecast.</li>
+        <li>Putting the app online on the project's server, with real sensors and a one-click demo account. The app side is built and tested; it goes live when the server is set up.</li>
         <li>A user trial with students, the Postman API collection, the manual test cases and a user manual.</li>
       </ul>
       <p>The final report is due on 9 January 2027.</p>

@@ -132,20 +132,6 @@
     <p class="hero-note">On one recorded UIU weekday, replayed with automation off and on.</p>
   </div>
 
-  <section id="steps" class="sec" aria-labelledby="steps-title">
-    <div class="wrap">
-      <div class="sec-head">
-        <p class="eyebrow">How the energy flows</p>
-        <h2 id="steps-title">Four steps, from the grid to a saving</h2>
-      </div>
-      <ol class="steps">
-        <li class="card"><span class="step-num">01</span><h3>Grid</h3><p>Live grid carbon and sunshine for Dhaka, every five minutes.</p></li>
-        <li class="card"><span class="step-num">02</span><h3>Sensors</h3><p>Meters, smart plugs and room sensors send their readings to EcoSync.</p></li>
-        <li class="card"><span class="step-num">03</span><h3>Rules</h3><p>Rules switch off what empty rooms do not need, and never a safety device.</p></li>
-        <li class="card card-band"><span class="step-num">04</span><h3>Saving</h3><p>kWh, kg CO2 and taka saved, per rule and per week.</p></li>
-      </ol>
-    </div>
-  </section>
 
   <section id="problem" class="sec">
     <div class="wrap">
@@ -173,17 +159,32 @@
     </div>
   </section>
 
+  <section id="steps" class="sec" aria-labelledby="steps-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">How the energy flows</p>
+        <h2 id="steps-title">Four steps, from the grid to a saving</h2>
+      </div>
+      <ol class="steps">
+        <li class="card"><span class="step-num">01</span><h3>Grid</h3><p>Live grid carbon and sunshine for Dhaka, every five minutes.</p></li>
+        <li class="card"><span class="step-num">02</span><h3>Sensors</h3><p>Meters, smart plugs and room sensors send their readings to EcoSync.</p></li>
+        <li class="card"><span class="step-num">03</span><h3>Rules</h3><p>Rules switch off what empty rooms do not need, and never a safety device.</p></li>
+        <li class="card card-band"><span class="step-num">04</span><h3>Saving</h3><p>kWh, kg CO2 and taka saved, per rule and per week.</p></li>
+      </ol>
+    </div>
+  </section>
+
   <section id="decide" class="sec sec-tint">
     <div class="wrap">
       <div class="sec-head">
         <p class="eyebrow">How it decides</p>
-        <h2>Sense, decide, act, show. Every 15 minutes.</h2>
+        <h2>Sense, decide, act, show. Every minute.</h2>
       </div>
       <div class="steps">
         <div class="card step">
           <p class="step-num">01</p>
           <h3>Sense</h3>
-          <p>Grid carbon comes from Electricity Maps. Sun and weather come from Open-Meteo. Room check-ins come from QR codes.</p>
+          <p>Grid carbon comes from Electricity Maps, sun and weather from Open-Meteo. Meters and smart plugs report watts, and rooms report check-ins by QR code or sensor.</p>
           <svg class="step-arrow i-stroke" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </div>
         <div class="card step">
@@ -265,6 +266,7 @@
             <li><strong>Electricity Maps</strong>Grid carbon</li>
             <li><strong>Open-Meteo</strong>Weather and solar</li>
             <li><strong>Room QR codes</strong>Check-ins from a phone</li>
+            <li><strong>Sensors</strong>Meters, smart plugs, room sensors</li>
           </ul>
         </div>
         <svg class="arrow i-stroke" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -273,11 +275,12 @@
           <ul class="flow-list">
             <li>PHP 8 REST API</li>
             <li>Rule engine: priority order, grace time, safety first</li>
-            <li>Simulation clock in 15-minute steps</li>
+            <li>Live clock: the rules run every minute; a simulated day for rooms without a sensor</li>
+            <li>Sensor readings: an API with a key per sensor, and MQTT</li>
             <li>Savings calculator: automation off vs on</li>
             <li>Alerts and a live activity feed</li>
             <li>Last good value kept when an API is down</li>
-            <li>MySQL</li>
+            <li>MariaDB</li>
           </ul>
         </div>
         <svg class="arrow i-stroke" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -292,7 +295,7 @@
       </div>
 
       <h3 class="subhead">The rules, in priority order</h3>
-      <div class="tbl-wrap">
+      <div class="tbl-wrap" tabindex="0" role="region" aria-label="The rules">
         <table class="tbl stack">
           <thead>
             <tr><th scope="col">#</th><th scope="col">Rule</th><th scope="col">When</th><th scope="col">Then</th><th scope="col">Grace</th></tr>
@@ -379,7 +382,7 @@ Authorization: Bearer esk_[YOUR SENSOR KEY]
         <h2>How EcoSync compares</h2>
         <p>Other tools do one part well. EcoSync puts carbon timing, room occupancy and a public board together for one campus floor.</p>
       </div>
-      <div class="tbl-wrap">
+      <div class="tbl-wrap" tabindex="0" role="region" aria-label="How EcoSync compares">
         <table class="tbl">
           <thead>
             <tr><th scope="col">Capability</th><th scope="col" class="us">EcoSync</th><th scope="col">SmartThings + Electricity Maps</th><th scope="col">WattTime</th><th scope="col">Home Assistant</th><th scope="col">Earthright Dashboard</th><th scope="col">BuildingOS</th></tr>
