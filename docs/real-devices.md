@@ -18,7 +18,7 @@ DeviceStateRepository --commit--> StateChangeListener  = DriverDispatcher
 
 - **Adapter:** `App\Devices\DeviceDriver::apply(int $deviceId, string $state)`.
 - **Hook:** `DeviceStateRepository::changeState()` tells an optional listener after a successful commit. Every change (rule decisions and manual toggles) goes through it, so there is one call site. The repository runs no process; `DriverDispatcher` does the lookup and the call. The savings replay does not get the listener, so a report never switches a real plug.
-- **Publisher:** `MosquittoPublisher` runs `mosquitto_pub` with an argument array (no shell). Host must match `^[A-Za-z0-9.-]{1,253}$`, port 1-65535, payload `ON` or `OFF`, topic `cmnd/ecosync-<int>/POWER`. It waits at most 3 seconds and returns false on a non-zero exit or a missing binary. Tests use a `FakePublisher`.
+- **Publisher:** `MosquittoPublisher` runs `mosquitto_pub` with an argument array (no shell). Host must match `^[A-Za-z0-9.-]{1,253}$`, port 1-65535, payload `ON` or `OFF`, topic `cmnd/ecosync-<int>/POWER`. It waits at most 1 second and returns false on a non-zero exit or a missing binary. Tests use a `FakePublisher`.
 - **Database:** migration `005_device_driver.sql` adds `devices.driver` (`NULL` = simulated, `'mqtt'`) and the alert type `DEVICE_UNREACHABLE`. The seed leaves every driver `NULL`.
 
 ## Topic map
@@ -57,6 +57,10 @@ A plug running Tasmota listens on `cmnd/<its MQTT topic>/POWER` and understands 
 - **The database is the truth.** The state is saved first; the driver only mirrors it afterwards.
 - **A driver failure never rolls back** the change. EcoSync raises one `DEVICE_UNREACHABLE` alert (WARNING) per device per day, and the real plug may not match the dashboard until it is back.
 - **Fails safe for critical loads:** the MQTT driver never sends `OFF` (or `PAUSED`) for a `safety_critical` device, even if the database says OFF (for example a Super Admin switched it by hand). The plug stays on.
+- **The current state is sent.** After a change the dispatcher re-reads the device's state from the database and sends that, so two changes close together cannot leave the plug on the older one.
+- **A dead broker costs one second, not one per device.** After the first failed publish in a request, later devices are not tried; each still gets its `DEVICE_UNREACHABLE` alert.
+- **A safety-critical device asked to go OFF raises an alert and the plug stays on.** The alert (type `DEVICE_UNREACHABLE`, once per device per day) says "<device> was left ON at the plug: EcoSync never cuts power to a safety-critical device over MQTT. Switch it off at the device."
+- Errors that are not a driver failure (a database error, a missing migration) are written to the PHP error log, not reported as "did not answer".
 - Nothing connects to a broker unless a device has `driver = 'mqtt'`.
 
 ## Not done
