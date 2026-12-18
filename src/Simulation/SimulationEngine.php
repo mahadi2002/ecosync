@@ -6,6 +6,7 @@ namespace App\Simulation;
 use App\Exceptions\ConflictException;
 use App\Exceptions\ValidationException;
 use App\Repositories\SimulationRepository;
+use App\Services\AlertService;
 use Closure;
 use DateTimeImmutable;
 use Throwable;
@@ -40,6 +41,7 @@ final class SimulationEngine
         ?Closure $clock = null,
         /** The savings replays pass false: they integrate scenario readings on their own (EnergyIntegrator). */
         private readonly bool $writeReadings = true,
+        private readonly ?AlertService $alerts = null,
     ) {
         $this->clock = $clock ?? static fn (): DateTimeImmutable => new DateTimeImmutable();
     }
@@ -222,6 +224,9 @@ final class SimulationEngine
         }
 
         $decisions = $moved ? $this->rules->run(new DateTimeImmutable($s['sim_time'])) : [];
+        if ($moved) {
+            $this->alerts?->scan($s['sim_time']);
+        }
         return [
             'scenario' => $s['scenario_id'] === null ? null : ['id' => $s['scenario_id'], 'name' => $s['scenario_name']],
             'sim_time' => $s['sim_time'],
