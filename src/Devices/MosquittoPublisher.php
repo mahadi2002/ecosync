@@ -19,7 +19,7 @@ final class MosquittoPublisher implements Publisher
         private readonly string $binary,
         private readonly string $host,
         private readonly int $port,
-        private readonly float $timeoutSeconds = 3.0,
+        private readonly float $timeoutSeconds = 1.0,
     ) {
     }
 
@@ -31,7 +31,8 @@ final class MosquittoPublisher implements Publisher
             return false; // nothing is run for an invalid target
         }
         $pipes = [];
-        $process = @proc_open($argv, [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
+        $null = self::nullDevice();
+        $process = @proc_open($argv, [0 => ['file', $null, 'r'], 1 => ['file', $null, 'w'], 2 => ['file', $null, 'w']], $pipes);
         if (!is_resource($process)) {
             return false; // binary missing or not executable
         }
@@ -51,6 +52,12 @@ final class MosquittoPublisher implements Publisher
         }
         proc_close($process);
         return $exit === 0;
+    }
+
+    /** The "discard" file: NUL on Windows (XAMPP), /dev/null elsewhere. $os is for tests. */
+    public static function nullDevice(?string $os = null): string
+    {
+        return ($os ?? PHP_OS_FAMILY) === 'Windows' ? 'NUL' : '/dev/null';
     }
 
     /**

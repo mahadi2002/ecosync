@@ -123,6 +123,21 @@ final class AlertService
         );
     }
 
+    /** A safety-critical device was asked to go OFF over MQTT; the driver refused, so the plug is still ON (SCRUM-93). */
+    public function leftOnForSafety(int $deviceId): void
+    {
+        $name = $this->alerts->deviceName($deviceId);
+        if ($name === null) {
+            return;
+        }
+        $this->alerts->insertOncePerDay(
+            'DEVICE_UNREACHABLE',
+            $deviceId,
+            'WARNING',
+            mb_substr(sprintf('%s was left ON at the plug: EcoSync never cuts power to a safety-critical device over MQTT. Switch it off at the device.', $name), 0, 255)
+        );
+    }
+
     /** @return list<array<string, mixed>> newest first */
     public function list(int $limit, bool $unreadOnly): array
     {

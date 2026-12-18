@@ -12,13 +12,20 @@ class DeviceDriverRepository
     {
     }
 
-    /** The devices.driver value, or null for a simulated (or unknown) device. */
-    public function driverOf(int $deviceId): ?string
+    /**
+     * The device as it is right now, in one query: its driver (null = simulated) and current state. Null if the device does not exist.
+     *
+     * @return array{driver: ?string, state: string}|null
+     */
+    public function current(int $deviceId): ?array
     {
-        $stmt = $this->pdo->prepare('SELECT driver FROM devices WHERE id = ?');
+        $stmt = $this->pdo->prepare('SELECT driver, state FROM devices WHERE id = ?');
         $stmt->execute([$deviceId]);
-        $driver = $stmt->fetchColumn();
-        return is_string($driver) ? $driver : null;
+        $row = $stmt->fetch();
+        if ($row === false) {
+            return null;
+        }
+        return ['driver' => is_string($row['driver']) ? $row['driver'] : null, 'state' => (string) $row['state']];
     }
 
     public function isSafetyCritical(int $deviceId): bool

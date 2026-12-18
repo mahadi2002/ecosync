@@ -35,6 +35,20 @@ final class MosquittoPublisherTest extends TestCase
         return $path;
     }
 
+    public function testTheNullDeviceDependsOnTheOs(): void
+    {
+        self::assertSame('NUL', MosquittoPublisher::nullDevice('Windows'));
+        self::assertSame('/dev/null', MosquittoPublisher::nullDevice('Linux'));
+        self::assertSame(PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null', MosquittoPublisher::nullDevice());
+    }
+
+    public function testTheDefaultTimeoutIsOneSecond(): void
+    {
+        $started = microtime(true);
+        self::assertFalse((new MosquittoPublisher($this->fakeBinary("sleep 5\n"), '127.0.0.1', 1883))->publish('cmnd/ecosync-3/POWER', 'ON'));
+        self::assertLessThan(2.5, microtime(true) - $started);
+    }
+
     public function testBuildsTheExactArgumentArray(): void
     {
         $p = new MosquittoPublisher('mosquitto_pub', 'broker.local', 1883);

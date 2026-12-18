@@ -3,10 +3,11 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Devices\DeviceDriverFailed;
+use App\Devices\LeftOnForSafety;
 use App\Devices\MqttDriver;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 use Tests\Support\FakePublisher;
 
 /** SCRUM-93: the MQTT driver maps a device state to one Tasmota-style command. */
@@ -30,8 +31,13 @@ final class MqttDriverTest extends TestCase
     {
         $publisher = new FakePublisher();
         $driver = new MqttDriver($publisher, static fn (int $id): bool => true);
-        $driver->apply(9, 'OFF');
-        $driver->apply(9, 'PAUSED');
+        foreach (['OFF', 'PAUSED'] as $state) {
+            try {
+                $driver->apply(9, $state);
+                self::fail('expected LeftOnForSafety');
+            } catch (LeftOnForSafety) {
+            }
+        }
         self::assertSame([], $publisher->calls);
         $driver->apply(9, 'ON');
         self::assertSame([['cmnd/ecosync-9/POWER', 'ON']], $publisher->calls);
@@ -39,7 +45,7 @@ final class MqttDriverTest extends TestCase
 
     public function testAFailedPublishThrows(): void
     {
-        $this->expectException(RuntimeException::class);
+        $this->expectException(DeviceDriverFailed::class);
         (new MqttDriver(new FakePublisher(false), static fn (int $id): bool => false))->apply(7, 'ON');
     }
 
@@ -49,7 +55,7 @@ final class MqttDriverTest extends TestCase
         try {
             (new MqttDriver($publisher, static fn (int $id): bool => false))->apply(7, 'SETPOINT');
             self::fail('expected an exception');
-        } catch (RuntimeException) {
+        } catch (DeviceDriverFailed) {
             self::assertSame([], $publisher->calls);
         }
     }
