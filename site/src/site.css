@@ -299,3 +299,6 @@ article {
     padding: 1.75rem 2rem;
   }
 }
+
+/* Long command lines in the rendered demo script scroll inside their box, not the page. */
+pre { max-width: 100%; overflow-x: auto; }
