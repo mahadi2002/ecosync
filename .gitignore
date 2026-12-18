@@ -13,3 +13,5 @@ coverage/
 Thumbs.db
 .idea/
 .vscode/
+# static site build output
+site/dist/
