@@ -1,0 +1,75 @@
+'use strict';
+
+// Live activity feed panel on the dashboard (FR-15).
+// Polls api/activity.php every 5 s with since=next_since, newest first, keeps 30 items,
+// and pauses while the tab is hidden. Start it once: ActivityFeed.start().
+const ActivityFeed = (() => {
+  const POLL_MS = 5000;
+  const KEEP = 30;
+  let since = null;
+  let timer = null;
+  let busy = false;
+
+  const list = () => document.getElementById('feed-list');
+
+  function describe(item) {
+    const when = item.sim_time ? item.sim_time.slice(11, 16) : item.at.slice(11, 16);
+    const li = document.createElement('li');
+    li.className = `feed-item feed-${item.kind === 'rule' ? 'rule' : 'toggle'}`;
+    const tag = document.createElement('span');
+    tag.className = 'badge';
+    tag.textContent = item.kind === 'rule' ? 'Rule' : 'Toggle';
+    const text = document.createElement('span');
+    text.className = 'feed-text';
+    text.textContent = item.text;
+    const stamp = document.createElement('span');
+    stamp.className = 'feed-time muted';
+    stamp.textContent = when;
+    li.append(tag, text, stamp);
+    return li;
+  }
+
+  function render(items) {
+    const ol = list();
+    // items are newest first; inserting them in order before the old first child keeps that order.
+    const first = ol.firstChild;
+    items.forEach((item) => ol.insertBefore(describe(item), first));
+    while (ol.children.length > KEEP) ol.lastChild.remove();
+    document.getElementById('feed-empty').hidden = ol.children.length > 0;
+  }
+
+  async function poll() {
+    if (busy) return;
+    busy = true;
+    try {
+      const query = since === null ? `limit=${KEEP}` : `since=${encodeURIComponent(since)}&limit=${KEEP}`;
+      const data = await Api.get(`api/activity.php?${query}`);
+      since = data.next_since;
+      render(data.items);
+      document.getElementById('feed-error').hidden = true;
+    } catch (error) {
+      const message = document.getElementById('feed-error');
+      message.textContent = `Activity feed: ${error.message}`;
+      message.hidden = false;
+    } finally {
+      busy = false;
+    }
+  }
+
+  function schedule() {
+    clearInterval(timer);
+    timer = document.hidden ? null : setInterval(poll, POLL_MS);
+  }
+
+  function start() {
+    document.getElementById('feed').hidden = false;
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) poll(); // catch up at once on return
+      schedule();
+    });
+    poll();
+    schedule();
+  }
+
+  return { start };
+})();
