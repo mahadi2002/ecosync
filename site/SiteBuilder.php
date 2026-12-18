@@ -345,7 +345,13 @@ TXT;
 
             $html = str_replace('</head>', '  <link rel="stylesheet" href="assets/demo.css">' . "\n</head>", $html);
             $html = (string) preg_replace('~<a class="brand" href="\./">~', '<a class="brand" href="../">', $html);
-            $html = (string) preg_replace('~(<a\b[^>]*?)\s+href="users\.html"~', '$1', $html);
+            // A nav link to an app page the demo does not hold (Users, and pages newer than the
+            // recording) keeps its text but loses its href, so the demo has no broken links.
+            $html = (string) preg_replace_callback(
+                '~(<a\b[^>]*?)\s+href="([a-z0-9-]+\.html)"~',
+                static fn (array $m): string => in_array($m[2], self::DEMO_PAGES, true) ? $m[0] : $m[1],
+                $html
+            );
             $html = (string) preg_replace(
                 '~<button\b[^>]*\bid="logout"[^>]*>.*?</button>~s',
                 '<a class="button secondary" id="logout" href="../">Leave demo</a>',
