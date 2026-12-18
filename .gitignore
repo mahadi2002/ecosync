@@ -15,3 +15,5 @@ Thumbs.db
 .vscode/
 # static site build output
 site/dist/
+# written by site/recorder/progress.php (CI only)
+/progress.json

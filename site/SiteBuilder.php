@@ -11,6 +11,9 @@ use League\CommonMark\MarkdownConverter;
 final class SiteBuilder
 {
     private const MARKER = '<!-- DOCS:demo-script -->';
+    private const PROGRESS_MARKER = '<!-- PROGRESS:body -->';
+    private const TICKET_KEY = '~^SCRUM-\d+$~';
+    private const DATE_PREFIX = '~^\d{4}-\d{2}-\d{2}~';
     private const REQUIRED_DIAGRAMS = ['use-case.png', 'class-diagram.png'];
     /** Not searched for leaked text: images only. Every other file is. */
     private const BINARY_EXT = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'ico', 'avif'];
@@ -91,6 +94,7 @@ TXT;
         $this->copyTree($src, $this->out);
         $this->copyDiagrams();
         $this->renderDocs();
+        $this->renderProgress();
         $this->check();
         file_put_contents($this->out . '/_headers', self::HEADERS);
 
@@ -210,6 +214,85 @@ TXT;
             $rendered
         );
         file_put_contents($page, str_replace(self::MARKER, $rendered, $html));
+    }
+
+    /**
+     * Fills progress.html from progress.json at the repo root (written by site/recorder/progress.php).
+     * A missing file is not an error: the page says progress is not available yet. A malformed one fails the build.
+     */
+    private function renderProgress(): void
+    {
+        $page = $this->out . '/progress.html';
+        if (!is_file($page)) {
+            $this->errors[] = 'progress.html is missing from site/src';
+            return;
+        }
+        $html = (string) file_get_contents($page);
+        $count = substr_count($html, self::PROGRESS_MARKER);
+        if ($count !== 1) {
+            $this->errors[] = 'progress.html must contain ' . self::PROGRESS_MARKER . " exactly once, found $count";
+            return;
+        }
+        $file = $this->root . '/progress.json';
+        if (!is_file($file)) {
+            $body = '<p class="note">Progress is not available yet.</p>';
+        } else {
+            $data = json_decode((string) file_get_contents($file), true);
+            $problem = self::progressProblem($data);
+            if ($problem !== null) {
+                $this->errors[] = "progress.json is not valid: $problem";
+                return;
+            }
+            $body = self::progressHtml($data, gmdate('Y-m-d'));
+        }
+        file_put_contents($page, str_replace(self::PROGRESS_MARKER, $body, $html));
+    }
+
+    /** Shape check for progress.json; returns what is wrong, or null when it is fine. */
+    private static function progressProblem(mixed $data): ?string
+    {
+        if (!is_array($data) || !isset($data['tickets'], $data['other_count']) || !is_array($data['tickets'])) {
+            return 'expected an object with tickets and other_count';
+        }
+        if (!is_int($data['other_count']) || $data['other_count'] < 0) {
+            return 'other_count must be a count of 0 or more';
+        }
+        foreach ($data['tickets'] as $t) {
+            if (!is_array($t) || !is_string($t['key'] ?? null) || preg_match(self::TICKET_KEY, $t['key']) !== 1) {
+                return 'every ticket needs a SCRUM-<number> key';
+            }
+            if (!is_string($t['last_merged'] ?? null) || preg_match(self::DATE_PREFIX, $t['last_merged']) !== 1) {
+                return "{$t['key']} needs a last_merged date";
+            }
+            if (!is_array($t['titles'] ?? null) || array_filter($t['titles'], 'is_string') !== $t['titles']) {
+                return "{$t['key']} needs a list of title strings";
+            }
+        }
+        return null;
+    }
+
+    /** @param array{tickets: list<array{key: string, last_merged: string, titles: list<string>}>, other_count: int} $data */
+    private static function progressHtml(array $data, string $builtOn): string
+    {
+        $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $html = '<h2>Work merged so far</h2>' . "\n"
+            . '<p>Site built <time datetime="' . $e($builtOn) . '">' . $e($builtOn) . '</time>. Only merged pull requests count.</p>' . "\n";
+        if ($data['tickets'] === []) {
+            $html .= '<p>No SCRUM ticket is named in a merged pull request yet.</p>' . "\n";
+        }
+        foreach ($data['tickets'] as $t) {
+            $day = substr($t['last_merged'], 0, 10);
+            $html .= '<section><h3>' . $e($t['key']) . '</h3>'
+                . '<p>Last merged <time datetime="' . $e($day) . '">' . $e($day) . '</time></p><ul>';
+            foreach ($t['titles'] as $title) {
+                $html .= '<li>' . $e($title) . '</li>';
+            }
+            $html .= '</ul></section>' . "\n";
+        }
+        if ($data['other_count'] > 0) {
+            $html .= '<p>+' . $data['other_count'] . ' other merges</p>' . "\n";
+        }
+        return $html;
     }
 
     private function check(): void

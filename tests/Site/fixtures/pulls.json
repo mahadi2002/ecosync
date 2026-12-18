@@ -1,0 +1,9 @@
+[
+  {"number": 101, "title": "SCRUM-67 one exit blanks the deploy token", "state": "closed", "merged_at": "2026-12-10T10:00:00Z"},
+  {"number": 102, "title": "SCRUM-67 follow-up: mail dev@example.com before https://github.com/mahadi2002/ecosync/pull/9", "state": "closed", "merged_at": "2026-12-12T09:00:00Z"},
+  {"number": 103, "title": "<script>alert(1)</script> SCRUM-69 progress page", "state": "closed", "merged_at": "2026-12-14T08:00:00Z"},
+  {"number": 104, "title": "SCRUM-70 abandoned spike", "state": "closed", "merged_at": null},
+  {"number": 105, "title": "Fix typo in README", "state": "closed", "merged_at": "2026-12-15T07:00:00Z"},
+  {"number": 106, "title": "chore: bump deps\n\nBody line that must not appear", "state": "closed", "merged_at": "2026-12-16T07:00:00Z"},
+  {"number": 107, "title": "SCRUM-68 and SCRUM-69 shared work", "state": "closed", "merged_at": "2026-12-13T12:00:00Z"}
+]
