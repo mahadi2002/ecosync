@@ -19,7 +19,7 @@ EcoSync is a web app for one building. It:
 
 ### 1.3 Scope
 - One building, four seeded zones (Room 301, Room 302, Faculty Office, Lab 4) and 12 devices.
-- Devices are **simulated**: a scenario CSV plays one working day minute by minute. No real hardware is switched.
+- Devices are **simulated** by default: a scenario CSV plays one working day minute by minute. In live mode (CR-001) a device or zone with a real sensor uses its readings instead (HTTPS API with a key, or MQTT), and plugs with an MQTT driver are switched for real (SCRUM-93).
 - Occupancy comes from the scenario and from QR check-ins (a phone scans the room's QR code).
 - Weather (Open-Meteo) and grid carbon (Electricity Maps) are live when reachable. Otherwise the last known values are shown with their time.
 - Roles: **Super Admin** (one account, approves others) and **Admin/Operator**.
@@ -149,6 +149,7 @@ Each entry is a short architecture decision record: the context, the decision, a
 | ADR-3 | Simulation instead of real hardware | No budget for smart plugs; a demo must be repeatable. | A scenario CSV plays one working day, including grid carbon and sunshine (SCRUM-89), so every rule fires at a known time with or without internet. The savings replay can compare the same day with and without rules. Real switching is future work (SCRUM-93). |
 | ADR-4 | A state machine for every device change | Rules, people and the scenario all change devices; a safety-critical device must never be switched off by a rule. | `DeviceStateMachine` is the single gate for every change, logged with its source; the safety rule lives in one place and is covered 100% by tests (NFR-03). |
 | ADR-5 | A static showcase site with a recorded demo | The app runs on one laptop, so examiners and visitors cannot reach it; hosting PHP and MySQL would cost money. | The site (Cloudflare Pages, free) replays a recorded day in the browser using the app's own pages. A strict CSP (`default-src 'self'`) and a build that refuses secrets, PHP and external URLs keep it safe; every release is checked on a preview first. |
+| ADR-6 | The website becomes the live app on an Oracle Always Free VM (CR-001, approved 18 December 2026) | Visitors should use the real app, and real sensors should feed it; the static site could only replay a recording. Render's free tier sleeps and has no free scheduled jobs; free PHP hosts block API calls from sensors. | One always-on VM with the lab's own stack (Caddy, PHP-FPM, MariaDB, Mosquitto, cron), $0. Live mode runs the rules on the real clock; sensors post readings with a key each or over MQTT, and anything without a sensor follows the simulated day; a public demo account is limited and reset nightly. The Pages site stays as the fallback. One server is a single point of failure, covered by a one-record DNS rollback (`site/SERVER.md`). |
 
 ### 3.4 User interface
 - Design: "Mono Yellow" by Masud (`docs/design/`): zinc greys with one yellow accent, light and dark themes, used by both the app and the showcase site (SCRUM-95).
@@ -267,8 +268,8 @@ Since 18 December 2026 the site and the app use the Mono Yellow design in light 
 - **Sprints in Jira:** Sprints 1-2 (foundation), Sprint 3 (rules, alerts, showcase site), Sprint 4 (every rule live, test evidence, redesign), Sprint 5 (trial, report, presentation), Sprint 6 (stretch, after submission). Each sprint has a goal, and every member has work in it.
 - **Tickets in one industry format:** user story, context, step-by-step tasks, files to touch, numbered Given/When/Then acceptance criteria, tests, out of scope, branch and PR name.
 - **Definition of Done and a PR template** (`CONTRIBUTING.md`, `.github/pull_request_template.md`): tests pass locally and in CI, UI checked at 390 and 1280 px, docs updated, every acceptance criterion ticked with proof.
-- **Pull requests:** 59 pull requests by 18 December 2026 (57 merged), each with CI on PHP 8.1 and 8.2. Larger changes were also reviewed by an automated code review; its findings were fixed with tests before merging.
-- **Releases:** a merge to `main` deploys a preview of the site; production is a manual step after the preview passes its checks (six releases by 18 December 2026, each recorded on SCRUM-74).
+- **Pull requests:** 62 pull requests by 18 December 2026 (60 merged), each with CI on PHP 8.1 and 8.2. Larger changes were also reviewed by an automated code review; its findings were fixed with tests before merging.
+- **Releases:** a merge to `main` deploys a preview of the site; production is a manual step after the preview passes its checks (seven releases by 18 December 2026, each recorded on SCRUM-74).
 
 ## 9. Evaluation against the goals
 
@@ -281,7 +282,7 @@ Since 18 December 2026 the site and the app use the Mono Yellow design in light 
 | Make it easy to use | Sentence-style rules, light and dark themes, phone layouts, user trial (SCRUM-43) | Met; trial results to follow |
 
 ## 10. Limitations and future work
-- Simulated devices only. Real switching would need smart plugs or a BMS integration; SCRUM-93 adds a free MQTT proof of concept.
+- Real devices are supported but not yet installed: sensors can report over HTTPS or MQTT and plugs can be switched over MQTT, tested with a local broker only. The live server is ready to set up (`site/SERVER.md`) and waits for the Oracle account.
 - The AC setpoint (rule 2) and the EV charger (rule 1) are being added (SCRUM-76); until then both rules fire but change nothing.
 - One building, one scenario day. Exam-week and holiday days are being written (SCRUM-82).
 - The scenario's grid carbon and sunshine values are illustrative; their sources are being checked (SCRUM-72).
