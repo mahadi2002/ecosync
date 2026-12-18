@@ -387,6 +387,42 @@ TXT;
                 return "{$t['key']} needs a list of title strings";
             }
         }
+        if (array_key_exists('merges', $data)) {
+            return self::mergesProblem($data['merges']);
+        }
+        return null;
+    }
+
+    /** Shape check for the optional per-pull-request list in progress.json. */
+    private static function mergesProblem(mixed $merges): ?string
+    {
+        if (!is_array($merges) || !array_is_list($merges)) {
+            return 'merges must be a list';
+        }
+        $numbers = [];
+        foreach ($merges as $m) {
+            if (!is_array($m) || !is_int($m['number'] ?? null) || $m['number'] < 1) {
+                return 'every merge needs a pull request number of 1 or more';
+            }
+            if (isset($numbers[$m['number']])) {
+                return "pull request {$m['number']} is listed twice";
+            }
+            $numbers[$m['number']] = true;
+            if (!is_string($m['merged_at'] ?? null) || preg_match(self::DATE_PREFIX, $m['merged_at']) !== 1) {
+                return "pull request {$m['number']} needs a merged_at date";
+            }
+            if (!is_string($m['title'] ?? null)) {
+                return "pull request {$m['number']} needs a title string";
+            }
+            if (!is_array($m['keys'] ?? null) || $m['keys'] === [] || !array_is_list($m['keys'])) {
+                return "pull request {$m['number']} needs a list of SCRUM keys";
+            }
+            foreach ($m['keys'] as $key) {
+                if (!is_string($key) || preg_match(self::TICKET_KEY, $key) !== 1) {
+                    return "pull request {$m['number']} has a key that is not SCRUM-<number>";
+                }
+            }
+        }
         return null;
     }
 
@@ -396,37 +432,33 @@ TXT;
         $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $html = '<h2>Work merged so far</h2>' . "\n"
             . '<p>Site built <time datetime="' . $e($builtOn) . '">' . $e($builtOn) . '</time>. Only merged pull requests count.</p>' . "\n";
-        if ($data['tickets'] === []) {
+        $merges = $data['merges'] ?? null;
+        if (($merges ?? $data['tickets']) === []) {
             $html .= '<p>No SCRUM ticket is named in a merged pull request yet.</p>' . "\n";
         }
-        if ($data['tickets'] !== []) {
-            // A pull request naming several tickets sits under each of them: list it once, with all its keys.
-            $merges = [];
-            foreach ($data['tickets'] as $t) {
-                $day = substr($t['last_merged'], 0, 10);
-                foreach ($t['titles'] as $title) {
-                    $title = (string) $title;
-                    $merges[$title]['keys'][$t['key']] = true;
-                    if (!isset($merges[$title]['day']) || $day > $merges[$title]['day']) {
-                        $merges[$title]['day'] = $day;
-                    }
-                }
-            }
-            $titles = array_map('strval', array_keys($merges));
-            usort($titles, static fn (string $x, string $y): int => [$merges[$y]['day'], $x] <=> [$merges[$x]['day'], $y]);
+        if ($merges !== null && $merges !== []) {
+            // One entry per merged pull request, already newest first (site/recorder/ProgressRecorder.php).
             $html .= '<ol class="timeline">';
-            foreach ($titles as $title) {
-                $m = $merges[$title];
-                $keys = array_map('strval', array_keys($m['keys']));
-                usort($keys, 'strnatcmp');
-                $html .= '<li><time datetime="' . $e($m['day']) . '">' . $e($m['day']) . '</time>' . $e($title)
-                    . '<div class="keys">';
-                foreach ($keys as $key) {
+            foreach ($merges as $m) {
+                $day = substr($m['merged_at'], 0, 10);
+                $html .= '<li><time datetime="' . $e($day) . '">' . $e($day) . '</time>' . $e($m['title']) . '<div class="keys">';
+                foreach ($m['keys'] as $key) {
                     $html .= '<span class="chip">' . $e($key) . '</span>';
                 }
                 $html .= '</div></li>';
             }
             $html .= '</ol>' . "\n";
+        } elseif ($merges === null) {
+            // Older progress.json without per-merge data: one block per ticket.
+            foreach ($data['tickets'] as $t) {
+                $day = substr($t['last_merged'], 0, 10);
+                $html .= '<section><h3>' . $e($t['key']) . '</h3>'
+                    . '<p>Last merged <time datetime="' . $e($day) . '">' . $e($day) . '</time></p><ul>';
+                foreach ($t['titles'] as $title) {
+                    $html .= '<li>' . $e($title) . '</li>';
+                }
+                $html .= '</ul></section>' . "\n";
+            }
         }
         if ($data['other_count'] > 0) {
             $html .= '<p>+' . $data['other_count'] . ' other merges</p>' . "\n";
