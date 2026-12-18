@@ -29,7 +29,7 @@ Nothing runs on a server. Every page is a static file. The only moving part onli
 ```
 site/
   PLAYBOOK.md PRD.md ARCHITECTURE.md ESSENTIALS.md
-  src/                  index.html, how-it-works.html, progress.html, docs.html, demo/index.html, site.css, site.js
+  src/                  index.html, how-it-works.html, progress.html, docs.html, faq.html, 404.html, demo/index.html, site.css, site.js
   src/demo/demo-api.js  stand-in for public/assets/js/api.js
   recorder/record.php   writes recording/*.json from a fresh database
   recorder/progress.php writes progress.json from the GitHub API
