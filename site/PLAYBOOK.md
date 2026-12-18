@@ -75,7 +75,8 @@ Roles active: frontend (static pages), devops (build script, later the workflow)
 | 67a build script + tests | `site/build.php`, `site/SiteBuilder.php`, `site/tests/`, `tests/Site/`, `phpunit.xml`, `composer.json`, `.gitignore` | Sonnet (leak checks are security-relevant) | `vendor/bin/phpunit --testsuite Site` and `node site/tests/smoke.mjs <url> <dist>` | done |
 | 67b pages and style | `site/src/**` | Haiku (LOW: static HTML/CSS) | opened by the smoke test, 0 console errors, no broken links | done |
 | 68 recorder + demo-api | `site/recorder/`, `site/demo-data/`, `site/src/demo/assets/`, `site/SiteBuilder.php`, `site/tests/demo.mjs`, `tests/Site/` | Sonnet | `vendor/bin/phpunit --testsuite Site` and `node site/tests/demo.mjs <url>` | done |
-| 69 progress | later | Haiku | later | todo |
+| 69 progress | `site/recorder/progress.php`, `site/src/progress.html` | Haiku | `vendor/bin/phpunit --testsuite Site` | done |
+| 70 workflow + deploy runbook | `.github/workflows/site.yml`, `site/DEPLOY.md` | Sonnet | `actionlint`; local run of the build steps | prepared 2026-12-18; waiting for G3 (accounts, token) and G4 (domain) |
 
 Interface between 67a and 67b: `docs.html` holds `<!-- DOCS:demo-script -->` once, which the build replaces; diagrams are `img/use-case.png` and `img/class-diagram.png`; `progress.html` and `demo/index.html` are "coming soon" stubs until 68/69.
 
@@ -101,3 +102,4 @@ Research and review: Opus. Fixes go back to the same agent; after two failed fix
 - 2026-12-17: G2 approved; task split for SCRUM-67 added.
 - 2026-12-17: SCRUM-67 built. Review fixes: the build only writes to site/dist inside the repo, refuses symlinks, scans every file and URL, redacts all demo logins in docs, and never prints the deploy token.
 - 2026-12-17: SCRUM-68 built. Demo QR token is `demo` + zone id zero-padded to 32 characters (letters and digits only: the app's check-in regex refuses `-`). Sample weather and carbon are recorded as STALE (`ok = 0`) so the dashboard says "last known values" and no spurious change appears at minute 11. Recording committed in `site/demo-data/`; `demo-api.js` lives in `site/src/demo/assets/`.
+- 2026-12-18: SCRUM-70 prepared (no account, token or deploy). `site.yml` builds and tests on PR, deploys to Cloudflare Pages (Direct Upload, `wrangler@4.176.0`) from `main` behind the `production` environment; Actions pinned to SHAs. Setup steps and rollback are in `site/DEPLOY.md`. Differences from ARCHITECTURE.md: Pages instead of Workers static assets, path filters per the task brief, deploy gated by an environment instead of a secrets check. Pages free limits could not be verified online.
