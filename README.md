@@ -22,6 +22,7 @@ Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS +
    cd ecosync
    copy .env.example .env
    ```
+   (`cp .env.example .env` on macOS or Linux.)
    Edit `.env` if your MySQL user or password is not the XAMPP default (`root`, empty password).
 4. Create the database. Open http://localhost/phpmyadmin, click **New**, name it `ecosync`, collation `utf8mb4_unicode_ci`, then **Create**.
 5. With the `ecosync` database selected, use **Import** to run, in this order:
@@ -33,7 +34,9 @@ Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS +
    C:\xampp\mysql\bin\mysql -u root ecosync < database\schema.sql
    C:\xampp\mysql\bin\mysql -u root ecosync < database\seed.sql
    ```
-6. Open http://localhost/ecosync/public/ in the browser.
+6. Open http://localhost/ecosync/public/ in the browser and log in with the demo account below.
+   The pages are Dashboard, Zones, Reports, Alerts, Rules and Users (Super Admin only), plus the
+   lobby screen `ecoboard.html` and the phone check-in page `checkin.html`.
 
 Re-running `schema.sql` drops and recreates all tables, so it also wipes the data. Run `seed.sql` again after it.
 
@@ -61,7 +64,7 @@ The repo sits inside `htdocs`, so the root `.htaccess` denies every request and 
 
 ### Without Apache
 
-PHP's built-in server also works, for example on a laptop that has PHP and MySQL but no XAMPP. Run it from the repo folder and open http://localhost:8090/:
+PHP's built-in server also works, for example on a laptop that has PHP and MySQL but no XAMPP. PHP needs the `pdo_mysql` and `mbstring` extensions (XAMPP has both); `curl` is needed for live weather and carbon. Create the database with the `mysql` commands of step 5, then run the server from the repo folder and open http://localhost:8090/:
 
 ```
 php -S localhost:8090 -t public
@@ -111,7 +114,7 @@ bin/            command-line scripts (refresh-external.php)
 src/            PHP classes (namespace App\): Http, External, Models, Repositories, Services, Simulation, Exceptions
 database/       schema.sql, seed.sql, migrations/, set_password.php
 scenarios/      24-hour scenario CSV files (uiu-weekday.csv), fallback-external.json
-tests/          Unit, Integration, selenium, postman
+tests/          Unit, Integration, Site, selenium, postman, rehearsal (demo dry run)
 docs/           SRS and diagrams (*.mmd + *.png)
 ```
 
@@ -200,7 +203,7 @@ The dashboard reads `external_cache.payload` as the API sent it: Electricity Map
 
 `POST api/devices/toggle.php?id=` with `{ "state": "ON" | "OFF" }` (SA, AO) switches a device, sets `override_until` to now + `override_minutes`, and logs a MANUAL row in `device_state_log`. It returns 403 when an Admin/Operator switches off a safety-critical device and 409 when the state changed in the meantime. Asking for the current state changes nothing.
 
-Unit tests for this live in `tests/Unit/` (namespace `Tests\Unit`). Until the PHPUnit setup lands (SCRUM-21), run them with `phpunit --bootstrap src/bootstrap.php tests/Unit`.
+Unit tests for this live in `tests/Unit/` (namespace `Tests\Unit`) and run with the rest of the suite (`vendor/bin/phpunit`).
 
 ## Simulation API (SCRUM-29)
 
@@ -217,7 +220,7 @@ The page that runs the simulation calls `POST /api/simulation/tick.php` once a s
 
 The dashboard's simulation panel (SCRUM-31, `assets/js/simulation.js`) has Play/Pause, 1x/10x/60x, Step 15 min and Reset. While the clock runs it ticks once a second and reloads the dashboard after any tick that applied scenario rows or rule decisions; zone badges follow the simulated occupancy.
 
-Every response has `sim_time`, `speed`, `running`, `day_over`, `occupancy` (zone name to true/false), `events` (rows applied in this call) and `rule_decisions`. Readings are stored only for devices that are ON. Rules plug in through `App\Simulation\RuleRunner`; until the RuleEngine (SCRUM-26) exists, `NoRules` is used.
+Every response has `sim_time`, `speed`, `running`, `day_over`, `occupancy` (zone name to true/false), `events` (rows applied in this call) and `rule_decisions`. Readings are stored only for devices that are ON. Rules plug in through `App\Simulation\RuleRunner`: `SimulationEngineFactory` passes the `RuleEngine` (SCRUM-26), which runs the enabled rules from the Rules page after every tick. A rule that tries to switch off a safety-critical device is refused and raises a SAFETY_BLOCKED alert.
 
 ## QR check-in (SCRUM-32)
 
@@ -259,7 +262,7 @@ How a run works:
 - A reading counts from its time until that device's next reading or midnight. OFF and PAUSED draw nothing; a device that goes ON again draws its last reading. THROTTLED (EV chargers only) counts as half.
 - Afterwards the device states and overrides, the clock, and the day's readings and scenario occupancy are put back as they were. Rule log rows written during the replays are removed, since those decisions never happened.
 
-Until the RuleEngine (SCRUM-26) is passed in `SavingsCalculatorFactory`, the automated replay also uses `NoRules`, so every run saves 0 and says `automation_available: false`.
+`SavingsCalculatorFactory` passes the `RuleEngine` to the automated replay. On the seeded `uiu-weekday.csv` day with the 4 seeded rules, a run saves 14.62 kWh (170.33 baseline, 155.71 automated), 8.04 kg CO2 and BDT 116.96. The Reports page has the **Run savings comparison** button for the Super Admin.
 
 The dashboard's carbon-saved card (`kpis.carbon_saved`) now shows `{ kg, run_at }` of the latest run, and `kg: null` before the first run.
 
