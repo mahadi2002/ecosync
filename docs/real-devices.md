@@ -52,6 +52,17 @@ Toggle it on the dashboard or let a rule switch it. Terminal 2 prints lines like
 
 A plug running Tasmota listens on `cmnd/<its MQTT topic>/POWER` and understands `ON` and `OFF` ([Tasmota MQTT docs](https://tasmota.github.io/docs/MQTT/)). Set the plug's Topic to `ecosync-<deviceId>` (for example `ecosync-2`) and point its MQTT settings at your broker. Nothing else to configure. A Shelly plug that supports its MQTT/Tasmota-compatible mode can be set up the same way; otherwise a small bridge that translates the topic is needed (not part of this PoC).
 
+## Sending readings from a sensor (CR-001)
+
+Switching (above) is one direction. In the other, a meter, a smart plug's power monitor or a room sensor tells EcoSync what is happening:
+
+1. The Super Admin creates a key for the device or zone on the Zones page (**Sensor keys**). It is shown once.
+2. The sensor posts to `api/readings.php` with `Authorization: Bearer <key>`, for example every minute:
+   `{"device": "AC-301", "watts": 1480}` or `{"zone": "Room 301", "occupied": true}`.
+3. In live mode (`APP_MODE=live`), the device or zone stops following the scenario while its sensor keeps reporting, and the dashboard tags it **Sensor**. Ten minutes of silence raise a warning and hand it back to the simulated day.
+
+The full contract (fields, limits, error codes) is in the README, "Readings API". An MQTT listener that turns a plug's own MQTT messages into these readings is planned (SCRUM-100).
+
 ## Safety notes
 
 - **The database is the truth.** The state is saved first; the driver only mirrors it afterwards.

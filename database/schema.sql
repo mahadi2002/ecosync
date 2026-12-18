@@ -8,6 +8,8 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS demo_snapshot;
+DROP TABLE IF EXISTS sensor_keys;
 DROP TABLE IF EXISTS savings_runs;
 DROP TABLE IF EXISTS sim_state;
 DROP TABLE IF EXISTS scenarios;
@@ -64,6 +66,7 @@ CREATE TABLE zones (
     occupied         TINYINT(1) NOT NULL DEFAULT 0,
     last_occupied_at DATETIME NULL DEFAULT NULL,
     qr_token         CHAR(32) NOT NULL,
+    sensor_seen_at   DATETIME NULL DEFAULT NULL COMMENT 'CR-001: last occupancy reading from a real sensor',
     created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uk_zones_name (name),
@@ -87,6 +90,7 @@ CREATE TABLE devices (
     state           ENUM('ON', 'OFF', 'THROTTLED', 'PAUSED') NOT NULL DEFAULT 'OFF',
     override_until  DATETIME NULL DEFAULT NULL,
     driver          ENUM('mqtt') NULL DEFAULT NULL COMMENT 'SCRUM-93: how a real device is switched; NULL = simulated',
+    sensor_seen_at  DATETIME NULL DEFAULT NULL COMMENT 'CR-001: last watts reading from a real sensor',
     active_hours    DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     energy_kwh      DECIMAL(12,3) NOT NULL DEFAULT 0.000,
     created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -202,7 +206,7 @@ CREATE TABLE alerts (
     id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     device_id  INT UNSIGNED NULL DEFAULT NULL,
     type       ENUM('OVER_RATED', 'LONG_RUNTIME', 'EMPTY_ZONE', 'AFTER_HOURS',
-                    'SAFETY_BLOCKED', 'API_DOWN', 'DEVICE_UNREACHABLE') NOT NULL,
+                    'SAFETY_BLOCKED', 'API_DOWN', 'DEVICE_UNREACHABLE', 'SENSOR_SILENT') NOT NULL,
     severity   ENUM('INFO', 'WARNING', 'CRITICAL') NOT NULL,
     message    VARCHAR(255) NOT NULL,
     is_read    TINYINT(1) NOT NULL DEFAULT 0,
@@ -239,7 +243,7 @@ CREATE TABLE occupancy_log (
     id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     zone_id    INT UNSIGNED NOT NULL,
     occupied   TINYINT(1) NOT NULL,
-    source     ENUM('SCENARIO', 'QR') NOT NULL,
+    source     ENUM('SCENARIO', 'QR', 'SENSOR') NOT NULL,
     sim_time   DATETIME NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
@@ -303,3 +307,41 @@ CREATE TABLE savings_runs (
 ALTER TABLE device_state_log
     ADD CONSTRAINT fk_state_log_rule FOREIGN KEY (rule_id) REFERENCES rules (id)
         ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- ---------------------------------------------------------------------------
+-- sensor_keys (CR-001, SCRUM-99): one key per real sensor, for POST api/readings.php.
+-- A key belongs to a device (watts) or a zone (occupancy). Only its SHA-256 is stored:
+-- keys are 32 random bytes, so a fast hash is enough and lookup stays one index read.
+-- window_start / window_count: requests in the current minute (60 per minute).
+-- ---------------------------------------------------------------------------
+CREATE TABLE sensor_keys (
+    id           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    device_id    INT UNSIGNED NULL DEFAULT NULL,
+    zone_id      INT UNSIGNED NULL DEFAULT NULL,
+    key_hash     CHAR(64) NOT NULL,
+    created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_used_at DATETIME NULL DEFAULT NULL,
+    revoked_at   DATETIME NULL DEFAULT NULL,
+    window_start DATETIME NULL DEFAULT NULL,
+    window_count INT UNSIGNED NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_sensor_keys_hash (key_hash),
+    CONSTRAINT fk_sensor_keys_device FOREIGN KEY (device_id) REFERENCES devices (id)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_sensor_keys_zone FOREIGN KEY (zone_id) REFERENCES zones (id)
+        ON DELETE CASCADE ON UPDATE CASCADE
+    -- exactly one of device_id and zone_id: checked in SensorKeyService (MariaDB refuses a CHECK on cascading FK columns)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- demo_snapshot (CR-001, SCRUM-102): the devices as they were when the demo account
+-- was set up; bin/demo-reset.php puts them back every night.
+-- ---------------------------------------------------------------------------
+CREATE TABLE demo_snapshot (
+    device_id      INT UNSIGNED NOT NULL,
+    state          ENUM('ON', 'OFF', 'THROTTLED', 'PAUSED') NOT NULL,
+    override_until DATETIME NULL DEFAULT NULL,
+    PRIMARY KEY (device_id),
+    CONSTRAINT fk_demo_snapshot_device FOREIGN KEY (device_id) REFERENCES devices (id)
+        ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
