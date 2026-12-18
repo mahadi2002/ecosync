@@ -282,9 +282,9 @@ A one-page summary of one ISO week, for the facility manager to print or save as
 
 | Call | Who | Does |
 |---|---|---|
-| `GET /api/reports/weekly.php?week=2026-W52` | SA, AO | The report for that week. Without `week`, the week of the simulated day (`sim_state.sim_time`, else today in Asia/Dhaka). 401 logged out, 405 for other methods, 422 for a bad week |
+| `GET /api/reports/weekly.php?week=2026-W52` | SA, AO | The report for that week. Without `week`, the week of the simulated day (`sim_state.sim_time`, else today in Asia/Dhaka). 401 logged out, 405 for other methods, 400 for a bad week |
 
-The week is `YYYY-Www`, years 2020 to 2100, weeks 01 to 53 (a week 53 must exist in that year), and runs Monday 00:00 to Sunday 23:59:59 of simulated time. The answer has `totals` (kWh = SUM(watts) / 60000, kg CO2 and BDT from the settings `carbon_factor_kg_per_kwh` and `tariff_bdt_per_kwh`), `days` (7 entries, zero-filled), `busiest_day`, `savings` (`runs` stored in the week by `created_at`, and the `latest` run with its `by_rule` split, or `null`) and `alerts` (`total` and `by_type` for alerts whose `sim_time` is in the week).
+The week is `YYYY-Www`, years 2020 to 2100, weeks 01 to 53 (a week 53 must exist in that year), and runs Monday 00:00 to Sunday 23:59:59 of simulated time. The answer has `totals` (kWh = SUM(watts) / 60000, kg CO2 and BDT from the settings `carbon_factor_kg_per_kwh` and `tariff_bdt_per_kwh`), `days` (7 entries, zero-filled), `busiest_day`, `savings` (`latest`: the newest savings comparison of all, whatever the week, with its `by_rule` split, or `null`; runs are stamped with the real clock, so they cannot be matched to a simulated week) and `alerts` (`total` and `by_type` for alerts whose `sim_time` is in the week).
 
 ## Test coverage (SCRUM-40)
 

@@ -130,12 +130,12 @@ final class WeeklyReportApiTest extends DatabaseTestCase
         }
     }
 
-    public function testBadWeekIs422(): void
+    public function testBadWeekIs400(): void
     {
         $this->logIn('weekly-admin@test.local', 'Weekly#Pass1');
         foreach (['2026-W54', 'x', '2026-12', rawurlencode("2026-W05' OR '1'='1")] as $week) {
             [$status, , $body] = $this->call('GET', "api/reports/weekly.php?week=$week");
-            self::assertSame(422, $status, $week);
+            self::assertSame(400, $status, $week);
             self::assertFalse($body['ok']);
         }
     }

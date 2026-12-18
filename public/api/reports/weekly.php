@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 // GET ?week=YYYY-Www (optional): the one-page weekly energy report (SCRUM-92). SA, AO.
-// No week means the week of the simulated day. A bad week is a 422.
+// No week means the week of the simulated day. A bad week is a 400.
 require __DIR__ . '/../../../src/bootstrap.php';
 
 use App\Http\Guard;

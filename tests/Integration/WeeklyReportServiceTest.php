@@ -115,7 +115,6 @@ final class WeeklyReportServiceTest extends DatabaseTestCase
         self::assertSame(0.0, $r['totals']['kwh']);
         self::assertCount(7, $r['days']);
         self::assertNull($r['busiest_day']);
-        self::assertSame(0, $r['savings']['runs']);
         self::assertNull($r['savings']['latest']);
         self::assertSame(0, $r['alerts']['total']);
     }
@@ -135,26 +134,26 @@ final class WeeklyReportServiceTest extends DatabaseTestCase
         self::assertEqualsWithDelta(4.8, $d['totals']['bdt'], 0.005);
     }
 
-    public function testSavingsRunsInAndOutOfTheWeek(): void
+    public function testLatestSavingsRunIsShownWhateverTheWeek(): void
     {
         $split = json_encode(['rules' => [['rule_id' => 3, 'name' => 'Lights off in empty zones', 'decisions' => 4, 'kwh' => 1.5, 'kg' => 0.825, 'bdt' => 12.0]], 'combined' => null]);
-        $this->savingsRun('2026-12-20 23:59:59', 9.0, null);   // before
-        $this->savingsRun('2026-12-21 08:00:00', 2.0, null);   // in, older
-        $this->savingsRun('2026-12-24 15:30:00', 1.5, $split); // in, latest
-        $this->savingsRun('2026-12-28 00:00:00', 7.0, null);   // after
-        $r = $this->service()->report('2026-W52');
+        $this->savingsRun('2026-12-10 08:00:00', 9.0, null);
+        $this->savingsRun('2026-12-18 15:30:00', 1.5, $split); // the newest, outside the chosen week
+        foreach (['2026-W52', '2026-W10', null] as $week) {
+            $latest = $this->service()->report($week)['savings']['latest'];
+            self::assertEqualsWithDelta(1.5, $latest['saved_kwh'], 0.0005);
+            self::assertEqualsWithDelta(0.825, $latest['co2_saved_kg'], 0.0005);
+            self::assertEqualsWithDelta(12.0, $latest['bdt_saved'], 0.005);
+            self::assertSame('2026-12-18 15:30:00', $latest['created_at']);
+            self::assertSame('Lights off in empty zones', $latest['by_rule']['rules'][0]['name']);
+        }
+    }
 
-        self::assertSame(2, $r['savings']['runs']);
-        $latest = $r['savings']['latest'];
-        self::assertEqualsWithDelta(1.5, $latest['saved_kwh'], 0.0005);
-        self::assertEqualsWithDelta(0.825, $latest['co2_saved_kg'], 0.0005);
-        self::assertEqualsWithDelta(12.0, $latest['bdt_saved'], 0.005);
-        self::assertSame('2026-12-24 15:30:00', $latest['created_at']);
-        self::assertSame('Lights off in empty zones', $latest['by_rule']['rules'][0]['name']);
-
-        $older = $this->service()->report('2026-W51');
-        self::assertSame(1, $older['savings']['runs']);
-        self::assertNull($older['savings']['latest']['by_rule']); // a run without a split
+    public function testRunWithoutSplitAndNoRunAtAll(): void
+    {
+        self::assertNull($this->service()->report('2026-W52')['savings']['latest']);
+        $this->savingsRun('2026-12-10 08:00:00', 2.0, null);
+        self::assertNull($this->service()->report('2026-W52')['savings']['latest']['by_rule']);
     }
 
     public function testAlertCountsByType(): void
@@ -184,7 +183,7 @@ final class WeeklyReportServiceTest extends DatabaseTestCase
 
     public function testBadWeekIsRefusedBeforeAnyQuery(): void
     {
-        $this->expectException(\App\Exceptions\HttpException::class);
+        $this->expectException(\App\Exceptions\ValidationException::class);
         $this->service()->report("2026-W05' OR 1=1 --");
     }
 }
