@@ -1,0 +1,145 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Exceptions\ForbiddenException;
+use App\Exceptions\ValidationException;
+use App\Models\User;
+use App\Repositories\AlertRepository;
+use App\Repositories\SettingsRepository;
+
+/**
+ * Raises and lists alerts (FR-14). scan() runs from the simulation tick.
+ *
+ * Severity: OVER_RATED and SAFETY_BLOCKED are CRITICAL (equipment or safety at risk),
+ * LONG_RUNTIME and API_DOWN are WARNING, EMPTY_ZONE and AFTER_HOURS are INFO (waste only).
+ * An alert is not raised again while an unread one of the same type exists for the device
+ * (API_DOWN: for the source). Read it, and the next scan may raise it again.
+ */
+final class AlertService
+{
+    public const LONG_RUNTIME_SECONDS = 12 * 3600;
+    public const MAX_LIMIT = 200;
+    private const DEFAULT_START = '09:00';
+    private const DEFAULT_END = '18:00';
+
+    public function __construct(
+        private readonly AlertRepository $alerts,
+        private readonly SettingsRepository $settings,
+    ) {
+    }
+
+    /** Alerts are for the Super Admin and the Admin Operator only. */
+    public static function assertMayAccess(User $user): void
+    {
+        if (!in_array($user->role, [User::SUPER_ADMIN, User::ADMIN], true)) {
+            throw new ForbiddenException();
+        }
+    }
+
+    /**
+     * Checks every device that is ON and every external API, and raises what is new.
+     * About 4 small queries however many devices there are, plus one insert per new alert.
+     *
+     * @param string $simTime 'Y-m-d H:i:s' simulated time
+     * @return int alerts raised
+     */
+    public function scan(string $simTime): int
+    {
+        $devices = $this->alerts->devicesOn($simTime, substr($simTime, 0, 10) . ' 00:00:00');
+        $failed = $this->alerts->failedSources();
+        $settings = $this->settings->all();
+        $hour = substr($simTime, 11, 5);
+        $afterHours = $hour < ($settings['working_hours_start'] ?? self::DEFAULT_START)
+            || $hour >= ($settings['working_hours_end'] ?? self::DEFAULT_END);
+        $now = strtotime($simTime);
+        $unread = $this->alerts->unreadKeys();
+        $raised = 0;
+
+        $raise = function (string $type, ?int $deviceId, string $severity, string $message) use (&$unread, &$raised, $simTime): void {
+            $key = AlertRepository::key($type, $deviceId, $message);
+            if (isset($unread[$key])) {
+                return;
+            }
+            $unread[$key] = true;
+            if ($this->alerts->insertUnlessUnread($type, $deviceId, $severity, $message, $simTime)) {
+                $raised++;
+            }
+        };
+
+        foreach ($devices as $d) {
+            $id = $d['id'];
+            $name = $d['name'];
+            if ($d['watts'] !== null && $d['watts'] > $d['rated_watt']) {
+                $raise('OVER_RATED', $id, 'CRITICAL', sprintf('%s draws %s W, over its rated %d W', $name, self::num($d['watts']), $d['rated_watt']));
+            }
+            $seconds = $now - strtotime($d['on_since']);
+            if ($seconds > self::LONG_RUNTIME_SECONDS) {
+                $raise('LONG_RUNTIME', $id, 'WARNING', sprintf('%s has been ON for %.1f hours', $name, $seconds / 3600));
+            }
+            if ($d['occupied'] === 0) {
+                $raise('EMPTY_ZONE', $id, 'INFO', sprintf('%s is ON but %s is empty', $name, $d['zone_name']));
+            }
+            if ($afterHours) {
+                $raise('AFTER_HOURS', $id, 'INFO', sprintf('%s is ON outside working hours (%s)', $name, $hour));
+            }
+        }
+        foreach ($failed as $source) {
+            $raise('API_DOWN', null, 'WARNING', "The $source API is not responding; showing the last good data");
+        }
+        return $raised;
+    }
+
+    /** Called by the rule engine (SCRUM-26) when a rule tried to switch off a safety-critical device. */
+    public function safetyBlocked(int $deviceId, string $ruleName, string $simTime): void
+    {
+        $name = $this->alerts->deviceName($deviceId)
+            ?? throw new ValidationException('No device with that id');
+        $this->alerts->insertUnlessUnread(
+            'SAFETY_BLOCKED',
+            $deviceId,
+            'CRITICAL',
+            mb_substr(sprintf('Rule "%s" tried to switch off %s, which is safety-critical. It stays ON', $ruleName, $name), 0, 255),
+            $simTime
+        );
+    }
+
+    /** @return list<array<string, mixed>> newest first */
+    public function list(int $limit, bool $unreadOnly): array
+    {
+        if ($limit < 1 || $limit > self::MAX_LIMIT) {
+            throw new ValidationException('limit must be from 1 to ' . self::MAX_LIMIT);
+        }
+        return array_map(static function (array $r): array {
+            $r['id'] = (int) $r['id'];
+            $r['device_id'] = $r['device_id'] === null ? null : (int) $r['device_id'];
+            $r['is_read'] = (int) $r['is_read'] === 1;
+            return $r;
+        }, $this->alerts->list($limit, $unreadOnly));
+    }
+
+    /**
+     * @param list<mixed>|null $ids alert ids, or null for every unread alert
+     * @return int alerts marked read
+     */
+    public function markRead(?array $ids): int
+    {
+        if ($ids !== null) {
+            foreach ($ids as $id) {
+                if (!is_int($id) || $id < 1) {
+                    throw new ValidationException('ids must be a list of positive whole numbers');
+                }
+            }
+            if (count($ids) > 500) {
+                throw new ValidationException('Send at most 500 ids at once');
+            }
+        }
+        return $this->alerts->markRead($ids);
+    }
+
+    private static function num(float $n): string
+    {
+        return rtrim(rtrim(number_format($n, 1, '.', ''), '0'), '.');
+    }
+}
