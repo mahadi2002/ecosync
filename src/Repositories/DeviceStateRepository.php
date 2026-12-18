@@ -31,6 +31,8 @@ class DeviceStateRepository
      * Moves the device from $from to $to and logs it, in one transaction.
      * False if the state was not $from any more (a click in another tab or a rule got there first),
      * or if the device is safety-critical and $mayStopSafetyCritical is false while $to is not ON.
+     * A manual override ends $overrideMinutes after the simulated clock (the real clock if there is none),
+     * because the rules compare it with simulated time.
      * $ruleId and $simTime (the simulated time) are set by the RuleEngine; manual changes leave them NULL.
      * Checking safety_critical inside the UPDATE also catches a device marked safety-critical a moment ago.
      */
@@ -49,7 +51,7 @@ class DeviceStateRepository
         try {
             $update = $this->pdo->prepare(
                 'UPDATE devices
-                 SET state = ?, override_until = IF(? IS NULL, override_until, NOW() + INTERVAL ? MINUTE)
+                 SET state = ?, override_until = IF(? IS NULL, override_until, COALESCE((SELECT sim_time FROM sim_state WHERE id = 1), NOW()) + INTERVAL ? MINUTE)
                  WHERE id = ? AND state = ? AND (safety_critical = 0 OR ? = \'ON\' OR ? = 1)'
             );
             $update->execute([$to, $overrideMinutes, $overrideMinutes ?? 0, $deviceId, $from, $to, (int) $mayStopSafetyCritical]);
