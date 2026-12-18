@@ -83,17 +83,16 @@ function deviceRow(device) {
   return row;
 }
 
-// Zone name => occupied at the simulated time (scenario and QR check-ins), from the simulation panel.
+// Zone name => occupied as last shown, to notice a change that needs a reload.
 let simOccupancy = {};
-let lastZones = [];
 
+// zone.occupied comes from the server at the simulated time (scenario and QR check-ins).
 function renderZones(zones) {
-  lastZones = zones;
   $('zones').replaceChildren(...zones.map((zone) => {
     const card = el('article', 'zone');
     const head = el('header', 'zone-head');
     const title = el('h3', '', zone.name);
-    const occupied = simOccupancy[zone.name] ?? zone.occupied;
+    const { occupied } = zone;
     head.append(
       title,
       el('span', 'muted', `Floor ${zone.floor}`),
@@ -153,11 +152,7 @@ async function refreshForSim() {
 function onSimTick(state, changed) {
   const occupancyChanged = Object.keys(state.occupancy).some((name) => simOccupancy[name] !== state.occupancy[name]);
   simOccupancy = state.occupancy;
-  if (changed) {
-    refreshForSim();
-  } else if (occupancyChanged) {
-    renderZones(lastZones);
-  }
+  if (changed || occupancyChanged) refreshForSim();
 }
 
 async function refresh() {
@@ -166,10 +161,11 @@ async function refresh() {
   renderBanner(data.banner, data.api_status);
   renderKpis(data.kpis, data.api_status);
   renderZones(data.zones);
+  simOccupancy = Object.fromEntries(data.zones.map((zone) => [zone.name, zone.occupied]));
   $('updated').textContent = `Updated at ${time(data.generated_at)}`;
 }
 
-$('refresh').addEventListener('click', () => refresh().catch((error) => showMessage(error.message, true)));
+$('refresh').addEventListener('click', () => refreshForSim()); // one reload at a time, so an older answer never lands last
 
 $('logout').addEventListener('click', async () => {
   try {
@@ -188,5 +184,5 @@ $('logout').addEventListener('click', async () => {
   await refresh();
   await SimPanel.start({
     onTick: onSimTick,
-  }).then((state) => onSimTick(state, false));
+  }).then((state) => onSimTick(state, false)); // reloads only if occupancy moved since the first refresh
 })().catch((error) => showMessage(error.message, true));
