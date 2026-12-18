@@ -6,7 +6,7 @@ namespace App\Simulation;
 use App\Exceptions\ConflictException;
 use App\Repositories\DashboardRepository;
 use App\Repositories\DeviceStateRepository;
-use App\Repositories\RuleRepository;
+use App\Repositories\RuleEngineRepository;
 use App\Services\DashboardService;
 use App\Services\DeviceStateMachine;
 use Closure;
@@ -40,7 +40,7 @@ final class RuleEngine implements RuleRunner
 
     /** @param (Closure(int, string, DateTimeImmutable): void)|null $onSafetyBlocked deviceId, ruleName, simTime */
     public function __construct(
-        private readonly RuleRepository $rules,
+        private readonly RuleEngineRepository $rules,
         private readonly DeviceStateRepository $devices,
         private readonly DashboardRepository $dashboard,
         private readonly ?Closure $onSafetyBlocked = null,
