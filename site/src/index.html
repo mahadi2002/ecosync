@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EcoSync: carbon-aware building management</title>
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html">EcoSync</a>
+      <nav aria-label="Main">
+        <ul class="nav-list">
+          <li><a href="index.html" aria-current="page">Home</a></li>
+          <li><a href="how-it-works.html">How it works</a></li>
+          <li><a href="demo/index.html">Live demo</a></li>
+          <li><a href="progress.html">Progress</a></li>
+          <li><a href="faq.html">FAQ</a></li>
+          <li><a href="docs.html">Docs</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <section class="hero" aria-labelledby="hero-title">
+        <h1 id="hero-title">EcoSync: carbon-aware building management</h1>
+        <p>EcoSync is a building energy system. It turns devices off when nobody needs them and waits to run heavy loads until the power grid is cleaner. It is built for a UIU campus floor, where rooms follow the class timetable. The devices are simulated. Weather and grid carbon come from public APIs (Open-Meteo and Electricity Maps).</p>
+      </section>
+
+      <h2>The problem</h2>
+      <p>Lights and air conditioning can stay on in empty rooms. Heavy loads, such as EV chargers, can run when the power grid is at its dirtiest. Nobody sees this waste.</p>
+
+      <h2>What EcoSync does</h2>
+      <p>Built and working today:</p>
+      <ul>
+        <li>A live dashboard: grid carbon, weather and solar, power in use, occupied rooms and carbon saved.</li>
+        <li>A carbon banner that says whether grid carbon is low, medium or high.</li>
+        <li>An on/off switch for each device. Only the Super Admin can switch off a safety-critical device.</li>
+        <li>A 24-hour simulated day, played at 1x, 10x or 60x speed.</li>
+        <li>Room check-in from a phone, using the room's QR code. No login needed.</li>
+        <li>A savings report in kWh, kg of CO2 and BDT. Automated savings show once the rules are built.</li>
+      </ul>
+      <p>Planned, not built yet:</p>
+      <ul>
+        <li>Four automation rules, listed below.</li>
+        <li>Alerts.</li>
+        <li>A public Eco Board for the lobby.</li>
+      </ul>
+
+      <h2>The 4 planned rules</h2>
+      <ul>
+        <li>Pause EV chargers when grid carbon is high.</li>
+        <li>Raise the AC setpoint by 2 °C when grid carbon is high.</li>
+        <li>Turn lights off when a zone has been empty for 30 minutes.</li>
+        <li>Start delayed heavy loads when solar is high.</li>
+      </ul>
+
+      <h2>Try it</h2>
+      <p>
+        <a class="button-link" href="demo/index.html">Open the live demo</a>
+        <a class="button-link" href="how-it-works.html">See how it works</a>
+      </p>
+
+      <h2>Team</h2>
+      <ul>
+        <li>Mahadi Hasan Tanmay, project lead</li>
+        <li>Rohana Akter Nisha, backend</li>
+        <li>Masud Sarrowar, frontend</li>
+        <li>Nushrat Shormi, testing and documentation</li>
+      </ul>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>EcoSync, a software engineering course project at United International University. Demo data only.</p>
+    </div>
+  </footer>
+</body>
+</html>
