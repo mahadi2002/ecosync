@@ -40,7 +40,7 @@ Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS +
 
 Re-running `schema.sql` drops and recreates all tables, so it also wipes the data. Run `seed.sql` again after it.
 
-**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, and the savings split per rule needs `004_savings_by_rule.sql`. Import them in number order.
+**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, the savings split per rule needs `004_savings_by_rule.sql`, and real devices over MQTT (SCRUM-93) need `005_device_driver.sql`. Import them in number order.
 
 ### Demo login
 
@@ -289,6 +289,10 @@ A one-page summary of one ISO week, for the facility manager to print or save as
 | `GET /api/reports/weekly.php?week=2026-W52` | SA, AO | The report for that week. Without `week`, the week of the simulated day (`sim_state.sim_time`, else today in Asia/Dhaka). 401 logged out, 405 for other methods, 400 for a bad week |
 
 The week is `YYYY-Www`, years 2020 to 2100, weeks 01 to 53 (a week 53 must exist in that year), and runs Monday 00:00 to Sunday 23:59:59 of simulated time. The answer has `totals` (kWh = SUM(watts) / 60000, kg CO2 and BDT from the settings `carbon_factor_kg_per_kwh` and `tariff_bdt_per_kwh`), `days` (7 entries, zero-filled), `busiest_day`, `savings` (`latest`: the newest savings comparison of all, whatever the week, with its `by_rule` split, or `null`; runs are stamped with the real clock, so they cannot be matched to a simulated week) and `alerts` (`total` and `by_type` for alerts whose `sim_time` is in the week).
+
+## Real devices (SCRUM-93)
+
+The same rules can switch a real smart plug over MQTT. Set `devices.driver = 'mqtt'` for a device and EcoSync publishes `cmnd/ecosync-<id>/POWER` `ON` or `OFF` to the broker in `.env` (`MQTT_HOST`, `MQTT_PORT`) after each saved state change. The database stays the truth, a failed publish raises a `DEVICE_UNREACHABLE` alert instead of undoing anything, and a safety-critical device is never sent OFF. Needs migration `005_device_driver.sql` and `mosquitto_pub`. How to try it with a local broker, the Tasmota mapping and what is not done (broker auth and TLS): [docs/real-devices.md](docs/real-devices.md).
 
 ## Test coverage (SCRUM-40)
 
