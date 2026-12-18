@@ -119,7 +119,7 @@ final class ZoneRepository
             return (int) $this->pdo->lastInsertId();
         } catch (PDOException $e) {
             if ($this->isIntegrityConflict($e)) {
-                throw new ConflictException('A zone conflict occurred while creating the zone.', 0, $e);
+                throw new ConflictException('A zone conflict occurred while creating the zone.');
             }
 
             throw $e;
@@ -137,7 +137,7 @@ final class ZoneRepository
             $stmt->execute([$name, $floor, $type, $description, $id]);
         } catch (PDOException $e) {
             if ($this->isIntegrityConflict($e)) {
-                throw new ConflictException('A zone conflict occurred while updating the zone.', 0, $e);
+                throw new ConflictException('A zone conflict occurred while updating the zone.');
             }
 
             throw $e;
@@ -151,7 +151,7 @@ final class ZoneRepository
             $stmt->execute([$id]);
         } catch (PDOException $e) {
             if ($this->isIntegrityConflict($e)) {
-                throw new ConflictException('Zone cannot be deleted while devices still belong to it.', 0, $e);
+                throw new ConflictException('Zone cannot be deleted while devices still belong to it.');
             }
 
             throw $e;
