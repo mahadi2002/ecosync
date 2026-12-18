@@ -1,6 +1,6 @@
 # Deploying the showcase site (SCRUM-70)
 
-Prepared 2026-12-18. Nothing here has been done yet: no Cloudflare account, token, project or secret exists. Do these steps once, **after G3 is approved**. Workflow: `.github/workflows/site.yml`.
+Prepared 2026-12-18. **G3 approved by Mahadi on 2026-12-18 (Cloudflare Pages).** Steps 1-6 are the owner's, in his Cloudflare and GitHub accounts; step 7 and 8 wait for G4. Workflow: `.github/workflows/site.yml`.
 
 ## How it works
 - Every pull request that touches the site builds it, runs the smoke and demo tests, and keeps `site/dist` as a downloadable artifact. No secrets, no deploy.
@@ -8,7 +8,7 @@ Prepared 2026-12-18. Nothing here has been done yet: no Cloudflare account, toke
 - The workflow uses `wrangler@4.176.0` through `npx`, so no third-party deploy Action is trusted with the token.
 
 ## One-time setup
-1. **Cloudflare Pages project.** Cloudflare dashboard, Workers & Pages, Create, Pages, **Upload assets** (Direct Upload). Name it (for example `ecosync-site`). Upload any one-file folder to create it; the first workflow run replaces it. Do not connect Git.
+1. **Cloudflare Pages project.** Cloudflare dashboard, Workers & Pages, Create, Pages, **Upload assets** (Direct Upload). Name it (for example `ecosync-site`). Upload a folder with one `index.html` saying "Coming soon" to create it; the workflow replaces it. Do not add the custom domain yet (step 8). Do not connect Git.
 2. **API token.** My Profile, API Tokens, Create Token, custom token. One permission only: **Account, Cloudflare Pages, Edit**, limited to your account. No zone or DNS permissions. Copy the token once.
 3. **Account ID.** Shown on the right of the Workers & Pages overview page.
 4. **GitHub secrets and variable** (repo Settings, Secrets and variables, Actions):
@@ -17,8 +17,9 @@ Prepared 2026-12-18. Nothing here has been done yet: no Cloudflare account, toke
    - variable (not a secret) `CLOUDFLARE_PAGES_PROJECT` = the project name from step 1
    Put the secrets in the `production` environment (step 5) rather than repo-wide, so only the approved deploy job can read them.
 5. **`production` environment.** Settings, Environments, New environment `production`. Tick **Required reviewers** and add yourself. Under deployment branches choose **Selected branches: main**.
-6. **Custom domain.** Pages project, Custom domains, Set up a domain, `ecosync.mahadihasantanmay.com`. If the zone `mahadihasantanmay.com` is on the same Cloudflare account, Cloudflare offers to add the DNS record. Otherwise add it in DNS: type **CNAME**, name `ecosync`, target `<project>.pages.dev`, proxied. Wait for the certificate to turn Active (G4 check: open the live URL).
-7. **First deploy.** Actions, Site, Run workflow on `main`, approve the `production` review, then open the live URL and click through every page.
+6. **Preview deploy (before G4).** Actions, Site, Run workflow on `main`, target **preview**, approve the `production` review. Wrangler prints a preview URL (`https://preview.<project>.pages.dev`). Open it and click through every page and the demo; this is the G4 smoke test. Nothing is on the custom domain yet.
+7. **G4, then production.** After the G4 yes: Run workflow on `main` with target **production** (or merge to `main`), approve the review.
+8. **Custom domain (after G4 only).** Pages project, Custom domains, Set up a domain, `ecosync.mahadihasantanmay.com`. If the zone `mahadihasantanmay.com` is on the same Cloudflare account, Cloudflare adds the DNS record. Otherwise add it in DNS: type **CNAME**, name `ecosync`, target `<project>.pages.dev`, proxied. Wait for the certificate to turn Active, then open the live URL and click through every page.
 
 ## Rollback
 - Fastest: Cloudflare dashboard, the Pages project, Deployments, pick an older one, **Rollback to this deployment**.
