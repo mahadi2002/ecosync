@@ -6,16 +6,23 @@ namespace Site\Recorder;
 
 use App\Exceptions\HttpException;
 use App\Models\User;
+use App\Repositories\ActivityRepository;
+use App\Repositories\AlertRepository;
 use App\Repositories\DashboardRepository;
 use App\Repositories\DeviceRepository;
 use App\Repositories\ExternalCacheRepository;
 use App\Repositories\OccupancyRepository;
+use App\Repositories\RuleRepository;
 use App\Repositories\SettingsRepository;
 use App\Repositories\ZoneRepository;
+use App\Services\ActivityService;
+use App\Services\AlertService;
 use App\Services\DashboardService;
 use App\Services\DeviceService;
 use App\Services\DeviceToggleService;
 use App\Services\OccupancyService;
+use App\Services\RuleService;
+use App\Services\SavingsCalculatorFactory;
 use App\Simulation\SimulationEngine;
 use App\Simulation\SimulationEngineFactory;
 use DateTimeImmutable;
@@ -26,7 +33,8 @@ use RuntimeException;
 
 /**
  * Records the demo day for the showcase site (SCRUM-68): runs the app's own classes on a
- * throwaway database and writes timeline.json, refusals.json and checkin.json.
+ * throwaway database and writes timeline.json, refusals.json, checkin.json and extras.json
+ * (rules, alerts, activity and one savings run for the Reports, Alerts and Rules pages).
  */
 final class Recorder
 {
@@ -66,6 +74,7 @@ final class Recorder
         $timeline = $this->recordTimeline($pdo);
         $refusals = $this->recordRefusals();
         $checkin = $this->recordCheckin($pdo);
+        $extras = $this->recordExtras($pdo); // last: the savings run replays the day on this database
 
         if (!is_dir($outDir) && !mkdir($outDir, 0777, true) && !is_dir($outDir)) {
             throw new RuntimeException("Cannot create $outDir");
@@ -73,6 +82,7 @@ final class Recorder
         self::write("$outDir/timeline.json", $timeline);
         self::write("$outDir/refusals.json", $refusals);
         self::write("$outDir/checkin.json", $checkin);
+        self::write("$outDir/extras.json", $extras);
     }
 
     /** Drops and rebuilds the throwaway database: schema, seed, then the (idempotent) migrations. */
@@ -234,6 +244,50 @@ final class Recorder
             $bad = ['status' => $e->status, 'message' => $e->getMessage()];
         }
         return self::encode(['tokens' => $tokens, 'bad_token' => $bad]);
+    }
+
+    /**
+     * What the Reports, Alerts and Rules pages ask for, as the app answers it after the
+     * recorded day. Real-clock times (created_at, updated_at, at) are replaced by the
+     * simulated time or the fixed date, so two runs give the same bytes.
+     */
+    private function recordExtras(PDO $pdo): string
+    {
+        $rules = array_map(static function (array $rule): array {
+            $rule['created_at'] = self::FIXED_CREATED_AT;
+            $rule['updated_at'] = self::FIXED_CREATED_AT;
+            return $rule;
+        }, (new RuleService(new RuleRepository($pdo)))->list());
+
+        $alerts = array_map(static function (array $alert): array {
+            $alert['created_at'] = $alert['sim_time'] ?? self::FIXED_CREATED_AT;
+            return $alert;
+        }, (new AlertService(new AlertRepository($pdo), new SettingsRepository($pdo)))->list(AlertService::MAX_LIMIT, false));
+        if (count($alerts) >= AlertService::MAX_LIMIT) {
+            throw new RuntimeException('The recorded day raised ' . AlertService::MAX_LIMIT . '+ alerts: the demo would miss some.');
+        }
+        usort($alerts, static fn (array $a, array $b): int => [$b['sim_time'], $b['id']] <=> [$a['sim_time'], $a['id']]);
+
+        $feed = (new ActivityService(new ActivityRepository($pdo)))->feed(null, (string) ActivityService::MAX_LIMIT);
+        if (count($feed['items']) >= ActivityService::MAX_LIMIT) {
+            throw new RuntimeException('The recorded day has ' . ActivityService::MAX_LIMIT . '+ state changes: the demo would miss some.');
+        }
+        $activity = array_map(static function (array $item): array {
+            $item['at'] = $item['sim_time'] ?? self::FIXED_CREATED_AT;
+            return $item;
+        }, $feed['items']);
+
+        $savings = SavingsCalculatorFactory::create($pdo);
+        $savings->run();
+        $history = $savings->history();
+        $fix = static function (array $run): array {
+            $run['created_at'] = self::FIXED_CREATED_AT;
+            return $run;
+        };
+        $history['runs'] = array_map($fix, $history['runs']);
+        $history['latest'] = $history['latest'] === null ? null : $fix($history['latest']);
+
+        return self::encode(['rules' => $rules, 'alerts' => $alerts, 'activity' => $activity, 'savings' => $history]);
     }
 
     /**
