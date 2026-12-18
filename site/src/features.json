@@ -10,5 +10,5 @@
   {"id": "lights-back", "name": "Lights back on when a room fills", "status": "in_progress", "text": "When someone enters a room that rule 3 switched off, the lights will come back on."},
   {"id": "best-time", "name": "Best time to run", "status": "soon", "text": "A solar forecast will suggest the best time to run heavy loads."},
   {"id": "planner", "name": "What-if planner", "status": "soon", "text": "Try a change to the rules and see the effect before you save it."},
-  {"id": "leaderboard", "name": "Greenest-room leaderboard", "status": "soon", "text": "The Eco Board will rank rooms by how green they are."}
+  {"id": "leaderboard", "name": "Greenest-room leaderboard", "status": "live", "text": "The lobby Eco Board ranks rooms by energy per occupied hour, lowest first."}
 ]
