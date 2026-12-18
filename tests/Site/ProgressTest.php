@@ -1,0 +1,262 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Site;
+
+use PHPUnit\Framework\TestCase;
+use RuntimeException;
+
+require_once __DIR__ . '/../../site/SiteBuilder.php';
+require_once __DIR__ . '/../../site/recorder/ProgressRecorder.php';
+
+final class ProgressTest extends TestCase
+{
+    private const REPO = __DIR__ . '/../..';
+    private const FIXTURE = __DIR__ . '/fixtures/pulls.json';
+    private const TOKEN = 'ghp_abcdefghijklmnopqrstuvwxyz0123456789';
+    private const BUILT_AT = '2026-12-17T00:00:00Z';
+
+    private string $tmp;
+    private string $root;
+    private string $out;
+
+    protected function setUp(): void
+    {
+        $this->tmp = sys_get_temp_dir() . '/progress_' . bin2hex(random_bytes(6));
+        $this->root = $this->tmp . '/root';
+        $this->out = $this->tmp . '/out';
+        $this->put('site/src/index.html', '<!doctype html><a href="progress.html">progress</a>');
+        $this->put('site/src/docs.html', '<!doctype html><main><!-- DOCS:demo-script --></main>');
+        $this->put('site/src/progress.html', (string) file_get_contents(self::REPO . '/site/src/progress.html'));
+        // Targets of the real progress.html links, so the link check passes.
+        $this->put('site/src/site.css', 'body{}');
+        $this->put('site/src/how-it-works.html', '<!doctype html>');
+        $this->put('site/src/demo/index.html', '<!doctype html>');
+        $this->put('docs/diagrams/use-case.png', 'png1');
+        $this->put('docs/diagrams/class-diagram.png', 'png2');
+        $this->put('docs/demo-script.md', "# Demo\n");
+    }
+
+    protected function tearDown(): void
+    {
+        $this->rmrf($this->tmp);
+    }
+
+    private function put(string $rel, string $body): void
+    {
+        $p = $this->root . '/' . $rel;
+        if (!is_dir(dirname($p))) {
+            mkdir(dirname($p), 0777, true);
+        }
+        file_put_contents($p, $body);
+    }
+
+    private function rmrf(string $p): void
+    {
+        if (is_link($p) || is_file($p)) {
+            unlink($p);
+            return;
+        }
+        if (!is_dir($p)) {
+            return;
+        }
+        foreach (scandir($p) as $e) {
+            if ($e !== '.' && $e !== '..') {
+                $this->rmrf($p . '/' . $e);
+            }
+        }
+        rmdir($p);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function fixturePulls(): array
+    {
+        return json_decode((string) file_get_contents(self::FIXTURE), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    /** @return array{built_at: string, tickets: list<array{key: string, last_merged: string, titles: list<string>}>, other_count: int} */
+    private function summary(): array
+    {
+        return \ProgressRecorder::summarize($this->fixturePulls(), self::BUILT_AT);
+    }
+
+    /** @return list<string> */
+    private function build(): array
+    {
+        return (new \SiteBuilder($this->root, $this->out))->build();
+    }
+
+    private function writeProgressJson(array $data): void
+    {
+        $this->put('progress.json', json_encode($data, JSON_THROW_ON_ERROR));
+    }
+
+    private function progressHtml(): string
+    {
+        return (string) file_get_contents($this->out . '/progress.html');
+    }
+
+    /** @param array{tickets: list<array<string, mixed>>} $data */
+    private function ticket(array $data, string $key): array
+    {
+        foreach ($data['tickets'] as $t) {
+            if ($t['key'] === $key) {
+                return $t;
+            }
+        }
+        $this->fail("no ticket $key");
+    }
+
+    public function testGroupsMergedPullsByScrumKeyNewestFirst(): void
+    {
+        $data = $this->summary();
+        $this->assertSame(['SCRUM-69', 'SCRUM-68', 'SCRUM-67'], array_column($data['tickets'], 'key'));
+        $this->assertSame('2026-12-12T09:00:00Z', $this->ticket($data, 'SCRUM-67')['last_merged']);
+        $this->assertSame(
+            ['SCRUM-67 follow-up: mail before', 'SCRUM-67 one exit blanks the deploy token'],
+            $this->ticket($data, 'SCRUM-67')['titles']
+        );
+        // A PR naming two keys is listed under both.
+        $this->assertSame(['SCRUM-68 and SCRUM-69 shared work'], $this->ticket($data, 'SCRUM-68')['titles']);
+        $this->assertSame(
+            ['<script>alert(1)</script> SCRUM-69 progress page', 'SCRUM-68 and SCRUM-69 shared work'],
+            $this->ticket($data, 'SCRUM-69')['titles']
+        );
+    }
+
+    public function testUnmergedPullsAreSkipped(): void
+    {
+        $data = $this->summary();
+        $this->assertNotContains('SCRUM-70', array_column($data['tickets'], 'key'));
+        $this->assertStringNotContainsString('abandoned', (string) json_encode($data));
+    }
+
+    public function testKeylessMergesAreCountedNotListed(): void
+    {
+        $data = $this->summary();
+        $this->assertSame(2, $data['other_count']);
+        $this->assertStringNotContainsString('Fix typo', (string) json_encode($data));
+        $this->assertStringNotContainsString('Body line', (string) json_encode($data));
+    }
+
+    public function testTitlesKeepOnlyFirstLineWithoutEmailsOrUrls(): void
+    {
+        $this->assertSame('SCRUM-1 first', \ProgressRecorder::sanitizeTitle("SCRUM-1 first\nsecond line"));
+        $this->assertSame('mail before', \ProgressRecorder::sanitizeTitle('mail dev@example.com before'));
+        $this->assertSame('see ok', \ProgressRecorder::sanitizeTitle('see https://x.example/a?b=1 ok'));
+        $this->assertSame('spaced out', \ProgressRecorder::sanitizeTitle("  spaced \t  out  "));
+        $this->assertSame('(no title)', \ProgressRecorder::sanitizeTitle('   '));
+    }
+
+    public function testPageEscapesTitles(): void
+    {
+        $this->writeProgressJson($this->summary());
+        $this->assertSame([], $this->build());
+        $html = $this->progressHtml();
+        $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt; SCRUM-69 progress page', $html);
+        $this->assertStringNotContainsString('<script', $html);
+        $this->assertStringContainsString('Work merged so far', $html);
+        $this->assertStringContainsString('SCRUM-67', $html);
+        $this->assertStringContainsString('+2 other merges', $html);
+    }
+
+    public function testMissingProgressJsonShowsNoteAndBuildPasses(): void
+    {
+        $this->assertSame([], $this->build());
+        $this->assertStringContainsString('Progress is not available yet.', $this->progressHtml());
+    }
+
+    public function testInvalidProgressJsonFailsBuild(): void
+    {
+        $this->put('progress.json', '{not json');
+        $this->assertNotSame([], $this->build());
+    }
+
+    public function testProgressJsonWithBadKeyFailsBuild(): void
+    {
+        $this->writeProgressJson(['built_at' => self::BUILT_AT, 'tickets' => [
+            ['key' => '<img src=x>', 'last_merged' => '2026-12-12T09:00:00Z', 'titles' => ['x']],
+        ], 'other_count' => 0]);
+        $this->assertNotSame([], $this->build());
+    }
+
+    public function testFetchSendsTokenAsBearerOnly(): void
+    {
+        $seen = [];
+        \ProgressRecorder::fetchClosedPulls('mahadi2002/ecosync', self::TOKEN, function (string $url, array $headers) use (&$seen): array {
+            $seen[] = [$url, $headers];
+            return [];
+        });
+        $this->assertContains('Authorization: Bearer ' . self::TOKEN, $seen[0][1]);
+
+        $seen = [];
+        \ProgressRecorder::fetchClosedPulls('mahadi2002/ecosync', null, function (string $url, array $headers) use (&$seen): array {
+            $seen[] = [$url, $headers];
+            return [];
+        });
+        foreach ($seen[0][1] as $h) {
+            $this->assertStringNotContainsString('Authorization', $h);
+        }
+    }
+
+    public function testFetchAsksForClosedMainPullsAndStopsAtFivePages(): void
+    {
+        $urls = [];
+        $pulls = \ProgressRecorder::fetchClosedPulls('mahadi2002/ecosync', null, function (string $url) use (&$urls): array {
+            $urls[] = $url;
+            return array_fill(0, 100, ['number' => 1, 'title' => 'x', 'merged_at' => null]);
+        });
+        $this->assertCount(5, $urls);
+        $this->assertCount(500, $pulls);
+        $this->assertSame(
+            'https://api.github.com/repos/mahadi2002/ecosync/pulls?state=closed&base=main&per_page=100&page=1',
+            $urls[0]
+        );
+    }
+
+    public function testFetchStopsOnShortPage(): void
+    {
+        $calls = 0;
+        $pulls = \ProgressRecorder::fetchClosedPulls('mahadi2002/ecosync', null, function () use (&$calls): array {
+            $calls++;
+            return array_fill(0, 3, ['number' => 1]);
+        });
+        $this->assertSame(1, $calls);
+        $this->assertCount(3, $pulls);
+    }
+
+    public function testFetchRejectsBadRepoName(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        \ProgressRecorder::fetchClosedPulls('mahadi2002/ecosync/../x', null, fn (): array => []);
+    }
+
+    public function testTokenNeverAppearsInJsonOrPage(): void
+    {
+        $data = \ProgressRecorder::summarize(
+            \ProgressRecorder::fetchClosedPulls('mahadi2002/ecosync', self::TOKEN, fn (): array => $this->fixturePulls()),
+            self::BUILT_AT
+        );
+        $this->assertStringNotContainsString(self::TOKEN, (string) json_encode($data));
+        $this->writeProgressJson($data);
+        $this->assertSame([], $this->build());
+        $this->assertStringNotContainsString(self::TOKEN, $this->progressHtml());
+    }
+
+    public function testCliWritesProgressJsonFromSavedResponseWithoutToken(): void
+    {
+        $out = $this->tmp . '/progress.json';
+        $cmd = 'GITHUB_TOKEN=' . escapeshellarg(self::TOKEN) . ' ' . escapeshellarg(PHP_BINARY) . ' '
+            . escapeshellarg(self::REPO . '/site/recorder/progress.php')
+            . ' --input=' . escapeshellarg(self::FIXTURE) . ' --out=' . escapeshellarg($out) . ' 2>&1';
+        exec($cmd, $lines, $status);
+        $this->assertSame(0, $status, implode("\n", $lines));
+        $this->assertStringNotContainsString(self::TOKEN, implode("\n", $lines));
+        $data = json_decode((string) file_get_contents($out), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame(['SCRUM-69', 'SCRUM-68', 'SCRUM-67'], array_column($data['tickets'], 'key'));
+        $this->assertSame(2, $data['other_count']);
+        $this->assertArrayHasKey('built_at', $data);
+        $this->assertStringNotContainsString(self::TOKEN, (string) file_get_contents($out));
+    }
+}
