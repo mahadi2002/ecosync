@@ -25,8 +25,10 @@ function el(tag, className, text) {
   return node;
 }
 
-function cell(content) {
+// label: shown before the value when the table stacks into cards on a phone (app.css .stack).
+function cell(content, label) {
   const td = el('td');
+  if (label) td.dataset.label = label;
   if (content instanceof Node) td.append(content);
   else td.textContent = content ?? '';
   return td;
@@ -99,9 +101,9 @@ function renderZones() {
     const row = el('tr');
     row.append(
       cell(zone.name),
-      cell(zone.floor),
-      cell(TYPE_NAMES[zone.type] ?? zone.type),
-      cell(String(zone.device_count ?? 0)),
+      cell(zone.floor, 'Floor'),
+      cell(TYPE_NAMES[zone.type] ?? zone.type, 'Type'),
+      cell(String(zone.device_count ?? 0), 'Devices'),
       cell(zone.description),
       cell(actions),
     );
@@ -201,12 +203,12 @@ function renderDevices(devices) {
     const row = el('tr');
     row.append(
       cell(nameCell),
-      cell(zoneName(device.zone_id)),
-      cell(CATEGORY_NAMES[device.category] ?? device.category),
-      cell(`${device.rated_watt} W`),
-      cell(el('span', `badge state-${String(device.state).toLowerCase()}`, device.state)),
-      cell(Number(device.active_hours ?? 0).toFixed(2)),
-      cell(Number(device.energy_kwh ?? 0).toFixed(3)),
+      cell(zoneName(device.zone_id), 'Zone'),
+      cell(CATEGORY_NAMES[device.category] ?? device.category, 'Category'),
+      cell(`${device.rated_watt} W`, 'Watts'),
+      cell(el('span', `badge state-${String(device.state).toLowerCase()}`, device.state), 'State'),
+      cell(Number(device.active_hours ?? 0).toFixed(2), 'Active hours'),
+      cell(Number(device.energy_kwh ?? 0).toFixed(3), 'kWh'),
       cell(actions),
     );
     return row;
