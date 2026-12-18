@@ -1,4 +1,4 @@
-# EcoSync 50% demo script (SCRUM-24)
+# EcoSync demo script (SCRUM-24)
 
 Saturday 19 Dec 2026, in class. No slides: the teacher sees the running app on one laptop.
 Total time: 5 minutes. Run it twice the night before, start to end, with a timer.
@@ -7,8 +7,12 @@ Before you start, everything in the "15 minutes before" part of `docs/install-ch
 In short: database cleaned, Super Admin logged in on the dashboard, simulation clock parked at **08:15** and paused,
 a private window open on the sign-up page, and the phone showing the Room 302 check-in page.
 
-Owners: Nushrat opens and closes and holds the phone, Mahadi does accounts, Rohana does zones and devices,
-Masud does the dashboard, the simulation panel and the QR check-in. Swap names here if the team decides otherwise.
+Owners: Nushrat opens and closes and holds the phone, Mahadi does accounts and the rules, Rohana does zones,
+devices and alerts, Masud does the dashboard, the simulation panel, the QR check-in and the savings report.
+Swap names here if the team decides otherwise.
+
+Every number below was checked on a fresh `schema.sql` + `seed.sql` database with the automated dry run
+(`tests/rehearsal/dry-run.mjs`, see the end of this file), with no internet and no Electricity Maps key.
 
 ## Screens to have open
 
@@ -17,30 +21,38 @@ Masud does the dashboard, the simulation panel and the QR check-in. Swap names h
 | Window 1, tab 1 | `dashboard.html` | Super Admin |
 | Window 1, tab 2 | `zones.html` | Super Admin |
 | Window 1, tab 3 | `users.html` | Super Admin |
+| Window 1, tab 4 | `rules.html` | Super Admin |
+| Window 1, tab 5 | `alerts.html` | Super Admin |
+| Window 1, tab 6 | `reports.html` | Super Admin |
 | Window 2 (private / incognito) | `signup.html` | nobody yet |
 | Phone | `checkin.html?token=...` for Room 302 | nobody (no login needed) |
 
 Demo login: `superadmin@ecosync.local` / `EcoSync@2026`.
 New Operator for the demo: `operator@ecosync.local` / `Operator@2026`.
 
+What the dashboard shows at the start (08:15, paused): badge "APIs: last known values" without internet,
+banner "Grid carbon is moderate (550 g CO2/kWh)" (the sample value), Active load **4 of 12 devices on**.
+The rule "Lights off in empty zones" already switched the lights of Room 301, Lab 4 and the Faculty Office
+off at 04:00 while the clock was parked; the Live activity list shows those three rule decisions.
+
 ---
 
-## 0:00 to 0:30 Nushrat: what EcoSync is
+## 0:00 to 0:20 Nushrat: what EcoSync is
 
 Say: "EcoSync manages the energy of one UIU floor: 4 rooms, 12 devices. It reads grid carbon and weather,
-shows what is on, and lets staff switch devices safely. Today runs on this laptop only."
+runs rules that switch off what empty rooms do not need, and measures what that saves."
 
-Show: Window 1, tab 1 (dashboard). Point at the banner and the zone cards. No clicks.
+Show: Window 1, tab 1 (dashboard). Point at the banner, the zone cards and the Live activity list. No clicks.
 
-## 0:30 to 1:30 Mahadi: accounts and approval
+## 0:20 to 1:10 Mahadi: accounts and approval
 
 1. Window 2 (private), sign-up page. Full name `Demo Operator`, email `operator@ecosync.local`,
    password `Operator@2026`, click **Create account**.
    Audience sees: "Account created. You can log in after a Super Admin approves it."
 2. Click **Log in**, enter the same email and password, click **Log in**.
    Audience sees: "Account not active". Say: "New accounts wait for the Super Admin."
-3. Window 1, tab 3 (Users). Press F5 so the new row shows ("Waiting for approval: 1").
-   Click **Approve** on Demo Operator. Audience sees "Demo Operator was approved." and the status Active.
+3. Window 1, tab 3 (Users). Press F5 so the new row shows. Click **Approve** on Demo Operator.
+   Audience sees "Demo Operator was approved."
 4. Window 2: click **Log in** again. It opens the dashboard with the role badge **Admin/Operator**
    and no Users link.
 
@@ -49,78 +61,118 @@ Fallbacks:
 - "Too many login attempts. Try again in N minutes": in phpMyAdmin run `DELETE FROM login_attempts;`.
   Keep window 1 logged in from the start so this never blocks the demo.
 
-## 1:30 to 2:30 Rohana: zones and devices
+## 1:10 to 1:50 Rohana: zones and devices
 
 Window 1, tab 2 (Zones and devices).
 
 1. Click **Add zone**. Name `Room 303`, floor `3`, type Classroom, description `New classroom`.
    Click **Save zone**. Audience sees "Room 303 was saved." and the new row.
-2. Click **Edit** on Room 303, change the description to `Edited during the demo`, **Save zone**.
-3. Click **Add device**. Zone `Room 303`, name `AC-303`, category HVAC, rated watts `1500`.
-   Click **Save device**. Then **Edit** on AC-303, change watts to `1800`, **Save device**.
-4. Point at the **Check-in page** button on each room row: "This link is printed as the room's QR code.
-   Masud will use it in a minute."
-5. Optional, if time: click **Delete** on Lab 4 and OK on the confirm box. Nothing is deleted: the page says
+2. Click **Add device**. Zone `Room 303`, name `AC-303`, category HVAC, rated watts `1500`.
+   Click **Save device**. Audience sees "AC-303 was saved."
+3. Click **Delete** on Lab 4 and OK on the confirm box. Nothing is deleted: the page says
    "Cannot delete zone because it still has 4 device(s)." Say: "A zone with devices cannot be deleted."
+4. Point at the **Check-in page** link on each room row: "This link is printed as the room's QR code."
 
 Fallback: "A zone named Room 303 already exists": the cleanup was skipped. Use `Room 304` / `AC-304`.
 
-## 2:30 to 4:30 Masud: dashboard, safety, simulation, QR check-in
+## 1:50 to 3:30 Masud: dashboard, safety, simulation, QR check-in
 
 Window 1, tab 1 (Dashboard). Press F5 once so Room 303 shows.
 
-1. **Banner and KPIs** (20 s). Read the banner: grid carbon level and g CO2/kWh.
-   The top badge says "APIs live" with internet, or "APIs: last known values" without it.
-   Point at Active load ("4 of 13 devices on", 4.85 kW) and the zone cards with their load in kW.
-   Point at **Live activity**: "Overnight the rule engine switched the lights off in the empty rooms."
-   (Those three Rule lines are at 04:00 simulated time; the Alerts badge in the top bar shows the night's alerts.)
-   - No internet: say "The APIs are not reachable here, so the dashboard shows the last stored values,
-     marked with their time. On a first run it uses our sample file, `scenarios/fallback-external.json`."
-     This is the designed offline behaviour, not an error.
-2. **Manual switch** (20 s). In Room 302, turn **AC-302** on.
-   Audience sees "AC-302 switched ON. Rules leave it alone until hh:mm." and Active load goes up by 1.50 kW.
-3. **Safety rule** (20 s). Go to window 2 (the Operator). Turn **Server Rack** (Lab 4) off.
+1. **Manual switch** (15 s). In Room 302, turn **AC-302** on.
+   Audience sees "AC-302 switched ON. Rules leave it alone until 09:15." Active load becomes
+   **6.35 kW, 5 of 13 devices on** (13 because AC-303 was just added).
+2. **Safety** (15 s). Go to window 2 (the Operator), press F5. Turn **Server Rack** (Lab 4) off.
    Audience sees "Safety-critical devices can only be switched off by the Super Admin" and the switch flips back on.
-4. **Simulation** (40 s). Back to window 1. The panel shows `08:15:00 Paused`.
+   Say: "The rules cannot switch it off either; if one tries, the Alerts page gets a critical alert."
+3. **Simulation** (40 s). Back to window 1. The panel shows `08:15:00 Paused`.
    - Click **Step 15 min**. Clock shows 08:30. Room 301 and Lab 4 change to **Occupied**,
-     and the panel says "Last scenario event: 08:30 ...". Say: "This is the UIU weekday scenario file."
-   - Click **60x**, then **Play**. One real second is one simulated minute; the clock runs.
-     At 09:00 the Faculty Office turns Occupied.
-5. **QR check-in** (30 s), while the clock is still running. Nushrat holds up the phone showing
+     and the panel says "Last scenario event: 08:30 AC-Lab4 drew 1900 W". Say: "This is the UIU weekday scenario file."
+   - Click **60x**, then **Play**. One real second is one simulated minute.
+     About 30 seconds later, at 09:00, the Faculty Office turns Occupied.
+4. **QR check-in** (20 s), while the clock is still running. Nushrat holds up the phone showing
    "Room 302, Now: Empty". Tap **I am using this room**.
    Phone shows "Thank you. The room is marked as in use." The dashboard's Room 302 card
    turns **Occupied** within about a second.
-6. Click **Pause**. Status shows Paused.
+5. Click **Pause**. Status shows Paused (about 09:01).
 
 Fallbacks:
 - Phone cannot reach the laptop ("Cannot reach the server"): open the Check-in page from the Zones tab
   on the laptop instead (Room 302 row, **Check-in page** opens a new tab) and tap the same button.
-  The result on the dashboard is the same.
-- The room badge did not change after a check-in while **paused**: click **Refresh** (or press F5).
-  The dashboard reads occupancy at the simulated time on every load.
+- The room badge did not change after a check-in while **paused**: press F5.
 - The panel shows a red message or the clock is wrong: click **Reset** (OK on the confirm),
-  then click **Step 15 min** until 08:30 (34 clicks from 00:00), or use the console line in the checklist.
+  then park at 08:15 again with the console line in the checklist.
 - The whole page shows "Cannot reach the server": Apache or MySQL stopped. Restart them in the XAMPP
   Control Panel and press F5. While it restarts, show the backup screenshots.
 
-## 4:30 to 5:00 Nushrat: what is next
+## 3:30 to 4:30 Mahadi, Rohana, Masud: rules, alerts, savings
 
-Say: "The rule engine is already running: it switched the lights off overnight, and it leaves a device alone
-for a while after someone switches it by hand. The Alerts, Rules and Reports pages are in the top bar." Point at the
-**Carbon saved** card ("Shown after the first simulation run"): it fills in once the Super Admin runs a savings
-comparison on the Reports page, which takes a few seconds, so not during the 5 minutes. Take questions.
+1. **Rules** (Mahadi, 20 s). Window 1, tab 4. Four rules: pause EV chargers and raise the AC setpoint at high
+   carbon, lights off in empty zones (30 minutes grace), start delayed loads at high solar.
+   Point back at the dashboard's Live activity: "Lights off in empty zones" switched three lights off at 04:00.
+2. **Alerts** (Rohana, 20 s). Window 1, tab 5, press F5. **12 unread**: for example "AC-302 is ON but Room 302 is
+   empty", "AC-302 is ON outside working hours (08:30)", and without internet two warnings
+   "The CARBON / WEATHER API is not responding; showing the last good data". Click **Mark all read**.
+3. **Savings** (Masud, 20 s). Window 1, tab 6. Click **Run savings comparison**.
+   Audience sees "Saved 14.62 kWh in this run." and **14.62 kWh, 8.04 kg CO2, BDT 116.96**
+   (170.33 kWh with automation off, 155.71 kWh with the rules on).
+   Say: "We replay the same day twice, rules off and rules on. 0.55 kg CO2 and 8 taka per kWh."
+   Back on the dashboard (F5), the Carbon saved card shows **8.04 kg CO2**.
+
+Fallback: "409" or "while the simulation plays": the clock is running. Click **Pause** on the dashboard first.
+
+## 4:30 to 5:00 Nushrat: the Operator's view and questions
+
+Window 2 (Operator): open Reports and Rules. No **Run savings comparison** button, no **Add rule** button,
+no Users link. Say: "Operators watch and switch devices; only the Super Admin changes rules and accounts."
+Take questions.
 
 ---
 
 ## Things not to claim
 
 - **Today's carbon** is the seed total from `devices.energy_kwh`, not live metering.
-- Rules do run: on each simulation step the rule engine can switch devices, and every change shows in Live activity.
-  Do not promise a specific rule action during the 5 minutes; the scripted steps were checked, other times were not.
-- A manual switch in Live activity shows the real clock time, not the simulated time. Rule lines show the simulated time.
-- Carbon without an Electricity Maps key is always the sample value, marked as not live.
+- Carbon without an Electricity Maps key is always the sample value (550 g, moderate), marked as not live.
+  With a key and internet, the real grid value shows, and above 600 g the two high-carbon rules run.
+- "Raise AC setpoint" is recorded as not supported: the devices have no setpoint, so it changes nothing.
+- No rule switches lights back on when a room fills up: at 08:30 Room 301 is occupied with its lights off.
+- **Active load** is the rated watts of the devices that are ON, not a reading; occupancy does not change it.
+- In Live activity, a manual switch shows the laptop's real time (for example 08:56), while rule decisions show
+  the simulated time. Do not point at the time of a manual switch.
+
+## The fallback JSON (no internet)
+
+`scenarios/fallback-external.json` holds a sample weather and carbon reading (24 °C, 20% cloud, 450 W/m² solar,
+550 g CO2/kWh). The app needs no internet for anything in this script:
+
+- On a fresh database with no internet, the first dashboard load stores the sample values and marks them not live
+  (badge "APIs: last known values"). Every number above was checked that way.
+- With internet, the dashboard keeps the last good value when an API stops answering and shows its time.
+  Nothing has to be switched: losing the internet mid-demo only changes the badge and adds the
+  "API is not responding" warnings to Alerts.
+- To show exactly the numbers above on a laptop that has internet, turn Wi-Fi off before the first dashboard
+  load after the clean start (or run the demo on the laptop's own hotspot with no internet).
+
+The showcase site's recorded demo (`site/demo-data/*.json`) is a separate recording for the public website,
+not a fallback for this laptop.
 
 ## After each rehearsal
 
 Run the cleanup SQL from `docs/install-checklist.md` (removes the demo Operator, Room 303 and QR check-ins,
 puts the devices back to their seed state), then park the clock at 08:15 again.
+The savings run and the alerts stay; that is fine, a new savings run gives the same numbers.
+
+## Automated dry run
+
+`tests/rehearsal/dry-run.mjs` clicks through this script in Chromium and checks every message above.
+It needs Node.js and Playwright (`npm i -g playwright && npx playwright install chromium`), a fresh database
+(re-import `schema.sql` and `seed.sql`) and the app running:
+
+```
+php -S 127.0.0.1:8090 -t public
+node tests/rehearsal/dry-run.mjs http://127.0.0.1:8090/ --offline
+```
+
+`--offline` blocks every request to other hosts, like a room with no internet. It prints the time of each step
+and PASS, or the list of problems. A run takes about 36 seconds, 30 of them the simulation at 60x.
+It does not replace one rehearsal by people: it cannot check the phone, the projector or the talking.
