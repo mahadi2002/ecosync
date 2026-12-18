@@ -154,7 +154,7 @@ final class DashboardService
      *
      * @return array{temperature_c: float|null, cloud_cover_pct: float|null, solar_w_m2: float|null}
      */
-    private static function weather(mixed $payload): array
+    public static function weather(mixed $payload): array
     {
         $current = is_array($payload) ? (is_array($payload['current'] ?? null) ? $payload['current'] : $payload) : [];
         $number = static fn (string $key): ?float => is_int($current[$key] ?? null) || is_float($current[$key] ?? null) ? (float) $current[$key] : null;

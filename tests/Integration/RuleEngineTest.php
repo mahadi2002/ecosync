@@ -1,0 +1,295 @@
+<?php
+declare(strict_types=1);
+
+namespace Tests\Integration;
+
+use App\Repositories\DashboardRepository;
+use App\Repositories\DeviceStateRepository;
+use App\Repositories\RuleRepository;
+use App\Repositories\SavingsRepository;
+use App\Repositories\SettingsRepository;
+use App\Repositories\SimulationRepository;
+use App\Services\SavingsCalculator;
+use App\Simulation\RuleEngine;
+use App\Simulation\ScenarioLoader;
+use App\Simulation\SimulationEngine;
+use App\Simulation\SimulationEngineFactory;
+use DateTimeImmutable;
+
+/** SCRUM-26 (FR-10, NFR-03): the four rules, the conflict order, overrides and logging. */
+final class RuleEngineTest extends DatabaseTestCase
+{
+    private const DAY = '2026-12-21';
+    /** @var list<array<string, mixed>>|null */
+    private static ?array $seedDevices = null;
+    /** @var list<array{int, string, DateTimeImmutable}> */
+    private array $blocked = [];
+
+    protected function setUp(): void
+    {
+        $pdo = $this->pdo();
+        $pdo->exec("DELETE FROM devices WHERE name LIKE 'Test %'");
+        self::$seedDevices ??= $pdo->query('SELECT id, state, override_until FROM devices ORDER BY id')->fetchAll();
+        $restore = $pdo->prepare('UPDATE devices SET state = ?, override_until = ? WHERE id = ?');
+        foreach (self::$seedDevices as $row) {
+            $restore->execute([$row['state'], $row['override_until'], $row['id']]);
+        }
+        $pdo->exec('DELETE FROM device_state_log');
+        $pdo->exec('DELETE FROM occupancy_log');
+        $pdo->exec('DELETE FROM external_cache');
+        $pdo->exec('UPDATE rules SET enabled = 1');
+        $pdo->exec('DELETE FROM savings_runs');
+        $this->blocked = [];
+    }
+
+    private function engine(): RuleEngine
+    {
+        $pdo = $this->pdo();
+        return new RuleEngine(
+            new RuleRepository($pdo),
+            new DeviceStateRepository($pdo),
+            new DashboardRepository($pdo),
+            function (int $deviceId, string $rule, DateTimeImmutable $at): void {
+                $this->blocked[] = [$deviceId, $rule, $at];
+            },
+        );
+    }
+
+    private function at(string $time): DateTimeImmutable
+    {
+        return new DateTimeImmutable(self::DAY . " $time");
+    }
+
+    private function id(string $name): int
+    {
+        $stmt = $this->pdo()->prepare('SELECT id FROM devices WHERE name = ?');
+        $stmt->execute([$name]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    private function state(string $name): string
+    {
+        $stmt = $this->pdo()->prepare('SELECT state FROM devices WHERE name = ?');
+        $stmt->execute([$name]);
+        return (string) $stmt->fetchColumn();
+    }
+
+    private function addDevice(string $name, string $category, int $zone, string $state, bool $safety = false): int
+    {
+        $this->pdo()->prepare(
+            'INSERT INTO devices (zone_id, name, category, rated_watt, safety_critical, state) VALUES (?, ?, ?, 1000, ?, ?)'
+        )->execute([$zone, $name, $category, (int) $safety, $state]);
+        return $this->id($name);
+    }
+
+    private function carbon(int $grams): void
+    {
+        $this->pdo()->prepare("REPLACE INTO external_cache (source, payload, fetched_at, ok) VALUES ('CARBON', ?, NOW(), 1)")
+            ->execute([json_encode(['carbonIntensity' => $grams])]);
+    }
+
+    private function solar(float $wattsPerM2): void
+    {
+        $this->pdo()->prepare("REPLACE INTO external_cache (source, payload, fetched_at, ok) VALUES ('WEATHER', ?, NOW(), 1)")
+            ->execute([json_encode(['current' => ['shortwave_radiation' => $wattsPerM2]])]);
+    }
+
+    private function occupancy(int $zone, int $occupied, string $time): void
+    {
+        $this->pdo()->prepare("INSERT INTO occupancy_log (zone_id, occupied, source, sim_time) VALUES (?, ?, 'SCENARIO', ?)")
+            ->execute([$zone, $occupied, self::DAY . " $time"]);
+    }
+
+    private function ruleId(string $actionKey): int
+    {
+        $stmt = $this->pdo()->prepare('SELECT id FROM rules WHERE action_key = ?');
+        $stmt->execute([$actionKey]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function log(): array
+    {
+        return $this->pdo()->query('SELECT * FROM device_state_log ORDER BY id')->fetchAll();
+    }
+
+    public function testHighCarbonPausesAnEvChargerAndLogsTheRule(): void
+    {
+        $ev = $this->addDevice('Test EV', 'EV_CHARGER', 1, 'ON');
+        $this->carbon(700);
+
+        $decisions = $this->engine()->run($this->at('10:00:00'));
+
+        self::assertSame('PAUSED', $this->state('Test EV'));
+        self::assertSame('APPLIED', $decisions[0]['outcome']);
+        $log = $this->log();
+        self::assertCount(1, $log);
+        self::assertSame($ev, (int) $log[0]['device_id']);
+        self::assertSame('RULE', $log[0]['source']);
+        self::assertSame($this->ruleId('PAUSE_EV_CHARGERS'), (int) $log[0]['rule_id']);
+        self::assertSame(self::DAY . ' 10:00:00', $log[0]['sim_time']);
+    }
+
+    public function testMediumOrUnknownCarbonPausesNothing(): void
+    {
+        $this->addDevice('Test EV', 'EV_CHARGER', 1, 'ON');
+        $this->engine()->run($this->at('10:00:00'));
+        self::assertSame('ON', $this->state('Test EV'), 'no carbon data');
+        $this->carbon(500);
+        $this->engine()->run($this->at('10:15:00'));
+        self::assertSame('ON', $this->state('Test EV'));
+        self::assertSame([], $this->log());
+    }
+
+    public function testAcSetpointRuleChangesNothingAndSaysSoOnce(): void
+    {
+        $this->carbon(700);
+        $engine = $this->engine();
+        $first = $engine->run($this->at('10:00:00'));
+        $outcomes = array_column($first, 'outcome');
+        self::assertContains('NOT_SUPPORTED', $outcomes);
+        self::assertSame('ON', $this->state('AC-301'));
+        self::assertSame([], $this->log());
+        self::assertSame([], $engine->run($this->at('10:15:00')));
+    }
+
+    public function testLightsGoOffOnlyAfterTheZoneWasEmptyForThirtyMinutes(): void
+    {
+        $this->occupancy(1, 1, '08:30:00');
+        $this->occupancy(1, 0, '10:00:00');
+        $engine = $this->engine();
+
+        $engine->run($this->at('10:29:59'));
+        self::assertSame('ON', $this->state('Lights-301'), 'grace period not over');
+
+        $decisions = $engine->run($this->at('10:30:00'));
+        self::assertSame('OFF', $this->state('Lights-301'));
+        self::assertSame('APPLIED', $decisions[0]['outcome']);
+        $log = $this->log();
+        self::assertSame($this->ruleId('LIGHTS_OFF'), (int) $log[0]['rule_id']);
+        self::assertSame('RULE', $log[0]['source']);
+        self::assertSame('ON', $this->state('Lights-Lab4'), 'no occupancy data for that zone');
+    }
+
+    public function testAnOccupiedZoneKeepsItsLightsAndAReturnRestartsTheGrace(): void
+    {
+        $this->occupancy(1, 0, '10:00:00');
+        $this->occupancy(1, 1, '10:20:00');
+        $this->occupancy(1, 0, '10:25:00');
+        $this->engine()->run($this->at('10:40:00')); // empty only since 10:25
+        self::assertSame('ON', $this->state('Lights-301'));
+        $this->occupancy(1, 1, '10:45:00');
+        $this->engine()->run($this->at('11:30:00'));
+        self::assertSame('ON', $this->state('Lights-301'));
+        $this->engine()->run($this->at('10:41:00'));
+        self::assertSame('ON', $this->state('Lights-301'));
+    }
+
+    public function testHighSolarStartsAPausedLoad(): void
+    {
+        $this->addDevice('Test EV', 'EV_CHARGER', 1, 'PAUSED');
+        $this->solar(600);
+        $this->engine()->run($this->at('12:00:00'));
+        self::assertSame('ON', $this->state('Test EV'));
+        self::assertSame($this->ruleId('START_DEFERRED_LOADS'), (int) $this->log()[0]['rule_id']);
+
+        $this->addDevice('Test EV 2', 'EV_CHARGER', 1, 'PAUSED');
+        $this->solar(300);
+        $this->engine()->run($this->at('12:15:00'));
+        self::assertSame('PAUSED', $this->state('Test EV 2'), 'solar not high');
+    }
+
+    public function testASafetyCriticalDeviceIsNeverSwitchedOffAndTheHookFires(): void
+    {
+        $light = $this->addDevice('Test Safety Light', 'LIGHTING', 1, 'ON', true);
+        $ev = $this->addDevice('Test Safety EV', 'EV_CHARGER', 1, 'ON', true);
+        $this->occupancy(1, 0, '09:00:00');
+        $this->carbon(700);
+
+        $decisions = $this->engine()->run($this->at('10:00:00'));
+
+        self::assertSame('ON', $this->state('Test Safety Light'));
+        self::assertSame('ON', $this->state('Test Safety EV'));
+        self::assertSame('OFF', $this->state('Lights-301'), 'normal lights in the same zone still go off');
+        $ids = array_column($this->blocked, 0);
+        sort($ids);
+        self::assertSame([$light, $ev], $ids);
+        self::assertSame('Lights off in empty zones', $this->blocked[array_search($light, array_column($this->blocked, 0), true)][1]);
+        self::assertSame('2026-12-21 10:00:00', $this->blocked[0][2]->format('Y-m-d H:i:s'));
+        self::assertCount(2, array_filter($decisions, static fn (array $d): bool => $d['outcome'] === 'BLOCKED_SAFETY'));
+        foreach ($this->log() as $row) {
+            self::assertNotContains((int) $row['device_id'], [$light, $ev]);
+        }
+    }
+
+    public function testASafetyCriticalDeviceMayStillBeStarted(): void
+    {
+        $this->addDevice('Test Safety EV', 'EV_CHARGER', 1, 'PAUSED', true);
+        $this->solar(800);
+        $this->engine()->run($this->at('12:00:00'));
+        self::assertSame('ON', $this->state('Test Safety EV'));
+        self::assertSame([], $this->blocked);
+    }
+
+    public function testAManualOverrideBeatsTheRulesUntilItEnds(): void
+    {
+        $this->occupancy(1, 0, '09:00:00');
+        $this->pdo()->exec("UPDATE devices SET override_until = '" . self::DAY . " 11:00:00' WHERE name = 'Lights-301'");
+
+        $this->engine()->run($this->at('10:30:00'));
+        self::assertSame('ON', $this->state('Lights-301'));
+        self::assertSame([], $this->log());
+
+        $this->engine()->run($this->at('11:00:01'));
+        self::assertSame('OFF', $this->state('Lights-301'));
+    }
+
+    public function testTheLowerPriorityNumberWinsWhenTwoRulesWantTheSameDevice(): void
+    {
+        // Carbon high pauses (priority 1), solar high would start (priority 4): the pause stays.
+        $this->addDevice('Test EV', 'EV_CHARGER', 1, 'ON');
+        $this->carbon(700);
+        $this->solar(800);
+        $engine = $this->engine();
+        $engine->run($this->at('12:00:00'));
+        self::assertSame('PAUSED', $this->state('Test EV'));
+        $engine->run($this->at('12:15:00'));
+        self::assertSame('PAUSED', $this->state('Test EV'));
+        self::assertCount(1, $this->log());
+
+        // Swap the numbers: now the start rule outranks the pause rule.
+        $this->pdo()->exec("UPDATE rules SET priority = 50 WHERE action_key = 'PAUSE_EV_CHARGERS'");
+        $this->engine()->run($this->at('12:30:00'));
+        self::assertSame('ON', $this->state('Test EV'));
+        $this->pdo()->exec("UPDATE rules SET priority = 1 WHERE action_key = 'PAUSE_EV_CHARGERS'");
+    }
+
+    public function testADisabledRuleDoesNothing(): void
+    {
+        $this->addDevice('Test EV', 'EV_CHARGER', 1, 'ON');
+        $this->carbon(700);
+        $this->pdo()->exec('UPDATE rules SET enabled = 0');
+        self::assertSame([], $this->engine()->run($this->at('10:00:00')));
+        self::assertSame('ON', $this->state('Test EV'));
+        self::assertSame([], $this->log());
+    }
+
+    public function testASavingsRunOfTheSeededScenarioNowSavesEnergy(): void
+    {
+        $pdo = $this->pdo();
+        (new SimulationEngine(new SimulationRepository($pdo), new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'), SimulationEngineFactory::rules($pdo)))->reset();
+        $calculator = new SavingsCalculator(
+            new SimulationRepository($pdo),
+            new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'),
+            new SavingsRepository($pdo),
+            new SettingsRepository($pdo),
+            SimulationEngineFactory::rules($pdo),
+        );
+        $result = $calculator->run();
+
+        self::assertTrue($result['automation_available']);
+        self::assertGreaterThan(0.0, $result['saved_kwh']);
+        self::assertGreaterThan(0, $result['rule_decisions']);
+        fwrite(STDERR, sprintf("\nsavings: baseline %.3f kWh, automated %.3f kWh, saved %.3f kWh\n", $result['baseline_kwh'], $result['automated_kwh'], $result['saved_kwh']));
+    }
+}

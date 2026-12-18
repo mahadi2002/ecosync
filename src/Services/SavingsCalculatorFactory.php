@@ -6,14 +6,13 @@ namespace App\Services;
 use App\Repositories\SavingsRepository;
 use App\Repositories\SettingsRepository;
 use App\Repositories\SimulationRepository;
-use App\Simulation\NoRules;
+use App\Simulation\SimulationEngineFactory;
 use App\Simulation\ScenarioLoader;
 use PDO;
 
 /**
  * Builds the savings calculator for the API files (FR-16).
- * The automated replay uses NoRules until the RuleEngine (SCRUM-26) lands, so every
- * run saves 0 kWh for now and says automation_available: false. Pass the RuleEngine here then.
+ * The automated replay runs the RuleEngine (SCRUM-26); the baseline runs NoRules.
  */
 final class SavingsCalculatorFactory
 {
@@ -24,7 +23,7 @@ final class SavingsCalculatorFactory
             new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'),
             new SavingsRepository($pdo),
             new SettingsRepository($pdo),
-            new NoRules(),
+            SimulationEngineFactory::rules($pdo),
         );
     }
 }
