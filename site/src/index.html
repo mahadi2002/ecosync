@@ -1,81 +1,378 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>EcoSync: carbon-aware building management</title>
-  <link rel="stylesheet" href="site.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EcoSync: carbon-aware building management</title>
+<meta name="description" content="EcoSync switches off devices nobody needs and waits to run heavy loads until the grid is cleaner. A demo for a UIU campus floor.">
+<script src="site.js"></script>
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to main content</a>
-
-  <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="index.html">EcoSync</a>
-      <nav aria-label="Main">
-        <ul class="nav-list">
-          <li><a href="index.html" aria-current="page">Home</a></li>
-          <li><a href="how-it-works.html">How it works</a></li>
-          <li><a href="demo/index.html">Live demo</a></li>
-          <li><a href="progress.html">Progress</a></li>
-          <li><a href="faq.html">FAQ</a></li>
-          <li><a href="docs.html">Docs</a></li>
-        </ul>
-      </nav>
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html"><span class="logo-tile" aria-hidden="true"><svg class="i-stroke" width="20" height="20" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c8 0 14-6 14-14-8 0-14 6-14 14z"/><path d="M5 19l7-7"/></svg></span>EcoSync</a>
+    <nav aria-label="Main">
+      <ul class="nav-list">
+        <li><a href="index.html" aria-current="page">Home</a></li>
+        <li><a href="how-it-works.html">How it works</a></li>
+        <li><a href="demo/index.html">Live demo</a></li>
+        <li><a href="faq.html">FAQ</a></li>
+        <li><a href="docs.html">Docs</a></li>
+      </ul>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="icon-btn theme-toggle" aria-label="Switch to dark theme" aria-pressed="false">
+        <svg class="i-stroke i-sun" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="i-stroke i-moon" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+      <a class="btn btn-primary" href="demo/index.html">Try the demo</a>
     </div>
-  </header>
+  </div>
+</header>
 
-  <main id="main">
+<main id="main">
+  <section class="hero aurora" aria-labelledby="hero-title">
     <div class="wrap">
-      <section class="hero" aria-labelledby="hero-title">
-        <h1 id="hero-title">EcoSync: carbon-aware building management</h1>
-        <p>EcoSync is a building energy system. It turns devices off when nobody needs them and waits to run heavy loads until the power grid is cleaner. It is built for a UIU campus floor, where rooms follow the class timetable. The devices are simulated. Weather and grid carbon come from public APIs (Open-Meteo and Electricity Maps).</p>
-      </section>
+      <div class="hero-grid">
+        <div>
+          <p class="note"><span class="live-dot" aria-hidden="true"></span> Carbon-aware building management for a UIU campus floor</p>
+          <h1 id="hero-title">Lights off in empty rooms. Heavy loads wait for a <span class="mark">cleaner grid</span>.</h1>
+          <p class="hero-sub">EcoSync switches off devices nobody needs and holds heavy loads until the grid is cleaner. The floor is simulated. Grid carbon and weather come from public APIs: Electricity Maps and Open-Meteo.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="demo/index.html">Try the demo, no account needed</a>
+            <a class="btn btn-ghost" href="#decide">See how it decides</a>
+          </div>
+          <p class="hero-note">Staff use the app on the campus server. Students check in from the QR code on the door.</p>
+        </div>
 
-      <h2>The problem</h2>
-      <p>Lights and air conditioning can stay on in empty rooms. Heavy loads, such as EV chargers, can run when the power grid is at its dirtiest. Nobody sees this waste.</p>
-
-      <h2>What EcoSync does</h2>
-      <ul>
-        <li>A live dashboard: grid carbon, weather and solar, power in use, occupied rooms and carbon saved.</li>
-        <li>A carbon banner that says whether grid carbon is low, medium or high.</li>
-        <li>Four automation rules, each one written as a plain sentence, such as "When a zone is empty for at least 30 minutes, then switch the lights off."</li>
-        <li>An on/off switch for each device. A rule never switches off a safety-critical device, and only the Super Admin can do it by hand.</li>
-        <li>Alerts and a live activity feed of what the rules and people changed.</li>
-        <li>A 24-hour simulated day, played at 1x, 10x or 60x speed.</li>
-        <li>Room check-in from a phone, using the room's QR code. No login needed.</li>
-        <li>A savings report in kWh, kg of CO2 and BDT, with the saving split per rule. On one recorded weekday the rules saved 14.62 kWh, 8.04 kg of CO2 and BDT 116.96.</li>
-        <li>A public Eco Board for the lobby screen.</li>
-      </ul>
-
-      <h2>The 4 rules</h2>
-      <ul>
-        <li>Pause EV chargers when grid carbon is high (600 g CO2/kWh or more).</li>
-        <li>Raise the AC setpoint by 2 °C when grid carbon is high.</li>
-        <li>Turn lights off when a zone has been empty for 30 minutes.</li>
-        <li>Start delayed heavy loads when solar is high (500 W/m² or more).</li>
-      </ul>
-
-      <h2>Try it</h2>
-      <p>
-        <a class="button-link" href="demo/index.html">Open the live demo</a>
-        <a class="button-link" href="how-it-works.html">See how it works</a>
-      </p>
-
-      <h2>Team</h2>
-      <ul>
-        <li>Mahadi Hasan Tanmay, project lead</li>
-        <li>Rohana Akter Nisha, backend</li>
-        <li>Masud Sarrowar, frontend</li>
-        <li>Nushrat Shormi, testing and documentation</li>
-      </ul>
+        <div class="card console float">
+          <div class="console-head">
+            <strong>Live console</strong>
+            <span class="chip">Sample data</span>
+          </div>
+          <div class="console-row">
+            <div class="mini">
+              <span class="mini-label">Grid carbon</span>
+              <svg viewBox="0 8 200 100" width="100%" aria-hidden="true" focusable="false">
+                <path class="s-low" d="M20 100 A80 80 0 0 1 75.3 23.9" fill="none" stroke-width="12"/>
+                <path class="s-mid" d="M75.3 23.9 A80 80 0 0 1 124.7 23.9" fill="none" stroke-width="12"/>
+                <path class="s-high" d="M124.7 23.9 A80 80 0 0 1 180 100" fill="none" stroke-width="12"/>
+                <g class="needle"><line class="s-text" x1="100" y1="100" x2="110.6" y2="32.8" stroke-width="3" stroke-linecap="round"/></g>
+                <circle class="f-text" cx="100" cy="100" r="5"/>
+              </svg>
+              <div class="gauge-read"><strong class="num">550 g/kWh</strong><br><span class="lvl-mid">Moderate</span></div>
+            </div>
+            <div class="mini">
+              <span class="mini-label">Power flow</span>
+              <svg viewBox="0 0 240 160" width="100%" aria-hidden="true" focusable="false">
+                <path class="flow s-line" d="M46 52 L46 108" fill="none" stroke-width="3"/>
+                <path class="flow-slow s-solar" d="M152 52 Q120 90 88 108" fill="none" stroke-width="3"/>
+                <path class="flow-slow s-solar" d="M194 52 L194 108" fill="none" stroke-width="3"/>
+                <rect class="f-grid-soft" x="4" y="12" width="84" height="40" rx="10"/>
+                <text class="t-label" x="46" y="37" text-anchor="middle">Grid</text>
+                <rect class="f-solar-soft" x="152" y="12" width="84" height="40" rx="10"/>
+                <text class="t-label" x="194" y="37" text-anchor="middle">Solar</text>
+                <rect class="f-primary" x="4" y="108" width="84" height="40" rx="10"/>
+                <text class="t-on-primary" x="46" y="133" text-anchor="middle">Floor</text>
+                <rect class="f-surface s-border-strong" x="152" y="108" width="84" height="40" rx="10" stroke-width="1.5"/>
+                <text class="t-label" x="194" y="133" text-anchor="middle">Rooms</text>
+              </svg>
+            </div>
+          </div>
+          <ul class="feed">
+            <li class="feed-in"><time>17:00</time><span class="dot dot-mid" aria-hidden="true"></span><span>Grid carbon high from 17:00: heavy loads wait</span></li>
+            <li class="feed-in"><time>10:40</time><span class="dot dot-low" aria-hidden="true"></span><span>Lights off in Room 301, empty for 30 minutes</span></li>
+            <li class="feed-in"><time>09:12</time><span class="dot dot-line" aria-hidden="true"></span><span>Room 302 checked in by QR code</span></li>
+          </ul>
+        </div>
+      </div>
     </div>
-  </main>
+  </section>
 
-  <footer class="site-footer">
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat"><span class="num">8.6%</span><span>less energy, automation on vs off</span></div>
+      <div class="stat"><span class="num">14.62 kWh</span><span>saved</span></div>
+      <div class="stat"><span class="num">8.04 kg</span><span>CO2 avoided</span></div>
+      <div class="stat"><span class="num">BDT 116.96</span><span>off the bill</span></div>
+    </div>
+    <p class="hero-note">On one recorded UIU weekday, replayed with automation off and on.</p>
+  </div>
+
+  <section id="problem" class="sec">
     <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">The problem</p>
+        <h2>The waste nobody sees</h2>
+      </div>
+      <div class="grid-3">
+        <div class="card lift">
+          <span class="icon-box"><svg class="i-stroke" width="22" height="22" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.7 1 1.5 1 2.5h6c0-1 .2-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg></span>
+          <h3>Empty rooms stay lit and cooled</h3>
+          <p>Lights and air conditioning run in rooms that nobody is using, and nothing turns them off.</p>
+        </div>
+        <div class="card lift">
+          <span class="icon-box"><svg class="i-stroke" width="22" height="22" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg></span>
+          <h3>Heavy loads run at the dirtiest hour</h3>
+          <p>EV chargers and other heavy loads can run when grid carbon is at its highest.</p>
+        </div>
+        <div class="card lift">
+          <span class="icon-box"><svg class="i-stroke" width="22" height="22" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 9.5 7 9.5 7a16 16 0 0 1-2.6 3.4M6.6 6.6A16 16 0 0 0 2.5 12s3.5 7 9.5 7a9.7 9.7 0 0 0 4.4-1"/></svg></span>
+          <h3>Nobody can see it</h3>
+          <p>Without a view of each room and each device, the waste stays invisible to the people who could fix it.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="decide" class="sec sec-tint">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">How it decides</p>
+        <h2>Sense, decide, act, show. Every 15 minutes.</h2>
+      </div>
+      <div class="steps">
+        <div class="card step">
+          <p class="step-num">01</p>
+          <h3>Sense</h3>
+          <p>Grid carbon comes from Electricity Maps. Sun and weather come from Open-Meteo. Room check-ins come from QR codes.</p>
+          <svg class="step-arrow i-stroke" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </div>
+        <div class="card step">
+          <p class="step-num">02</p>
+          <h3>Decide</h3>
+          <p>Four rules run in priority order. A rule never switches off a safety-critical device. A manual change wins for 60 minutes.</p>
+          <svg class="step-arrow i-stroke" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </div>
+        <div class="card step">
+          <p class="step-num">03</p>
+          <h3>Act</h3>
+          <p>Lights go off in rooms empty for 30 minutes. Rule 4 starts delayed heavy loads in strong sun. Rules 1 and 2 act on EV chargers and the AC setpoint as those devices join the floor.</p>
+          <svg class="step-arrow i-stroke" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </div>
+        <div class="card step">
+          <p class="step-num">04</p>
+          <h3>Show</h3>
+          <p>The dashboard, the lobby Eco Board and the savings report show what changed and what it saved.</p>
+        </div>
+      </div>
+
+      <div class="card try" id="try">
+        <div class="try-controls">
+          <div>
+            <span class="lbl" id="lbl-carbon">Grid carbon</span>
+            <div class="seg" role="group" aria-labelledby="lbl-carbon">
+              <button type="button" class="seg-btn" data-scn="carbon" data-val="low" aria-pressed="false">Low</button>
+              <button type="button" class="seg-btn" data-scn="carbon" data-val="moderate" aria-pressed="false">Moderate</button>
+              <button type="button" class="seg-btn" data-scn="carbon" data-val="high" aria-pressed="true">High</button>
+            </div>
+          </div>
+          <div>
+            <span class="lbl" id="lbl-room">Room 301</span>
+            <div class="seg" role="group" aria-labelledby="lbl-room">
+              <button type="button" class="seg-btn" data-scn="room" data-val="in use" aria-pressed="false">In use</button>
+              <button type="button" class="seg-btn" data-scn="room" data-val="empty" aria-pressed="true">Empty</button>
+            </div>
+          </div>
+          <div>
+            <span class="lbl" id="lbl-sun">Sunlight</span>
+            <div class="seg" role="group" aria-labelledby="lbl-sun">
+              <button type="button" class="seg-btn" data-scn="sun" data-val="weak" aria-pressed="true">Weak</button>
+              <button type="button" class="seg-btn" data-scn="sun" data-val="strong" aria-pressed="false">Strong</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="try-head">
+            <strong>What the devices do</strong>
+            <span class="chip" id="scn-count"></span>
+          </div>
+          <ul class="try-out" id="scn-out" aria-live="polite"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="sec sec-tint">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">Features</p>
+        <h2>What EcoSync does</h2>
+        <p>Each feature shows its status. Live means it runs on the demo floor today.</p>
+      </div>
+      <!-- FEATURES:list -->
+    </div>
+  </section>
+
+  <section id="how" class="sec">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">How it works</p>
+        <h2>From grid signal to switch</h2>
+      </div>
+      <div class="flow-cols">
+        <div class="card">
+          <h3>Inputs</h3>
+          <ul class="flow-list">
+            <li><strong>Electricity Maps</strong>Grid carbon</li>
+            <li><strong>Open-Meteo</strong>Weather and solar</li>
+            <li><strong>Room QR codes</strong>Check-ins from a phone</li>
+          </ul>
+        </div>
+        <svg class="arrow i-stroke" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        <div class="card server">
+          <h3>EcoSync server</h3>
+          <ul class="flow-list">
+            <li>PHP 8 REST API</li>
+            <li>Rule engine: priority order, grace time, safety first</li>
+            <li>Simulation clock in 15-minute steps</li>
+            <li>Savings calculator: automation off vs on</li>
+            <li>Alerts and a live activity feed</li>
+            <li>Last good value kept when an API is down</li>
+            <li>MySQL</li>
+          </ul>
+        </div>
+        <svg class="arrow i-stroke" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        <div class="card">
+          <h3>Screens</h3>
+          <ul class="flow-list">
+            <li><strong>Staff dashboard</strong>Rules, devices, savings</li>
+            <li><strong>Eco Board</strong>Lobby screen</li>
+            <li><strong>Phone check-in</strong>Room QR code</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 class="subhead">The rules, in priority order</h3>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr><th scope="col">#</th><th scope="col">Rule</th><th scope="col">When</th><th scope="col">Then</th><th scope="col">Grace</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td>Pause EV chargers at high carbon</td><td>Grid carbon is 600 g CO2/kWh or more</td><td>Pause the EV chargers</td><td>0 min</td></tr>
+            <tr><td>2</td><td>Raise the AC setpoint at high carbon</td><td>Grid carbon is 600 g CO2/kWh or more</td><td>Raise the AC setpoint by 2 °C</td><td>0 min</td></tr>
+            <tr><td>3</td><td>Lights off in empty zones</td><td>A zone has been empty for 30 minutes</td><td>Switch the lights off</td><td>30 min</td></tr>
+            <tr><td>4</td><td>Start delayed heavy loads at high solar</td><td>Solar is 500 W/m² or more</td><td>Start delayed heavy loads</td><td>0 min</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small muted">Safety-critical devices, such as the server rack and the network switch, are never paused or switched off by a rule.</p>
+
+      <h3 class="subhead">Who can do what</h3>
+      <div class="grid-3">
+        <div class="card">
+          <h3>Super Admin</h3>
+          <p>Exactly one account. The only role that can switch a safety-critical device off by hand.</p>
+        </div>
+        <div class="card">
+          <h3>Admin or Operator</h3>
+          <p>Building staff. A new account stays pending until it is approved.</p>
+        </div>
+        <div class="card">
+          <h3>Anyone in the room</h3>
+          <p>No login. Checks in with the room's QR code. Nothing personal is stored.</p>
+        </div>
+      </div>
+      <p class="hero-note"><a href="how-it-works.html">Diagrams and device states</a></p>
+    </div>
+  </section>
+
+  <section id="results" class="sec sec-tint">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">Results</p>
+        <h2>One weekday, replayed twice</h2>
+      </div>
+      <div class="card bars">
+        <div class="bar-row">
+          <span>Automation off</span>
+          <div class="bar-track"><span class="bar bar-off"></span></div>
+          <span class="mono">170.33 kWh</span>
+        </div>
+        <div class="bar-row">
+          <span>Automation on</span>
+          <div class="bar-track"><span class="bar bar-on"></span></div>
+          <span class="mono">155.71 kWh</span>
+        </div>
+      </div>
+      <p class="small muted">Saved per rule: all 14.62 kWh came from rule 3, Lights off in empty zones (4 decisions). Rules 1 and 2 have nothing to act on yet.</p>
+      <div class="result-cards">
+        <div class="card card-band"><span class="num">14.62 kWh</span>energy saved (8.6%)</div>
+        <div class="card"><span class="num save">8.04 kg</span>CO2 avoided</div>
+        <div class="card"><span class="num">BDT 116.96</span>saved</div>
+      </div>
+      <p class="tests-strip"><strong>648</strong> PHPUnit tests passing · checked by GitHub Actions on every pull request · Selenium browser tests</p>
+    </div>
+  </section>
+
+  <section id="compare" class="sec">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">Compared</p>
+        <h2>How EcoSync compares</h2>
+        <p>Other tools do one part well. EcoSync puts carbon timing, room occupancy and a public board together for one campus floor.</p>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr><th scope="col">Capability</th><th scope="col" class="us">EcoSync</th><th scope="col">SmartThings + Electricity Maps</th><th scope="col">WattTime</th><th scope="col">Home Assistant</th><th scope="col">Earthright Dashboard</th><th scope="col">BuildingOS</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Shifts loads to cleaner hours</th><td class="us">Yes</td><td>Yes</td><td>Yes</td><td>—</td><td>—</td><td>—</td></tr>
+            <tr><th scope="row">Acts on room occupancy</th><td class="us">Yes</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+            <tr><th scope="row">Public lobby display</th><td class="us">Yes</td><td>—</td><td>—</td><td>—</td><td>Yes</td><td>Partly</td></tr>
+            <tr><th scope="row">Savings report</th><td class="us">Off vs on</td><td>Emissions</td><td>—</td><td>Period compare</td><td>Year to year</td><td>Annual</td></tr>
+            <tr><th scope="row">Runs on free services only</th><td class="us">Yes</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small muted">— means not described on the product pages we read in December 2026.</p>
+    </div>
+  </section>
+
+  <section id="team" class="sec sec-tint">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">Team and docs</p>
+        <h2>The people behind it</h2>
+      </div>
+      <div class="team">
+        <div class="person"><div class="initials" aria-hidden="true">MT</div><div><strong>Mahadi Hasan Tanmay</strong><span>Project lead</span></div></div>
+        <div class="person"><div class="initials" aria-hidden="true">RN</div><div><strong>Rohana Akter Nisha</strong><span>Backend</span></div></div>
+        <div class="person"><div class="initials" aria-hidden="true">MS</div><div><strong>Masud Sarrowar</strong><span>Frontend and design</span></div></div>
+        <div class="person"><div class="initials" aria-hidden="true">NS</div><div><strong>Nushrat Shormi</strong><span>Testing and documentation</span></div></div>
+      </div>
+      <h3 class="subhead">Read more</h3>
+      <div class="docs-grid">
+        <a class="doc-link" href="docs.html">Demo script<span>Steps for the live demo</span></a>
+        <a class="doc-link" href="how-it-works.html">How it works and diagrams<span>Pipeline, rules and device states</span></a>
+        <a class="doc-link" href="demo/index.html">Live demo<span>A recorded day, no account needed</span></a>
+        <a class="doc-link" href="progress.html">Project status<span>Sprints and merged work</span></a>
+        <span class="doc-link dis">Final report<span>9 January 2027</span></span>
+        <span class="doc-link dis">Slides and demo video<span>9 January 2027</span></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="band">
+  <div class="wrap">
+    <div class="cta">
+      <div>
+        <h2>Watch a day run in a minute</h2>
+        <p>Press Play at 60x, check into a room from your phone, and watch the carbon saved add up.</p>
+      </div>
+      <a class="btn btn-primary" href="demo/index.html">Try the demo</a>
+      <svg class="sun i-stroke" viewBox="0 0 24 24" stroke-width="1" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </div>
+    <footer class="site-footer">
       <p>EcoSync, a software engineering course project at United International University. Demo data only.</p>
-    </div>
-  </footer>
+      <p>Grid carbon by Electricity Maps · Weather by Open-Meteo · <a href="progress.html">Project status</a> · <a href="fonts/OFL-inter.txt">Font licences</a></p>
+    </footer>
+  </div>
+</div>
 </body>
 </html>
