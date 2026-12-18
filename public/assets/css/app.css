@@ -320,3 +320,53 @@ td.num, th.num { text-align: right; font-family: "JetBrains Mono", ui-monospace,
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
 
+
+/* Weekly report (SCRUM-92): an A4-shaped sheet on screen, the whole page on paper. */
+.weekly-controls h1 { margin-bottom: 8px; }
+.weekly-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0 0; }
+.weekly-pick input[type=week] { width: auto; }
+.report-sheet { max-width: 794px; margin: 20px auto 0; padding: 28px 32px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
+.report-head { padding-bottom: 12px; border-bottom: 3px solid var(--primary); }
+.report-brand { margin: 0; font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-size: 1.1875rem; font-weight: 700; }
+.report-title { margin: 2px 0 0; font-size: 1.5rem; }
+.report-range { margin: 4px 0 0; color: var(--text-2); }
+.report-sheet .kpi .value { font-size: 1.75rem; }
+.report-sheet .section-title { margin-top: 24px; }
+.report-sheet .kpi h3 { margin: 0; color: var(--text-2); font-size: .875rem; font-weight: 600; font-family: "Inter", system-ui, sans-serif; letter-spacing: 0; }
+.report-days { display: grid; grid-template-columns: 1.5fr 1fr; gap: 12px; align-items: start; }
+.report-days .chart-box, .report-days .table-wrap { margin-top: 12px; }
+table.compact th, table.compact td { padding: 6px 12px; }
+@media (max-width: 700px) {
+  .report-sheet { padding: 16px; }
+  .report-days { grid-template-columns: 1fr; }
+  .report-sheet .kpis { grid-template-columns: 1fr; }
+}
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  /* Paper is white with black text, whatever the theme on screen. */
+  html[data-theme] {
+    --bg: #fff; --surface: #fff; --surface-2: #fff; --surface-3: #fff;
+    --border: #999; --border-strong: #666;
+    --text: #000; --text-2: #000; --text-3: #000; --primary-text: #000; --shadow: none;
+  }
+  html, body { background: #fff !important; color: #000 !important; font-size: 10pt; }
+  .topbar, .no-print, .demo-banner { display: none !important; }
+  .page { max-width: none; margin: 0; padding: 0; }
+  .report-sheet { max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: #fff; }
+  .report-head { border-bottom: 2px solid #000; }
+  .report-title { font-size: 18pt; }
+  .report-range { color: #000; }
+  .report-sheet .section-title { margin-top: 12px; font-size: 12pt; }
+  .report-sheet .kpis { margin-top: 10px; gap: 8px; grid-template-columns: repeat(3, 1fr); }
+  .kpi, .chart-box, .table-wrap, .report-section, .report-head { break-inside: avoid; page-break-inside: avoid; box-shadow: none; }
+  .kpi { padding: 8px 10px; border-radius: 8px; }
+  .report-sheet .kpi .value { margin: 2px 0; font-size: 16pt; }
+  .report-days { grid-template-columns: 1.5fr 1fr; gap: 8px; }
+  .chart-box, .chart-box.chart-box-short { height: 58mm; margin-top: 8px; padding: 6px; border-radius: 8px; }
+  .chart-box canvas { max-width: 100%; }
+  .table-wrap { margin-top: 8px; border-radius: 8px; overflow: visible; }
+  table.compact th, table.compact td { padding: 2px 8px; font-size: 9pt; }
+  .report-sheet p { margin: 4px 0 0; }
+  a { color: #000; text-decoration: none; }
+}
