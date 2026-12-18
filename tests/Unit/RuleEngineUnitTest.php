@@ -36,6 +36,11 @@ final class RuleEngineUnitTest extends TestCase
         $this->dashboard = new FakeDashboard();
     }
 
+    /** @var array{carbon: int|null, solar: float|null}|null what the scenario sets (SCRUM-89); null = no scenario hook */
+    private ?array $scenario = null;
+    /** @var list<string> simulated times the scenario hook was asked about */
+    private array $scenarioAsked = [];
+
     private function engine(bool $withHook = true): RuleEngine
     {
         $machine = new DeviceStateMachine(function (string $m): void {
@@ -46,7 +51,11 @@ final class RuleEngineUnitTest extends TestCase
                 $this->blocked[] = [$deviceId, $rule, $at];
             }
             : null;
-        return new RuleEngine($this->rules, $this->states, $this->dashboard, $hook, $machine);
+        $levels = $this->scenario === null ? null : function (string $simTime): array {
+            $this->scenarioAsked[] = $simTime;
+            return $this->scenario;
+        };
+        return new RuleEngine($this->rules, $this->states, $this->dashboard, $hook, $machine, $levels);
     }
 
     private function at(string $when = self::NOW): DateTimeImmutable
@@ -178,6 +187,50 @@ final class RuleEngineUnitTest extends TestCase
         ]], $decisions);
         self::assertCount(1, $this->logged, 'the OFF charger is refused by the state machine and logged once');
         self::assertStringContainsString('OFF->PAUSED by RULE', $this->logged[0]);
+    }
+
+    public function testScenarioCarbonWinsOverTheLiveCache(): void
+    {
+        $this->rules->rules = [self::rule(1, 'CARBON_HIGH', 'PAUSE_EV_CHARGERS', 1)];
+        $this->rules->deviceRows = [self::device(1, 'EV_CHARGER', 'ON')];
+        $this->carbon(550); // the live API says MEDIUM
+        $this->scenario = ['carbon' => 680, 'solar' => null];
+
+        $decisions = $this->engine()->run($this->at());
+
+        self::assertCount(1, $decisions);
+        self::assertSame('PAUSED', $decisions[0]['to']);
+        self::assertSame([self::NOW], $this->scenarioAsked, 'asked once, at the simulated time');
+    }
+
+    public function testScenarioCanAlsoLowerTheLevel(): void
+    {
+        $this->rules->rules = [self::rule(1, 'CARBON_HIGH', 'PAUSE_EV_CHARGERS', 1)];
+        $this->rules->deviceRows = [self::device(1, 'EV_CHARGER', 'ON')];
+        $this->carbon(700); // the live API says HIGH
+        $this->scenario = ['carbon' => 400, 'solar' => null];
+
+        self::assertSame([], $this->engine()->run($this->at()));
+    }
+
+    public function testWithoutAScenarioCarbonValueTheLiveCacheIsUsed(): void
+    {
+        $this->rules->rules = [self::rule(1, 'CARBON_HIGH', 'PAUSE_EV_CHARGERS', 1)];
+        $this->rules->deviceRows = [self::device(1, 'EV_CHARGER', 'ON')];
+        $this->carbon(700);
+        $this->scenario = ['carbon' => null, 'solar' => 650.0]; // the scenario sets only the sun
+
+        self::assertSame(['PAUSED'], array_column($this->engine()->run($this->at()), 'to'));
+    }
+
+    public function testScenarioSolarWinsOverTheLiveCache(): void
+    {
+        $this->rules->rules = [self::rule(4, 'SOLAR_HIGH', 'START_DEFERRED_LOADS', 4)];
+        $this->rules->deviceRows = [self::device(1, 'EV_CHARGER', 'PAUSED')];
+        $this->solar(300); // the live API says LOW
+        $this->scenario = ['carbon' => null, 'solar' => 650.0];
+
+        self::assertSame(['ON'], array_column($this->engine()->run($this->at()), 'to'));
     }
 
     public function testCarbonLevelIsReadOnceForAllRulesInOneRun(): void

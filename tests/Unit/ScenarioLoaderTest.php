@@ -46,7 +46,12 @@ final class ScenarioLoaderTest extends TestCase
             'hour 24'          => [self::HEAD . "24:00,reading,AC-301,10\n", 'HH:MM'],
             'no leading zero'  => [self::HEAD . "8:00,reading,AC-301,10\n", 'HH:MM'],
             'out of order'     => [self::HEAD . "09:00,reading,AC-301,10\n08:00,reading,AC-301,10\n", 'time order'],
-            'unknown type'     => [self::HEAD . "08:00,power,AC-301,10\n", 'occupancy or reading'],
+            'unknown type'     => [self::HEAD . "08:00,power,AC-301,10\n", 'occupancy, reading, carbon or solar'],
+            'carbon target'    => [self::HEAD . "17:00,carbon,AC-301,680\n", 'target grid'],
+            'solar target'     => [self::HEAD . "11:00,solar,grid,600\n", 'target sky'],
+            'carbon too high'  => [self::HEAD . "17:00,carbon,grid,1501\n", 'at most 1500'],
+            'solar too high'   => [self::HEAD . "11:00,solar,sky,1201\n", 'at most 1200'],
+            'carbon as text'   => [self::HEAD . "17:00,carbon,grid,high\n", 'number'],
             'empty target'     => [self::HEAD . "08:00,reading,,10\n", 'target'],
             'negative value'   => [self::HEAD . "08:00,reading,AC-301,-5\n", 'number'],
             'text value'       => [self::HEAD . "08:00,reading,AC-301,abc\n", 'number'],
@@ -61,6 +66,33 @@ final class ScenarioLoaderTest extends TestCase
         $this->expectException(ScenarioException::class);
         $this->expectExceptionMessageMatches('/' . preg_quote($expected, '/') . '/');
         ScenarioLoader::parse($text);
+    }
+
+    public function testParsesCarbonAndSolarRows(): void
+    {
+        $rows = ScenarioLoader::parse(self::HEAD . "11:00,solar,sky,620\n17:00,carbon,grid,680\n");
+
+        self::assertSame([ScenarioRow::SOLAR, ScenarioRow::CARBON], [$rows[0]->type, $rows[1]->type]);
+        self::assertSame(620.0, $rows[0]->value);
+        self::assertSame(1020, $rows[1]->minute);
+    }
+
+    public function testLevelsAreTheLatestRowsAtOrBeforeTheMinute(): void
+    {
+        $rows = ScenarioLoader::parse(self::HEAD
+            . "08:00,occupancy,Room 301,1\n11:00,solar,sky,620\n17:00,carbon,grid,680\n17:00,solar,sky,60\n20:00,carbon,grid,560\n");
+
+        self::assertSame(['carbon' => null, 'solar' => null], ScenarioLoader::levelsAt($rows, 600), 'nothing set before 11:00');
+        self::assertSame(['carbon' => null, 'solar' => 620.0], ScenarioLoader::levelsAt($rows, 660), 'a row holds from its own minute');
+        self::assertSame(['carbon' => 680, 'solar' => 60.0], ScenarioLoader::levelsAt($rows, 1080));
+        self::assertSame(['carbon' => 560, 'solar' => 60.0], ScenarioLoader::levelsAt($rows, 1439));
+    }
+
+    public function testLevelRowsAreNotCheckedAgainstZonesOrDevices(): void
+    {
+        $rows = ScenarioLoader::parse(self::HEAD . "11:00,solar,sky,620\n17:00,carbon,grid,680\n");
+
+        self::assertSame([], ScenarioLoader::unknownTargets($rows, ['Room 301'], ['AC-301']));
     }
 
     public function testErrorNamesTheLine(): void
@@ -124,5 +156,9 @@ final class ScenarioLoaderTest extends TestCase
 
         self::assertGreaterThan(40, count($rows));
         self::assertSame(0, $rows[0]->minute);
+        // SCRUM-89: the evening peak is high carbon and midday is strong sun, so rules 1, 2 and 4 get their chance.
+        self::assertSame('HIGH', \App\Services\DashboardService::carbonLevel(ScenarioLoader::levelsAt($rows, 18 * 60)['carbon']));
+        self::assertSame('HIGH', \App\Services\DashboardService::solarLevel(ScenarioLoader::levelsAt($rows, 12 * 60)['solar']));
+        self::assertSame('MEDIUM', \App\Services\DashboardService::carbonLevel(ScenarioLoader::levelsAt($rows, 9 * 60)['carbon']));
     }
 }

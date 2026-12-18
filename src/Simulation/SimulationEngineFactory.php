@@ -29,8 +29,21 @@ final class SimulationEngineFactory
         );
     }
 
+    /** The rules use the carbon and solar the scenario sets (SCRUM-89), in the tick and in the savings replay alike. */
     public static function rules(PDO $pdo, ?\Closure $onSafetyBlocked = null): RuleEngine
     {
-        return new RuleEngine(new RuleEngineRepository($pdo), new DeviceStateRepository($pdo), new DashboardRepository($pdo), $onSafetyBlocked);
+        $levels = self::levels($pdo);
+        return new RuleEngine(
+            new RuleEngineRepository($pdo),
+            new DeviceStateRepository($pdo),
+            new DashboardRepository($pdo),
+            $onSafetyBlocked,
+            scenarioLevels: static fn (string $simTime): array => $levels->at($simTime),
+        );
+    }
+
+    public static function levels(PDO $pdo): ScenarioLevels
+    {
+        return new ScenarioLevels(new SimulationRepository($pdo), new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'));
     }
 }
