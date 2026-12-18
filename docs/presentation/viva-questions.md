@@ -1,0 +1,134 @@
+# Viva question bank (SCRUM-88)
+
+Likely examiner questions, each with a short answer and where to show it in the code. Answer in your own words;
+open the file when asked "show me". The owner column says who answers first.
+
+| # | Question | Owner |
+|---|---|---|
+| 1-4 | Architecture and choices | Mahadi |
+| 5-8 | Security | Mahadi |
+| 9-12 | Rules, safety and devices | Rohana |
+| 13-16 | Dashboard, simulation, reports | Masud |
+| 17-20 | Testing and quality | Nushrat (with Mahadi) |
+| 21-24 | Process and teamwork | everyone |
+
+## Architecture and choices
+
+**1. Why plain PHP with no framework?**
+The lab runs XAMPP and the whole team knew PHP. A framework adds setup and hidden behaviour we would have to explain
+here. Every request reads top to bottom: `Guard` → service → repository → `Response`. (ADR-1 in the report.)
+
+**2. Why a layered design?**
+SQL lives only in `src/Repositories`, business logic only in `src/Services` and `src/Simulation`, and `public/api/*.php`
+only checks access and calls one service. Services can be unit-tested with small fakes, and four people could
+work on different layers without conflicts. (ADR-2.)
+
+**3. Why simulate devices instead of using real ones?**
+No budget for smart plugs, and a demo must be repeatable. A scenario CSV plays one weekday minute by minute,
+including occupancy, grid carbon and sunshine, so every rule fires at a known time even without internet. (ADR-3.)
+
+**4. What would change to control real devices?**
+Only the driver. `src/Devices/DeviceDriver.php` is an interface; `SimulatedDriver` is used today and `MqttDriver`
+is a working proof of concept that publishes to an MQTT broker (SCRUM-93, `docs/real-devices.md`). The state machine
+and rules do not change. If a real device fails to switch off, it is left on and logged (`LeftOnForSafety`).
+
+## Security
+
+**5. How do you prevent SQL injection?**
+Every query is a prepared statement with bound parameters, and SQL exists only in repositories. There is no string
+concatenation of user input into SQL. Show any repository, for example `src/Repositories/ZoneRepository.php`.
+
+**6. How do you prevent XSS?**
+The pages never use `innerHTML` for data: every value goes in with `textContent` (see the comments in `zones.js`,
+`rules.js`, `checkin.js`). The API answers JSON with `X-Content-Type-Options: nosniff` (`src/Http/Response.php`).
+The showcase site adds a strict CSP: `default-src 'self'`.
+
+**7. How do you prevent CSRF?**
+Every write calls `Guard::requireCsrf()`: the `X-CSRF-Token` header must match the session's token, compared with
+`hash_equals` so timing gives nothing away (`src/Http/Guard.php`). The session cookie is HttpOnly and SameSite=Lax,
+and the session id is regenerated at login (`src/Http/Session.php`).
+
+**8. How are passwords and logins protected?**
+`password_hash` (bcrypt) and `password_verify`. A missing user is checked against a dummy hash, so the answer time
+does not reveal which emails exist. After 5 failed logins per email or 30 per IP in 15 minutes, logins are refused
+(`src/Services/LoginThrottle.php`). New accounts wait for the Super Admin's approval.
+
+## Rules, safety and devices
+
+**9. Why can't a rule switch off the Server Rack? Where is that enforced?**
+The Server Rack is seeded with `safety_critical = 1`. `DeviceStateMachine::refusal()` refuses any change away from ON
+for a safety-critical device unless the source is MANUAL, and a manual switch-off needs the Super Admin. Every device
+change goes through this one gate, so no rule can bypass it. A refused rule action is logged as `BLOCKED_SAFETY` and raises a critical `SAFETY_BLOCKED` alert.
+
+**10. What happens when two rules want different things for the same device?**
+Rules run in priority order, lower number first. Once a rule has decided a device in a tick, a lower-priority rule
+cannot undo it (`src/Simulation/RuleEngine.php`, the "already decided this device" check).
+
+**11. What is a grace period?**
+A condition must hold for `grace_minutes` before the rule acts. "Lights off in empty zones" waits 30 minutes of
+simulated time, so lights do not flick off when someone steps out briefly.
+
+**12. Why a state machine for devices?**
+Rules, people and the scenario all change devices. One class decides which transitions are allowed (for example
+THROTTLED and PAUSED exist only for EV chargers) and logs each change with its source in `device_state_log`.
+
+## Dashboard, simulation, reports
+
+**13. How does the dashboard stay up to date?**
+It loads `api/dashboard.php`, and while the simulation runs it reloads after every tick that changed a device or a room (one refresh at a time, so no change is missed; NFR-02 asks for under 1 second). During a simulation the grid carbon
+and solar values come from the scenario and say so ("Set by the scenario.").
+
+**14. What happens if the carbon or weather API is down?**
+`ExternalDataService` caches each answer for 5 minutes and never throws on an API failure. If a call fails, the last
+good value is shown with its time ("last known value"). With no value at all and no network, it loads
+`scenarios/fallback-external.json`. The demo never depends on the internet.
+
+**15. How does the savings comparison work, and why is it fair?**
+The same scenario day is replayed twice: once with no rules (baseline) and once with the rules. Both replays start
+with every device ON, step through the day in 15-minute steps, and use the same occupancy and readings, so the only
+difference is the automation. Afterwards everything (device states, readings, clock) is put back.
+`EnergyIntegrator` turns watts into kWh; CO2 = kWh × 0.55 kg, money = kWh × 8 BDT, both from `settings`.
+On the weekday: 170.33 → 155.71 kWh, 14.62 kWh saved (8.6%), 8.04 kg CO2, BDT 116.96.
+
+**16. How do you split the saving per rule?**
+Each device's saving goes to the one rule that changed it. A device changed by two rules is shown as "Combined
+effects" instead of being guessed (`SavingsCalculator::splitByRule`). On the weekday all of it comes from rule 3.
+
+## Testing and quality
+
+**17. How did you test the rule engine?**
+Unit tests for every rule, the priority order, grace periods and the safety refusal, with small in-memory fakes
+instead of the database. The state machine and rule engine have 100% line coverage.
+
+**18. What does 100% coverage mean, and what doesn't it prove?**
+Every line ran in at least one test. It does not prove the tests check the right result, or that every combination
+of inputs was tried. That is why the tests assert outcomes, and why we also run manual cases and a user trial.
+
+**19. What is checked on every pull request?**
+PHPUnit (872 tests) on PHP 8.1 and 8.2 against MariaDB, PHPStan level 6, and a coverage gate that fails below 85%
+(currently about 90%). The showcase site is built and smoke-tested, and production is deployed only by hand after
+the preview passes.
+
+**20. How did you test with real users?**
+Nushrat runs a trial with 5 or more students (SCRUM-43): set tasks, timing, problems found and a SUS score. Each
+problem became a Jira bug, logged in `docs/testing/bug-log.md` and fixed or listed as a known limit (SCRUM-44).
+
+## Process and teamwork
+
+**21. How did you split the work?**
+By layer and feature: Mahadi led and designed the architecture and worked on frontend and backend; Rohana backend
+(devices, rules, alerts); Masud frontend and backend (dashboard, reports, rules editor, Eco Board, design);
+Nushrat testing and documentation. See `docs/presentation/who-built-what.md`.
+
+**22. How did you review each other's code?**
+Every change was a pull request with the template's checklist (tests, 390 and 1280 px check, acceptance criteria
+with proof). CI had to pass, and the team lead reviewed and merged. Larger changes also got an automated review.
+
+**23. What was the hardest bug, and how did you find it?**
+Manual overrides first used the real clock (`NOW()`) while everything else used the simulated clock, so overrides
+expired at the wrong time in a fast-forwarded demo. It was found in review, reproduced with a test, and fixed by
+using the simulation clock everywhere time matters.
+
+**24. What would you do next?**
+The what-if planner (try a set of rules on a kind of day before turning them on), a "best time to run" suggestion
+from the solar forecast, comfort and anomaly rules, and real devices over MQTT.

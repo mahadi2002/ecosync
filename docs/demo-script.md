@@ -1,7 +1,8 @@
-# EcoSync demo script (SCRUM-24)
+# EcoSync demo script (SCRUM-24, updated for the final demo in SCRUM-46)
 
-Saturday 19 Dec 2026, in class. No slides: the teacher sees the running app on one laptop.
-Total time: 5 minutes. Run it twice the night before, start to end, with a timer.
+Final demo, January 2027 (rehearsals on 7 and 8 January). The audience sees the running app on one laptop; the
+slides (SCRUM-87) cue the demo on slide 6. Total time: 5 minutes unless the instructor says otherwise.
+Run it twice before the day, start to end, with a timer (SCRUM-46).
 
 Before you start, everything in the "15 minutes before" part of `docs/install-checklist.md` must be done.
 In short: database cleaned, Super Admin logged in on the dashboard, simulation clock parked at **08:15** and paused,
@@ -24,6 +25,8 @@ Every number below was checked on a fresh `schema.sql` + `seed.sql` database wit
 | Window 1, tab 4 | `rules.html` | Super Admin |
 | Window 1, tab 5 | `alerts.html` | Super Admin |
 | Window 1, tab 6 | `reports.html` | Super Admin |
+| Window 1, tab 7 | `weekly.html` | Super Admin |
+| Window 1, tab 8 | `ecoboard.html` (the lobby screen, no login) | nobody |
 | Window 2 (private / incognito) | `signup.html` | nobody yet |
 | Phone | `checkin.html?token=...` for Room 302 | nobody (no login needed) |
 
@@ -37,14 +40,14 @@ off at 04:00 while the clock was parked; the Live activity list shows those thre
 
 ---
 
-## 0:00 to 0:20 Nushrat: what EcoSync is
+## 0:00 to 0:15 Nushrat: what EcoSync is
 
 Say: "EcoSync manages the energy of one UIU floor: 4 rooms, 12 devices. It reads grid carbon and weather,
 runs rules that switch off what empty rooms do not need, and measures what that saves."
 
 Show: Window 1, tab 1 (dashboard). Point at the banner, the zone cards and the Live activity list. No clicks.
 
-## 0:20 to 1:10 Mahadi: accounts and approval
+## 0:15 to 0:55 Mahadi: accounts and approval
 
 1. Window 2 (private), sign-up page. Full name `Demo Operator`, email `operator@ecosync.local`,
    password `Operator@2026`, click **Create account**.
@@ -61,7 +64,7 @@ Fallbacks:
 - "Too many login attempts. Try again in N minutes": in phpMyAdmin run `DELETE FROM login_attempts;`.
   Keep window 1 logged in from the start so this never blocks the demo.
 
-## 1:10 to 1:50 Rohana: zones and devices
+## 0:55 to 1:30 Rohana: zones and devices
 
 Window 1, tab 2 (Zones and devices).
 
@@ -75,7 +78,7 @@ Window 1, tab 2 (Zones and devices).
 
 Fallback: "A zone named Room 303 already exists": the cleanup was skipped. Use `Room 304` / `AC-304`.
 
-## 1:50 to 3:30 Masud: dashboard, safety, simulation, QR check-in
+## 1:30 to 3:05 Masud: dashboard, safety, simulation, QR check-in
 
 Window 1, tab 1 (Dashboard). Press F5 once so Room 303 shows.
 
@@ -105,9 +108,9 @@ Fallbacks:
 - The whole page shows "Cannot reach the server": Apache or MySQL stopped. Restart them in the XAMPP
   Control Panel and press F5. While it restarts, show the backup screenshots.
 
-## 3:30 to 4:30 Mahadi, Rohana, Masud: rules, alerts, savings
+## 3:05 to 4:10 Mahadi, Rohana, Masud: rules, alerts, savings
 
-1. **Rules** (Mahadi, 20 s). Window 1, tab 4. Each rule reads as one sentence, for example
+1. **Rules** (Mahadi, 15 s). Window 1, tab 4. Each rule reads as one sentence, for example
    "When a zone is empty for at least 30 minutes, then switch the lights off." Four rules: pause EV chargers and raise
    the AC setpoint at high carbon, lights off in empty zones, start delayed loads at high solar.
    Optional (10 s): click **Add rule** and change "When" to show the preview sentence update, then **Cancel**.
@@ -115,15 +118,29 @@ Fallbacks:
 2. **Alerts** (Rohana, 20 s). Window 1, tab 5, press F5. **12 unread**: for example "AC-302 is ON but Room 302 is
    empty", "AC-302 is ON outside working hours (08:30)", and without internet two warnings
    "The CARBON / WEATHER API is not responding; showing the last good data". Click **Mark all read**.
-3. **Savings** (Masud, 20 s). Window 1, tab 6. Click **Run savings comparison**.
+3. **Savings** (Masud, 30 s). Window 1, tab 6. Click **Run savings comparison**.
    Audience sees "Saved 14.62 kWh in this run." and **14.62 kWh, 8.04 kg CO2, BDT 116.96**
    (170.33 kWh with automation off, 155.71 kWh with the rules on).
    Say: "We replay the same day twice, rules off and rules on. 0.55 kg CO2 and 8 taka per kWh."
+   Scroll to **Saving per rule**: one row, "Lights off in empty zones", 4 decisions, **14.620 kWh**.
+   Say: "Each device's saving goes to the rule that changed it, so we know which rule pays off."
    Back on the dashboard (F5), the Carbon saved card shows **8.04 kg CO2**.
 
 Fallback: "409" or "while the simulation plays": the clock is running. Click **Pause** on the dashboard first.
 
-## 4:30 to 5:00 Nushrat: the Operator's view and questions
+## 4:10 to 4:40 Masud: weekly report and the lobby screen
+
+1. **Weekly report** (10 s). Window 1, tab 7, press F5. A one-page report for the simulated week with the energy,
+   CO2 and cost, and the line "Latest savings comparison ... saved 14.62 kWh, 8.04 kg CO2 and BDT 116.96".
+   Point at **Print or save as PDF**: "The facility manager prints this every Monday."
+2. **Eco Board** (20 s). Back on tab 1 (dashboard), click **Step 15 min** twice: the clock shows **09:31**.
+   Window 1, tab 8 (Eco Board), press F5. **Greenest rooms today**: **1. Room 301**, **2. Lab 4**.
+   Say: "The lobby screen ranks rooms by energy per hour in use, so rooms compete to be green.
+   A room needs an hour of use today to be ranked." The cards at the bottom show the 14.6 kWh saved.
+
+Fallback: "Not enough data yet today" on the Eco Board: the clock is before 09:30. Step once more and press F5.
+
+## 4:40 to 5:00 Nushrat: the Operator's view and questions
 
 Window 2 (Operator): open Reports and Rules. No **Run savings comparison** button, no **Add rule** button,
 no Users link. Say: "Operators watch and switch devices; only the Super Admin changes rules and accounts."
@@ -140,8 +157,24 @@ Take questions.
 - "Raise AC setpoint" is recorded as not supported: the devices have no setpoint, so it changes nothing.
 - No rule switches lights back on when a room fills up: at 08:30 Room 301 is occupied with its lights off.
 - **Active load** is the rated watts of the devices that are ON, not a reading; occupancy does not change it.
+- The Eco Board's score is **today's** kWh divided by the hours the room was in use, so early in the day it is
+  high: devices that ran overnight count too. Say "lower is greener", not that a room uses 15 kWh an hour.
 - In Live activity, a manual switch shows the laptop's real time (for example 08:56), while rule decisions show
   the simulated time. Do not point at the time of a manual switch.
+
+## Steps to add when their tickets are merged
+
+Keep the 5 minutes: each new step replaces seconds from the longest steps above (the simulation and the zones).
+
+| Ticket | Step | Who |
+|---|---|---|
+| SCRUM-76 | Rules 1 and 2 act: at 17:00 (680 g) the EV charger pauses and the AC setpoint goes up 2 °C; the per-rule table gains their rows | Rohana |
+| SCRUM-77 | Rule 5: lights come back on when Room 301 fills at 08:30 (remove that line from "Things not to claim") | Rohana |
+| SCRUM-84 | Planner page: tick rules, pick a day, **Compare** (30 s) | Masud |
+| SCRUM-85 | "Best time to run" card on the dashboard | Rohana |
+
+Update `tests/rehearsal/dry-run.mjs` in the same pull request as each step, and change the numbers above if the
+savings change.
 
 ## The fallback JSON (no internet)
 
@@ -177,5 +210,5 @@ node tests/rehearsal/dry-run.mjs http://127.0.0.1:8090/ --offline
 ```
 
 `--offline` blocks every request to other hosts, like a room with no internet. It prints the time of each step
-and PASS, or the list of problems. A run takes about 36 seconds, 30 of them the simulation at 60x.
+and PASS, or the list of problems. A run takes about 37 seconds, 30 of them the simulation at 60x.
 It does not replace one rehearsal by people: it cannot check the phone, the projector or the talking.
