@@ -1,6 +1,6 @@
 # Change request CR-001: a live, fully working EcoSync at ecosync.mahadihasantanmay.com
 
-Date: 2026-12-18 · Status: **proposed**, waiting for Mahadi's approval (G2, then G3 for the Oracle account and G4 for the DNS switch)
+Date: 2026-12-18 · Status: **approved by Mahadi on 2026-12-18** (G2: this CR and the design). Still to come: G3 (Oracle account, Mahadi only) and G4 (DNS switch)
 Affects: ADR-5 (static showcase site), site/PLAYBOOK.md decision 2 and the non-goals in site/PRD.md, the app's deployment, the design (Mono Yellow "grid to home" mockup)
 
 ## What changed
@@ -112,8 +112,7 @@ About 9-10 working days in total, partly in parallel. Before the final demo (abo
 
 ## What needs Mahadi
 
-1. **Approve this CR** (G2: stack and hosting change; the PRD non-goal "no PHP, database or server online" is lifted).
-2. **Confirm the design** on the Design canvas, or say what to change.
+1. ~~Approve this CR~~ and 2. ~~confirm the design~~: both approved on 2026-12-18.
 3. **Create the Oracle Cloud account** (G3): it needs your phone and a credit or debit card for verification (not charged on Always Free). Choose a home region close to Dhaka (for example Singapore or Mumbai) where Ampere A1 capacity is available; Always Free resources exist only in the home region. Then add an SSH key and share only the VM's address, never the card or account password.
 4. **Approve the DNS switch** (G4) after the VM passes its checks.
 
