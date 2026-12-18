@@ -41,6 +41,10 @@ final class DeviceToggleService
         }
 
         self::checkRole($state, (bool) $device['safety_critical'], $user->role);
+        // CR-001: the public demo account plays with simulated devices only, never with real equipment.
+        if (($device['driver'] ?? null) !== null && DemoAccountService::isDemo($user)) {
+            throw new ForbiddenException('The demo account cannot switch real devices');
+        }
         $this->machine->assertAllowed($device, $state, 'MANUAL');
 
         $minutes = max(1, (int) ($this->settings->all()['override_minutes'] ?? 60));

@@ -24,13 +24,14 @@ the `mysql` imports.
      C:\xampp\mysql\bin\mysql -u root ecosync < database\schema.sql
      C:\xampp\mysql\bin\mysql -u root ecosync < database\seed.sql
      ```
-   - **Keep the data.** Import the migrations in order. All five are safe to run again.
+   - **Keep the data.** Import the migrations in order. All six are safe to run again (006 is reserved for SCRUM-76).
      ```
      C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\001_login_attempts.sql
      C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\002_external_cache_attempts.sql
      C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\003_sprint3_tables.sql
      C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\004_savings_by_rule.sql
      C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\005_device_driver.sql
+     C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\007_sensors.sql
      ```
      In phpMyAdmin: select `ecosync`, **Import**, one file at a time in that order.
 5. **`.env`.** `C:\xampp\htdocs\ecosync\.env` exists (copy of `.env.example`) with

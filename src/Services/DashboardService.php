@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\AppMode;
 use App\Repositories\DashboardRepository;
 use App\Repositories\SettingsRepository;
 use App\Simulation\ScenarioLevels;
@@ -39,7 +40,8 @@ final class DashboardService
     {
         $settings = $this->settings->all();
         $cache = $this->dashboard->externalCache();
-        $devices = array_map(self::device(...), $this->dashboard->devices());
+        $sensorSince = $now->modify('-' . AppMode::SENSOR_SILENT_MINUTES . ' minutes')->format('Y-m-d H:i:s');
+        $devices = array_map(static fn (array $row): array => self::device($row, $sensorSince), $this->dashboard->devices());
 
         $carbonRow = $cache['CARBON'] ?? null;
         $weatherRow = $cache['WEATHER'] ?? null;
@@ -194,7 +196,7 @@ final class DashboardService
      * @param array<string, mixed> $row
      * @return array<string, mixed>
      */
-    private static function device(array $row): array
+    private static function device(array $row, string $sensorSince): array
     {
         return [
             'id' => (int) $row['id'],
@@ -208,6 +210,8 @@ final class DashboardService
             'override_until' => $row['override_until'],
             'active_hours' => (float) $row['active_hours'],
             'energy_kwh' => (float) $row['energy_kwh'],
+            // CR-001: a real sensor reported in the last few minutes, else the scenario stands in.
+            'source' => ($row['sensor_seen_at'] ?? null) !== null && $row['sensor_seen_at'] >= $sensorSince ? 'SENSOR' : 'SIMULATED',
         ];
     }
 
