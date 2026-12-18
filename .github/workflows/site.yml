@@ -137,6 +137,23 @@ jobs:
             echo "::error::Missing repository variable CLOUDFLARE_PAGES_PROJECT or a Cloudflare secret. See site/DEPLOY.md."
             exit 1
           fi
+          # Create the Pages project on the first run, so nobody has to make it in the dashboard.
+          # "already exists" is the normal case after that; any other error stops the job.
+          if npx --yes "wrangler@${WRANGLER_VERSION}" pages project list 2>/dev/null \
+              | grep -Eq "(^|[│| ])${CLOUDFLARE_PAGES_PROJECT}([│| ]|$)"; then
+            echo "Pages project $CLOUDFLARE_PAGES_PROJECT already exists."
+          elif ! out=$(npx --yes "wrangler@${WRANGLER_VERSION}" pages project create "$CLOUDFLARE_PAGES_PROJECT" \
+              --production-branch=main 2>&1); then
+            if printf '%s' "$out" | grep -qi 'already exists'; then
+              echo "Pages project $CLOUDFLARE_PAGES_PROJECT already exists."
+            else
+              printf '%s\n' "$out"
+              echo "::error::Could not create the Pages project. Check that the token has Account, Cloudflare Pages, Edit. See site/DEPLOY.md."
+              exit 1
+            fi
+          else
+            echo "Created Pages project $CLOUDFLARE_PAGES_PROJECT (production branch main)."
+          fi
           npx --yes "wrangler@${WRANGLER_VERSION}" pages deploy site/dist \
             --project-name="$CLOUDFLARE_PAGES_PROJECT" --branch="$PAGES_BRANCH" \
             --commit-hash="$GITHUB_SHA" --commit-dirty=true

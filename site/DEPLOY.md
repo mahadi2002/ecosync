@@ -8,13 +8,13 @@ Prepared 2026-12-18. **G3 approved by Mahadi on 2026-12-18 (Cloudflare Pages).**
 - The workflow uses `wrangler@4.176.0` through `npx`, so no third-party deploy Action is trusted with the token.
 
 ## One-time setup
-1. **Cloudflare Pages project.** Cloudflare dashboard, Workers & Pages, Create, Pages, **Upload assets** (Direct Upload). Name it (for example `ecosync-site`). Upload a folder with one `index.html` saying "Coming soon" to create it; the workflow replaces it. Do not add the custom domain yet (step 8). Do not connect Git.
+1. **Cloudflare Pages project: nothing to do.** The deploy job creates it on its first run (`wrangler pages project create`, production branch `main`), with the name in `CLOUDFLARE_PAGES_PROJECT` (for example `ecosync-site`). Do not use **Create application** in the dashboard: it now makes a Git-connected Worker, which builds every push and fails. If one was made by mistake, delete it (Workers & Pages, the project, Settings, Delete).
 2. **API token.** My Profile, API Tokens, Create Token, custom token. One permission only: **Account, Cloudflare Pages, Edit**, limited to your account. No zone or DNS permissions. Copy the token once.
 3. **Account ID.** Shown on the right of the Workers & Pages overview page.
 4. **GitHub secrets and variable** (repo Settings, Secrets and variables, Actions):
    - secret `CLOUDFLARE_API_TOKEN` = the token
    - secret `CLOUDFLARE_ACCOUNT_ID` = the account ID
-   - variable (not a secret) `CLOUDFLARE_PAGES_PROJECT` = the project name from step 1
+   - variable (not a secret) `CLOUDFLARE_PAGES_PROJECT` = the Pages project name, for example `ecosync-site` (lowercase letters, digits and `-`)
    Put the secrets in the `production` environment (step 5) rather than repo-wide, so only the approved deploy job can read them.
 5. **`production` environment.** Settings, Environments, New environment `production`. Tick **Required reviewers** and add yourself. Under deployment branches choose **Selected branches: main**.
 6. **Preview deploy (before G4).** Actions, Site, Run workflow on `main`, target **preview**, approve the `production` review. Wrangler prints a preview URL (`https://preview.<project>.pages.dev`). Open it and click through every page and the demo; this is the G4 smoke test. Nothing is on the custom domain yet.
