@@ -38,13 +38,18 @@ final class RuleEngine implements RuleRunner
     /** @var array<int, true> devices already reported as NOT_SUPPORTED */
     private array $unsupportedReported = [];
 
-    /** @param (Closure(int, string, DateTimeImmutable): void)|null $onSafetyBlocked deviceId, ruleName, simTime */
+    /**
+     * @param (Closure(int, string, DateTimeImmutable): void)|null $onSafetyBlocked deviceId, ruleName, simTime
+     * @param (Closure(string): array{carbon: int|null, solar: float|null})|null $scenarioLevels
+     *        carbon and solar the scenario sets at a simulated time (SCRUM-89); they win over the live cache
+     */
     public function __construct(
         private readonly RuleEngineRepository $rules,
         private readonly DeviceStateRepository $devices,
         private readonly DashboardRepository $dashboard,
         private readonly ?Closure $onSafetyBlocked = null,
         ?DeviceStateMachine $machine = null,
+        private readonly ?Closure $scenarioLevels = null,
     ) {
         $this->machine = $machine ?? new DeviceStateMachine();
     }
@@ -118,13 +123,21 @@ final class RuleEngine implements RuleRunner
         }
     }
 
-    /** @return array{carbon: string, solar: string} read once per run, with the dashboard's thresholds */
+    /**
+     * @return array{carbon: string, solar: string} read once per run, with the dashboard's thresholds.
+     * A value the scenario sets at this simulated time wins over the live cache (SCRUM-89).
+     */
     private function levels(array &$context): array
     {
         if ($context['levels'] === null) {
             $cache = $this->dashboard->externalCache();
-            $carbon = DashboardService::carbonLevel(DashboardService::carbonIntensity($cache['CARBON']['payload'] ?? null));
-            $solar = DashboardService::solarLevel(DashboardService::weather($cache['WEATHER']['payload'] ?? null)['solar_w_m2']);
+            $scenario = $this->scenarioLevels === null ? ['carbon' => null, 'solar' => null] : ($this->scenarioLevels)($context['now']);
+            $carbon = DashboardService::carbonLevel(
+                $scenario['carbon'] ?? DashboardService::carbonIntensity($cache['CARBON']['payload'] ?? null)
+            );
+            $solar = DashboardService::solarLevel(
+                $scenario['solar'] ?? DashboardService::weather($cache['WEATHER']['payload'] ?? null)['solar_w_m2']
+            );
             $context['levels'] = ['carbon' => $carbon, 'solar' => $solar];
         }
         return $context['levels'];

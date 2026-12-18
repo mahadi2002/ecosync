@@ -153,7 +153,7 @@ final class Recorder
     private function recordTimeline(PDO $pdo): string
     {
         $engine = $this->engine($pdo);
-        $dashboard = new DashboardService(new DashboardRepository($pdo), new SettingsRepository($pdo));
+        $dashboard = new DashboardService(new DashboardRepository($pdo), new SettingsRepository($pdo), SimulationEngineFactory::levels($pdo));
         $zones = new ZoneRepository($pdo);
         $devices = new DeviceService(new DeviceRepository($pdo));
 
