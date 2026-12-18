@@ -1,0 +1,113 @@
+'use strict';
+
+// Savings report (SCRUM-38). Built on GET api/savings.php: { automation_available, latest, runs }.
+const $ = (id) => document.getElementById(id);
+const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
+let chart = null;
+
+function showMessage(text, isError) {
+  $('message').textContent = text;
+  $('message').classList.toggle('error', isError);
+  $('message').hidden = text === '';
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text; // never innerHTML
+  return node;
+}
+
+const fmt = (n, digits) => Number(n).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+function renderKpis(run) {
+  $('kpi-kwh').textContent = `${fmt(run.saved_kwh, 2)} kWh`;
+  $('kpi-kwh-sub').textContent = `${fmt(run.baseline_kwh, 2)} baseline, ${fmt(run.automated_kwh, 2)} automated`;
+  $('kpi-co2').textContent = `${fmt(run.co2_saved_kg, 2)} kg`;
+  $('kpi-bdt').textContent = `BDT ${fmt(run.bdt_saved, 2)}`;
+}
+
+function renderTable(runs) {
+  $('rows').replaceChildren(...runs.map((run) => {
+    const row = el('tr');
+    row.append(
+      el('td', '', `#${run.id}`),
+      el('td', '', run.scenario ? run.scenario.name : '-'),
+      el('td', '', run.created_at ? run.created_at.slice(0, 16) : '-'),
+      el('td', 'num', fmt(run.baseline_kwh, 3)),
+      el('td', 'num', fmt(run.automated_kwh, 3)),
+      el('td', 'num', fmt(run.saved_kwh, 3)),
+      el('td', 'num', fmt(run.co2_saved_kg, 3)),
+      el('td', 'num', fmt(run.bdt_saved, 2)),
+    );
+    return row;
+  }));
+}
+
+function renderChart(runs) {
+  // Oldest on the left. The API gives newest first; this is an ordering of runs, not a time series.
+  const ordered = runs.slice(0, 10).reverse();
+  const labels = ordered.map((run) => `#${run.id}`);
+  const data = {
+    labels,
+    datasets: [
+      { label: 'Baseline kWh', data: ordered.map((r) => r.baseline_kwh), backgroundColor: '#7a8a80' },
+      { label: 'Automated kWh', data: ordered.map((r) => r.automated_kwh), backgroundColor: '#1c6b45' },
+    ],
+  };
+  if (chart) {
+    chart.data = data;
+    chart.update();
+    return;
+  }
+  chart = new Chart($('chart'), {
+    type: 'bar',
+    data,
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { title: { display: true, text: 'Run' } },
+        y: { beginAtZero: true, title: { display: true, text: 'kWh' } },
+      },
+      plugins: { legend: { position: 'bottom' } },
+    },
+  });
+}
+
+async function refresh() {
+  const data = await Api.get('api/savings.php');
+  const note = $('note');
+  note.hidden = data.automation_available;
+  if (!data.automation_available) {
+    note.textContent = 'Automation is not available right now, so new savings runs cannot be made. Earlier runs are shown below.';
+  }
+  const hasRuns = data.runs.length > 0;
+  $('empty').hidden = hasRuns;
+  $('content').hidden = !hasRuns;
+  if (hasRuns) {
+    renderKpis(data.latest);
+    renderChart(data.runs);
+    renderTable(data.runs);
+  }
+  $('updated').textContent = `Updated at ${new Date().toTimeString().slice(0, 5)}`;
+}
+
+$('refresh').addEventListener('click', () => refresh().catch((error) => showMessage(error.message, true)));
+
+$('logout').addEventListener('click', async () => {
+  try {
+    await Api.post('api/auth/logout.php');
+    window.location.assign('login.html');
+  } catch (error) {
+    showMessage(error.message, true);
+  }
+});
+
+(async () => {
+  const me = await Api.me();
+  $('who').textContent = me.full_name;
+  $('role').textContent = ROLE_NAMES[me.role];
+  $('users-link').hidden = me.role !== 'SUPER_ADMIN';
+  await refresh();
+})().catch((error) => showMessage(error.message, true));
