@@ -356,3 +356,19 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-v
 .c-muted { color: #A1A1AA; }
 .c-ok { color: #7BD3A0; }
 .band .eyebrow { color: var(--band-text-2); }
+
+/* Site review 2 (18 Dec 2026) */
+/* Short pages (404, FAQ): the dark footer band sits at the bottom of the window, not in the middle. */
+body { display: flex; flex-direction: column; min-height: 100vh; }
+body > main { flex: 1 0 auto; }
+/* Diagrams break out of the text column so their labels stay readable. */
+.prose figure { width: min(1100px, calc(100vw - 48px)); position: relative; left: 50%; transform: translateX(-50%); box-sizing: border-box; }
+.prose figure img { display: block; width: 100%; height: auto; }
+/* The grid-to-home scene keeps its own shape: no empty band above or below it on phones. */
+.grid-strip { height: auto; max-height: 300px; aspect-ratio: 1440 / 480; }
+@media (max-width: 640px) { .grid-strip { height: auto; } }
+.tbl-wrap:focus-visible, pre:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+/* Links in cards and captions are easy to tap on a phone (44 px tall). */
+@media (max-width: 640px) {
+  .feature a, .prose figcaption a { display: inline-flex; align-items: center; min-height: 44px; }
+}
