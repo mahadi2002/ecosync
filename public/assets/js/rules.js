@@ -2,16 +2,18 @@
 
 // Rules page (FR-11). Super Admin can create, edit, enable/disable; Admin/Operator reads only.
 // The server checks the role again on every write.
+// SCRUM-79: every rule reads as one sentence ("When ... for at least ... then ..."), in the list
+// and while it is being built, so nobody needs to know the condition and action codes.
 const $ = (id) => document.getElementById(id);
 const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
 const CONDITIONS = {
-  CARBON_HIGH: 'carbon intensity is high',
+  CARBON_HIGH: 'grid carbon is high',
   ZONE_EMPTY: 'a zone is empty',
   SOLAR_HIGH: 'solar output is high',
 };
 const ACTIONS = {
   PAUSE_EV_CHARGERS: 'pause the EV chargers',
-  RAISE_AC_SETPOINT_2C: 'raise the AC setpoint by 2 C',
+  RAISE_AC_SETPOINT_2C: 'raise the AC setpoint by 2 °C',
   LIGHTS_OFF: 'switch the lights off',
   START_DEFERRED_LOADS: 'start the delayed heavy loads',
 };
@@ -35,15 +37,6 @@ function el(tag, className, text) {
   return node;
 }
 
-// label: shown before the value when the table stacks into cards on a phone (app.css .stack).
-function cell(content, label) {
-  const td = el('td');
-  if (label) td.dataset.label = label;
-  if (content instanceof Node) td.append(content);
-  else td.textContent = content ?? '';
-  return td;
-}
-
 function button(label, className, ariaLabel, onClick) {
   const b = el('button', className, label);
   b.type = 'button';
@@ -52,11 +45,27 @@ function button(label, className, ariaLabel, onClick) {
   return b;
 }
 
-function describe(rule) {
-  const when = CONDITIONS[rule.condition_key] ?? rule.condition_key;
-  const then = ACTIONS[rule.action_key] ?? rule.action_key;
-  const grace = rule.grace_minutes > 0 ? ` for ${rule.grace_minutes} minutes` : '';
-  return `When ${when}${grace}, ${then}.`;
+const words = (labels, key) => labels[key] ?? 'an unknown setting (contact the developers)';
+const graceText = (minutes) => (minutes > 0 ? `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}` : '');
+
+// The rule as one sentence, with its three parts marked so they stand out. Built with nodes, never HTML.
+function sentence(rule) {
+  const p = el('p', 'rule-sentence');
+  const term = (text) => el('span', 'term', text);
+  p.append(el('strong', null, 'When '), term(words(CONDITIONS, rule.condition_key)));
+  if (rule.grace_minutes > 0) {
+    p.append(' for at least ', term(graceText(rule.grace_minutes)));
+  }
+  p.append(', ', el('strong', null, 'then '), term(words(ACTIONS, rule.action_key)), '.');
+  return p;
+}
+
+// Plain-text version for the live preview under the form.
+function preview() {
+  const grace = Number($('rule-grace').value);
+  const lasting = Number.isInteger(grace) && grace > 0 ? ` for at least ${graceText(grace)}` : '';
+  $('rule-preview').textContent = `This rule will ${words(ACTIONS, $('rule-action').value)} `
+    + `whenever ${words(CONDITIONS, $('rule-condition').value)}${lasting}.`;
 }
 
 function fillSelect(select, labels) {
@@ -88,13 +97,16 @@ async function load() {
 
 function render() {
   const canWrite = isSuperAdmin();
-  $('actions-head').hidden = !canWrite;
   $('rule-add').hidden = !canWrite;
   $('rule-rows').replaceChildren(...rules.map((rule) => {
-    const tr = el('tr');
-    tr.append(cell(String(rule.priority), 'Priority'), cell(el('strong', null, rule.name)), cell(describe(rule)),
-      cell(rule.grace_minutes === 0 ? 'None' : `${rule.grace_minutes} min`, 'Grace'));
-    tr.append(cell(el('span', `badge ${rule.enabled ? 'active' : ''}`, rule.enabled ? 'Enabled' : 'Disabled')));
+    const li = el('li', `rule-card${rule.enabled ? '' : ' off'}`);
+    li.id = `rule-${rule.id}`;
+    li.tabIndex = -1; // focus target after saving
+    const head = el('div', 'rule-head');
+    head.append(el('h3', null, rule.name),
+      el('span', `badge ${rule.enabled ? 'active' : ''}`, rule.enabled ? 'Enabled' : 'Disabled'));
+    const meta = el('p', 'rule-meta', `Priority ${rule.priority}${rule.priority === 1 ? ', runs first' : ''}`);
+    li.append(head, sentence(rule), meta);
     if (canWrite) {
       const actions = el('div', 'row-actions');
       actions.append(button('Edit', 'secondary', `Edit ${rule.name}`, () => openForm(rule)));
@@ -103,12 +115,13 @@ function render() {
           run(toggle, async () => {
             await Api.patch(`api/rules.php?id=${rule.id}`, { enabled: !rule.enabled });
             await load();
+            $(`rule-${rule.id}`)?.focus();
           }, `${rule.name} is now ${rule.enabled ? 'disabled' : 'enabled'}.`);
         });
       actions.append(toggle);
-      tr.append(cell(actions));
+      li.append(actions);
     }
-    return tr;
+    return li;
   }));
 }
 
@@ -122,11 +135,13 @@ function openForm(rule) {
   $('rule-grace').value = rule?.grace_minutes ?? 0;
   $('rule-enabled').checked = rule ? rule.enabled : true;
   $('rule-form').hidden = false;
-  $('rule-name').focus();
+  preview();
+  $('rule-condition').focus();
 }
 
 $('rule-add').addEventListener('click', () => openForm(null));
 $('rule-cancel').addEventListener('click', () => { $('rule-form').hidden = true; });
+['rule-condition', 'rule-action', 'rule-grace'].forEach((id) => $(id).addEventListener('input', preview));
 
 $('rule-form').addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -148,12 +163,17 @@ $('rule-form').addEventListener('submit', async (event) => {
     grace_minutes: grace,
     enabled: $('rule-enabled').checked,
   };
-  const saved = await run($('rule-save'), () => (editingId === null
-    ? Api.post('api/rules.php', body)
-    : Api.put(`api/rules.php?id=${editingId}`, body)), `${name} was saved.`);
+  let savedRule = null;
+  const saved = await run($('rule-save'), async () => {
+    savedRule = await (editingId === null
+      ? Api.post('api/rules.php', body)
+      : Api.put(`api/rules.php?id=${editingId}`, body));
+  }, `${name} was saved.`);
   if (saved) {
     $('rule-form').hidden = true;
     await load();
+    const id = savedRule?.id ?? editingId;
+    (id ? $(`rule-${id}`) : null)?.focus(); // keyboard users land on the rule they just saved
   }
 });
 
