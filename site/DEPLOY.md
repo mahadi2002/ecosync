@@ -4,7 +4,7 @@ Prepared 2026-12-18. **G3 approved by Mahadi on 2026-12-18 (Cloudflare Pages).**
 
 ## How it works
 - Every pull request that touches the site builds it, runs the smoke and demo tests, and keeps `site/dist` as a downloadable artifact. No secrets, no deploy.
-- A push to `main` (or a manual run started from `main`) builds, tests, then waits for your approval on the `production` environment. After you approve, Wrangler uploads `site/dist` to Cloudflare Pages (Direct Upload).
+- A push to `main` builds, tests and uploads `site/dist` to the **preview** (`https://preview.<project>.pages.dev`). Production changes only from a manual run on `main` with target **production**, so nothing goes live without that run (G4). If the `production` environment offers Required reviewers, it also waits for your approval; on a free private repo GitHub does not offer them.
 - The workflow uses `wrangler@4.176.0` through `npx`, so no third-party deploy Action is trusted with the token.
 
 ## One-time setup
@@ -18,7 +18,7 @@ Prepared 2026-12-18. **G3 approved by Mahadi on 2026-12-18 (Cloudflare Pages).**
    Put the secrets in the `production` environment (step 5) rather than repo-wide, so only the approved deploy job can read them.
 5. **`production` environment.** Settings, Environments, New environment `production`. Tick **Required reviewers** and add yourself. Under deployment branches choose **Selected branches: main**.
 6. **Preview deploy (before G4).** Actions, Site, Run workflow on `main`, target **preview**, approve the `production` review. Wrangler prints a preview URL (`https://preview.<project>.pages.dev`). Open it and click through every page and the demo; this is the G4 smoke test. Nothing is on the custom domain yet.
-7. **G4, then production.** After the G4 yes: Run workflow on `main` with target **production** (or merge to `main`), approve the review.
+7. **G4, then production.** After the G4 yes: Run workflow on `main` with target **production**. A merge to `main` alone only updates the preview.
 8. **Custom domain (after G4 only).** Pages project, Custom domains, Set up a domain, `ecosync.mahadihasantanmay.com`. If the zone `mahadihasantanmay.com` is on the same Cloudflare account, Cloudflare adds the DNS record. Otherwise add it in DNS: type **CNAME**, name `ecosync`, target `<project>.pages.dev`, proxied. Wait for the certificate to turn Active, then open the live URL and click through every page.
 
 ## Rollback
