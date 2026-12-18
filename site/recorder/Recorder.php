@@ -11,15 +11,13 @@ use App\Repositories\DeviceRepository;
 use App\Repositories\ExternalCacheRepository;
 use App\Repositories\OccupancyRepository;
 use App\Repositories\SettingsRepository;
-use App\Repositories\SimulationRepository;
 use App\Repositories\ZoneRepository;
 use App\Services\DashboardService;
 use App\Services\DeviceService;
 use App\Services\DeviceToggleService;
 use App\Services\OccupancyService;
-use App\Simulation\NoRules;
-use App\Simulation\ScenarioLoader;
 use App\Simulation\SimulationEngine;
+use App\Simulation\SimulationEngineFactory;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use PDO;
@@ -138,7 +136,8 @@ final class Recorder
 
     private function engine(PDO $pdo): SimulationEngine
     {
-        return new SimulationEngine(new SimulationRepository($pdo), new ScenarioLoader(self::ROOT . '/scenarios'), new NoRules());
+        // The app's own engine, so the demo shows whatever rules the app runs (SCRUM-26).
+        return SimulationEngineFactory::create($pdo);
     }
 
     private function recordTimeline(PDO $pdo): string
@@ -170,7 +169,10 @@ final class Recorder
                 }
             }
             $hasEvents = $state['events'] !== [] || $state['rule_decisions'] !== [];
-            if ($last === [] || count($entry) > 2 || $hasEvents) {
+            // Energy totals change every minute; between events keep one entry per half hour,
+            // so the file stays small (demo-api.js lays entries over each other).
+            $sample = $entry['minute'] % 30 === 0 || $state['day_over'];
+            if ($last === [] || $hasEvents || (count($entry) > 2 && $sample)) {
                 $timeline[] = $entry;
                 $last = array_intersect_key($now, array_flip(self::TRACKED));
             }
@@ -185,17 +187,21 @@ final class Recorder
     /** Every from x to x safety-critical x category as an Admin Operator: null (allowed) or { status, message }. */
     private function recordRefusals(): string
     {
-        $takesCategory = (new ReflectionMethod(DeviceToggleService::class, 'checkManualChange'))->getNumberOfParameters() >= 5;
+        // Named arguments: the parameter order changed when the category check arrived (SCRUM-13).
+        $params = array_map(
+            static fn (\ReflectionParameter $p): string => $p->getName(),
+            (new ReflectionMethod(DeviceToggleService::class, 'checkManualChange'))->getParameters()
+        );
+        $takesCategory = in_array('category', $params, true);
         $refusals = [];
         foreach (self::STATES as $from) {
             foreach (self::TARGETS as $to) {
                 foreach ([0, 1] as $safety) {
                     foreach (self::CATEGORIES as $category) {
-                        $args = [$from, $to, $safety === 1];
+                        $args = ['from' => $from, 'to' => $to, 'safetyCritical' => $safety === 1, 'role' => User::ADMIN];
                         if ($takesCategory) {
-                            $args[] = $category;
+                            $args['category'] = $category;
                         }
-                        $args[] = User::ADMIN;
                         $answer = null;
                         // The app answers "already in that state" before it checks anything, so no check runs.
                         if ($from !== $to) {
