@@ -17,9 +17,49 @@ function render(data) {
   $('saved-kwh').textContent = num(data.saved_kwh, 1);
   $('saved-co2').textContent = num(data.saved_co2_kg, 1);
   $('saved-bdt').textContent = num(data.saved_bdt, 0);
+  renderGreenest(data.leaderboard ?? []);
   $('saved-note').textContent = data.saved_kwh === null
     ? 'Savings appear after the first automation report.'
     : 'Savings from the latest automation report.';
+}
+
+// SCRUM-86: the greenest rooms today, lowest kWh per occupied hour first. Built with
+// createElement and textContent only; the leaf icon is cloned from the page's <template>.
+function renderGreenest(rows) {
+  const list = $('greenest');
+  list.replaceChildren();
+  $('greenest-empty').hidden = rows.length > 0;
+  list.hidden = rows.length === 0;
+  for (const row of rows) {
+    const item = document.createElement('li');
+    item.className = row.rank === 1 ? 'green-row green-first' : 'green-row';
+
+    const rank = document.createElement('span');
+    rank.className = 'green-rank';
+    rank.textContent = String(row.rank);
+
+    const zone = document.createElement('span');
+    zone.className = 'green-zone';
+    zone.textContent = row.zone;
+
+    const score = document.createElement('span');
+    score.className = 'green-score';
+    const value = document.createElement('span');
+    value.className = 'green-value';
+    value.textContent = Number(row.kwh_per_occupied_hour).toFixed(2);
+    score.append(value, ' kWh per occupied hour');
+
+    if (row.rank === 1) {
+      item.append($('leaf-icon').content.cloneNode(true), rank, zone);
+      const badge = document.createElement('span');
+      badge.className = 'green-badge';
+      badge.textContent = 'Greenest';
+      item.append(score, badge);
+    } else {
+      item.append(rank, zone, score);
+    }
+    list.append(item);
+  }
 }
 
 function showError(text) {

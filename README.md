@@ -213,6 +213,10 @@ The dashboard reads `external_cache.payload` as the API sent it: Electricity Map
 
 Unit tests for this live in `tests/Unit/` (namespace `Tests\Unit`) and run with the rest of the suite (`vendor/bin/phpunit`).
 
+## Eco Board leaderboard (SCRUM-86)
+
+The lobby Eco Board (`ecoboard.html`, `GET api/public/ecoboard.php`) shows the greenest rooms today as `leaderboard`: the top three zones by kWh per occupied hour, lowest first. Today is the simulated day, and only the part up to the simulated clock counts. A zone's kWh is the sum of its devices' `energy_readings` (SUM(watts) / 60000), and its occupied time is the minutes in `occupancy_log` where it was occupied. Zones with under 60 occupied minutes are not ranked; ties go by zone name. The board shows zone names and scores only, never device names. The maths is `EcoBoardService::rankGreenest()`, and `DashboardRepository::kwhByZone()` and `occupiedMinutesByZone()` run one query each for all zones.
+
 ## Simulation API (SCRUM-29)
 
 The page that runs the simulation calls `POST /api/simulation/tick.php` once a second while it plays. Only one tab should do this; other screens read `GET /api/simulation/control.php`.
