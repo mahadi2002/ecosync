@@ -12,7 +12,7 @@ use Throwable;
  */
 class DeviceStateRepository
 {
-    public function __construct(private readonly PDO $pdo)
+    public function __construct(private readonly PDO $pdo, private readonly ?StateChangeListener $afterChange = null)
     {
     }
 
@@ -35,6 +35,9 @@ class DeviceStateRepository
      * because the rules compare it with simulated time.
      * $ruleId and $simTime (the simulated time) are set by the RuleEngine; manual changes leave them NULL.
      * Checking safety_critical inside the UPDATE also catches a device marked safety-critical a moment ago.
+ * After the commit, the optional listener hears about the change (SCRUM-93: it drives the real device).
+ * This is the single place every state change passes, so no caller can forget it. The listener runs
+ * outside the transaction and must not throw; the repository itself runs no process.
      */
     public function changeState(
         int $deviceId,
@@ -64,10 +67,11 @@ class DeviceStateRepository
                  VALUES (?, ?, ?, ?, ?, ?, ?)'
             )->execute([$deviceId, $from, $to, $source, $userId, $ruleId, $simTime]);
             $this->pdo->commit();
-            return true;
         } catch (Throwable $e) {
             $this->pdo->rollBack();
             throw $e;
         }
+        $this->afterChange?->stateChanged($deviceId, $to);
+        return true;
     }
 }
