@@ -88,7 +88,7 @@ final class AuthService
 
         // With no such user, still verify against a dummy hash. Otherwise the
         // faster answer would show which emails are registered.
-        if (!password_verify($password, $user?->passwordHash ?? self::DUMMY_HASH) || $user === null) {
+        if (!password_verify($password, $user->passwordHash ?? self::DUMMY_HASH) || $user === null) {
             throw new UnauthorizedException('Invalid email or password');
         }
         if (!$user->isActive()) {

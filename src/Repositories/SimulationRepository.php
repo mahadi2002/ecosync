@@ -200,7 +200,7 @@ class SimulationRepository
                 $this->pdo->commit();
             }
         } catch (\Throwable $e) {
-            if ($ownTransaction && $this->pdo->inTransaction()) {
+            if ($ownTransaction && $this->transactionOpen()) {
                 $this->pdo->rollBack();
             }
             throw $e;
@@ -232,5 +232,11 @@ class SimulationRepository
             $out[(string) $row['name']] = (int) ($row['occupied'] ?? 0) === 1;
         }
         return $out;
+    }
+
+    /** Read live: a transaction can end on its own (an implicit commit, a lost connection). */
+    private function transactionOpen(): bool
+    {
+        return $this->pdo->inTransaction();
     }
 }

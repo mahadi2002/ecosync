@@ -54,8 +54,8 @@ jobs:
           TEST_DB_REQUIRED: '1'
 
   coverage:
-    # Line coverage report (SCRUM-40, NFR-06). Report only for now: no percentage fails the build.
-    # The 80% line gate for RuleEngine and DeviceStateMachine is added once those classes exist (SCRUM-26, SCRUM-13).
+    # Line coverage report and gate (SCRUM-40, SCRUM-80, NFR-06): fails below 85% of lines,
+    # or when RuleEngine or DeviceStateMachine loses a covered line (bin/coverage-gate.php).
     name: Coverage (PHP 8.2, PCOV)
     runs-on: ubuntu-latest
     services:
@@ -96,6 +96,9 @@ jobs:
           TEST_DB_PASS: ci-root
           TEST_DB_REQUIRED: '1'
 
+      - name: Coverage gate (85% lines, RuleEngine and DeviceStateMachine 100%)
+        run: php bin/coverage-gate.php build/clover.xml 85
+
       - name: Coverage summary
         if: always()
         run: |
@@ -114,3 +117,26 @@ jobs:
             build/clover.xml
             build/coverage.txt
           if-no-files-found: warn
+
+  phpstan:
+    # Static analysis at level 6 (SCRUM-80). Config: phpstan.neon.
+    name: PHPStan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring, curl
+          coverage: none
+          tools: composer
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Run PHPStan
+        run: composer analyse
