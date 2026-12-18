@@ -6,7 +6,9 @@
   <title>Dashboard - EcoSync</title>
   <link rel="stylesheet" href="assets/css/app.css">
   <script src="assets/js/api.js" defer></script>
+  <script src="assets/js/nav-alerts.js" defer></script>
   <script src="assets/js/simulation.js" defer></script>
+  <script src="assets/js/activity-feed.js" defer></script>
   <script src="assets/js/dashboard.js" defer></script>
 </head>
 <body>
@@ -16,6 +18,8 @@
       <a href="dashboard.html" aria-current="page">Dashboard</a>
       <a href="zones.html">Zones</a>
       <a href="rules.html">Rules</a>
+      <a href="alerts.html" id="alerts-link">Alerts <span class="badge count" id="alerts-count" hidden></span></a>
+      <a href="reports.html">Reports</a>
       <a href="users.html" id="users-link" hidden>Users</a>
     </nav>
     <span class="badge" id="api-status" title="Weather and grid carbon data">APIs: loading</span>
@@ -80,6 +84,13 @@
         <p class="value" id="kpi-saved">-</p>
         <p class="sub" id="kpi-saved-sub"></p>
       </article>
+    </section>
+
+    <section class="feed" id="feed" aria-labelledby="feed-title" hidden>
+      <h2 id="feed-title">Live activity</h2>
+      <p class="message error" id="feed-error" role="alert" hidden></p>
+      <ol class="feed-list" id="feed-list" aria-live="polite"></ol>
+      <p class="muted empty" id="feed-empty">No activity yet</p>
     </section>
 
     <h2 class="section-title">Zones and devices</h2>

@@ -1,0 +1,141 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Repositories;
+
+use PDO;
+
+/** SQL for the alerts table (FR-14) and the one query per condition that AlertService scans. */
+class AlertRepository
+{
+    public function __construct(private readonly PDO $pdo)
+    {
+    }
+
+    /**
+     * Every device that is ON, with what the three device conditions need, in one query:
+     * its latest reading and the latest occupancy of its zone at or before $simTime (the
+     * same rule the dashboard uses; no row means empty) and when it last switched, from the
+     * newest device_state_log row that has a sim_time (or $dayStart if there is none).
+     *
+     * @return list<array{id: int, name: string, rated_watt: int, zone_name: string, occupied: int, watts: ?float, on_since: string}>
+     */
+    public function devicesOn(string $simTime, string $dayStart): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT d.id, d.name, d.rated_watt, z.name AS zone_name,
+                    COALESCE((SELECT o.occupied FROM occupancy_log o
+                              WHERE o.zone_id = d.zone_id AND o.sim_time <= ?
+                              ORDER BY o.sim_time DESC, o.id DESC LIMIT 1), 0) AS occupied,
+                    (SELECT r.watts FROM energy_readings r
+                     WHERE r.device_id = d.id AND r.sim_time <= ?
+                     ORDER BY r.sim_time DESC, r.id DESC LIMIT 1) AS watts,
+                    COALESCE((SELECT l.sim_time FROM device_state_log l
+                              WHERE l.device_id = d.id AND l.sim_time IS NOT NULL AND l.sim_time <= ?
+                              ORDER BY l.sim_time DESC, l.id DESC LIMIT 1), ?) AS on_since
+             FROM devices d JOIN zones z ON z.id = d.zone_id
+             WHERE d.state = 'ON'"
+        );
+        $stmt->execute([$simTime, $simTime, $simTime, $dayStart]);
+        $rows = [];
+        foreach ($stmt->fetchAll() as $r) {
+            $rows[] = [
+                'id' => (int) $r['id'],
+                'name' => (string) $r['name'],
+                'rated_watt' => (int) $r['rated_watt'],
+                'zone_name' => (string) $r['zone_name'],
+                'occupied' => (int) $r['occupied'],
+                'watts' => $r['watts'] === null ? null : (float) $r['watts'],
+                'on_since' => (string) $r['on_since'],
+            ];
+        }
+        return $rows;
+    }
+
+    /** @return list<string> sources whose last fetch failed */
+    public function failedSources(): array
+    {
+        return $this->pdo->query('SELECT source FROM external_cache WHERE ok = 0 ORDER BY source')->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    /** @return array<string, true> "TYPE|device id|message" of every unread alert; the message only counts for API_DOWN */
+    public function unreadKeys(): array
+    {
+        $keys = [];
+        foreach ($this->pdo->query('SELECT type, device_id, message FROM alerts WHERE is_read = 0')->fetchAll() as $r) {
+            $keys[self::key($r['type'], $r['device_id'] === null ? null : (int) $r['device_id'], (string) $r['message'])] = true;
+        }
+        return $keys;
+    }
+
+    /** Alerts about an external API are told apart by source (the message); device alerts by device. */
+    public static function key(string $type, ?int $deviceId, string $message): string
+    {
+        return $type . '|' . ($deviceId ?? '') . '|' . ($type === 'API_DOWN' ? $message : '');
+    }
+
+    /**
+     * Adds the alert unless an unread one of the same type already exists for the device
+     * (for API_DOWN: with the same message, which names the source). The check and the
+     * insert are one statement, so two scans at once cannot both add it. True if added.
+     */
+    public function insertUnlessUnread(string $type, ?int $deviceId, string $severity, string $message, ?string $simTime): bool
+    {
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO alerts (device_id, type, severity, message, sim_time)
+             SELECT ?, ?, ?, ?, ? FROM DUAL
+             WHERE NOT EXISTS (SELECT 1 FROM alerts
+                               WHERE is_read = 0 AND type = ? AND device_id <=> ? AND (? = 0 OR message = ?))'
+        );
+        $stmt->execute([
+            $deviceId, $type, $severity, $message, $simTime,
+            $type, $deviceId, $type === 'API_DOWN' ? 1 : 0, $message,
+        ]);
+        return $stmt->rowCount() === 1;
+    }
+
+    public function deviceName(int $deviceId): ?string
+    {
+        $stmt = $this->pdo->prepare('SELECT name FROM devices WHERE id = ?');
+        $stmt->execute([$deviceId]);
+        $name = $stmt->fetchColumn();
+        return $name === false ? null : (string) $name;
+    }
+
+    /** @return list<array<string, mixed>> newest first */
+    public function list(int $limit, bool $unreadOnly): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT a.id, a.device_id, d.name AS device_name, a.type, a.severity, a.message,
+                    a.is_read, a.sim_time, a.created_at
+             FROM alerts a LEFT JOIN devices d ON d.id = a.device_id
+             WHERE (? = 0 OR a.is_read = 0)
+             ORDER BY a.created_at DESC, a.id DESC
+             LIMIT ?'
+        );
+        $stmt->bindValue(1, (int) $unreadOnly, PDO::PARAM_INT);
+        $stmt->bindValue(2, $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Marks unread alerts as read: the given ids, or every unread one when $ids is null.
+     *
+     * @param list<int>|null $ids
+     * @return int how many changed
+     */
+    public function markRead(?array $ids): int
+    {
+        if ($ids === null) {
+            return $this->pdo->exec('UPDATE alerts SET is_read = 1 WHERE is_read = 0') ?: 0;
+        }
+        if ($ids === []) {
+            return 0;
+        }
+        $marks = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $this->pdo->prepare("UPDATE alerts SET is_read = 1 WHERE is_read = 0 AND id IN ($marks)");
+        $stmt->execute($ids);
+        return $stmt->rowCount();
+    }
+}

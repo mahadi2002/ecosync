@@ -1,0 +1,204 @@
+%% SCRUM-14 class diagram (PHP namespace App\). Source of docs/diagrams/class-diagram.png.
+%% Public methods only, main ones. DeviceStateMachine is written in parallel; its API is as agreed.
+classDiagram
+  direction LR
+
+  namespace Models {
+    class User {
+      +isActive() bool
+      +isSuperAdmin() bool
+      +fromRow(row)$ User
+      +toArray() array
+    }
+  }
+
+  namespace Services {
+    class AuthService {
+      +signup(input) User
+      +login(email, password) User
+      +listUsers() array
+      +changeStatus(userId, action) User
+    }
+    class LoginThrottle {
+      +attempt(email, ip) void
+      +clear(email, ip) void
+    }
+    class ZoneService {
+      +list() array
+      +create(input) array
+      +update(id, input) array
+      +delete(id) void
+    }
+    class DeviceService {
+      +list(zoneId) array
+      +create(input, actor) array
+      +update(id, input, actor) array
+      +delete(id) void
+    }
+    class DeviceStateMachine {
+      +refusal(from, to, category, safetyCritical, source)$ ?string
+      +assertAllowed(device, to, source) void
+    }
+    class DeviceToggleService {
+      +toggle(user, deviceId, state) array
+      +checkManualChange(from, to, safetyCritical, role, category)$ void
+    }
+    class DashboardService {
+      +build(now) array
+      +banner(carbonLevel, gramsPerKwh)$ array
+      +activeLoadWatts(devices)$ int
+    }
+    class ExternalDataService {
+      +refreshIfDue(now) array
+      +isDue(state, now)$ bool
+      +normalizeWeather(data)$ array
+      +normalizeCarbon(data)$ array
+    }
+    class OccupancyService {
+      +lookup(token) array
+      +checkIn(token, occupied) array
+    }
+    class SavingsCalculator {
+      +automationAvailable() bool
+      +run() array
+      +history(limit) array
+      +compare(baselineKwh, automatedKwh, carbonFactor, tariff)$ array
+    }
+  }
+
+  namespace Simulation {
+    class SimulationEngine {
+      +state() array
+      +tick() array
+      +play() array
+      +pause() array
+      +setSpeed(speed) array
+      +step(minutes) array
+      +reset(scenarioId) array
+    }
+    class ScenarioLoader {
+      +load(fileName) array
+      +parse(text)$ array
+      +dueBetween(rows, fromMinute, toMinute)$ array
+      +unknownTargets(rows, zoneNames, deviceNames)$ array
+    }
+    class RuleRunner {
+      <<interface>>
+      +run(simTime) array
+    }
+    class NoRules {
+      +run(simTime) array
+    }
+    class StateTrackingRunner {
+      +begin(initialStates) void
+      +run(simTime) array
+      +changes() array
+      +decisions() int
+    }
+  }
+
+  namespace Repositories {
+    class UserRepository {
+      +findById(id) ?User
+      +findByEmail(email) User
+      +all() array
+      +changeStatus(id, from, to) bool
+    }
+    class LoginAttemptRepository {
+      +add(emailHash, ip) int
+      +recent(ip, minutes, emailHash) array
+      +clear(emailHash, ip, minutes) void
+    }
+    class ZoneRepository {
+      +findAllWithDeviceCount() array
+      +countDevices(zoneId) int
+      +create(name, floor, type, description, qrToken) int
+      +delete(id) void
+    }
+    class DeviceRepository {
+      +findAll(zoneId) array
+      +findById(id) ?array
+      +create(zoneId, name, category, ratedWatt, priority, safetyCritical) int
+      +delete(id) void
+    }
+    class DeviceStateRepository {
+      +find(id) ?array
+      +changeState(deviceId, from, to, source, userId, overrideMinutes, mayStopSafetyCritical) bool
+    }
+    class SettingsRepository {
+      +all() array
+    }
+    class DashboardRepository {
+      +zones() array
+      +devices() array
+      +externalCache() array
+      +latestSavingsRun() ?array
+    }
+    class ExternalCacheRepository {
+      +states() array
+      +saveGood(source, payload, now) void
+      +markFailed(source, now) void
+      +tryLock() bool
+    }
+    class OccupancyRepository {
+      +findZoneByToken(token) ?array
+      +occupiedAt(zoneId, simTime) ?bool
+      +checkIn(zoneId, occupied, fallbackTime) string
+    }
+    class SimulationRepository {
+      +lockState() ?array
+      +saveState(scenarioId, simTime, speed, running, lastTickReal) void
+      +logOccupancy(zoneName, occupied, simTime) bool
+      +logReadingIfOn(deviceName, watts, simTime) bool
+    }
+    class SavingsRepository {
+      +acquireLock() bool
+      +snapshot(dayStart, dayEnd) array
+      +restore(snapshot, dayStart, dayEnd) void
+      +insertRun(scenarioId, baselineKwh, automatedKwh, co2SavedKg, bdtSaved) int
+      +recentRuns(limit) array
+    }
+  }
+
+  namespace External {
+    class JsonClient {
+      <<interface>>
+      +get(url, headers, timeoutSeconds) array
+    }
+    class CurlJsonClient {
+      +get(url, headers, timeoutSeconds) array
+    }
+  }
+
+  %% Services use models, repositories and each other
+  AuthService ..> User : returns
+  AuthService ..> UserRepository : uses
+  LoginThrottle ..> LoginAttemptRepository : uses
+  ZoneService ..> ZoneRepository : uses
+  DeviceService ..> DeviceRepository : uses
+  DeviceService ..> User : actor
+  DeviceToggleService ..> DeviceStateMachine : uses
+  DeviceToggleService ..> DeviceStateRepository : uses
+  DeviceToggleService ..> SettingsRepository : uses
+  DeviceToggleService ..> User : user
+  DashboardService ..> DashboardRepository : uses
+  DashboardService ..> SettingsRepository : uses
+  ExternalDataService ..> ExternalCacheRepository : uses
+  ExternalDataService ..> JsonClient : uses
+  CurlJsonClient ..|> JsonClient : implements
+  OccupancyService ..> OccupancyRepository : uses
+
+  %% Savings and simulation
+  SavingsCalculator ..> SimulationRepository : uses
+  SavingsCalculator ..> SavingsRepository : uses
+  SavingsCalculator ..> SettingsRepository : uses
+  SavingsCalculator ..> ScenarioLoader : uses
+  SavingsCalculator ..> RuleRunner : automatedRules
+  SimulationEngine ..> SimulationRepository : uses
+  SimulationEngine ..> ScenarioLoader : uses
+  SimulationEngine ..> RuleRunner : uses
+  NoRules ..|> RuleRunner : implements
+  StateTrackingRunner ..|> RuleRunner : implements
+  StateTrackingRunner o-- RuleRunner : inner
+  SavingsCalculator *-- SimulationEngine : replays with
+  SavingsCalculator *-- StateTrackingRunner : tracks with

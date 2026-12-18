@@ -52,8 +52,8 @@ final class SavingsCalculator
         $states = fn (): array => $this->savings->deviceStates();
         $this->baselineRunner = new StateTrackingRunner(new NoRules(), $states);
         $this->automatedRunner = new StateTrackingRunner($automatedRules, $states);
-        $this->baselineEngine = new SimulationEngine($simulation, $loader, $this->baselineRunner);
-        $this->automatedEngine = new SimulationEngine($simulation, $loader, $this->automatedRunner);
+        $this->baselineEngine = new SimulationEngine($simulation, $loader, $this->baselineRunner, null, false);
+        $this->automatedEngine = new SimulationEngine($simulation, $loader, $this->automatedRunner, null, false);
     }
 
     /** False while the RuleEngine (SCRUM-26) is not plugged in: savings are then 0. */
