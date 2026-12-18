@@ -56,7 +56,7 @@ final class SavingsCalculator
         $this->automatedEngine = new SimulationEngine($simulation, $loader, $this->automatedRunner, null, false);
     }
 
-    /** False while the RuleEngine (SCRUM-26) is not plugged in: savings are then 0. */
+    /** False when the automated replay has no rules (NoRules): savings are then 0. */
     public function automationAvailable(): bool
     {
         return !$this->automatedRunner->isNoRules();
