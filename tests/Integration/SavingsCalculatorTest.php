@@ -15,6 +15,7 @@ use App\Simulation\NoRules;
 use App\Simulation\RuleRunner;
 use App\Simulation\ScenarioLoader;
 use App\Simulation\SimulationEngine;
+use App\Simulation\SimulationEngineFactory;
 use DateTimeImmutable;
 use PDO;
 
@@ -105,6 +106,38 @@ final class SavingsCalculatorTest extends DatabaseTestCase
         self::assertEqualsWithDelta($result['automated_kwh'], (float) $stored[0]['automated_kwh'], 0.0005);
         self::assertEqualsWithDelta(7.013, (float) $stored[0]['co2_saved_kg'], 0.0011);
         self::assertSame('102.00', (string) $stored[0]['bdt_saved']);
+    }
+
+    public function testTheRealRulesSavingIsSplitPerRuleAndStored(): void
+    {
+        $calculator = $this->calculator(SimulationEngineFactory::rules($this->pdo()));
+        $result = $calculator->run();
+        $split = $result['by_rule'];
+
+        self::assertNotEmpty($split['rules']);
+        foreach ($split['rules'] as $row) {
+            self::assertGreaterThan(0, $row['decisions'], "{$row['name']} is listed only because it acted");
+        }
+        $lights = array_values(array_filter($split['rules'], static fn (array $r): bool => $r['name'] === 'Lights off in empty zones'));
+        self::assertCount(1, $lights);
+        self::assertGreaterThan(0.0, $lights[0]['kwh']);
+
+        $parts = array_sum(array_column($split['rules'], 'kwh')) + ($split['combined']['kwh'] ?? 0.0);
+        self::assertEqualsWithDelta($result['saved_kwh'], $parts, 0.01, 'the rows add up to the total');
+        self::assertSame(0, (int) $this->pdo()->query("SELECT COUNT(*) FROM device_state_log WHERE source = 'RULE'")->fetchColumn(),
+            'the replay\'s rule log is still put back');
+
+        self::assertSame($split, $calculator->history()['latest']['by_rule'], 'stored and read back the same');
+    }
+
+    public function testARunStoredBeforeTheSplitHasNoSplit(): void
+    {
+        $pdo = $this->pdo();
+        $scenario = (int) $pdo->query('SELECT id FROM scenarios LIMIT 1')->fetchColumn();
+        $pdo->prepare('INSERT INTO savings_runs (scenario_id, baseline_kwh, automated_kwh, co2_saved_kg, bdt_saved) VALUES (?, 10, 8, 1.1, 16)')
+            ->execute([$scenario]);
+
+        self::assertNull($this->calculator(new NoRules())->history()['latest']['by_rule']);
     }
 
     public function testTheBaselineCountsEveryScenarioReadingWithAllDevicesOn(): void
