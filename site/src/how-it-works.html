@@ -54,7 +54,7 @@
 
     <h2>Architecture</h2>
     <p>EcoSync is plain PHP 8 in layers: API files, then services, then repositories, then MySQL. The pages use vanilla JavaScript and talk to a JSON REST API.</p>
-    <p>It runs on one laptop with XAMPP. When the dashboard loads, the backend refreshes weather and carbon data if the saved copy is more than 5 minutes old. If an API fails, the last good value is shown.</p>
+    <p>In the lab it runs on one laptop with XAMPP, on a simulated day. The same code is being set up on the project's server, where the rules run every minute on the real clock and real sensors can report to it. When the dashboard loads, the backend refreshes weather and carbon data if the saved copy is more than 5 minutes old. If an API fails, the last good value is shown.</p>
 
     <h2>Use cases</h2>
     <figure>
@@ -69,7 +69,7 @@
     </figure>
 
     <h2>Device states</h2>
-    <div class="tbl-wrap">
+    <div class="tbl-wrap" tabindex="0" role="region" aria-label="Allowed device state changes">
       <table class="tbl">
         <caption>Allowed device state changes</caption>
         <thead>
