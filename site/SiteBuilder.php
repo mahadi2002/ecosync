@@ -16,7 +16,7 @@ final class SiteBuilder
     private const DATE_PREFIX = '~^\d{4}-\d{2}-\d{2}~';
     private const REQUIRED_DIAGRAMS = ['use-case.png', 'class-diagram.png'];
     /** Not searched for leaked text: images only. Every other file is. */
-    private const BINARY_EXT = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'ico', 'avif'];
+    private const BINARY_EXT = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'ico', 'avif', 'woff2'];
     private const BAD_EXT = ['php', 'sql', 'env'];
     private const BAD_SEGMENTS = ['.git', 'config', 'vendor'];
     private const LEAK_PATTERNS = [
