@@ -45,9 +45,8 @@ final class DashboardService
         $carbonLevel = self::carbonLevel($intensity);
         $weather = self::weather($weatherRow['payload'] ?? null);
 
-        // shortcut: devices.energy_kwh stands in for today's energy until energy_readings
-        // arrive in Sprint 3; then sum today's readings instead.
-        $todayKwh = round(array_sum(array_column($devices, 'energy_kwh')), 3);
+        // Today is the simulated day: the sum of its energy_readings (FR-15, FR-17).
+        $todayKwh = round($this->dashboard->kwhOfDay($this->dashboard->simDay() ?? $now->format('Y-m-d')), 3);
         $factor = (float) ($settings['carbon_factor_kg_per_kwh'] ?? 0.55);
 
         $status = [
