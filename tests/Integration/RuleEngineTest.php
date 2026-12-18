@@ -7,7 +7,9 @@ use App\Repositories\DashboardRepository;
 use App\Repositories\DeviceStateRepository;
 use App\Repositories\RuleRepository;
 use App\Repositories\SavingsRepository;
+use App\Models\User;
 use App\Repositories\SettingsRepository;
+use App\Services\DeviceToggleService;
 use App\Repositories\SimulationRepository;
 use App\Services\SavingsCalculator;
 use App\Simulation\RuleEngine;
@@ -242,6 +244,26 @@ final class RuleEngineTest extends DatabaseTestCase
 
         $this->engine()->run($this->at('11:00:01'));
         self::assertSame('OFF', $this->state('Lights-301'));
+    }
+
+    public function testAManualToggleHoldsOffTheRulesForTheOverrideInSimulatedTime(): void
+    {
+        $pdo = $this->pdo();
+        $pdo->exec("UPDATE sim_state SET sim_time = '" . self::DAY . " 10:00:00' WHERE id = 1");
+        $pdo->exec("UPDATE devices SET state = 'OFF' WHERE name = 'Lights-301'");
+        $this->occupancy(1, 0, '08:00:00');
+        $admin = new User(1, 'Super', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-01-01 00:00:00');
+        $toggle = new DeviceToggleService(new DeviceStateRepository($pdo), new SettingsRepository($pdo));
+
+        $out = $toggle->toggle($admin, $this->id('Lights-301'), 'ON'); // override_minutes = 60
+        self::assertSame(self::DAY . ' 11:00:00', $out['override_until']);
+
+        $this->engine()->run($this->at('10:30:00'));
+        self::assertSame('ON', $this->state('Lights-301'), 'still inside the 60 minutes');
+        $this->engine()->run($this->at('11:05:00'));
+        self::assertSame('OFF', $this->state('Lights-301'), 'override over');
+
+        $pdo->exec("UPDATE sim_state SET sim_time = '" . self::DAY . " 00:00:00' WHERE id = 1");
     }
 
     public function testTheLowerPriorityNumberWinsWhenTwoRulesWantTheSameDevice(): void
