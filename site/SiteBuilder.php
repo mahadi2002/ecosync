@@ -529,6 +529,7 @@ TXT;
             $built++;
         }
         if ($built > 0) {
+            $this->copyDemoFonts();
             foreach (['assets/demo-api.js', 'assets/demo.css'] as $file) {
                 if (!is_file($this->out . "/demo/$file")) {
                     $this->errors[] = "site/src/demo/$file is missing";
@@ -559,6 +560,25 @@ TXT;
             $html = str_replace('src="' . $src . '"', 'src="' . $to . '"', $html);
         }
         return $html;
+    }
+
+    /**
+     * The app's stylesheet loads its fonts from ../fonts/ (SCRUM-95), which is demo/assets/fonts/ in the demo.
+     * Only the font files and their OFL licences are copied.
+     */
+    private function copyDemoFonts(): void
+    {
+        $from = $this->root . '/public/assets/fonts';
+        if (!is_dir($from)) {
+            return;
+        }
+        foreach (scandir($from) ?: [] as $name) {
+            if (preg_match('~^([a-z0-9-]+\.woff2|OFL-[a-z0-9-]+\.txt)$~', $name) !== 1 || is_link("$from/$name")) {
+                continue;
+            }
+            $this->makeDir($this->out . '/demo/assets/fonts');
+            $this->copyFile("$from/$name", $this->out . "/demo/assets/fonts/$name");
+        }
     }
 
     /** Copies the scripts and style sheets a demo page names, except api.js. */

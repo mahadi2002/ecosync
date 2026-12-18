@@ -6,6 +6,19 @@ const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
 let chart = null;
 let ruleChart = null;
 let canRun = true; // false while automation is unavailable (no new runs possible)
+let lastRuns = null; // kept so the charts can be redrawn in the other theme (SCRUM-95)
+let lastLatest = null;
+
+// Chart colours come from the theme tokens, so the charts follow light and dark (SCRUM-95).
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function scaleStyle(title) {
+  const text = cssVar('--text-2');
+  const grid = cssVar('--border');
+  return { title: { display: true, text: title, color: text }, ticks: { color: text }, grid: { color: grid }, border: { color: grid } };
+}
 
 function showMessage(text, isError) {
   $('message').textContent = text;
@@ -90,7 +103,7 @@ function renderSplit(run) {
 
   const data = {
     labels: rows.map((r) => r.name),
-    datasets: [{ label: 'Saved kWh', data: rows.map((r) => r.kwh), backgroundColor: '#1c6b45' }],
+    datasets: [{ label: 'Saved kWh', data: rows.map((r) => r.kwh), backgroundColor: cssVar('--primary') }],
   };
   if (ruleChart) {
     ruleChart.data = data;
@@ -104,7 +117,7 @@ function renderSplit(run) {
       indexAxis: 'y',
       responsive: true,
       maintainAspectRatio: false,
-      scales: { x: { beginAtZero: true, title: { display: true, text: 'kWh saved' } } },
+      scales: { x: { beginAtZero: true, ...scaleStyle('kWh saved') } },
       plugins: { legend: { display: false } },
     },
   });
@@ -117,8 +130,8 @@ function renderChart(runs) {
   const data = {
     labels,
     datasets: [
-      { label: 'Baseline kWh', data: ordered.map((r) => r.baseline_kwh), backgroundColor: '#7a8a80' },
-      { label: 'Automated kWh', data: ordered.map((r) => r.automated_kwh), backgroundColor: '#1c6b45' },
+      { label: 'Baseline kWh', data: ordered.map((r) => r.baseline_kwh), backgroundColor: cssVar('--grid-fill') },
+      { label: 'Automated kWh', data: ordered.map((r) => r.automated_kwh), backgroundColor: cssVar('--primary') },
     ],
   };
   if (chart) {
@@ -133,10 +146,10 @@ function renderChart(runs) {
       responsive: true,
       maintainAspectRatio: false,
       scales: {
-        x: { title: { display: true, text: 'Run' } },
-        y: { beginAtZero: true, title: { display: true, text: 'kWh' } },
+        x: scaleStyle('Run'),
+        y: { beginAtZero: true, ...scaleStyle('kWh') },
       },
-      plugins: { legend: { position: 'bottom' } },
+      plugins: { legend: { position: 'bottom', labels: { color: cssVar('--text') } } },
     },
   });
 }
@@ -154,6 +167,8 @@ async function refresh() {
   $('empty').hidden = hasRuns;
   $('content').hidden = !hasRuns;
   if (hasRuns) {
+    lastRuns = data.runs;
+    lastLatest = data.latest;
     renderKpis(data.latest);
     renderSplit(data.latest);
     renderChart(data.runs);
@@ -161,6 +176,14 @@ async function refresh() {
   }
   $('updated').textContent = `Updated at ${new Date().toTimeString().slice(0, 5)}`;
 }
+
+// Redraw the charts with the other theme's colours (theme.js dispatches 'themechange').
+document.addEventListener('themechange', () => {
+  if (chart) { chart.destroy(); chart = null; }
+  if (ruleChart) { ruleChart.destroy(); ruleChart = null; }
+  if (lastRuns) renderChart(lastRuns);
+  if (lastLatest) renderSplit(lastLatest);
+});
 
 $('refresh').addEventListener('click', () => refresh().catch((error) => showMessage(error.message, true)));
 
