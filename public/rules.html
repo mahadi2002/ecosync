@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rules - EcoSync</title>
+  <link rel="stylesheet" href="assets/css/app.css">
+  <script src="assets/js/api.js" defer></script>
+  <script src="assets/js/rules.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./">EcoSync</a>
+    <nav class="nav" aria-label="Main">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="zones.html">Zones</a>
+      <a href="rules.html" aria-current="page">Rules</a>
+      <a href="users.html" id="users-link" hidden>Users</a>
+    </nav>
+    <span class="who"><span id="who"></span> <span class="badge role" id="role"></span></span>
+    <button class="secondary" type="button" id="logout">Log out</button>
+  </header>
+
+  <main class="page">
+    <h1>Rules</h1>
+    <p class="message" id="message" role="status" aria-live="polite" hidden></p>
+
+    <section class="panel" aria-labelledby="rules-title">
+      <div class="panel-head">
+        <h2 id="rules-title">Energy-saving rules</h2>
+        <button type="button" id="rule-add" hidden>Add rule</button>
+      </div>
+      <p class="hint">Rules run in priority order, 1 first. The grace time is how long the condition must hold before the action runs.</p>
+
+      <form class="card-form" id="rule-form" hidden novalidate>
+        <h3 id="rule-form-title">Add rule</h3>
+        <div class="form-grid">
+          <div class="wide">
+            <label for="rule-name">Name</label>
+            <input id="rule-name" name="name" maxlength="100" required>
+          </div>
+          <div>
+            <label for="rule-condition">When</label>
+            <select id="rule-condition" name="condition_key" required></select>
+          </div>
+          <div>
+            <label for="rule-action">Then</label>
+            <select id="rule-action" name="action_key" required></select>
+          </div>
+          <div>
+            <label for="rule-priority">Priority</label>
+            <input id="rule-priority" name="priority" type="number" min="1" max="100" step="1" required>
+            <p class="hint">1 to 100, 1 runs first</p>
+          </div>
+          <div>
+            <label for="rule-grace">Grace minutes</label>
+            <input id="rule-grace" name="grace_minutes" type="number" min="0" max="1440" step="1" required>
+            <p class="hint">0 to 1440</p>
+          </div>
+          <div>
+            <label class="check"><input type="checkbox" id="rule-enabled" name="enabled"> Enabled</label>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" id="rule-save">Save rule</button>
+          <button class="secondary" type="button" id="rule-cancel">Cancel</button>
+        </div>
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">Priority</th><th scope="col">Name</th><th scope="col">What it does</th><th scope="col">Grace</th><th scope="col">Enabled</th><th scope="col" id="actions-head" hidden>Actions</th></tr>
+          </thead>
+          <tbody id="rule-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
