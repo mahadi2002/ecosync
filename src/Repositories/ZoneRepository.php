@@ -18,16 +18,25 @@ final class ZoneRepository
     }
 
     /**
+     * occupied follows the simulation: the latest occupancy_log row at or before the simulated
+     * time, empty if none; only without a sim_state row does zones.occupied count.
+     *
      * @return list<array<string, mixed>>
      */
     public function findAllWithDeviceCount(): array
     {
-        $sql = 'SELECT z.id, z.name, z.floor, z.type, z.description, z.occupied,
+        $sql = 'SELECT z.id, z.name, z.floor, z.type, z.description,
+                       CASE WHEN s.id IS NULL THEN z.occupied
+                            ELSE COALESCE((SELECT o.occupied FROM occupancy_log o
+                                           WHERE o.zone_id = z.id AND o.sim_time <= s.sim_time
+                                           ORDER BY o.sim_time DESC, o.id DESC LIMIT 1), 0)
+                       END AS occupied,
                        z.last_occupied_at, z.qr_token, z.created_at,
                        COUNT(d.id) AS device_count
                 FROM zones z
+                LEFT JOIN sim_state s ON s.id = 1
                 LEFT JOIN devices d ON d.zone_id = z.id
-                GROUP BY z.id
+                GROUP BY z.id, s.id, s.sim_time
                 ORDER BY z.floor ASC, z.name ASC';
 
         $stmt = $this->pdo->query($sql);
@@ -48,13 +57,19 @@ final class ZoneRepository
      */
     public function findById(int $id): ?array
     {
-        $sql = 'SELECT z.id, z.name, z.floor, z.type, z.description, z.occupied,
+        $sql = 'SELECT z.id, z.name, z.floor, z.type, z.description,
+                       CASE WHEN s.id IS NULL THEN z.occupied
+                            ELSE COALESCE((SELECT o.occupied FROM occupancy_log o
+                                           WHERE o.zone_id = z.id AND o.sim_time <= s.sim_time
+                                           ORDER BY o.sim_time DESC, o.id DESC LIMIT 1), 0)
+                       END AS occupied,
                        z.last_occupied_at, z.qr_token, z.created_at,
                        COUNT(d.id) AS device_count
                 FROM zones z
+                LEFT JOIN sim_state s ON s.id = 1
                 LEFT JOIN devices d ON d.zone_id = z.id
                 WHERE z.id = ?
-                GROUP BY z.id';
+                GROUP BY z.id, s.id, s.sim_time';
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([$id]);

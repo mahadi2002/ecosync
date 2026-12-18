@@ -47,5 +47,9 @@ if (PHP_SAPI !== 'cli') {
         Response::error(500, Env::get('APP_DEBUG') === '1' ? $e->getMessage() : 'Something went wrong on the server');
     });
 
-    Session::start();
+    // Public endpoints (ECOSYNC_NO_SESSION, set before this file is required) never start a
+    // session: no cookie, and the answer can be cached.
+    if (!defined('ECOSYNC_NO_SESSION')) {
+        Session::start();
+    }
 }
