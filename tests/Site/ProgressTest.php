@@ -41,6 +41,7 @@ final class ProgressTest extends TestCase
         $this->put('site/demo-data/timeline.json', '[]');
         $this->put('site/demo-data/refusals.json', '{}');
         $this->put('site/demo-data/checkin.json', '{}');
+        $this->put('site/demo-data/extras.json', '{}');
     }
 
     protected function tearDown(): void
