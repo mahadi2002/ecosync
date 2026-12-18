@@ -18,3 +18,18 @@
 .tile-save .big { color: var(--save); }
 .board-note { margin: 16px 0 0; color: var(--muted); font-size: clamp(.9rem, 1.3vw, 1.5rem); }
 .board-note:empty { display: none; }
+
+/* Greenest rooms today (SCRUM-86): the top three, lowest kWh per occupied hour first. */
+.tile-green { border-color: var(--low); }
+.greenest { list-style: none; margin: clamp(12px, 1.5vw, 28px) 0 0; padding: 0; display: grid; gap: clamp(8px, 1vw, 16px); }
+.green-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px clamp(12px, 1.4vw, 28px); padding: clamp(10px, 1.2vw, 24px) clamp(12px, 1.4vw, 28px); border-radius: var(--radius); background: var(--surface-2); color: var(--text); }
+.green-first { background: var(--low-soft); }
+.green-rank { min-width: 1.2em; color: var(--muted); font-size: clamp(1.6rem, 3vw, 3.5rem); font-weight: 800; font-variant-numeric: tabular-nums; }
+.green-zone { min-width: 0; flex: 1 1 12em; overflow-wrap: anywhere; font-size: clamp(1.6rem, 3.4vw, 4rem); font-weight: 700; }
+.green-first .green-zone { color: var(--low); }
+.green-score { font-size: clamp(1.1rem, 2vw, 2.5rem); color: var(--muted); font-variant-numeric: tabular-nums; }
+.green-value { color: var(--text); font-size: 1.2em; font-weight: 800; }
+.green-badge { display: inline-block; padding: .15em .6em; border-radius: 999px; background: var(--low); color: var(--surface); font-size: clamp(.9rem, 1.4vw, 1.75rem); font-weight: 800; white-space: nowrap; }
+.leaf-icon { flex: none; width: clamp(32px, 3.4vw, 64px); height: clamp(32px, 3.4vw, 64px); fill: var(--low); }
+.leaf-icon .leaf-vein { fill: none; stroke: var(--low-soft); stroke-width: 1.4; stroke-linecap: round; }
+.greenest-empty { margin: clamp(12px, 1.5vw, 28px) 0 0; color: var(--muted); font-size: clamp(1.1rem, 1.8vw, 2.25rem); }
