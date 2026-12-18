@@ -20,7 +20,7 @@ class DeviceStateRepository
     public function find(int $id): ?array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT id, zone_id, name, category, rated_watt, priority, safety_critical, state, override_until
+            'SELECT id, zone_id, name, category, rated_watt, priority, safety_critical, state, override_until, driver
              FROM devices WHERE id = ?'
         );
         $stmt->execute([$id]);

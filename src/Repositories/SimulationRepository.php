@@ -86,6 +86,24 @@ class SimulationRepository
         return $stmt->fetchColumn() !== false;
     }
 
+    /**
+     * Devices and zones whose real sensor reported at or after $since (CR-001, live mode).
+     *
+     * @return array{devices: array<string, true>, zones: array<string, true>} names as keys
+     */
+    public function sensored(string $since): array
+    {
+        $out = ['devices' => [], 'zones' => []];
+        foreach (['devices', 'zones'] as $table) {
+            $stmt = $this->pdo->prepare("SELECT name FROM $table WHERE sensor_seen_at >= ?");
+            $stmt->execute([$since]);
+            foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $name) {
+                $out[$table][(string) $name] = true;
+            }
+        }
+        return $out;
+    }
+
     /** True if a zone with that name exists and the row was written. */
     public function logOccupancy(string $zoneName, bool $occupied, string $simTime): bool
     {
