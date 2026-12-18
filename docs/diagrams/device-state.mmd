@@ -1,0 +1,13 @@
+%% SCRUM-45 device state diagram, from App\Services\DeviceStateMachine (SCRUM-13). Source of device-state.png.
+%% Not shown: a RULE never moves a safety-critical device away from ON, and a manual
+%% switch-off of a safety-critical device needs the Super Admin (DeviceToggleService).
+stateDiagram-v2
+  [*] --> OFF
+  OFF --> ON : MANUAL or RULE
+  ON --> OFF : MANUAL or RULE
+  ON --> THROTTLED : RULE (EV charger only)
+  ON --> PAUSED : RULE (EV charger only)
+  THROTTLED --> ON : RULE only
+  PAUSED --> ON : RULE only
+  THROTTLED --> OFF : MANUAL only
+  PAUSED --> OFF : MANUAL only
