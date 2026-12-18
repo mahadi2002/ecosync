@@ -294,6 +294,41 @@ The week is `YYYY-Www`, years 2020 to 2100, weeks 01 to 53 (a week 53 must exist
 
 The same rules can switch a real smart plug over MQTT. Set `devices.driver = 'mqtt'` for a device and EcoSync publishes `cmnd/ecosync-<id>/POWER` `ON` or `OFF` to the broker in `.env` (`MQTT_HOST`, `MQTT_PORT`) after each saved state change. The database stays the truth, a failed publish raises a `DEVICE_UNREACHABLE` alert instead of undoing anything, and a safety-critical device is never sent OFF. Needs migration `005_device_driver.sql` and `mosquitto_pub`. How to try it with a local broker, the Tasmota mapping and what is not done (broker auth and TLS): [docs/real-devices.md](docs/real-devices.md).
 
+## Live mode, sensors and the demo account (CR-001)
+
+The same app runs on the lab laptop and, once the project's server is set up, as the live site. `.env` decides:
+
+| Setting | Lab laptop (default) | Live server |
+|---|---|---|
+| `APP_MODE` | `simulation`: the dashboard plays the scenario day | `live`: the real clock; cron runs `php bin/live-tick.php` every minute |
+| `DEMO_EMAIL` | empty: no demo button | the demo account's email; set it up once with `php bin/create-demo-account.php`, reset it nightly with `php bin/demo-reset.php` |
+
+In live mode nobody can play, pause, step or reset the clock (409), and only the Super Admin can control the simulation in either mode (403 for others). Devices whose sensor reported in the last 10 minutes show a **Sensor** tag on the dashboard and skip the scenario's rows; the rest follow the simulated day. A sensor that goes quiet raises one `SENSOR_SILENT` warning.
+
+### Readings API
+
+`POST api/readings.php`, authenticated by the sensor's own key (no login, no CSRF):
+
+```
+Authorization: Bearer esk_...          (or X-Sensor-Key: esk_... where a server strips Authorization)
+{"device": "AC-301", "watts": 1480, "at": "2027-01-05T09:30:00+06:00"}   a device key
+{"zone": "Room 301", "occupied": true}                                    a zone key
+```
+
+| Answer | When |
+|---|---|
+| 200 `{target, stored_at}` | stored; watts go in the minute they fall in, replacing a reading already there |
+| 400 | bad JSON, watts outside 0 to 3 × rated, `at` not ISO 8601 with an offset, more than 1 minute ahead or 1 hour old |
+| 401 | no key, unknown or revoked key, or a key for another device or zone |
+| 413 | body over 2 KB |
+| 429 | over 60 readings a minute for this key (`Retry-After: 60`) |
+
+Keys: the Super Admin creates them on the Zones page (**Sensor keys**) or with `php bin/sensor-key.php create device "AC-301"`, and sees each one once; only its SHA-256 is stored. `GET api/sensor-keys.php` lists them, `POST` creates one, `DELETE ?id=N` revokes one (Super Admin only).
+
+### Demo account
+
+`GET api/auth/demo.php` says whether this server has one; `POST` (with the CSRF token) signs it in, no password. It is an Admin/Operator with three more limits: it cannot add or change zones and devices, cannot switch a device with a real driver, and cannot control the clock. The role checks and the safety rule apply as for anyone. Every page shows a demo banner while it is signed in, and `bin/demo-reset.php` puts the devices back each night through the logged state change (QR check-ins are kept: they may be real).
+
 ## Test coverage (SCRUM-40)
 
 `composer coverage` runs PHPUnit with PCOV or Xdebug and writes the HTML report to `build/coverage/index.html`. Setup, including Xdebug on XAMPP, is in `tests/README.md`. CI uploads the same report as the `coverage-report` artifact on every run.

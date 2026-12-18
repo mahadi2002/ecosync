@@ -1,0 +1,129 @@
+<?php
+declare(strict_types=1);
+
+namespace Tests\Integration;
+
+/** CR-001 (SCRUM-99): POST api/readings.php with a sensor key, and the Super Admin's key management. */
+final class ReadingsApiTest extends HttpApiTestCase
+{
+    private string $deviceKey = '';
+    private string $zoneKey = '';
+
+    protected function setUp(): void
+    {
+        $pdo = $this->pdo();
+        foreach (['sensor_keys', 'energy_readings', 'login_attempts'] as $table) {
+            $pdo->exec("DELETE FROM $table");
+        }
+        $pdo->exec("DELETE FROM occupancy_log WHERE source = 'SENSOR'");
+        $pdo->exec('UPDATE devices SET sensor_seen_at = NULL');
+        $pdo->exec('UPDATE zones SET sensor_seen_at = NULL');
+        $this->startServer();
+        $csrf = $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        [$status, , $body] = $this->call('POST', 'api/sensor-keys.php', ['device' => 'AC-301'], $csrf);
+        self::assertSame(201, $status);
+        $this->deviceKey = $body['data']['key'];
+        [, , $body] = $this->call('POST', 'api/sensor-keys.php', ['zone' => 'Room 301'], $csrf);
+        $this->zoneKey = $body['data']['key'];
+        $this->cookie = ''; // sensors have no session
+    }
+
+    /** @return array{int, string, array<string, mixed>} */
+    private function post(mixed $body, string $key): array
+    {
+        return $this->call('POST', 'api/readings.php', $body, '', $key === '' ? [] : ['Authorization' => "Bearer $key"]);
+    }
+
+    private function now(string $modify = 'now'): string
+    {
+        return (new \DateTimeImmutable($modify))->format(DATE_ATOM);
+    }
+
+    public function testAValidReadingIsStoredForItsMinuteAndMarksTheDeviceAsReporting(): void
+    {
+        $at = new \DateTimeImmutable('-2 minutes');
+        [$status, , $body] = $this->post(['device' => 'AC-301', 'watts' => 1480, 'at' => $at->format(DATE_ATOM)], $this->deviceKey);
+        self::assertSame(200, $status, json_encode($body) ?: '');
+        self::assertSame($at->format('Y-m-d H:i:00'), $body['data']['stored_at']);
+        // A second reading in the same minute replaces the first: one row per device per minute.
+        $this->post(['device' => 'AC-301', 'watts' => 1500.5, 'at' => $at->format(DATE_ATOM)], $this->deviceKey);
+        $rows = $this->pdo()->query("SELECT watts FROM energy_readings r JOIN devices d ON d.id = r.device_id WHERE d.name = 'AC-301'")->fetchAll();
+        self::assertCount(1, $rows);
+        self::assertEqualsWithDelta(1500.5, (float) $rows[0]['watts'], 0.001);
+        self::assertNotNull($this->pdo()->query("SELECT sensor_seen_at FROM devices WHERE name = 'AC-301'")->fetchColumn());
+    }
+
+    public function testAZoneSensorLogsOccupancy(): void
+    {
+        [$status] = $this->post(['zone' => 'Room 301', 'occupied' => true], $this->zoneKey);
+        self::assertSame(200, $status);
+        self::assertSame(1, (int) $this->pdo()->query("SELECT COUNT(*) FROM occupancy_log WHERE source = 'SENSOR' AND occupied = 1")->fetchColumn());
+        self::assertSame(1, (int) $this->pdo()->query("SELECT occupied FROM zones WHERE name = 'Room 301'")->fetchColumn());
+    }
+
+    public function testWrongMissingOrOtherKeysAre401(): void
+    {
+        $reading = ['device' => 'AC-301', 'watts' => 100];
+        self::assertSame(401, $this->post($reading, '')[0], 'no key');
+        self::assertSame(401, $this->post($reading, 'esk_' . str_repeat('0', 64))[0], 'unknown key');
+        self::assertSame(401, $this->post($reading, 'not-a-key')[0], 'malformed key');
+        self::assertSame(401, $this->post(['device' => 'AC-302', 'watts' => 100], $this->deviceKey)[0], 'another device');
+        self::assertSame(401, $this->post(['zone' => 'Room 302', 'occupied' => true], $this->zoneKey)[0], 'another zone');
+        self::assertSame(0, (int) $this->pdo()->query('SELECT COUNT(*) FROM energy_readings')->fetchColumn());
+    }
+
+    public function testTheOtherKeyHeaderWorksToo(): void
+    {
+        [$status] = $this->call('POST', 'api/readings.php', ['device' => 'AC-301', 'watts' => 10], '', ['X-Sensor-Key' => $this->deviceKey]);
+        self::assertSame(200, $status);
+    }
+
+    public function testBadValuesAre400(): void
+    {
+        foreach ([
+            ['device' => 'AC-301', 'watts' => -5],
+            ['device' => 'AC-301', 'watts' => 99999],
+            ['device' => 'AC-301', 'watts' => '1480'],
+            ['device' => 'AC-301', 'watts' => 1480, 'at' => $this->now('-2 hours')],
+            ['device' => 'AC-301', 'watts' => 1480, 'at' => $this->now('+10 minutes')],
+            ['device' => 'AC-301', 'watts' => 1480, 'at' => '2027-01-05 09:30'],
+        ] as $i => $reading) {
+            self::assertSame(400, $this->post($reading, $this->deviceKey)[0], "case $i");
+        }
+        self::assertSame(400, $this->post(['zone' => 'Room 301', 'occupied' => 'yes'], $this->zoneKey)[0]);
+        self::assertSame(400, $this->post('not json', $this->deviceKey)[0]);
+        self::assertSame(413, $this->post(['device' => 'AC-301', 'watts' => 1, 'pad' => str_repeat('x', 3000)], $this->deviceKey)[0]);
+    }
+
+    public function testTheSixtyFirstRequestInAMinuteIs429(): void
+    {
+        $this->pdo()->prepare('UPDATE sensor_keys SET window_start = NOW(), window_count = 60')->execute();
+        [$status, $headers] = $this->post(['device' => 'AC-301', 'watts' => 100], $this->deviceKey);
+        self::assertSame(429, $status);
+        self::assertStringContainsString('Retry-After: 60', $headers);
+    }
+
+    public function testARevokedKeyStopsWorkingAndOnlyItsHashIsStored(): void
+    {
+        $hashes = $this->pdo()->query('SELECT key_hash FROM sensor_keys')->fetchAll(\PDO::FETCH_COLUMN);
+        self::assertNotContains($this->deviceKey, $hashes);
+        self::assertContains(hash('sha256', $this->deviceKey), $hashes);
+
+        $csrf = $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        [, , $list] = $this->call('GET', 'api/sensor-keys.php');
+        self::assertStringNotContainsString($this->deviceKey, (string) json_encode($list));
+        $id = (int) $this->pdo()->query('SELECT k.id FROM sensor_keys k JOIN devices d ON d.id = k.device_id')->fetchColumn();
+        [$status] = $this->call('DELETE', "api/sensor-keys.php?id=$id", null, $csrf);
+        self::assertSame(200, $status);
+        $this->cookie = '';
+        self::assertSame(401, $this->post(['device' => 'AC-301', 'watts' => 100], $this->deviceKey)[0]);
+    }
+
+    public function testOnlyTheSuperAdminManagesKeys(): void
+    {
+        $this->addAdmin('keys-op@test.local', 'Keys#Pass1');
+        $csrf = $this->logIn('keys-op@test.local', 'Keys#Pass1');
+        self::assertSame(403, $this->call('GET', 'api/sensor-keys.php')[0]);
+        self::assertSame(403, $this->call('POST', 'api/sensor-keys.php', ['device' => 'AC-302'], $csrf)[0]);
+    }
+}

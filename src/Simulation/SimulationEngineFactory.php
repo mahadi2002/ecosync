@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Simulation;
 
+use App\AppMode;
 use App\Devices\DeviceDrivers;
 use App\Repositories\AlertRepository;
 use App\Repositories\DashboardRepository;
@@ -17,7 +18,8 @@ use PDO;
 /** Builds the engine for the API files. Runs the RuleEngine (SCRUM-26) and raises alerts (SCRUM-33). */
 final class SimulationEngineFactory
 {
-    public static function create(PDO $pdo): SimulationEngine
+    /** $live: null reads APP_MODE from .env (CR-001); tests pass it. */
+    public static function create(PDO $pdo, ?bool $live = null): SimulationEngine
     {
         $alerts = new AlertService(new AlertRepository($pdo), new SettingsRepository($pdo));
         return new SimulationEngine(
@@ -27,6 +29,7 @@ final class SimulationEngineFactory
                 $alerts->safetyBlocked($deviceId, $ruleName, $simTime->format('Y-m-d H:i:s'));
             }, true),
             alerts: $alerts,
+            live: $live ?? AppMode::isLive(),
         );
     }
 
