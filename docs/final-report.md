@@ -1,7 +1,7 @@
 # EcoSync: final report (draft)
 
 > SCRUM-45 draft, 2026-12-18. Owner: Mahadi Hasan Tanmay. Nushrat Shormi does evidence, formatting and proofreading (SCRUM-62).
-> Sections marked **TO FILL** wait for work that has not happened yet: the Postman run (SCRUM-42), the manual test cases (SCRUM-60), the student trial (SCRUM-43) and the device test run (SCRUM-71).
+> Sections marked **TO FILL** wait for work that has not happened yet: the Postman run (SCRUM-42), the manual test cases (SCRUM-60), the student trial (SCRUM-43), the device and accessibility runs (SCRUM-71, SCRUM-81) and the checked references (SCRUM-72). Updated 18 December 2026.
 > If the instructor gives a template, move these sections into it. The content stays the same.
 > Numbers in this draft come from the code with every open pull request (#17 to #37) merged, branch `integration/sprint3`. Run them again on `main` once those PRs are merged.
 
@@ -137,16 +137,36 @@ Device state rules, which the diagram cannot show:
 - A manual switch-off of a safety-critical device needs the Super Admin.
 - A SCENARIO source never changes a device state.
 
+### 3.3 Design decisions
+Each entry is a short architecture decision record: the context, the decision, and what follows from it.
+
+| # | Decision | Context | Consequences |
+|---|---|---|---|
+| ADR-1 | Plain PHP 8, no framework | The course lab runs XAMPP; the team knew PHP; a framework would add setup and magic the team must explain in the viva. | Every request path is readable top to bottom (`Guard` → service → repository). Routing, validation and escaping are written by hand, so the code review checks them on every PR. |
+| ADR-2 | Layered design with SQL only in repositories | Many people edit the same code; SQL scattered in pages is hard to test and easy to get wrong. | Services are unit-testable with small fakes; repositories use prepared statements only, which rules out SQL injection by construction (NFR-01). |
+| ADR-3 | Simulation instead of real hardware | No budget for smart plugs; a demo must be repeatable. | A scenario CSV plays one working day, including grid carbon and sunshine (SCRUM-89), so every rule fires at a known time with or without internet. The savings replay can compare the same day with and without rules. Real switching is future work (SCRUM-93). |
+| ADR-4 | A state machine for every device change | Rules, people and the scenario all change devices; a safety-critical device must never be switched off by a rule. | `DeviceStateMachine` is the single gate for every change, logged with its source; the safety rule lives in one place and is covered 100% by tests (NFR-03). |
+| ADR-5 | A static showcase site with a recorded demo | The app runs on one laptop, so examiners and visitors cannot reach it; hosting PHP and MySQL would cost money. | The site (Cloudflare Pages, free) replays a recorded day in the browser using the app's own pages. A strict CSP (`default-src 'self'`) and a build that refuses secrets, PHP and external URLs keep it safe; every release is checked on a preview first. |
+
+### 3.4 User interface
+- Design: "Mono Yellow" by Masud (`docs/design/`): zinc greys with one yellow accent, light and dark themes, used by both the app and the showcase site (SCRUM-95).
+- The theme follows the device setting on the first visit and remembers the user's choice; the lobby Eco Board opens in dark mode.
+- Accessibility: yellow is only a fill in light mode (never thin text), text pairs reach 4.5:1 and form borders 3:1, carbon levels are always written (Low, Moderate, High), every page works by keyboard and at 390 px wide, and all motion stops when the device asks for reduced motion.
+- Rules read as sentences ("When a zone is empty for at least 30 minutes, then switch the lights off."), with a live preview while one is being built (SCRUM-79).
+
 ## 4. Implementation notes
 - **Simulated time.** Everything time-based uses the simulation clock, never the real clock: rules, grace periods, overrides, occupancy and energy readings. This was a real bug: manual overrides first used real NOW() and expired at the wrong time. It was found in review and fixed with a regression test.
 - **Savings.** The scenario day is replayed twice in a throwaway copy: once with no rules (baseline) and once with the rules. `EnergyIntegrator` turns the watt readings into kWh. CO2 = kWh x 0.55 kg/kWh. Money = kWh x 8 BDT/kWh. Both factors are in `settings`, and the sources are discussed in `docs/research-figures.md`.
 - **Public pages** (Eco Board, check-in) show totals only: no emails, tokens or device names. A test checks the Eco Board JSON for each of these.
+- **Scenario-driven carbon and sunshine** (SCRUM-89). A scenario row such as `17:00,carbon,grid,680` wins over the live API while the simulation runs. The value is read from the file at the simulated time, so nothing is stored and Reset clears it.
+- **Savings per rule** (SCRUM-78). Each device's saving goes to the one rule that changed it in the automated replay; a device changed by two rules is reported as "Combined effects" instead of being guessed, so the rows always add up to the total.
 
 ## 5. Testing
 
 ### 5.1 Automated tests (PHPUnit)
-- 577 tests, 1669 assertions. All pass on `integration/sprint3` (2026-12-18).
-- They run in CI on every pull request.
+- 649 tests, 1995 assertions. All pass on `main` (18 December 2026).
+- They run in CI on every pull request, on PHP 8.1 and 8.2 with MariaDB.
+- Every new feature is merged with a regression proof: the new test was shown to fail with the change removed.
 
 ```
 TEST_DB_USER=... TEST_DB_PASS=... TEST_DB_REQUIRED=1 vendor/bin/phpunit
@@ -157,12 +177,14 @@ Measured with PCOV, all PRs merged:
 
 | Scope | Lines |
 |---|---|
-| Whole codebase | 77.82% (1347 / 1731) |
-| `RuleEngine` | 100% (82 / 82) |
+| Whole codebase | 79.26% (1452 / 1832) |
+| `RuleEngine` | 100% (87 / 87) |
 | `DeviceStateMachine` | 100% (31 / 31) |
 | `AlertService` | 98.33% (59 / 60) |
 | `RuleService` | 97.78% (44 / 45) |
-| `SavingsCalculator` | 94.51% (86 / 91) |
+| `SavingsCalculator` | 95.83% (115 / 120) |
+
+Measured on `main` on 18 December 2026. SCRUM-80 raises the whole codebase to 85% and adds static analysis (PHPStan) to CI.
 
 NFR-06 is met: the rule engine and state machine are well above 80%.
 
@@ -175,6 +197,12 @@ To rerun: `composer coverage`. Screenshot `build/coverage/index.html` for the ap
 
 ### 5.4 UI check (SCRUM-47)
 Every page was checked with Playwright at 390x844 (phone) and 1920x1080 (lobby screen), as Super Admin and as Admin/Operator. There was no sideways scrolling and no console errors. The fixes are in PR #37.
+
+### 5.4a Showcase site and demo checks
+- `site/tests/smoke.mjs`: every page of the built site at 390 and 1280 px; fails on console errors, failed requests or sideways scrolling.
+- `site/tests/demo.mjs`: 33 checks of the recorded demo (dashboard, zones, reports, alerts, rules, check-in), including the savings figure and the per-rule split.
+- A content-security check opens every page with the live CSP in light and dark at both widths; any blocked script or style is an error.
+- `tests/rehearsal/dry-run.mjs --offline`: the full 5-minute demo script on a fresh database with every outside host blocked. It passes in about 37 seconds.
 
 ### 5.5 API tests (Postman)
 **TO FILL** from SCRUM-42: the collection file, the number of requests, and pass/fail.
@@ -218,13 +246,34 @@ What this means:
 
 Live at **https://ecosync.mahadihasantanmay.com** since 18 December 2026, served over HTTPS with a free certificate that Cloudflare renews automatically. A merge to `main` updates only a preview copy. The live site changes only when the Site workflow is run by hand with `target=production`, so every release passes the same check first: the preview is smoke-tested, then approved (G4). The first release was checked at phone (390 px) and desktop (1280 px) widths: all 12 pages loaded with no errors, and the demo's Reports page showed the same 14.62 kWh saving as the real app.
 
-## 8. Limitations and future work
-- Simulated devices only. Real switching would need smart plugs or a BMS integration.
-- The AC setpoint (rule 2) needs a setpoint column and device support.
-- One building, one scenario day. More scenarios (exam week, holidays) would test the rules more widely.
-- Live carbon data depends on the Electricity Maps free tier. Without a key, fixed sample values are used.
+Since 18 December 2026 the site and the app use the Mono Yellow design in light and dark (SCRUM-95). The landing page explains how EcoSync decides, with a "Try it" widget that follows the real rule engine, and lists every feature with its status from one `features.json`. The project-status page lists each merged pull request once, with its own date.
 
-## 9. References
+## 8. Development process
+- **Sprints in Jira:** Sprints 1-2 (foundation), Sprint 3 (rules, alerts, showcase site), Sprint 4 (every rule live, test evidence, redesign), Sprint 5 (trial, report, presentation), Sprint 6 (stretch, after submission). Each sprint has a goal, and every member has work in it.
+- **Tickets in one industry format:** user story, context, step-by-step tasks, files to touch, numbered Given/When/Then acceptance criteria, tests, out of scope, branch and PR name.
+- **Definition of Done and a PR template** (`CONTRIBUTING.md`, `.github/pull_request_template.md`): tests pass locally and in CI, UI checked at 390 and 1280 px, docs updated, every acceptance criterion ticked with proof.
+- **Pull requests:** 52 pull requests by 18 December 2026 (50 merged), each with CI on PHP 8.1 and 8.2. Larger changes were also reviewed by an automated code review; its findings were fixed with tests before merging.
+- **Releases:** a merge to `main` deploys a preview of the site; production is a manual step after the preview passes its checks (three releases on 18 December 2026).
+
+## 9. Evaluation against the goals
+
+| Goal (§1.2) | Evidence | Status |
+|---|---|---|
+| Track zones and devices | Zones and devices pages and API, 12 seeded devices in 4 zones, FR-04 to FR-08 tests | Met |
+| Show live load and grid carbon | Dashboard with carbon banner, live APIs with last-known-value fallback (NFR-05), scenario values in the demo | Met |
+| Run energy-saving rules automatically, never touching safety-critical devices | `RuleEngine` with priority, grace and safety first; 100% line coverage; `BLOCKED_SAFETY` alerts | Met for rules 3 and 4; rules 1 and 2 fire but need the EV charger and AC setpoint (SCRUM-76) |
+| Show the saving in energy, CO2 and money against the same day without automation | Savings replay: 14.62 kWh, 8.04 kg CO2, BDT 116.96 on the recorded weekday, split per rule | Met |
+| Make it easy to use | Sentence-style rules, light and dark themes, phone layouts, user trial (SCRUM-43) | Met; trial results to follow |
+
+## 10. Limitations and future work
+- Simulated devices only. Real switching would need smart plugs or a BMS integration; SCRUM-93 adds a free MQTT proof of concept.
+- The AC setpoint (rule 2) and the EV charger (rule 1) are being added (SCRUM-76); until then both rules fire but change nothing.
+- One building, one scenario day. Exam-week and holiday days are being written (SCRUM-82).
+- The scenario's grid carbon and sunshine values are illustrative; their sources are being checked (SCRUM-72).
+- Live carbon data depends on the Electricity Maps free tier. Without a key, fixed sample values are used.
+- Planned next: a what-if planner (SCRUM-83, 84), a "best time to run" suggestion from the solar forecast (SCRUM-85), and comfort and anomaly rules (SCRUM-90, 91).
+
+## 11. References
 See `docs/research-figures.md`, section "References". **TO FILL:** Nushrat verifies those links (SCRUM-72) before they are copied here.
 
 ## Appendix
