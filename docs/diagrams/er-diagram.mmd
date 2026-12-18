@@ -1,0 +1,113 @@
+%% SCRUM-45 ER diagram, from database/schema.sql and migrations 001-003. Source of er-diagram.png.
+erDiagram
+  users ||--o{ device_state_log : "switches (user_id)"
+  users ||--o{ rules : "creates (created_by)"
+  zones ||--o{ devices : contains
+  zones ||--o{ occupancy_log : "occupancy over time"
+  devices ||--o{ device_state_log : "state changes"
+  devices ||--o{ energy_readings : "watts per sim minute"
+  devices |o--o{ alerts : "about (NULL for API alerts)"
+  rules |o--o{ device_state_log : "caused (rule_id)"
+  scenarios ||--o| sim_state : "running day"
+  scenarios ||--o{ savings_runs : "compared in"
+
+  users {
+    int id PK
+    string email UK
+    string role
+    string status
+  }
+  zones {
+    int id PK
+    string name
+    int floor
+    string type
+    string qr_token UK
+    bool occupied
+  }
+  devices {
+    int id PK
+    int zone_id FK
+    string category
+    int rated_watt
+    bool safety_critical
+    string state
+    datetime override_until
+  }
+  device_state_log {
+    bigint id PK
+    int device_id FK
+    string from_state
+    string to_state
+    string source
+    int user_id FK
+    int rule_id FK
+    datetime sim_time
+  }
+  rules {
+    int id PK
+    string name
+    int priority
+    string condition_key
+    string action_key
+    int grace_minutes
+    bool enabled
+    int created_by FK
+  }
+  alerts {
+    int id PK
+    string type
+    string severity
+    int device_id FK
+    string message
+    bool is_read
+  }
+  energy_readings {
+    bigint id PK
+    int device_id FK
+    int watts
+    datetime sim_time
+  }
+  occupancy_log {
+    bigint id PK
+    int zone_id FK
+    bool occupied
+    string source
+    datetime sim_time
+  }
+  scenarios {
+    int id PK
+    string name
+    string csv_path
+  }
+  sim_state {
+    int id PK
+    int scenario_id FK
+    datetime sim_time
+    int speed
+    bool running
+  }
+  savings_runs {
+    int id PK
+    int scenario_id FK
+    float baseline_kwh
+    float automated_kwh
+    float co2_saved_kg
+    float bdt_saved
+  }
+  external_cache {
+    string source PK
+    json payload
+    datetime fetched_at
+    bool ok
+  }
+  settings {
+    string setting_key PK
+    string setting_value
+  }
+  login_attempts {
+    int id PK
+    string email_hash
+    string ip
+    datetime attempted_at
+  }
