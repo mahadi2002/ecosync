@@ -363,6 +363,8 @@ const Api = (() => {
         return structuredClone(data.extras.rules);
       case 'GET api/savings.php':
         return structuredClone(data.extras.savings);
+      case 'GET api/sensor-keys.php': // CR-001: the demo visitor is an Operator, like the app answers it
+        throw fail(403, 'Only the Super Admin manages sensor keys');
       default:
         break;
     }

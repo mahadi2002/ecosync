@@ -72,6 +72,8 @@ function deviceRow(device) {
   const name = el('span', 'device-name', device.name);
   info.append(name, el('span', 'muted', `${CATEGORY_NAMES[device.category]}, ${watts(device.rated_watt)}`));
   if (device.safety_critical) info.append(el('span', 'badge safety', 'Safety-critical'));
+  // CR-001: a real sensor reported in the last 10 minutes (live mode); the others follow the scenario.
+  if (device.source === 'SENSOR') info.append(el('span', 'badge active', 'Sensor'));
 
   const state = el('span', `badge state-${device.state.toLowerCase()}`, device.state);
 

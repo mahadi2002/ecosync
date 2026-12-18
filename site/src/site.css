@@ -331,3 +331,28 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-v
   .tbl.stack td[data-label]::before { content: attr(data-label) ": "; font-weight: 600; color: var(--text-2); }
   .tbl.stack td:first-child { font-weight: 700; }
 }
+
+/* CR-001 "grid to home" redesign: the scene under the hero, the four steps, and Connect sensors */
+.grid-strip { display: block; width: 100%; height: 300px; margin-top: 8px; }
+.gs-line, .gs-house { stroke: var(--border-strong); }
+.gs-flow path { stroke: var(--primary); stroke-dasharray: 6 14; animation: gs-flow 1.6s linear infinite; }
+.gs-solar { stroke: var(--primary); }
+.gs-fill { fill: var(--surface); }
+.gs-fill2 { fill: var(--surface-2); }
+.gs-text { font: 600 22px Inter, system-ui, sans-serif; fill: var(--text-3); }
+@keyframes gs-flow { to { stroke-dashoffset: -40; } }
+@media (prefers-reduced-motion: reduce) { .gs-flow path { animation: none; } }
+@media (max-width: 640px) { .grid-strip { height: 170px; } .gs-text { display: none; } }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.steps h3 { margin: 10px 0 6px; }
+.steps p { margin: 0; }
+.step-num { font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 500; color: var(--line); }
+.card-band .step-num { color: var(--primary); }
+.card-band h3 { color: var(--band-text); }
+.sensors { padding: 80px 0; }
+.sensors-grid { display: grid; gap: 40px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); align-items: center; }
+.sensors p { font-size: 17px; line-height: 1.6; }
+.code-card { margin: 0; padding: 22px; border-radius: 18px; background: #0A0A0B; border: 1px solid var(--band-border); color: #E4E4E7; font: 500 14px/1.7 "JetBrains Mono", ui-monospace, monospace; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.c-muted { color: #A1A1AA; }
+.c-ok { color: #7BD3A0; }
+.band .eyebrow { color: var(--band-text-2); }

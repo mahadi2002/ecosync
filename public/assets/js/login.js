@@ -43,6 +43,23 @@ $('logout').addEventListener('click', async () => {
   }
 });
 
+// CR-001: the public demo account signs in with one button, where the server has one.
+Api.get('api/auth/demo.php')
+  .then(({ available }) => { $('demo-block').hidden = !available; })
+  .catch(() => {}); // no demo account here: the button stays hidden
+
+$('demo-signin').addEventListener('click', async (event) => {
+  event.target.disabled = true;
+  showMessage('', false);
+  try {
+    await Api.post('api/auth/demo.php');
+    window.location.assign('./');
+  } catch (error) {
+    showMessage(error.message, true);
+    event.target.disabled = false;
+  }
+});
+
 Api.session()
   .then(({ user }) => render(user))
   .catch((error) => {

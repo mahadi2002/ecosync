@@ -3,9 +3,11 @@ declare(strict_types=1);
 
 require __DIR__ . '/../../src/bootstrap.php';
 
+use App\Exceptions\ForbiddenException;
 use App\Http\Guard;
 use App\Http\Request;
 use App\Http\Response;
+use App\Services\DemoAccountService;
 use App\Services\ZoneService;
 
 Guard::method('GET', 'POST', 'PUT', 'DELETE');
@@ -19,6 +21,11 @@ if ($method === 'GET') {
 }
 
 Guard::requireCsrf();
+
+// CR-001: the public demo account watches and switches; it cannot add or change the floor.
+if (DemoAccountService::isDemo($user)) {
+    throw new ForbiddenException('The demo account cannot add or change zones and devices');
+}
 
 if ($method === 'POST') {
     $input = Request::json();

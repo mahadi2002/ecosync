@@ -37,8 +37,24 @@ const Api = (() => {
   }
 
   // { user: {...} or null, csrf_token, super_admin_exists }
-  function session() {
-    return send('GET', 'api/auth/me.php');
+  // CR-001: signed in as the public demo account, every page says so at the top of <main>.
+  function showDemoBanner() {
+    const main = document.querySelector('main');
+    if (!main || document.getElementById('demo-account-banner')) return;
+    const note = document.createElement('p');
+    note.id = 'demo-account-banner';
+    note.className = 'demo-account-banner';
+    note.textContent = 'Demo account: you can watch, switch devices and check in to rooms. Changes reset every night.';
+    main.prepend(note);
+  }
+
+  async function session() {
+    const data = await send('GET', 'api/auth/me.php');
+    if (data && data.is_demo) {
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showDemoBanner);
+      else showDemoBanner();
+    }
+    return data;
   }
 
   // The logged-in user. Sends the browser to the login page if there is none.

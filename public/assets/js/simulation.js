@@ -5,8 +5,11 @@
 // The server moves the clock by the real time since the last tick, so a second tab
 // that also ticks does not make the clock run faster.
 //   SimPanel.start({ onTick(state, changed) {...} });  // errors show in the panel's own #sim-message
+// Live mode (CR-001): the clock is the real clock and moves on the server; the panel only shows it,
+// asking every 15 seconds. The controls show only when the server says this user may use them.
 const SimPanel = (() => {
   const TICK_MS = 1000;
+  const LIVE_TICK_MS = 15000;
   const $ = (id) => document.getElementById(id);
   let timer = null;
   let ticking = false; // a slow tick is never overlapped by the next one
@@ -28,12 +31,18 @@ const SimPanel = (() => {
   }
 
   function render(state) {
+    if (state.can_control === undefined && last) state.can_control = last.can_control; // tick answers omit it
     last = state;
+    const live = state.mode === 'live';
     const [day, clock] = state.sim_time.split(' ');
     $('sim-clock').textContent = clock;
-    $('sim-day').textContent = state.scenario ? `${state.scenario.name}, ${day}` : day;
+    $('sim-day').textContent = live
+      ? `Real time, ${day}. Rooms without a sensor follow ${state.scenario ? state.scenario.name : 'the scenario'}.`
+      : state.scenario ? `${state.scenario.name}, ${day}` : day;
+    $('sim-title').textContent = live ? 'Live' : 'Simulation';
+    $('sim-controls').hidden = live || state.can_control === false;
 
-    const status = state.day_over ? 'Day over' : state.running ? 'Running' : 'Paused';
+    const status = live ? 'Live' : state.day_over ? 'Day over' : state.running ? 'Running' : 'Paused';
     $('sim-status').textContent = status;
     $('sim-status').className = `badge ${state.running ? 'active' : state.day_over ? 'pending' : ''}`;
 
@@ -45,7 +54,7 @@ const SimPanel = (() => {
     enableButtons(state);
 
     const event = state.events.at(-1);
-    if (event) {
+    if (event && !live) {
       const what = {
         occupancy: () => `${event.target} ${event.value === 1 ? 'occupied' : 'empty'}`,
         carbon: () => `grid carbon ${event.value} g/kWh`,
@@ -56,7 +65,7 @@ const SimPanel = (() => {
       $('sim-last').textContent = 'The simulated day is over. Reset to play it again.';
     }
 
-    if (state.running) startTicking();
+    if (state.running || live) startTicking(live ? LIVE_TICK_MS : TICK_MS); // a live clock moves on every tick.php
     else stopTicking();
   }
 
@@ -103,8 +112,8 @@ const SimPanel = (() => {
     }
   }
 
-  function startTicking() {
-    if (timer === null) timer = window.setInterval(tick, TICK_MS);
+  function startTicking(ms) {
+    if (timer === null) timer = window.setInterval(tick, ms);
   }
 
   function stopTicking() {

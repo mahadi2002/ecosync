@@ -58,7 +58,7 @@ class AlertRepository
         return $this->pdo->query('SELECT source FROM external_cache WHERE ok = 0 ORDER BY source')->fetchAll(PDO::FETCH_COLUMN);
     }
 
-    /** @return array<string, true> "TYPE|device id|message" of every unread alert; the message only counts for API_DOWN */
+    /** @return array<string, true> "TYPE|device id|message" of every unread alert; the message only counts for API_DOWN and SENSOR_SILENT */
     public function unreadKeys(): array
     {
         $keys = [];
@@ -71,7 +71,13 @@ class AlertRepository
     /** Alerts about an external API are told apart by source (the message); device alerts by device. */
     public static function key(string $type, ?int $deviceId, string $message): string
     {
-        return $type . '|' . ($deviceId ?? '') . '|' . ($type === 'API_DOWN' ? $message : '');
+        return $type . '|' . ($deviceId ?? '') . '|' . (self::byMessage($type) ? $message : '');
+    }
+
+    /** API_DOWN names its source and SENSOR_SILENT its device or zone in the message, so those tell alerts apart. */
+    private static function byMessage(string $type): bool
+    {
+        return $type === 'API_DOWN' || $type === 'SENSOR_SILENT';
     }
 
     /**
@@ -89,7 +95,7 @@ class AlertRepository
         );
         $stmt->execute([
             $deviceId, $type, $severity, $message, $simTime,
-            $type, $deviceId, $type === 'API_DOWN' ? 1 : 0, $message,
+            $type, $deviceId, self::byMessage($type) ? 1 : 0, $message,
         ]);
         return $stmt->rowCount() === 1;
     }
@@ -108,6 +114,30 @@ class AlertRepository
         );
         $stmt->execute([$deviceId, $type, $severity, $message, $type, $deviceId]);
         return $stmt->rowCount() === 1;
+    }
+
+    /**
+     * Sensors that reported once but not since $since (CR-001): devices and zones.
+     *
+     * @return list<array{device_id: ?int, name: string, kind: string, seen: string}>
+     */
+    public function silentSensors(string $since): array
+    {
+        $rows = $this->pdo->prepare(
+            "SELECT id AS device_id, name, 'device' AS kind, sensor_seen_at AS seen FROM devices
+              WHERE sensor_seen_at IS NOT NULL AND sensor_seen_at < ?
+             UNION ALL
+             SELECT NULL, name, 'zone', sensor_seen_at FROM zones
+              WHERE sensor_seen_at IS NOT NULL AND sensor_seen_at < ?
+             ORDER BY name"
+        );
+        $rows->execute([$since, $since]);
+        return array_map(static fn (array $r): array => [
+            'device_id' => $r['device_id'] === null ? null : (int) $r['device_id'],
+            'name' => (string) $r['name'],
+            'kind' => (string) $r['kind'],
+            'seen' => (string) $r['seen'],
+        ], $rows->fetchAll());
     }
 
     public function deviceName(int $deviceId): ?string

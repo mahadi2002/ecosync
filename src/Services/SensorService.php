@@ -1,0 +1,150 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Exceptions\NotFoundException;
+use App\Exceptions\TooManyRequestsException;
+use App\Exceptions\UnauthorizedException;
+use App\Exceptions\ValidationException;
+use App\Repositories\SensorRepository;
+use DateTimeImmutable;
+
+/**
+ * Real sensors (CR-001, SCRUM-99).
+ *
+ * Keys: the Super Admin creates one per device (watts) or per zone (occupancy) and sees it once.
+ * A key is "esk_" + 64 hex characters (32 random bytes); only its SHA-256 is stored. A key that
+ * random cannot be guessed, so a fast hash is enough, and lookup is one index read per request.
+ *
+ * Readings: a device key sends {"device", "watts", "at"?}, a zone key {"zone", "occupied", "at"?}.
+ * "at" is ISO 8601 with an offset, at most 1 minute ahead and 1 hour old; without it, now.
+ * Watts are stored for the minute they fall in, replacing a reading already there, so the
+ * dashboard, rules and reports read them like any other. 60 requests per key per minute.
+ */
+final class SensorService
+{
+    public const RATE_PER_MINUTE = 60;
+    public const MAX_AGE_MINUTES = 60;
+    public const MAX_AHEAD_SECONDS = 60;
+    public const WATTS_FACTOR = 3;
+    private const KEY_PATTERN = '/^esk_[0-9a-f]{64}$/';
+
+    public function __construct(private readonly SensorRepository $sensors)
+    {
+    }
+
+    /**
+     * Creates a key for one device or one zone, by name. Returns the key: it is shown once.
+     *
+     * @param array<string, mixed> $input {"device": name} or {"zone": name}
+     * @return array{id: int, key: string, target: string, kind: string}
+     */
+    public function createKey(array $input): array
+    {
+        $device = $input['device'] ?? null;
+        $zone = $input['zone'] ?? null;
+        if (($device === null) === ($zone === null) || !is_string($device ?? $zone)) {
+            throw new ValidationException('Give either a device name or a zone name');
+        }
+        $target = is_string($device) ? $this->sensors->deviceByName($device) : $this->sensors->zoneByName((string) $zone);
+        if ($target === null) {
+            throw new ValidationException(is_string($device) ? 'No device with that name' : 'No zone with that name');
+        }
+        $key = 'esk_' . bin2hex(random_bytes(32));
+        $id = $this->sensors->createKey(
+            is_string($device) ? $target['id'] : null,
+            is_string($device) ? null : $target['id'],
+            hash('sha256', $key)
+        );
+        return ['id' => $id, 'key' => $key, 'target' => $target['name'], 'kind' => is_string($device) ? 'device' : 'zone'];
+    }
+
+    /** @return list<array<string, mixed>> keys without their secret */
+    public function listKeys(): array
+    {
+        return $this->sensors->listKeys();
+    }
+
+    public function revokeKey(mixed $id, DateTimeImmutable $now): void
+    {
+        if (!is_int($id) || $id < 1) {
+            throw new ValidationException('id must be a positive whole number');
+        }
+        if (!$this->sensors->revokeKey($id, $now->format('Y-m-d H:i:s'))) {
+            throw new NotFoundException('No active key with that id');
+        }
+    }
+
+    /**
+     * One reading from a sensor.
+     *
+     * @param string $authorization the Authorization header
+     * @param array<string, mixed> $input
+     * @return array{target: string, stored_at: string}
+     */
+    public function record(string $authorization, array $input, DateTimeImmutable $now): array
+    {
+        $key = preg_match('/^Bearer\s+(\S+)$/', trim($authorization), $m) === 1 ? $m[1] : '';
+        if (preg_match(self::KEY_PATTERN, $key) !== 1) {
+            throw new UnauthorizedException('Send a sensor key: Authorization: Bearer esk_...');
+        }
+        $sensor = $this->sensors->activeKey(hash('sha256', $key));
+        if ($sensor === null) {
+            throw new UnauthorizedException('Unknown or revoked sensor key');
+        }
+        $nowText = $now->format('Y-m-d H:i:s');
+        $count = $this->sensors->countRequest($sensor['id'], $nowText, $now->modify('-60 seconds')->format('Y-m-d H:i:s'));
+        if ($count > self::RATE_PER_MINUTE) {
+            throw new TooManyRequestsException('At most ' . self::RATE_PER_MINUTE . ' readings a minute per sensor', 60);
+        }
+        $at = $this->readTime($input['at'] ?? null, $now);
+
+        if ($sensor['device_id'] !== null) {
+            if (($input['device'] ?? null) !== $sensor['target']) {
+                throw new UnauthorizedException('This key is not for that device');
+            }
+            $watts = $input['watts'] ?? null;
+            $max = $sensor['rated_watt'] * self::WATTS_FACTOR;
+            if (!(is_int($watts) || is_float($watts)) || $watts < 0 || $watts > $max) {
+                throw new ValidationException("watts must be a number from 0 to $max");
+            }
+            $minute = $at->format('Y-m-d H:i:00');
+            $this->sensors->storeWatts($sensor['device_id'], round((float) $watts, 2), $minute, $nowText);
+            return ['target' => $sensor['target'], 'stored_at' => $minute];
+        }
+
+        if (($input['zone'] ?? null) !== $sensor['target']) {
+            throw new UnauthorizedException('This key is not for that zone');
+        }
+        if (!is_bool($input['occupied'] ?? null)) {
+            throw new ValidationException('occupied must be true or false');
+        }
+        $stamp = $at->format('Y-m-d H:i:s');
+        $this->sensors->storeOccupancy((int) $sensor['zone_id'], $input['occupied'], $stamp, $nowText);
+        return ['target' => $sensor['target'], 'stored_at' => $stamp];
+    }
+
+    private function readTime(mixed $at, DateTimeImmutable $now): DateTimeImmutable
+    {
+        if ($at === null) {
+            return $now;
+        }
+        if (!is_string($at) || preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,6})?(Z|[+-]\d\d:\d\d)$/', $at) !== 1) {
+            throw new ValidationException('at must be an ISO 8601 time with an offset, such as 2027-01-05T09:30:00+06:00');
+        }
+        try {
+            $time = (new DateTimeImmutable($at))->setTimezone($now->getTimezone());
+        } catch (\Exception) {
+            throw new ValidationException('at is not a real time');
+        }
+        $seconds = $time->getTimestamp() - $now->getTimestamp();
+        if ($seconds > self::MAX_AHEAD_SECONDS) {
+            throw new ValidationException('at is in the future');
+        }
+        if ($seconds < -self::MAX_AGE_MINUTES * 60) {
+            throw new ValidationException('at is more than ' . self::MAX_AGE_MINUTES . ' minutes old');
+        }
+        return $time;
+    }
+}
