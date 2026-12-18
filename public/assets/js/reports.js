@@ -4,6 +4,7 @@
 const $ = (id) => document.getElementById(id);
 const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
 let chart = null;
+let canRun = true; // false while automation is unavailable (no new runs possible)
 
 function showMessage(text, isError) {
   $('message').textContent = text;
@@ -30,15 +31,20 @@ function renderKpis(run) {
 function renderTable(runs) {
   $('rows').replaceChildren(...runs.map((run) => {
     const row = el('tr');
+    const td = (className, text, label) => {
+      const cell = el('td', className, text);
+      if (label) cell.dataset.label = label; // shown first when the table stacks on a phone
+      return cell;
+    };
     row.append(
       el('td', '', `#${run.id}`),
-      el('td', '', run.scenario ? run.scenario.name : '-'),
-      el('td', '', run.created_at ? run.created_at.slice(0, 16) : '-'),
-      el('td', 'num', fmt(run.baseline_kwh, 3)),
-      el('td', 'num', fmt(run.automated_kwh, 3)),
-      el('td', 'num', fmt(run.saved_kwh, 3)),
-      el('td', 'num', fmt(run.co2_saved_kg, 3)),
-      el('td', 'num', fmt(run.bdt_saved, 2)),
+      td('', run.scenario ? run.scenario.name : '-', 'Scenario'),
+      td('', run.created_at ? run.created_at.slice(0, 16) : '-', 'Date'),
+      td('num', fmt(run.baseline_kwh, 3), 'Baseline kWh'),
+      td('num', fmt(run.automated_kwh, 3), 'Automated kWh'),
+      td('num', fmt(run.saved_kwh, 3), 'Saved kWh'),
+      td('num', fmt(run.co2_saved_kg, 3), 'CO2 saved kg'),
+      td('num', fmt(run.bdt_saved, 2), 'BDT saved'),
     );
     return row;
   }));
@@ -79,6 +85,8 @@ async function refresh() {
   const data = await Api.get('api/savings.php');
   const note = $('note');
   note.hidden = data.automation_available;
+  canRun = data.automation_available;
+  $('run-savings').disabled = !canRun;
   if (!data.automation_available) {
     note.textContent = 'Automation is not available right now, so new savings runs cannot be made. Earlier runs are shown below.';
   }
@@ -95,6 +103,23 @@ async function refresh() {
 
 $('refresh').addEventListener('click', () => refresh().catch((error) => showMessage(error.message, true)));
 
+// Super Admin only (the API answers 403 to anyone else). 409 while the simulation plays.
+$('run-savings').addEventListener('click', async () => {
+  const button = $('run-savings');
+  button.disabled = true;
+  button.textContent = 'Running...';
+  try {
+    const run = await Api.post('api/savings/run.php', {});
+    await refresh();
+    showMessage(`Saved ${fmt(run.saved_kwh, 2)} kWh in this run.`, false);
+  } catch (error) {
+    showMessage(error.message, true);
+  } finally {
+    button.disabled = !canRun;
+    button.textContent = 'Run savings comparison';
+  }
+});
+
 $('logout').addEventListener('click', async () => {
   try {
     await Api.post('api/auth/logout.php');
@@ -109,5 +134,6 @@ $('logout').addEventListener('click', async () => {
   $('who').textContent = me.full_name;
   $('role').textContent = ROLE_NAMES[me.role];
   $('users-link').hidden = me.role !== 'SUPER_ADMIN';
+  $('run-row').hidden = me.role !== 'SUPER_ADMIN';
   await refresh();
 })().catch((error) => showMessage(error.message, true));
