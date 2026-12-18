@@ -36,6 +36,10 @@ final class ProgressTest extends TestCase
         $this->put('docs/diagrams/use-case.png', 'png1');
         $this->put('docs/diagrams/class-diagram.png', 'png2');
         $this->put('docs/demo-script.md', "# Demo\n");
+        // The demo build (SCRUM-68) needs its recording.
+        $this->put('site/demo-data/timeline.json', '[]');
+        $this->put('site/demo-data/refusals.json', '{}');
+        $this->put('site/demo-data/checkin.json', '{}');
     }
 
     protected function tearDown(): void
