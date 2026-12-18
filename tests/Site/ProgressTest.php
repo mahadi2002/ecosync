@@ -32,6 +32,7 @@ final class ProgressTest extends TestCase
         // Targets of the real progress.html links, so the link check passes.
         $this->put('site/src/site.css', 'body{}');
         $this->put('site/src/how-it-works.html', '<!doctype html>');
+        $this->put('site/src/faq.html', '<!doctype html>');
         $this->put('site/src/demo/index.html', '<!doctype html>');
         $this->put('docs/diagrams/use-case.png', 'png1');
         $this->put('docs/diagrams/class-diagram.png', 'png2');
