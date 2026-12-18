@@ -38,6 +38,8 @@ final class SimulationEngine
         private readonly ScenarioLoader $loader,
         private readonly RuleRunner $rules,
         ?Closure $clock = null,
+        /** The savings replays pass false: they integrate scenario readings on their own (EnergyIntegrator). */
+        private readonly bool $writeReadings = true,
     ) {
         $this->clock = $clock ?? static fn (): DateTimeImmutable => new DateTimeImmutable();
     }
@@ -150,12 +152,25 @@ final class SimulationEngine
         // From 00:00:00 the 00:00 rows are still due; after that a row is due once
         // the clock has passed its minute.
         $events = $this->applyRows($s, $from === 0 ? -1 : intdiv($from, 60), intdiv($to, 60), $day);
+        $this->writeMinuteReadings($from, $to, $day);
         $s['sim_time'] = $day . ' ' . gmdate('H:i:s', $to);
         if ($to >= self::DAY_SECONDS) {
             $s['running'] = false;
             $s['last_tick_real'] = null;
         }
         return [$s, $events, true];
+    }
+
+    /**
+     * One reading per ON device for every simulated minute whose start the clock reached
+     * in (from, to] (minute 00:00 on the first move of the day). Reading HH:MM:00 stands for
+     * that minute: kWh = SUM(watts) / 60000. A full day is 1440 minutes per device.
+     */
+    private function writeMinuteReadings(int $from, int $to, string $day): void
+    {
+        if ($this->writeReadings) {
+            $this->repo->logMinuteReadings($day, $from === 0 ? 0 : intdiv($from, 60) + 1, intdiv($to, 60));
+        }
     }
 
     /** @return list<array<string, mixed>> */
