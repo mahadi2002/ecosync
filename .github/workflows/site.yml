@@ -1,0 +1,148 @@
+# Showcase site (SCRUM-66/70): build and test on every relevant PR and push; deploy to Cloudflare Pages
+# from main only. A push to main updates the preview; production only from a manual run with
+# target production (G4). Environment reviewers are not offered on a free private repo. See site/DEPLOY.md.
+# Never use pull_request_target here: PR jobs must not see secrets.
+name: Site
+
+on:
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'docs/demo-script.md'
+      - 'docs/diagrams/**'
+      - 'public/**'
+      - 'composer.json'
+      - '.github/workflows/site.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'docs/demo-script.md'
+      - 'docs/diagrams/**'
+      - 'public/**'
+      - 'composer.json'
+      - '.github/workflows/site.yml'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'preview (a *.pages.dev preview URL) or production (the live site, G4)'
+        type: choice
+        options: [preview, production]
+        default: preview
+
+permissions:
+  contents: read
+  pull-requests: read # progress.php lists merged PRs with the built-in token (read-only)
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PLAYWRIGHT_VERSION: '1.63.0'
+  WRANGLER_VERSION: '4.176.0'
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2.41.0
+        with:
+          php-version: '8.2'
+          extensions: mbstring, curl
+          coverage: none
+          tools: composer
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm install -g "playwright@${PLAYWRIGHT_VERSION}"
+          playwright install --with-deps chromium
+
+      - name: Record merged work (progress.json)
+        # Fails the job on any error: no stale or empty progress page is ever published.
+        run: php site/recorder/progress.php
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Build site
+        run: php site/build.php --out=site/dist
+
+      - name: Smoke and demo tests
+        run: |
+          set -euo pipefail
+          php -S 127.0.0.1:8098 -t site/dist > "$RUNNER_TEMP/php-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 20); do
+            curl -fsS -o /dev/null http://127.0.0.1:8098/ && break
+            sleep 0.5
+          done
+          node site/tests/smoke.mjs http://127.0.0.1:8098/ site/dist
+          node site/tests/demo.mjs http://127.0.0.1:8098/
+
+      - name: Upload site
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-dist
+          path: site/dist
+          if-no-files-found: error
+          retention-days: 14
+
+  deploy:
+    name: Deploy to Cloudflare Pages
+    needs: build
+    # Only a push to main, or a manual run started from main. Never a pull request.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # A push to main and "production" runs go live; a "preview" run gets its own preview URL.
+    environment:
+      name: production
+      url: ${{ (github.event_name == 'workflow_dispatch' && inputs.target == 'production') && 'https://ecosync.mahadihasantanmay.com' || format('https://preview.{0}.pages.dev', vars.CLOUDFLARE_PAGES_PROJECT) }}
+    permissions:
+      contents: read
+    steps:
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Download site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site-dist
+          path: site/dist
+
+      - name: Deploy with Wrangler
+        run: |
+          if [ -z "$CLOUDFLARE_PAGES_PROJECT" ] || [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Missing repository variable CLOUDFLARE_PAGES_PROJECT or a Cloudflare secret. See site/DEPLOY.md."
+            exit 1
+          fi
+          npx --yes "wrangler@${WRANGLER_VERSION}" pages deploy site/dist \
+            --project-name="$CLOUDFLARE_PAGES_PROJECT" --branch="$PAGES_BRANCH" \
+            --commit-hash="$GITHUB_SHA" --commit-dirty=true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          # Pages treats branch "main" as production; any other branch is a preview deployment.
+          PAGES_BRANCH: ${{ (github.event_name == 'workflow_dispatch' && inputs.target == 'production') && 'main' || 'preview' }}
