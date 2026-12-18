@@ -35,8 +35,10 @@ function el(tag, className, text) {
   return node;
 }
 
-function cell(content) {
+// label: shown before the value when the table stacks into cards on a phone (app.css .stack).
+function cell(content, label) {
   const td = el('td');
+  if (label) td.dataset.label = label;
   if (content instanceof Node) td.append(content);
   else td.textContent = content ?? '';
   return td;
@@ -90,8 +92,8 @@ function render() {
   $('rule-add').hidden = !canWrite;
   $('rule-rows').replaceChildren(...rules.map((rule) => {
     const tr = el('tr');
-    tr.append(cell(String(rule.priority)), cell(rule.name), cell(describe(rule)),
-      cell(rule.grace_minutes === 0 ? 'None' : `${rule.grace_minutes} min`));
+    tr.append(cell(String(rule.priority), 'Priority'), cell(el('strong', null, rule.name)), cell(describe(rule)),
+      cell(rule.grace_minutes === 0 ? 'None' : `${rule.grace_minutes} min`, 'Grace'));
     tr.append(cell(el('span', `badge ${rule.enabled ? 'active' : ''}`, rule.enabled ? 'Enabled' : 'Disabled')));
     if (canWrite) {
       const actions = el('div', 'row-actions');
