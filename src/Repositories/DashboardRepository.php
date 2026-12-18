@@ -94,4 +94,64 @@ class DashboardRepository
         $time = $this->pdo->query('SELECT sim_time FROM sim_state WHERE id = 1')->fetchColumn();
         return $time === false ? null : substr((string) $time, 0, 10);
     }
+
+    /** The simulated clock (Y-m-d H:i:s) from sim_state, or null if the simulation is not set up. */
+    public function simTime(): ?string
+    {
+        $time = $this->pdo->query('SELECT sim_time FROM sim_state WHERE id = 1')->fetchColumn();
+        return $time === false ? null : (string) $time;
+    }
+
+    /**
+     * kWh per zone between two times (from included, to excluded), one query for every zone.
+     * kWh = SUM(watts) / 60000, the same rule as kwhOfDay(). Zones with no readings give 0.
+     *
+     * @return list<array{zone: string, kwh: float}>
+     */
+    public function kwhByZone(string $from, string $to): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT z.name AS zone, COALESCE(SUM(r.watts), 0) / 60000 AS kwh
+             FROM zones z
+             LEFT JOIN devices d ON d.zone_id = z.id
+             LEFT JOIN energy_readings r ON r.device_id = d.id AND r.sim_time >= ? AND r.sim_time < ?
+             GROUP BY z.id, z.name'
+        );
+        $stmt->execute([$from, $to]);
+        return array_map(
+            static fn (array $row): array => ['zone' => (string) $row['zone'], 'kwh' => (float) $row['kwh']],
+            $stmt->fetchAll()
+        );
+    }
+
+    /**
+     * Occupied minutes per zone between two times (from included, to excluded), one query for
+     * every zone. An occupancy_log row sets the state from its sim_time until the zone's next
+     * row. Only the part inside [from, to) counts, so a row from before "from" still counts
+     * from "from" on. Rows at or after "to" are ignored, so nothing after the current time counts.
+     *
+     * @return list<array{zone: string, minutes: int}>
+     */
+    public function occupiedMinutesByZone(string $from, string $to): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT z.name AS zone,
+                    COALESCE(SUM(CASE WHEN seg.occupied = 1 AND seg.start_at < seg.end_at
+                                      THEN TIMESTAMPDIFF(MINUTE, seg.start_at, seg.end_at) ELSE 0 END), 0) AS minutes
+             FROM zones z
+             LEFT JOIN (
+                 SELECT o.zone_id, o.occupied,
+                        GREATEST(o.sim_time, ?) AS start_at,
+                        LEAST(COALESCE(LEAD(o.sim_time) OVER (PARTITION BY o.zone_id ORDER BY o.sim_time, o.id), ?), ?) AS end_at
+                 FROM occupancy_log o
+                 WHERE o.sim_time < ?
+             ) seg ON seg.zone_id = z.id
+             GROUP BY z.id, z.name'
+        );
+        $stmt->execute([$from, $to, $to, $to]);
+        return array_map(
+            static fn (array $row): array => ['zone' => (string) $row['zone'], 'minutes' => (int) $row['minutes']],
+            $stmt->fetchAll()
+        );
+    }
 }
