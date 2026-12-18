@@ -223,3 +223,8 @@ td a.button { padding: 5px 12px; font-size: .875rem; }
   .alert-body { flex-basis: calc(100% - 100px); }
   .nav { gap: 12px; }
 }
+/* Reports (SCRUM-38) */
+.chart-box { position: relative; height: 320px; margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) { .chart-box { height: 260px; } }
