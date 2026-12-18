@@ -3,7 +3,7 @@
 // Stand-in for public/assets/js/api.js on the showcase site (SCRUM-68).
 // Same members: session, me, get, post, put, patch, delete. Every answer comes from the
 // recording in ../data/ (made by site/recorder/record.php from the app's own classes) plus
-// what this visitor did. No network calls except reading those three JSON files.
+// what this visitor did. No network calls except reading those four JSON files.
 const Api = (() => {
   const DATA = new URL('../data/', document.currentScript.src).href;
   const CHECKINS_KEY = 'ecosync-demo-checkins'; // { "Room 301": { occupied, minute } }, shared by tabs
@@ -17,6 +17,7 @@ const Api = (() => {
   let loaded = null;
   const clock = { seconds: 0, speed: 60, running: false, lastTickMs: null };
   const toggles = new Map(); // device id => { state, override_until, recorded } until reset or reload
+  const readAlerts = new Set(); // alert ids this visitor marked read, until reload
 
   const fail = (status, message) => Object.assign(new Error(message), { status });
 
@@ -29,14 +30,14 @@ const Api = (() => {
     if (loaded === null) {
       loaded = (async () => {
         try {
-          const [timeline, refusals, checkin] = await Promise.all(
-            ['timeline', 'refusals', 'checkin'].map(async (name) => {
+          const [timeline, refusals, checkin, extras] = await Promise.all(
+            ['timeline', 'refusals', 'checkin', 'extras'].map(async (name) => {
               const response = await fetch(`${DATA}${name}.json`, { credentials: 'omit' });
               if (!response.ok) throw new Error(`HTTP ${response.status}`);
               return response.json();
             }),
           );
-          return prepare(timeline, refusals, checkin);
+          return prepare(timeline, refusals, checkin, extras);
         } catch {
           loaded = null;
           throw fail(0, 'Cannot reach the server. Try again.');
@@ -47,14 +48,14 @@ const Api = (() => {
   }
 
   // Entries hold only what changed: lay them over each other so every minute has a full state.
-  function prepare(timeline, refusals, checkin) {
+  function prepare(timeline, refusals, checkin, extras) {
     const full = [];
     let state = {};
     for (const entry of timeline) {
       state = { ...state, ...entry };
       full.push(state);
     }
-    return { timeline, full, refusals, checkin, day: timeline[0].sim_time.slice(0, 10) };
+    return { timeline, full, refusals, checkin, extras, day: timeline[0].sim_time.slice(0, 10) };
   }
 
   const clockMinute = () => Math.floor(clock.seconds / 60);
@@ -286,6 +287,46 @@ const Api = (() => {
     return { zone: publicZone(data, name, body.occupied), sim_time: stamp(data, minute * 60) };
   }
 
+  // Alerts and activity up to the dashboard's clock there; the other pages show the whole recorded day.
+  const visibleMinute = () => (document.getElementById('simulation') !== null ? clockMinute() : 24 * 60);
+  const minuteOf = (simTime) => Number(simTime.slice(11, 13)) * 60 + Number(simTime.slice(14, 16));
+
+  // GET api/alerts.php?unread=1&limit=N, newest first, like AlertService::list.
+  function alerts(data, query) {
+    const limit = query.has('limit') ? Number(query.get('limit')) : 50;
+    if (!Number.isInteger(limit) || limit < 1 || limit > 200) throw fail(422, 'limit must be from 1 to 200');
+    const upTo = visibleMinute();
+    return data.extras.alerts
+      .filter((a) => a.sim_time === null || minuteOf(a.sim_time) <= upTo)
+      .map((a) => ({ ...a, is_read: a.is_read || readAlerts.has(a.id) }))
+      .filter((a) => query.get('unread') !== '1' || !a.is_read)
+      .slice(0, limit);
+  }
+
+  // POST api/alerts.php {ids} or {all: true}: marked read in this tab only, until reload.
+  function markRead(data, body) {
+    const unread = alerts(data, new URLSearchParams('unread=1&limit=200'));
+    let ids;
+    if (body.all === true) ids = unread.map((a) => a.id);
+    else if (Array.isArray(body.ids)) ids = unread.filter((a) => body.ids.includes(a.id)).map((a) => a.id);
+    else throw fail(422, 'Send {"ids": [1, 2]} or {"all": true}');
+    ids.forEach((id) => readAlerts.add(id));
+    return { marked: ids.length };
+  }
+
+  // GET api/activity.php?since=&limit=, newest first, like ActivityService::feed.
+  function activity(data, query) {
+    const since = query.get('since');
+    const after = since === null || since === '' ? 0 : Number(since);
+    const limit = Math.min(Number(query.get('limit') ?? 50) || 50, 200);
+    const upTo = visibleMinute();
+    const items = data.extras.activity
+      .filter((i) => i.id > after && (i.sim_time === null || minuteOf(i.sim_time) <= upTo))
+      .slice(0, limit);
+    const next = items.length > 0 ? String(items[0].id) : (since === null || since === '' ? null : since);
+    return { items: structuredClone(items), next_since: next };
+  }
+
   async function send(method, url, body) {
     const [path, search = ''] = String(url).split('?');
     const query = new URLSearchParams(search);
@@ -312,15 +353,20 @@ const Api = (() => {
       case 'GET api/occupancy.php':
       case 'POST api/occupancy.php':
         return occupancyApi(data, method, query, body ?? {});
-      // Alerts and the activity feed are not recorded: the demo shows them empty (SCRUM-34).
       case 'GET api/alerts.php':
-        return [];
+        return alerts(data, query);
+      case 'POST api/alerts.php':
+        return markRead(data, body ?? {});
       case 'GET api/activity.php':
-        return { items: [], next_since: null };
+        return activity(data, query);
+      case 'GET api/rules.php':
+        return structuredClone(data.extras.rules);
+      case 'GET api/savings.php':
+        return structuredClone(data.extras.savings);
       default:
         break;
     }
-    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && /^api\/(zones|devices|auth\/logout)\.php$/.test(path)) {
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && /^api\/(zones|devices|rules|savings\/run|auth\/logout)\.php$/.test(path)) {
       throw fail(403, 'Not available in the demo');
     }
     console.error(`demo-api: no recorded answer for ${route}`);

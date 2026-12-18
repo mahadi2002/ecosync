@@ -35,8 +35,16 @@ final class SiteBuilder
         '~\b(EcoSync|Operator)@2026\b~i' => 'the demo password',
     ];
     /** App pages copied into dist/demo/ (a page that does not exist yet is skipped). */
-    private const DEMO_PAGES = ['dashboard.html', 'zones.html', 'checkin.html'];
-    private const DEMO_DATA = ['timeline.json', 'refusals.json', 'checkin.json'];
+    private const DEMO_PAGES = ['dashboard.html', 'zones.html', 'checkin.html', 'reports.html', 'alerts.html', 'rules.html'];
+    private const DEMO_DATA = ['timeline.json', 'refusals.json', 'checkin.json', 'extras.json'];
+    /**
+     * Vendored browser libraries a demo page may load, and where they go in dist/demo/.
+     * They move out of a "vendor" folder because the output check refuses that name
+     * (it stands for Composer's vendor/). Each one ships with its licence file.
+     */
+    private const DEMO_LIBS = [
+        'assets/vendor/chartjs/chart.umd.js' => ['assets/lib/chart.umd.js', 'assets/vendor/chartjs/LICENSE.md', 'assets/lib/chart.LICENSE.md'],
+    ];
     private const DEMO_BANNER = '<div class="demo-banner" role="note"><strong>Demo on a recorded day.</strong> '
         . 'Changes stay in your browser and reset when you reload. <a href="../index.html">Back to the EcoSync site</a></div>';
     private const HEADERS = <<<'TXT'
@@ -341,6 +349,7 @@ TXT;
                 continue;
             }
             $html = $swapped;
+            $html = $this->copyDemoLibs($page, $html);
             $this->copyDemoAssets($page, $html);
 
             $html = str_replace('</head>', '  <link rel="stylesheet" href="assets/demo.css">' . "\n</head>", $html);
@@ -369,6 +378,30 @@ TXT;
                 }
             }
         }
+    }
+
+    /** Copies the allowed vendored libraries a demo page loads and points its script tags at the copies. */
+    private function copyDemoLibs(string $page, string $html): string
+    {
+        preg_match_all('~src="(assets/vendor/[^"]+)"~', $html, $found);
+        foreach (array_unique($found[1]) as $src) {
+            if (!isset(self::DEMO_LIBS[$src])) {
+                $this->errors[] = "public/$src is not an allowed demo library (needed by $page)";
+                continue;
+            }
+            [$to, $license, $licenseTo] = self::DEMO_LIBS[$src];
+            foreach ([[$src, $to], [$license, $licenseTo]] as [$fromRel, $toRel]) {
+                $from = $this->root . "/public/$fromRel";
+                if (!is_file($from) || is_link($from)) {
+                    $this->errors[] = "public/$fromRel is missing (needed by $page)";
+                    continue 2;
+                }
+                $this->makeDir(dirname($this->out . "/demo/$toRel"));
+                $this->copyFile($from, $this->out . "/demo/$toRel");
+            }
+            $html = str_replace('src="' . $src . '"', 'src="' . $to . '"', $html);
+        }
+        return $html;
     }
 
     /** Copies the scripts and style sheets a demo page names, except api.js. */
