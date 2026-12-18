@@ -1,5 +1,6 @@
 # Showcase site (SCRUM-66/70): build and test on every relevant PR and push; deploy to Cloudflare Pages
-# from main only, after the owner approves the `production` environment. See site/DEPLOY.md.
+# from main only. A push to main updates the preview; production only from a manual run with
+# target production (G4). Environment reviewers are not offered on a free private repo. See site/DEPLOY.md.
 # Never use pull_request_target here: PR jobs must not see secrets.
 name: Site
 
@@ -115,7 +116,7 @@ jobs:
     # A push to main and "production" runs go live; a "preview" run gets its own preview URL.
     environment:
       name: production
-      url: ${{ (github.event_name == 'workflow_dispatch' && inputs.target == 'preview') && format('https://preview.{0}.pages.dev', vars.CLOUDFLARE_PAGES_PROJECT) || 'https://ecosync.mahadihasantanmay.com' }}
+      url: ${{ (github.event_name == 'workflow_dispatch' && inputs.target == 'production') && 'https://ecosync.mahadihasantanmay.com' || format('https://preview.{0}.pages.dev', vars.CLOUDFLARE_PAGES_PROJECT) }}
     permissions:
       contents: read
     steps:
@@ -144,4 +145,4 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
           # Pages treats branch "main" as production; any other branch is a preview deployment.
-          PAGES_BRANCH: ${{ (github.event_name == 'workflow_dispatch' && inputs.target == 'preview') && 'preview' || 'main' }}
+          PAGES_BRANCH: ${{ (github.event_name == 'workflow_dispatch' && inputs.target == 'production') && 'main' || 'preview' }}
