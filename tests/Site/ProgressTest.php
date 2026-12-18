@@ -165,6 +165,45 @@ final class ProgressTest extends TestCase
         $this->assertStringContainsString('Work merged so far', $html);
         $this->assertStringContainsString('SCRUM-67', $html);
         $this->assertStringContainsString('+2 other merges', $html);
+        $this->assertStringContainsString('<ol class="timeline">', $html);
+    }
+
+    public function testMergeNamingTwoTicketsIsListedOnceWithBothKeys(): void
+    {
+        $this->writeProgressJson($this->summary());
+        $this->assertSame([], $this->build());
+        $html = $this->progressHtml();
+        $this->assertSame(1, substr_count($html, 'SCRUM-68 and SCRUM-69 shared work'));
+        $this->assertMatchesRegularExpression(
+            '~shared work<div class="keys"><span class="chip">SCRUM-68</span><span class="chip">SCRUM-69</span></div>~',
+            $html
+        );
+        $this->assertSame(4, substr_count($html, '<li><time'));
+    }
+
+    public function testTimelineIsNewestFirstAndKeysSortNaturally(): void
+    {
+        $this->writeProgressJson(['built_at' => self::BUILT_AT, 'other_count' => 0, 'tickets' => [
+            ['key' => 'SCRUM-9', 'last_merged' => '2026-12-01T09:00:00Z', 'titles' => ['old one', 'shared']],
+            ['key' => 'SCRUM-10', 'last_merged' => '2026-12-10T09:00:00Z', 'titles' => ['shared']],
+            ['key' => 'SCRUM-11', 'last_merged' => '2026-12-05T09:00:00Z', 'titles' => ['middle']],
+        ]]);
+        $this->assertSame([], $this->build());
+        $html = $this->progressHtml();
+        $this->assertSame(1, substr_count($html, 'shared'));
+        $this->assertLessThan(strpos($html, 'middle'), strpos($html, 'shared'));
+        $this->assertLessThan(strpos($html, 'old one'), strpos($html, 'middle'));
+        $this->assertStringContainsString('<time datetime="2026-12-10">2026-12-10</time>shared<div class="keys"><span class="chip">SCRUM-9</span><span class="chip">SCRUM-10</span></div>', $html);
+    }
+
+    public function testEmptyTicketsShowEmptyStateWithoutTimeline(): void
+    {
+        $this->writeProgressJson(['built_at' => self::BUILT_AT, 'tickets' => [], 'other_count' => 3]);
+        $this->assertSame([], $this->build());
+        $html = $this->progressHtml();
+        $this->assertStringContainsString('No SCRUM ticket is named in a merged pull request yet.', $html);
+        $this->assertStringNotContainsString('<ol', $html);
+        $this->assertStringContainsString('+3 other merges', $html);
     }
 
     public function testMissingProgressJsonShowsNoteAndBuildPasses(): void
