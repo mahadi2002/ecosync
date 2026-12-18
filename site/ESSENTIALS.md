@@ -8,7 +8,7 @@ A static public site at ecosync.mahadihasantanmay.com: what EcoSync is, its desi
 - Build and recorder: PHP 8.1+ CLI using the app's own classes (`vendor/autoload.php`), MariaDB 10.11 in the Action
 - Docs rendering: league/commonmark (composer dev dependency), HTML stripped, unsafe links off
 - Tests: PHPUnit 10.5 (recorder, build); Playwright (smoke test, preinstalled Chromium)
-- Host: Cloudflare Workers static assets via `wrangler deploy` from GitHub Actions (after G3)
+- Host: Cloudflare Pages (Direct Upload) via `wrangler pages deploy` from GitHub Actions (after G3)
 
 ## Data
 - `site/demo-data/timeline.json`: only minutes where something changed: tick state (clock, occupancy, events, rule decisions) + dashboard, zones, devices answers; demo-api uses the last entry at or before the visitor's minute

@@ -17,8 +17,8 @@ flowchart LR
     SRC["site/src/*.html, css, js"] --> BUILD
     APP["public/*.html + assets/ from main"] --> BUILD
   end
-  BUILD -->|site/dist/| DEPLOY["wrangler deploy\n(main only, after G3)"]
-  DEPLOY --> CF["Cloudflare Workers static assets\necosync.mahadihasantanmay.com"]
+  BUILD -->|site/dist/| DEPLOY["wrangler pages deploy\n(main only, after G3 + production approval)"]
+  DEPLOY --> CF["Cloudflare Pages (Direct Upload)\necosync.mahadihasantanmay.com"]
   CF --> V["Visitor browser\ndemo-api.js serves the recording"]
 ```
 
@@ -96,7 +96,7 @@ Visitor changes last until reset, reload or the next recorded change to the same
    - `X-Content-Type-Options: nosniff`
    - `Referrer-Policy: no-referrer`
 
-   Support for `_headers` on Workers static assets is ⚠ to be confirmed at SCRUM-70; if it's missing, the fallback is a `<meta>` CSP.
+   Cloudflare Pages reads `_headers` (⚠ to confirm on the first preview deploy); if it's missing, the fallback is a `<meta>` CSP.
 
 ## Progress (SCRUM-69)
 
@@ -123,13 +123,13 @@ Visitor changes last until reset, reload or the next recorded change to the same
 - **Trade-off:** writes stay in the visitor's browser, and what isn't recorded can't be shown. Until SCRUM-26 merges, the recording shows occupancy and scenario events, not automation.
 - **Revisit:** if faculty need a shared live state (direction B: Render + TiDB).
 
-## ADR-2 Cloudflare Workers static assets, deployed from GitHub Actions
+## ADR-2 Cloudflare Pages (Direct Upload), deployed from GitHub Actions
 - **Context:** DNS is already on Cloudflare. The recorder needs PHP and MariaDB, which the Actions runner has.
 - **Options:**
   - Pages with Git integration: can't run the recorder.
   - Pages via wrangler.
   - Workers static assets via wrangler.
-- **Decision:** Workers static assets, assets only. Fall back to Pages if the custom domain is simpler there at SCRUM-70.
+- **Decision (revised 2026-12-18, SCRUM-70):** Pages via `wrangler pages deploy` (Direct Upload). The site is assets only, Pages serves `_headers` and custom domains without a Worker script, and a rollback is one click in the dashboard. Workers static assets stays the alternative. Confirmed by the owner at G3.
 - **Trade-off:** one Cloudflare API token stored as a GitHub secret (G3). No Cloudflare preview URL per PR; the PR artifact takes that role.
 
 ## ADR-3 Progress from GitHub, not Jira
@@ -152,7 +152,7 @@ As Super Admin, the manual safety refusal never fires (`DeviceToggleService.php:
 ## Cost
 | | Expected (≈50 visitors/day) | 10x |
 |---|---|---|
-| Cloudflare Workers static assets | $0 (static asset requests free ⚠ checked at SCRUM-70) | $0 |
+| Cloudflare Pages (free plan) | $0 (static requests free; ⚠ limits to re-check before G3, see site/DEPLOY.md) | $0 |
 | GitHub Actions, private repo | $0 within the free minutes (⚠ 2,000/month, checked at SCRUM-70). CI runs 3 jobs per PR and per push, and the site adds about 4 min per run; with path filters, about 60 merges/month ≈ 500–700 min in total | builds scale with merges, not visitors |
 | Domain | already owned | — |
 
