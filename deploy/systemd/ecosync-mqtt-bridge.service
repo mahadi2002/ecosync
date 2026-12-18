@@ -1,0 +1,20 @@
+# MQTT bridge (CR-001, SCRUM-100): stores sensor readings published to the local broker.
+[Unit]
+Description=EcoSync MQTT bridge
+After=network-online.target mosquitto.service mariadb.service
+Wants=network-online.target
+
+[Service]
+User=ecosync
+WorkingDirectory=/srv/ecosync
+ExecStart=/usr/bin/php /srv/ecosync/bin/mqtt-bridge.php
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/log/ecosync
+StandardOutput=append:/var/log/ecosync/mqtt-bridge.log
+StandardError=append:/var/log/ecosync/mqtt-bridge.log
+
+[Install]
+WantedBy=multi-user.target
