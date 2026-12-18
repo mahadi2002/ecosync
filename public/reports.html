@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reports - EcoSync</title>
+  <link rel="stylesheet" href="assets/css/app.css">
+  <script src="assets/vendor/chartjs/chart.umd.js" defer></script>
+  <script src="assets/js/api.js" defer></script>
+  <script src="assets/js/reports.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./">EcoSync</a>
+    <nav class="nav" aria-label="Main">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="zones.html">Zones</a>
+      <a href="reports.html" aria-current="page">Reports</a>
+      <a href="users.html" id="users-link" hidden>Users</a>
+    </nav>
+    <span class="who"><span id="who"></span> <span class="badge role" id="role"></span></span>
+    <button class="secondary" type="button" id="refresh">Refresh</button>
+    <button class="secondary" type="button" id="logout">Log out</button>
+  </header>
+
+  <main class="page">
+    <h1>Savings report</h1>
+    <p class="muted" id="updated"></p>
+    <p class="message" id="message" role="status" hidden></p>
+    <p class="message" id="note" hidden></p>
+
+    <p class="message" id="empty" hidden>No savings runs yet. Run a savings comparison to see results here.</p>
+
+    <div id="content" hidden>
+      <section class="kpis" aria-label="Latest run">
+        <article class="kpi">
+          <h2>Energy saved</h2>
+          <p class="value" id="kpi-kwh">-</p>
+          <p class="sub" id="kpi-kwh-sub"></p>
+        </article>
+        <article class="kpi">
+          <h2>CO2 saved</h2>
+          <p class="value" id="kpi-co2">-</p>
+          <p class="sub">Latest run</p>
+        </article>
+        <article class="kpi">
+          <h2>Cost saved</h2>
+          <p class="value" id="kpi-bdt">-</p>
+          <p class="sub">Latest run</p>
+        </article>
+      </section>
+
+      <h2 class="section-title">Baseline vs automated energy</h2>
+      <div class="chart-box">
+        <canvas id="chart" role="img" aria-label="Bar chart of baseline and automated kWh for the last runs. The same figures are in the table below, Recent runs."></canvas>
+      </div>
+
+      <h2 class="section-title">Recent runs</h2>
+      <div class="table-wrap">
+        <table>
+          <caption class="sr-only">Last 10 savings runs, newest first</caption>
+          <thead>
+            <tr><th scope="col">Run</th><th scope="col">Scenario</th><th scope="col">Date</th><th scope="col">Baseline kWh</th><th scope="col">Automated kWh</th><th scope="col">Saved kWh</th><th scope="col">CO2 saved kg</th><th scope="col">BDT saved</th></tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
