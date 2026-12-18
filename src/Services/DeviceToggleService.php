@@ -14,18 +14,14 @@ use App\Repositories\SettingsRepository;
 /** Manual ON/OFF from the dashboard (FR-06, NFR-03, NFR-04). */
 final class DeviceToggleService
 {
-    /** Manual moves the device state machine allows: from => allowed targets. */
-    private const MANUAL_MOVES = [
-        'OFF' => ['ON'],
-        'ON' => ['OFF'],
-        'THROTTLED' => ['OFF'],
-        'PAUSED' => ['OFF'],
-    ];
+    private readonly DeviceStateMachine $machine;
 
     public function __construct(
         private readonly DeviceStateRepository $devices,
         private readonly SettingsRepository $settings,
+        ?DeviceStateMachine $machine = null,
     ) {
+        $this->machine = $machine ?? new DeviceStateMachine();
     }
 
     /**
@@ -44,7 +40,8 @@ final class DeviceToggleService
             return self::output($device);
         }
 
-        self::checkManualChange($device['state'], $state, (bool) $device['safety_critical'], $user->role);
+        self::checkRole($state, (bool) $device['safety_critical'], $user->role);
+        $this->machine->assertAllowed($device, $state, 'MANUAL');
 
         $minutes = max(1, (int) ($this->settings->all()['override_minutes'] ?? 60));
         $mayStop = $user->role === User::SUPER_ADMIN;
@@ -54,14 +51,20 @@ final class DeviceToggleService
         return self::output($this->devices->find($deviceId) ?? throw new NotFoundException('Device not found'));
     }
 
-    /** Throws when this person may not make this manual change. */
-    public static function checkManualChange(string $from, string $to, bool $safetyCritical, string $role): void
+    /** Throws when this person may not make this manual change (role check, then the state machine). */
+    public static function checkManualChange(string $from, string $to, bool $safetyCritical, string $role, string $category): void
+    {
+        self::checkRole($to, $safetyCritical, $role);
+        $reason = DeviceStateMachine::refusal($from, $to, $category, $safetyCritical, 'MANUAL');
+        if ($reason !== null) {
+            throw new ConflictException($reason);
+        }
+    }
+
+    private static function checkRole(string $to, bool $safetyCritical, string $role): void
     {
         if ($to === 'OFF' && $safetyCritical && $role !== User::SUPER_ADMIN) {
             throw new ForbiddenException('Safety-critical devices can only be switched off by the Super Admin');
-        }
-        if (!in_array($to, self::MANUAL_MOVES[$from] ?? [], true)) {
-            throw new ConflictException("A $from device cannot be switched $to by hand");
         }
     }
 

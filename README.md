@@ -266,3 +266,19 @@ The dashboard's carbon-saved card (`kpis.carbon_saved`) now shows `{ kg, run_at 
 ## Test coverage (SCRUM-40)
 
 `composer coverage` runs PHPUnit with PCOV or Xdebug and writes the HTML report to `build/coverage/index.html`. Setup, including Xdebug on XAMPP, is in `tests/README.md`. CI uploads the same report as the `coverage-report` artifact on every run.
+
+## Device state machine (SCRUM-13)
+
+`App\Services\DeviceStateMachine` decides every device state change (NFR-03, NFR-04). THROTTLED and PAUSED exist for EV chargers only.
+
+| Change | Allowed source |
+| --- | --- |
+| OFF to ON | MANUAL, RULE |
+| ON to OFF | MANUAL, RULE |
+| ON to THROTTLED or PAUSED | RULE, EV chargers only |
+| THROTTLED or PAUSED to ON | RULE only |
+| THROTTLED or PAUSED to OFF | MANUAL only |
+
+Everything else is refused: same state to same state, THROTTLED to PAUSED and back, any SCENARIO source, unknown values, and THROTTLED or PAUSED for any other category. A RULE can never move a safety-critical device to anything but ON (NFR-03). Manual switch-off of safety-critical devices stays a Super Admin check in `DeviceToggleService`.
+
+A refusal throws a 409 and writes one line to the PHP error log, for example `EcoSync: refused state change device #4 Hall light ON->PAUSED by RULE: A LIGHTING device cannot be PAUSED`. Counting those lines measures NFR-04.
