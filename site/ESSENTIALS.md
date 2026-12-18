@@ -11,14 +11,14 @@ A static public site at ecosync.mahadihasantanmay.com: what EcoSync is, its desi
 - Host: Cloudflare Workers static assets via `wrangler deploy` from GitHub Actions (after G3)
 
 ## Data
-- `recording/timeline.json`: only minutes where something changed: tick state (clock, occupancy, events, rule decisions) + dashboard, zones, devices answers; demo-api uses the last entry at or before the visitor's minute
-- `recording/refusals.json`: manual change as Admin Operator → null or { status, message }
-- `recording/checkin.json`: fixed demo tokens → zone names, plus the BAD_TOKEN message
+- `site/demo-data/timeline.json`: only minutes where something changed: tick state (clock, occupancy, events, rule decisions) + dashboard, zones, devices answers; demo-api uses the last entry at or before the visitor's minute
+- `site/demo-data/refusals.json`: manual change as Admin Operator → null or { status, message }
+- `site/demo-data/checkin.json`: fixed demo tokens → zone names, plus the BAD_TOKEN message
 - `progress.json`: SCRUM key → merged PR titles (first line, emails/URLs removed) and dates; untagged merges only counted
 
 ## Modules
 - `site/src/`: the site's own pages
-- `site/src/demo/demo-api.js`: all 7 members of `Api` in `public/assets/js/api.js` (session, me, get, post, put, patch, delete), serves the recording; visitor check-ins in localStorage
+- `site/src/demo/assets/demo-api.js`: all 7 members of `Api` in `public/assets/js/api.js` (session, me, get, post, put, patch, delete), serves the recording; visitor check-ins in localStorage
 - `site/recorder/`: record.php, progress.php (run in CI only)
 - `site/build.php`: allowlist copy to `site/dist/`, checks, `_headers`
 

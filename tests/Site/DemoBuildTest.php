@@ -1,0 +1,217 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Site;
+
+use PHPUnit\Framework\TestCase;
+use SiteBuilder;
+
+require_once __DIR__ . '/../../site/SiteBuilder.php';
+
+/** The demo part of the build (SCRUM-68): the app's own pages and JS copied into dist/demo/ and wired to demo-api.js. */
+final class DemoBuildTest extends TestCase
+{
+    private const REPO = __DIR__ . '/../..';
+    private string $tmp;
+    private string $root;
+    private string $out;
+
+    protected function setUp(): void
+    {
+        $this->tmp = sys_get_temp_dir() . '/demobuild_' . bin2hex(random_bytes(6));
+        $this->root = $this->tmp . '/root';
+        $this->out = $this->tmp . '/out';
+        foreach (['site/src', 'site/demo-data', 'public', 'docs/demo-script.md'] as $path) {
+            $this->copy(self::REPO . '/' . $path, $this->root . '/' . $path);
+        }
+        $this->put('docs/diagrams/use-case.png', 'png1');
+        $this->put('docs/diagrams/class-diagram.png', 'png2');
+    }
+
+    protected function tearDown(): void
+    {
+        $this->rmrf($this->tmp);
+    }
+
+    /** @return list<string> */
+    private function build(): array
+    {
+        return (new SiteBuilder($this->root, $this->out))->build();
+    }
+
+    private function out(string $rel): string
+    {
+        return (string) file_get_contents($this->out . '/' . $rel);
+    }
+
+    public function testRealPagesBuildWithoutErrors(): void
+    {
+        $this->assertSame([], $this->build());
+    }
+
+    public function testDemoPagesUseDemoApiNotApi(): void
+    {
+        $this->build();
+        foreach (['dashboard', 'zones', 'checkin'] as $page) {
+            $html = $this->out("demo/$page.html");
+            $this->assertStringContainsString('<script src="assets/demo-api.js" defer></script>', $html, $page);
+            $this->assertStringNotContainsString('api.js"', str_replace('demo-api.js"', '', $html), $page);
+            $this->assertStringNotContainsString('assets/js/api.js', $html, $page);
+        }
+        $this->assertFileExists($this->out . '/demo/assets/demo-api.js');
+        $this->assertFileDoesNotExist($this->out . '/demo/assets/js/api.js');
+    }
+
+    public function testPageScriptsAndStyleAreCopiedButNotTheOthers(): void
+    {
+        $this->build();
+        foreach (['dashboard.js', 'simulation.js', 'zones.js', 'checkin.js'] as $js) {
+            $this->assertFileExists($this->out . "/demo/assets/js/$js");
+        }
+        foreach (['login.js', 'signup.js', 'users.js'] as $js) {
+            $this->assertFileDoesNotExist($this->out . "/demo/assets/js/$js");
+        }
+        $this->assertFileExists($this->out . '/demo/assets/css/app.css');
+        $this->assertFileDoesNotExist($this->out . '/demo/login.html');
+        $this->assertFileDoesNotExist($this->out . '/demo/users.html');
+    }
+
+    public function testLinksAreRewritten(): void
+    {
+        $this->build();
+        foreach (['dashboard', 'zones'] as $page) {
+            $html = $this->out("demo/$page.html");
+            $this->assertStringContainsString('<a class="brand" href="../">', $html, $page);
+            $this->assertStringNotContainsString('users.html', $html, $page);
+            $this->assertStringContainsString('id="users-link" hidden', $html, $page);
+            $this->assertMatchesRegularExpression('~<a [^>]*id="logout"[^>]*href="\.\./"[^>]*>|<a [^>]*href="\.\./"[^>]*id="logout"[^>]*>~', $html, $page);
+            $this->assertStringNotContainsString('<button class="secondary" type="button" id="logout">', $html, $page);
+        }
+    }
+
+    public function testBannerIsInsertedOnceAsANoteWithoutScript(): void
+    {
+        $this->build();
+        foreach (['dashboard', 'zones', 'checkin'] as $page) {
+            $html = $this->out("demo/$page.html");
+            $this->assertSame(1, substr_count($html, 'role="note"'), $page);
+            $this->assertStringContainsString('reset when you reload', $html, $page);
+            $this->assertStringContainsString('<link rel="stylesheet" href="assets/demo.css">', $html, $page);
+            $this->assertMatchesRegularExpression('~<body[^>]*>\s*<div class="demo-banner" role="note">~', $html, $page);
+        }
+        $this->assertSame(3, substr_count($this->out('demo/dashboard.html'), '<script'));
+    }
+
+    public function testRecordingIsCopiedUnchanged(): void
+    {
+        $this->build();
+        foreach (['timeline.json', 'refusals.json', 'checkin.json'] as $file) {
+            $this->assertFileEquals(self::REPO . "/site/demo-data/$file", $this->out . "/demo/data/$file");
+        }
+    }
+
+    public function testMissingRecordingFailsClosed(): void
+    {
+        unlink($this->root . '/site/demo-data/timeline.json');
+        $errors = $this->build();
+        $this->assertContains('site/demo-data/timeline.json is missing: run php site/recorder/record.php --out=site/demo-data', $errors);
+    }
+
+    public function testBrokenRecordingJsonFails(): void
+    {
+        file_put_contents($this->root . '/site/demo-data/refusals.json', '{nope');
+        $this->assertContains('site/demo-data/refusals.json is not valid JSON', $this->build());
+    }
+
+    public function testEmailInTheRecordingFails(): void
+    {
+        file_put_contents($this->root . '/site/demo-data/checkin.json', '{"tokens":{},"who":"someone@example.org"}');
+        $errors = $this->build();
+        $this->assertNotEmpty(array_filter($errors, static fn (string $e): bool => str_contains($e, 'site/demo-data/checkin.json') && str_contains($e, '@')));
+    }
+
+    public function testPasswordLikeContentInTheRecordingFails(): void
+    {
+        file_put_contents($this->root . '/site/demo-data/checkin.json', '{"tokens":{},"x":"EcoSync@2026"}');
+        $this->assertNotEmpty($this->build());
+    }
+
+    public function testAMissingAppPageIsSkipped(): void
+    {
+        unlink($this->root . '/public/zones.html');
+        unlink($this->root . '/public/assets/js/zones.js');
+        $dash = (string) file_get_contents($this->root . '/public/dashboard.html');
+        file_put_contents($this->root . '/public/dashboard.html', str_replace('<a href="zones.html">Zones</a>', '', $dash));
+        $index = (string) file_get_contents($this->root . '/site/src/demo/index.html');
+        file_put_contents($this->root . '/site/src/demo/index.html', str_replace('<li><a href="zones.html">Zones and devices</a></li>', '', $index));
+        $this->assertSame([], $this->build());
+        $this->assertFileDoesNotExist($this->out . '/demo/zones.html');
+        $this->assertFileExists($this->out . '/demo/dashboard.html');
+    }
+
+    public function testAnAppPageThatCallsRealApiJsStillWorksButAnUnknownScriptIsMissingFails(): void
+    {
+        $page = (string) file_get_contents($this->root . '/public/checkin.html');
+        file_put_contents($this->root . '/public/checkin.html', str_replace('assets/js/checkin.js', 'assets/js/gone.js', $page));
+        $errors = $this->build();
+        $this->assertContains('public/assets/js/gone.js is missing (needed by checkin.html)', $errors);
+    }
+
+    public function testAPageWithoutTheApiScriptFails(): void
+    {
+        $page = (string) file_get_contents($this->root . '/public/checkin.html');
+        file_put_contents($this->root . '/public/checkin.html', str_replace('<script src="assets/js/api.js" defer></script>', '', $page));
+        $this->assertContains('public/checkin.html has no assets/js/api.js script to swap for demo-api.js', $this->build());
+    }
+
+    public function testDemoDoesNotShipTheAppsPhpOrUsersPage(): void
+    {
+        $this->build();
+        $this->assertDirectoryDoesNotExist($this->out . '/demo/api');
+        $this->assertFileDoesNotExist($this->out . '/demo/index.php');
+    }
+
+    private function put(string $rel, string $body): void
+    {
+        $p = $this->root . '/' . $rel;
+        if (!is_dir(dirname($p))) {
+            mkdir(dirname($p), 0777, true);
+        }
+        file_put_contents($p, $body);
+    }
+
+    private function copy(string $from, string $to): void
+    {
+        if (is_dir($from)) {
+            mkdir($to, 0777, true);
+            foreach (scandir($from) ?: [] as $e) {
+                if ($e !== '.' && $e !== '..') {
+                    $this->copy("$from/$e", "$to/$e");
+                }
+            }
+            return;
+        }
+        if (!is_dir(dirname($to))) {
+            mkdir(dirname($to), 0777, true);
+        }
+        copy($from, $to);
+    }
+
+    private function rmrf(string $p): void
+    {
+        if (is_link($p) || is_file($p)) {
+            unlink($p);
+            return;
+        }
+        if (!is_dir($p)) {
+            return;
+        }
+        foreach (scandir($p) ?: [] as $e) {
+            if ($e !== '.' && $e !== '..') {
+                $this->rmrf($p . '/' . $e);
+            }
+        }
+        rmdir($p);
+    }
+}
