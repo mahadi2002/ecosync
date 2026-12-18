@@ -127,15 +127,41 @@ try {
   check((await zones.locator('#zone-rows tr').count()) === 4, 'zones page lists the 4 recorded zones');
   await shot(zones, 'zones-1280');
 
+  // Reports show the recorded savings run and its chart.
+  const reports = await open();
+  await reports.goto(`${base}demo/reports.html`, { waitUntil: 'networkidle' });
+  await reports.locator('#kpi-kwh').filter({ hasText: 'kWh' }).waitFor();
+  check((await reports.locator('#kpi-kwh').textContent()).trim() === '14.62 kWh', 'reports show the recorded 14.62 kWh saved');
+  check((await reports.locator('#rows tr').count()) >= 1, 'reports list the recorded run');
+  check(await reports.evaluate(() => typeof window.Chart === 'function'), 'Chart.js loads from assets/lib');
+  await shot(reports, 'reports-1280');
+
+  // Rules list the recorded rules; alerts list the recorded day and mark read in memory.
+  const rules = await open();
+  await rules.goto(`${base}demo/rules.html`, { waitUntil: 'networkidle' });
+  check((await rules.locator('#rule-rows tr').count()) === 4, 'rules page lists the 4 recorded rules');
+  await shot(rules, 'rules-1280');
+
+  const alerts = await open();
+  await alerts.goto(`${base}demo/alerts.html`, { waitUntil: 'networkidle' });
+  const alertRows = await alerts.locator('#alert-list li').count();
+  check(alertRows === 22, `alerts page lists the 22 recorded alerts (saw ${alertRows})`);
+  const unread = () => alerts.locator('#alert-list li:not(.read)').count();
+  const unreadBefore = await unread();
+  await alerts.locator('#alert-list li button').first().click();
+  await alerts.waitForTimeout(300);
+  check((await unread()) === unreadBefore - 1, 'mark read works in memory');
+  await shot(alerts, 'alerts-1280');
+
   // No sideways scroll at phone width, no console errors anywhere above.
-  for (const page of ['dashboard', 'zones', 'checkin']) {
+  for (const page of ['dashboard', 'zones', 'checkin', 'reports', 'alerts', 'rules']) {
     const p = await open();
     await p.setViewportSize({ width: 390, height: 844 });
     await p.goto(`${base}demo/${page}.html${page === 'checkin' ? `?token=${TOKEN_301}` : ''}`, { waitUntil: 'networkidle' });
     await p.waitForTimeout(300);
     const over = await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
     check(!over, `${page} has no sideways scroll at 390 px`);
-    if (page === 'dashboard') await shot(p, 'dashboard-390');
+    if (['dashboard', 'reports', 'alerts', 'rules'].includes(page)) await shot(p, `${page}-390`);
     await p.close();
   }
 } catch (e) {

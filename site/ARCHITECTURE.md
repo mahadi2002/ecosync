@@ -52,7 +52,7 @@ The engine is wired with `NoRules` until SCRUM-26 lands (`src/Simulation/Simulat
 2. **Record changes only:** step one simulated minute at a time through the day. Save an entry to `timeline.json` only when something changed: `events` or `rule_decisions` not empty, or the dashboard/zones/devices answers differ from the last saved ones (compared with `generated_at` removed). Each entry holds the minute, the tick state (clock, occupancy, events, rule decisions) and the three answers. demo-api uses the **last entry at or before** the visitor's minute. With today's 49 scenario rows that is about 20–50 entries. Every entry stays under 300 kB in total.
 3. **`refusals.json`:** run `DeviceToggleService::checkManualChange()` for every from × to × safety-critical × category as an Admin Operator (role `ADMIN`), keyed `FROM>TO|safety(0/1)|CATEGORY` (e.g. `ON>OFF|1|IT_LOAD`), storing `null` or `{ status, message }` from the exception. `from = to` is `null` (the app answers "already in that state" before checking). The category is passed only if the method takes it (a branch adds a 5th parameter); the key keeps it either way (403 for the safety rule, 409 for moves that aren't allowed). Toggle answers also return `override_until` = visitor time + 1 hour, as the app does.
 4. **`checkin.json`:** `{ tokens: { <demo token>: <zone name> }, bad_token: { status: 404, message } }`, the message from `OccupancyService::BAD_TOKEN`.
-5. **Committed copy:** `record.php --out=site/demo-data` writes the three files; they are committed and the build copies them to `dist/demo/data/`. The build fails if one is missing, is not JSON or contains an `@`.
+5. **Committed copy:** `record.php --out=site/demo-data` writes the four files (`extras.json` holds rules, alerts, activity and the savings answer); they are committed and the build copies them to `dist/demo/data/`. The build fails if one is missing, is not JSON or contains an `@`.
 
 ## demo-api.js contract
 
@@ -76,7 +76,7 @@ Visitor changes last until reset, reload or the next recorded change to the same
 ## Build (`build.php`)
 
 1. Copy `site/src/` into `dist/`.
-2. **Copy the app pages** from an allowlist (`dashboard.html`, `zones.html`, `checkin.html`; later rules, alerts, reports and Eco Board when they exist) into `dist/demo/`, with only the scripts and style sheets those pages name (never `api.js`, `login.js`, `signup.js` or `users.js`).
+2. **Copy the app pages** from an allowlist (`dashboard.html`, `zones.html`, `checkin.html`, `reports.html`, `alerts.html`, `rules.html`; Eco Board later) into `dist/demo/`, with only the scripts and style sheets those pages name (never `api.js`, `login.js`, `signup.js` or `users.js`). Vendored libraries are copied only from an allowlist (Chart.js, with its licence) into `assets/lib/`, because the output check refuses a `vendor` folder.
    - Swap the `api.js` script tag for `assets/demo-api.js` (from `site/src/demo/assets/`, next to `demo.css` for the banner; CSP forbids inline style).
    - Insert a static banner (`role="note"`, no script).
    - Point the brand link (`./`) at `../`, drop the `href` of the hidden `users.html` link (the page script still needs the element), and turn Logout into a link to `../` labelled "Leave demo" (it keeps `id="logout"`; the page's click handler then gets the demo's 403 and the link navigates).
