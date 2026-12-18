@@ -276,6 +276,16 @@ How a run works:
 
 The dashboard's carbon-saved card (`kpis.carbon_saved`) now shows `{ kg, run_at }` of the latest run, and `kg: null` before the first run.
 
+## Weekly report (SCRUM-92)
+
+A one-page summary of one ISO week, for the facility manager to print or save as PDF. `src/Services/WeeklyReportService.php` builds it; the SQL is in `src/Repositories/WeeklyReportRepository.php`. The page is `weekly.html` (linked from Reports as "Weekly summary") with a week picker and a **Print or save as PDF** button; the print styles in `app.css` hide the menu and buttons and fit the report on one A4 page.
+
+| Call | Who | Does |
+|---|---|---|
+| `GET /api/reports/weekly.php?week=2026-W52` | SA, AO | The report for that week. Without `week`, the week of the simulated day (`sim_state.sim_time`, else today in Asia/Dhaka). 401 logged out, 405 for other methods, 422 for a bad week |
+
+The week is `YYYY-Www`, years 2020 to 2100, weeks 01 to 53 (a week 53 must exist in that year), and runs Monday 00:00 to Sunday 23:59:59 of simulated time. The answer has `totals` (kWh = SUM(watts) / 60000, kg CO2 and BDT from the settings `carbon_factor_kg_per_kwh` and `tariff_bdt_per_kwh`), `days` (7 entries, zero-filled), `busiest_day`, `savings` (`runs` stored in the week by `created_at`, and the `latest` run with its `by_rule` split, or `null`) and `alerts` (`total` and `by_type` for alerts whose `sim_time` is in the week).
+
 ## Test coverage (SCRUM-40)
 
 `composer coverage` runs PHPUnit with PCOV or Xdebug and writes the HTML report to `build/coverage/index.html`. Setup, including Xdebug on XAMPP, is in `tests/README.md`. CI uploads the same report as the `coverage-report` artifact on every run.
