@@ -312,6 +312,11 @@ const Api = (() => {
       case 'GET api/occupancy.php':
       case 'POST api/occupancy.php':
         return occupancyApi(data, method, query, body ?? {});
+      // Alerts and the activity feed are not recorded: the demo shows them empty (SCRUM-34).
+      case 'GET api/alerts.php':
+        return [];
+      case 'GET api/activity.php':
+        return { items: [], next_since: null };
       default:
         break;
     }
