@@ -65,7 +65,12 @@ final class OccupancyService
         return $this->repo->findZoneByToken($token) ?? throw new NotFoundException(self::BAD_TOKEN);
     }
 
-    /** The zone id stays on the server: the phone only needs what it shows. */
+    /**
+     * The zone id stays on the server: the phone only needs what it shows.
+     *
+     * @param array<string, mixed> $zone
+     * @return array{name: mixed, floor: mixed, occupied: mixed}
+     */
     private static function publicZone(array $zone): array
     {
         return ['name' => $zone['name'], 'floor' => $zone['floor'], 'occupied' => $zone['occupied']];

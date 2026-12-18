@@ -66,7 +66,10 @@ final class RuleRepository
         $stmt->execute([$name, $conditionKey, $actionKey, $priority, $grace, (int) $enabled, $id]);
     }
 
-    /** @param array<string, mixed> $row @return array<string, mixed> */
+    /**
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
     private function cast(array $row): array
     {
         foreach (['id', 'priority', 'grace_minutes'] as $key) {
