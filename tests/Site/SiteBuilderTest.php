@@ -28,6 +28,7 @@ final class SiteBuilderTest extends TestCase
         $this->put('site/demo-data/timeline.json', '[]');
         $this->put('site/demo-data/refusals.json', '{}');
         $this->put('site/demo-data/checkin.json', '{}');
+        $this->put('site/demo-data/extras.json', '{}');
         $this->put('docs/demo-script.md', "# Demo\n\n| a | b |\n|---|---|\n| 1 | 2 |\n");
     }
 
