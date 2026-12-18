@@ -6,6 +6,7 @@ declare(strict_types=1);
 require __DIR__ . '/../../../src/bootstrap.php';
 
 use App\Database;
+use App\Devices\DeviceDrivers;
 use App\Http\Guard;
 use App\Http\Request;
 use App\Http\Response;
@@ -18,5 +19,5 @@ $user = Guard::requireLogin();
 Guard::requireCsrf();
 
 $pdo = Database::connection();
-$service = new DeviceToggleService(new DeviceStateRepository($pdo), new SettingsRepository($pdo));
+$service = new DeviceToggleService(new DeviceStateRepository($pdo, DeviceDrivers::listener($pdo)), new SettingsRepository($pdo));
 Response::ok($service->toggle($user, Request::queryId(), Request::json()['state'] ?? null));
