@@ -164,7 +164,7 @@ Each entry is a short architecture decision record: the context, the decision, a
 ## 5. Testing
 
 ### 5.1 Automated tests (PHPUnit)
-- 649 tests, 1995 assertions. All pass on `main` (18 December 2026).
+- 839 tests, 2373 assertions. All pass on `main` (18 December 2026).
 - They run in CI on every pull request, on PHP 8.1 and 8.2 with MariaDB.
 - Every new feature is merged with a regression proof: the new test was shown to fail with the change removed.
 
@@ -177,14 +177,14 @@ Measured with PCOV, all PRs merged:
 
 | Scope | Lines |
 |---|---|
-| Whole codebase | 79.26% (1452 / 1832) |
+| Whole codebase | 90.19% (1775 / 1968) |
 | `RuleEngine` | 100% (87 / 87) |
 | `DeviceStateMachine` | 100% (31 / 31) |
 | `AlertService` | 98.33% (59 / 60) |
 | `RuleService` | 97.78% (44 / 45) |
 | `SavingsCalculator` | 95.83% (115 / 120) |
 
-Measured on `main` on 18 December 2026. SCRUM-80 raises the whole codebase to 85% and adds static analysis (PHPStan) to CI.
+Measured on 18 December 2026. CI fails a pull request when line coverage drops below 85%, or when `RuleEngine` or `DeviceStateMachine` loses a covered line (`bin/coverage-gate.php`, SCRUM-80). CI also runs PHPStan at level 6 on `src/` and `public/api/`, with no baseline.
 
 NFR-06 is met: the rule engine and state machine are well above 80%.
 
