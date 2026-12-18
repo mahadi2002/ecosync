@@ -1,0 +1,9 @@
+# EcoSync MQTT access for sensors on port 8883 (CR-001). One block per sensor login.
+# Create a login:  mosquitto_passwd /etc/mosquitto/ecosync.passwd plug-ac-301
+# then add its block and run: systemctl reload mosquitto
+#
+# user plug-ac-301
+# topic write ecosync/AC-301/watts
+#
+# user sensor-room-301
+# topic write ecosync/Room 301/occupied

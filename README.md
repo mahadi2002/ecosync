@@ -325,6 +325,10 @@ Authorization: Bearer esk_...          (or X-Sensor-Key: esk_... where a server 
 
 Keys: the Super Admin creates them on the Zones page (**Sensor keys**) or with `php bin/sensor-key.php create device "AC-301"`, and sees each one once; only its SHA-256 is stored. `GET api/sensor-keys.php` lists them, `POST` creates one, `DELETE ?id=N` revokes one (Super Admin only).
 
+### MQTT bridge and the live server
+
+`bin/mqtt-bridge.php` stores readings that sensors publish to `ecosync/<device>/watts` and `ecosync/<zone>/occupied` (docs/real-devices.md). The live server is set up with `deploy/setup-server.sh` and run by `site/SERVER.md`: Caddy (HTTPS and headers), PHP-FPM, MariaDB, Mosquitto, the cron jobs and the bridge under systemd.
+
 ### Demo account
 
 `GET api/auth/demo.php` says whether this server has one; `POST` (with the CSRF token) signs it in, no password. It is an Admin/Operator with three more limits: it cannot add or change zones and devices, cannot switch a device with a real driver, and cannot control the clock. The role checks and the safety rule apply as for anyone. Every page shows a demo banner while it is signed in, and `bin/demo-reset.php` puts the devices back each night through the logged state change (QR check-ins are kept: they may be real).

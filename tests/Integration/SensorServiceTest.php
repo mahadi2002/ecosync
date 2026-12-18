@@ -100,6 +100,27 @@ final class SensorServiceTest extends DatabaseTestCase
         $this->service->revokeKey($made['id'], $this->now);
     }
 
+    public function testReadingsFromTheBrokerUseTheSameChecks(): void
+    {
+        self::assertSame('2027-01-05 09:30:00', $this->service->recordFromBroker('device', 'AC-301', 1480.0, $this->now)['stored_at']);
+        self::assertSame('Room 301', $this->service->recordFromBroker('zone', 'Room 301', true, $this->now)['target']);
+        self::assertNotNull($this->pdo()->query("SELECT sensor_seen_at FROM zones WHERE name = 'Room 301'")->fetchColumn());
+        foreach ([
+            ['device', 'AC-301', 99999.0, ValidationException::class],
+            ['device', 'AC-301', true, ValidationException::class],
+            ['zone', 'Room 301', 1.0, ValidationException::class],
+            ['device', 'Nope', 1.0, NotFoundException::class],
+            ['zone', 'Nope', true, NotFoundException::class],
+        ] as [$kind, $name, $value, $class]) {
+            try {
+                $this->service->recordFromBroker($kind, $name, $value, $this->now);
+                self::fail("accepted $kind $name");
+            } catch (\Throwable $e) {
+                self::assertInstanceOf($class, $e);
+            }
+        }
+    }
+
     public function testRevokeNeedsAPositiveId(): void
     {
         $this->expectException(ValidationException::class);
