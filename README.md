@@ -115,6 +115,22 @@ tests/          Unit, Integration, selenium, postman
 docs/           SRS and diagrams (*.mmd + *.png)
 ```
 
+## Diagrams (SCRUM-14)
+
+Use case and class diagrams live in `docs/diagrams/`. The Mermaid sources are the editable files, and the PNGs are rendered from them.
+
+- Use case diagram: [`use-case.mmd`](docs/diagrams/use-case.mmd), image [`use-case.png`](docs/diagrams/use-case.png)
+- Class diagram: [`class-diagram.mmd`](docs/diagrams/class-diagram.mmd), image [`class-diagram.png`](docs/diagrams/class-diagram.png)
+
+Render both from the repo root with the pinned mermaid-cli (needs Node.js; the first run downloads a headless Chrome). `docs/diagrams/puppeteer-config.json` sets a wide viewport, so the class diagram is not scaled down to 800 px:
+
+```
+npx -y @mermaid-js/mermaid-cli@12.2.0 -p docs/diagrams/puppeteer-config.json -b white -s 2 -i docs/diagrams/use-case.mmd -o docs/diagrams/use-case.png
+npx -y @mermaid-js/mermaid-cli@12.2.0 -p docs/diagrams/puppeteer-config.json -b white -s 2 -i docs/diagrams/class-diagram.mmd -o docs/diagrams/class-diagram.png
+```
+
+On Linux without a Chrome download, add `"executablePath"` (your Chrome) and `"args": ["--no-sandbox"]` to that config.
+
 ## Coding rules
 
 1. SQL only in `src/Repositories/`, always prepared statements with `?` placeholders.
