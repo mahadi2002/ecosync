@@ -51,7 +51,7 @@ final class SiteBuilder
     private const DEMO_LIBS = [
         'assets/vendor/chartjs/chart.umd.js' => ['assets/lib/chart.umd.js', 'assets/vendor/chartjs/LICENSE.md', 'assets/lib/chart.LICENSE.md'],
     ];
-    private const DEMO_BANNER = '<div class="demo-banner" role="note"><strong>Demo on a recorded day.</strong> '
+    private const DEMO_BANNER = '<div class="demo-banner" role="region" aria-label="Demo notice"><strong>Demo on a recorded day.</strong> '
         . 'Changes stay in your browser and reset when you reload. <a href="../index.html">Back to the EcoSync site</a></div>';
     private const HEADERS = <<<'TXT'
 /*

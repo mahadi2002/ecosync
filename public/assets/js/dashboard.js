@@ -3,7 +3,7 @@
 // Dashboard (FR-07, FR-08). Built on the GET api/dashboard.php shape documented in README.md.
 const $ = (id) => document.getElementById(id);
 const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
-const LEVEL_NAMES = { LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High', UNKNOWN: 'Unknown' };
+const LEVEL_NAMES = { LOW: 'Low', MEDIUM: 'Moderate', HIGH: 'High', UNKNOWN: 'Unknown' };
 const STATUS_NAMES = { LIVE: 'live', STALE: 'last known value', NO_DATA: 'no data' };
 const CATEGORY_NAMES = { HVAC: 'HVAC', LIGHTING: 'Lighting', EV_CHARGER: 'EV charger', IT_LOAD: 'IT load' };
 
@@ -33,10 +33,12 @@ function renderStatus(status) {
     + `Weather: ${STATUS_NAMES[status.weather.status]} ${time(status.weather.fetched_at)}.`;
 }
 
-function renderBanner(banner, status) {
+function renderBanner(banner, status, carbon) {
   $('banner').className = `banner level-${banner.level.toLowerCase()}`;
   $('banner-title').textContent = banner.g_per_kwh === null ? banner.title : `${banner.title} (${banner.g_per_kwh} g CO2/kWh)`;
-  const stale = status.carbon.status === 'STALE' ? ` Last updated at ${time(status.carbon.fetched_at)}.` : '';
+  // A value the scenario sets is not an API reading, so it has no fetch time (SCRUM-89).
+  const stale = carbon.source === 'scenario' ? ' Set by the scenario.'
+    : (status.carbon.status === 'STALE' ? ` Last updated at ${time(status.carbon.fetched_at)}.` : '');
   $('banner-message').textContent = banner.message + stale;
   $('banner').hidden = false;
 }
@@ -161,7 +163,7 @@ function onSimTick(state, changed) {
 async function refresh() {
   const data = await Api.get('api/dashboard.php');
   renderStatus(data.api_status);
-  renderBanner(data.banner, data.api_status);
+  renderBanner(data.banner, data.api_status, data.kpis.grid_carbon);
   renderKpis(data.kpis, data.api_status);
   renderZones(data.zones);
   simOccupancy = Object.fromEntries(data.zones.map((zone) => [zone.name, zone.occupied]));
