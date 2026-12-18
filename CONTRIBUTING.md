@@ -137,9 +137,9 @@ Found by: SCRUM-xx (your test ticket)
 
 | Area | Owner |
 |---|---|
-| Setup, CI, simulation, state machine, savings, website, report, final say on scope | Mahadi |
-| Rule engine, alerts, activity feed, zones and devices API, external data | Rohana |
-| Dashboard, zones, reports, rules and Eco Board pages, QR check-in page | Masud |
-| Testing, user trial, research, user manual, report evidence, video | Nushrat |
+| Team lead and architect: setup, CI, simulation, state machine, savings, website, report, reviews, final say on scope; frontend and backend | Mahadi |
+| Backend: rule engine, alerts, activity feed, zones and devices API, external data | Rohana |
+| Frontend and backend: dashboard, zones, reports, rules and Eco Board pages, QR check-in page, and their services | Masud |
+| Testing and documentation: user trial, research, user manual, report evidence, video | Nushrat |
 
 Stuck for more than an hour? Comment on the ticket with what you tried and the exact error, and tag the area owner. A short question early beats a long PR fix later.

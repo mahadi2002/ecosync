@@ -95,10 +95,10 @@ final class DemoBuildTest extends TestCase
         $this->build();
         foreach (['dashboard', 'zones', 'checkin', 'reports', 'alerts', 'rules'] as $page) {
             $html = $this->out("demo/$page.html");
-            $this->assertSame(1, substr_count($html, 'role="note"'), $page);
+            $this->assertSame(1, substr_count($html, 'class="demo-banner" role="region" aria-label="Demo notice"'), $page);
             $this->assertStringContainsString('reset when you reload', $html, $page);
             $this->assertStringContainsString('<link rel="stylesheet" href="assets/demo.css">', $html, $page);
-            $this->assertMatchesRegularExpression('~<body[^>]*>\s*<div class="demo-banner" role="note">~', $html, $page);
+            $this->assertMatchesRegularExpression('~<body[^>]*>\s*<div class="demo-banner" role="region" aria-label="Demo notice">~', $html, $page);
         }
         // api.js is swapped for demo-api.js: no script is added or lost.
         $this->assertSame(

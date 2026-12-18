@@ -5,7 +5,7 @@
 Carbon-aware building management system for a UIU campus floor.
 CSE 3422 Software Engineering Lab, UIU, Fall 2026, Section H.
 
-Team: Mahadi (lead), Rohana, Masud, Nushrat Shormi.
+Team: Mahadi Hasan Tanmay (team lead and project architect; frontend and backend, with input on most of the work), Rohana Akter Nisha (backend), Masud Sarrowar (frontend and backend), Nushrat Shormi (testing and documentation).
 
 Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS + Chart.js, JSON REST API, PHPUnit.
 
