@@ -35,7 +35,7 @@ Getting a driver:
 
 If both are installed PHPUnit uses PCOV. Classes with no covered line at all are left out of the text summary but are in the HTML and Clover reports.
 
-CI has a separate `coverage` job (PHP 8.2, PCOV) that prints the summary on the run page and uploads `build/coverage/`, `build/clover.xml` and the text summary as the `coverage-report` artifact. It does not fail on a percentage yet; the 80% line gate for `RuleEngine` and `DeviceStateMachine` is added once those classes exist.
+CI has a separate `coverage` job (PHP 8.2, PCOV) that prints the summary on the run page and uploads `build/coverage/`, `build/clover.xml` and the text summary as the `coverage-report` artifact. Its last step, `php bin/coverage-gate.php build/clover.xml 85`, fails the job when line coverage drops below 85% or when `RuleEngine` or `DeviceStateMachine` is not fully covered (SCRUM-80).
 
 ## Static analysis
 
