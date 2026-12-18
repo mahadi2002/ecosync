@@ -94,8 +94,8 @@ Fallbacks:
 - Phone cannot reach the laptop ("Cannot reach the server"): open the Check-in page from the Zones tab
   on the laptop instead (Room 302 row, **Check-in page** opens a new tab) and tap the same button.
   The result on the dashboard is the same.
-- The room badge did not change after a check-in while **paused**: press **F5** on the dashboard.
-  The Refresh button alone does not reload the simulated occupancy (known issue, being fixed).
+- The room badge did not change after a check-in while **paused**: click **Refresh** (or press F5).
+  The dashboard reads occupancy at the simulated time on every load.
 - The panel shows a red message or the clock is wrong: click **Reset** (OK on the confirm),
   then click **Step 15 min** until 08:30 (34 clicks from 00:00), or use the console line in the checklist.
 - The whole page shows "Cannot reach the server": Apache or MySQL stopped. Restart them in the XAMPP

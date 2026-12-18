@@ -12,11 +12,25 @@ class DashboardRepository
     {
     }
 
-    /** @return list<array<string, mixed>> every zone, by floor and name */
+    /**
+     * Every zone, by floor and name. occupied is read the way the simulation reads it:
+     * the latest occupancy_log row (scenario or QR) at or before the simulated time, and
+     * empty if there is none. Only without a sim_state row does zones.occupied count.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function zones(): array
     {
         return $this->pdo->query(
-            'SELECT id, name, floor, type, occupied FROM zones ORDER BY floor, name, id'
+            'SELECT z.id, z.name, z.floor, z.type,
+                    CASE WHEN s.id IS NULL THEN z.occupied
+                         ELSE COALESCE((SELECT o.occupied FROM occupancy_log o
+                                        WHERE o.zone_id = z.id AND o.sim_time <= s.sim_time
+                                        ORDER BY o.sim_time DESC, o.id DESC LIMIT 1), 0)
+                    END AS occupied
+             FROM zones z
+             LEFT JOIN sim_state s ON s.id = 1
+             ORDER BY z.floor, z.name, z.id'
         )->fetchAll();
     }
 
