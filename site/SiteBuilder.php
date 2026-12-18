@@ -12,11 +12,17 @@ final class SiteBuilder
 {
     private const MARKER = '<!-- DOCS:demo-script -->';
     private const PROGRESS_MARKER = '<!-- PROGRESS:body -->';
+    private const FEATURES_MARKER = '<!-- FEATURES:list -->';
+    private const FEATURE_STATUS = [
+        'live' => ['b-live', 'Live'],
+        'in_progress' => ['b-prog', 'In progress'],
+        'soon' => ['b-soon', 'Coming soon'],
+    ];
     private const TICKET_KEY = '~^SCRUM-\d+$~';
     private const DATE_PREFIX = '~^\d{4}-\d{2}-\d{2}~';
     private const REQUIRED_DIAGRAMS = ['use-case.png', 'class-diagram.png'];
     /** Not searched for leaked text: images only. Every other file is. */
-    private const BINARY_EXT = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'ico', 'avif'];
+    private const BINARY_EXT = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'ico', 'avif', 'woff2'];
     private const BAD_EXT = ['php', 'sql', 'env'];
     private const BAD_SEGMENTS = ['.git', 'config', 'vendor'];
     private const LEAK_PATTERNS = [
@@ -108,6 +114,7 @@ TXT;
         $this->copyDiagrams();
         $this->renderDocs();
         $this->renderProgress();
+        $this->renderFeatures();
         $this->buildDemo();
         $this->check();
         file_put_contents($this->out . '/_headers', self::HEADERS);
@@ -264,6 +271,102 @@ TXT;
         file_put_contents($page, str_replace(self::PROGRESS_MARKER, $body, $html));
     }
 
+    /**
+     * Fills the landing page's features marker from site/src/features.json.
+     * No features.json: nothing to do (the page is left as it is). With one, index.html must hold the marker once.
+     */
+    private function renderFeatures(): void
+    {
+        $file = $this->root . '/site/src/features.json';
+        if (!is_file($file)) {
+            return;
+        }
+        $page = $this->out . '/index.html';
+        if (!is_file($page)) {
+            return;
+        }
+        $html = (string) file_get_contents($page);
+        $count = substr_count($html, self::FEATURES_MARKER);
+        if ($count !== 1) {
+            $this->errors[] = 'index.html must contain ' . self::FEATURES_MARKER . " exactly once, found $count";
+            return;
+        }
+        $data = json_decode((string) file_get_contents($file), true);
+        $problem = self::featuresProblem($data);
+        if ($problem !== null) {
+            $this->errors[] = "features.json is not valid: $problem";
+            return;
+        }
+        file_put_contents($page, str_replace(self::FEATURES_MARKER, self::featuresHtml($data), $html));
+    }
+
+    /** Shape check for features.json; returns what is wrong, or null when it is fine. */
+    private static function featuresProblem(mixed $data): ?string
+    {
+        if (!is_array($data) || !array_is_list($data)) {
+            return 'expected a list of features (or the file is not JSON)';
+        }
+        $seen = [];
+        foreach ($data as $i => $f) {
+            $n = $i + 1;
+            if (!is_array($f)) {
+                return "feature $n is not an object";
+            }
+            if (!is_string($f['id'] ?? null) || preg_match('~^[a-z0-9-]+$~', $f['id']) !== 1) {
+                return "feature $n needs an id of a-z, 0-9 and -";
+            }
+            if (isset($seen[$f['id']])) {
+                return "id {$f['id']} is used twice";
+            }
+            $seen[$f['id']] = true;
+            foreach (['name', 'text'] as $field) {
+                if (!is_string($f[$field] ?? null) || trim($f[$field]) === '') {
+                    return "{$f['id']} needs a non-empty $field";
+                }
+            }
+            if (!is_string($f['status'] ?? null) || !isset(self::FEATURE_STATUS[$f['status']])) {
+                return "{$f['id']} status must be live, in_progress or soon";
+            }
+            if (array_key_exists('link', $f)) {
+                if (!is_string($f['link']) || $f['link'] === ''
+                    || preg_match('~^[a-z][a-z0-9+.-]*:~i', $f['link']) === 1
+                    || str_contains($f['link'], '//') || str_contains($f['link'], '\\')
+                    || str_starts_with($f['link'], '/')) {
+                    return "{$f['id']} link must be a relative path with no scheme and no //";
+                }
+            }
+            if (array_key_exists('link_text', $f) && (!is_string($f['link_text']) || trim($f['link_text']) === '')) {
+                return "{$f['id']} link_text must be a non-empty string";
+            }
+            if (array_key_exists('wide', $f) && !is_bool($f['wide'])) {
+                return "{$f['id']} wide must be true or false";
+            }
+        }
+        return null;
+    }
+
+    /** @param list<array<string, mixed>> $features */
+    private static function featuresHtml(array $features): string
+    {
+        $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $badge = static fn (string $status): string => '<span class="badge ' . self::FEATURE_STATUS[$status][0]
+            . '"><i aria-hidden="true"></i>' . self::FEATURE_STATUS[$status][1] . '</span>';
+        $card = static function (array $f) use ($e, $badge): string {
+            $classes = 'card feature' . (($f['wide'] ?? false) === true ? ' wide' : '') . ($f['status'] === 'live' ? '' : ' soon');
+            $link = isset($f['link'])
+                ? '<a href="' . $e($f['link']) . '">' . $e($f['link_text'] ?? 'Learn more') . '</a>'
+                : '';
+            return '<article class="' . $classes . '"><div class="feature-head"><h3>' . $e($f['name']) . '</h3>'
+                . $badge($f['status']) . '</div><p>' . $e($f['text']) . '</p>' . $link . '</article>';
+        };
+        $live = array_filter($features, static fn (array $f): bool => $f['status'] === 'live');
+        $next = array_filter($features, static fn (array $f): bool => $f['status'] !== 'live');
+        return '<div class="legend">' . $badge('live') . $badge('in_progress') . $badge('soon') . '</div>' . "\n"
+            . '<div class="features">' . implode('', array_map($card, $live)) . '</div>' . "\n"
+            . '<h3 class="subhead">On the way</h3>' . "\n"
+            . '<div class="features">' . implode('', array_map($card, $next)) . '</div>';
+    }
+
     /** Shape check for progress.json; returns what is wrong, or null when it is fine. */
     private static function progressProblem(mixed $data): ?string
     {
@@ -284,6 +387,42 @@ TXT;
                 return "{$t['key']} needs a list of title strings";
             }
         }
+        if (array_key_exists('merges', $data)) {
+            return self::mergesProblem($data['merges']);
+        }
+        return null;
+    }
+
+    /** Shape check for the optional per-pull-request list in progress.json. */
+    private static function mergesProblem(mixed $merges): ?string
+    {
+        if (!is_array($merges) || !array_is_list($merges)) {
+            return 'merges must be a list';
+        }
+        $numbers = [];
+        foreach ($merges as $m) {
+            if (!is_array($m) || !is_int($m['number'] ?? null) || $m['number'] < 1) {
+                return 'every merge needs a pull request number of 1 or more';
+            }
+            if (isset($numbers[$m['number']])) {
+                return "pull request {$m['number']} is listed twice";
+            }
+            $numbers[$m['number']] = true;
+            if (!is_string($m['merged_at'] ?? null) || preg_match(self::DATE_PREFIX, $m['merged_at']) !== 1) {
+                return "pull request {$m['number']} needs a merged_at date";
+            }
+            if (!is_string($m['title'] ?? null)) {
+                return "pull request {$m['number']} needs a title string";
+            }
+            if (!is_array($m['keys'] ?? null) || $m['keys'] === [] || !array_is_list($m['keys'])) {
+                return "pull request {$m['number']} needs a list of SCRUM keys";
+            }
+            foreach ($m['keys'] as $key) {
+                if (!is_string($key) || preg_match(self::TICKET_KEY, $key) !== 1) {
+                    return "pull request {$m['number']} has a key that is not SCRUM-<number>";
+                }
+            }
+        }
         return null;
     }
 
@@ -293,17 +432,33 @@ TXT;
         $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $html = '<h2>Work merged so far</h2>' . "\n"
             . '<p>Site built <time datetime="' . $e($builtOn) . '">' . $e($builtOn) . '</time>. Only merged pull requests count.</p>' . "\n";
-        if ($data['tickets'] === []) {
+        $merges = $data['merges'] ?? null;
+        if (($merges ?? $data['tickets']) === []) {
             $html .= '<p>No SCRUM ticket is named in a merged pull request yet.</p>' . "\n";
         }
-        foreach ($data['tickets'] as $t) {
-            $day = substr($t['last_merged'], 0, 10);
-            $html .= '<section><h3>' . $e($t['key']) . '</h3>'
-                . '<p>Last merged <time datetime="' . $e($day) . '">' . $e($day) . '</time></p><ul>';
-            foreach ($t['titles'] as $title) {
-                $html .= '<li>' . $e($title) . '</li>';
+        if ($merges !== null && $merges !== []) {
+            // One entry per merged pull request, already newest first (site/recorder/ProgressRecorder.php).
+            $html .= '<ol class="timeline">';
+            foreach ($merges as $m) {
+                $day = substr($m['merged_at'], 0, 10);
+                $html .= '<li><time datetime="' . $e($day) . '">' . $e($day) . '</time>' . $e($m['title']) . '<div class="keys">';
+                foreach ($m['keys'] as $key) {
+                    $html .= '<span class="chip">' . $e($key) . '</span>';
+                }
+                $html .= '</div></li>';
             }
-            $html .= '</ul></section>' . "\n";
+            $html .= '</ol>' . "\n";
+        } elseif ($merges === null) {
+            // Older progress.json without per-merge data: one block per ticket.
+            foreach ($data['tickets'] as $t) {
+                $day = substr($t['last_merged'], 0, 10);
+                $html .= '<section><h3>' . $e($t['key']) . '</h3>'
+                    . '<p>Last merged <time datetime="' . $e($day) . '">' . $e($day) . '</time></p><ul>';
+                foreach ($t['titles'] as $title) {
+                    $html .= '<li>' . $e($title) . '</li>';
+                }
+                $html .= '</ul></section>' . "\n";
+            }
         }
         if ($data['other_count'] > 0) {
             $html .= '<p>+' . $data['other_count'] . ' other merges</p>' . "\n";
