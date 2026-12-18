@@ -42,7 +42,7 @@
       <p>The Super Admin and an Admin Operator can switch a device on or off from the dashboard. An Admin Operator cannot switch off a safety-critical device. The server refuses it, and only the Super Admin can do it. A manual change is kept for 60 minutes by default, so the rules will leave it alone. Anyone with a room's QR code can mark that room as in use or empty, but cannot change devices.</p>
 
       <h2>How are savings calculated?</h2>
-      <p>A savings run replays the same recorded day twice: once with no automation (the baseline) and once with the rules on. A device uses its recorded power only while it is on, and the day is stepped through 15 minutes at a time. Saved kWh is the baseline minus the automated energy. CO2 saved is saved kWh times 0.55 kg per kWh. Money saved is saved kWh times 8 BDT per kWh. Until the rules are built, the automated replay uses no rules, so every run saves 0 and the report says automation is not available.</p>
+      <p>A savings run replays the same recorded day twice: once with no automation (the baseline) and once with the rules on. A device uses its recorded power only while it is on, and the day is stepped through 15 minutes at a time. Saved kWh is the baseline minus the automated energy. CO2 saved is saved kWh times 0.55 kg per kWh. Money saved is saved kWh times 8 BDT per kWh. On the recorded weekday that saves 14.62 kWh, 8.04 kg of CO2 and BDT 116.96. The report also splits the saving per rule: a device's saving goes to the one rule that changed it.</p>
 
       <h2>Is any personal data stored?</h2>
       <p>On the app, yes, for staff accounts: full name, email, a password hash, role and status. Failed logins are counted per account and IP address to block guessing, with the email stored only as a one-way hash. A QR check-in records only the room, the time and whether it is occupied, not who checked in. This public site has no login, no analytics and no trackers.</p>
@@ -55,14 +55,13 @@
         <li>For this site, the build checks every file and blocks PHP, SQL, environment and secret files. A browser smoke test opens every page at phone and desktop sizes and fails on console errors or sideways scrolling.</li>
       </ul>
 
-      <h2>What is left to build?</h2>
+      <h2>What is left to do?</h2>
       <ul>
-        <li>The four automation rules. The code has a hook for them, but no rules yet, so nothing switches itself on or off.</li>
-        <li>Alerts, and a dashboard view of rule decisions.</li>
-        <li>The public Eco Board.</li>
-        <li>A user manual, the Postman API collection and a user trial with students.</li>
+        <li>Rules 1 and 2 (pause EV chargers, raise the AC setpoint) run but have nothing to act on yet: the recorded floor has no EV charger and no setpoint. Both are being added.</li>
+        <li>A what-if planner that shows a rule set's saving before it is turned on, and a "best time to run" suggestion from the solar forecast.</li>
+        <li>A user trial with students, the Postman API collection and a user manual.</li>
       </ul>
-      <p>No dates are set for these yet.</p>
+      <p>The final report is due on 9 January 2027.</p>
     </div>
   </main>
 

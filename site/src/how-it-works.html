@@ -35,7 +35,7 @@
         <li><strong>Check the rooms.</strong> A room is occupied when someone checks in with its QR code, or when the simulated day says so.</li>
         <li><strong>Check the devices.</strong> Each device is on or off. While it is on, its power use is recorded.</li>
         <li><strong>Show the result.</strong> The dashboard shows the carbon level, the power in use and the rooms in use.</li>
-        <li><strong>Act.</strong> Staff can switch devices by hand. Rules that switch devices by themselves are planned and not built yet.</li>
+        <li><strong>Act.</strong> After every step of the simulated day the rules run in priority order and switch devices by themselves. Staff can still switch devices by hand.</li>
       </ol>
 
       <h2>Architecture</h2>
@@ -109,9 +109,9 @@
           </tbody>
         </table>
       </div>
-      <p>Manual changes work today. The rule rows apply once the automation rules are built. Any other change is refused.</p>
+      <p>Any other change is refused.</p>
 
-      <h2>When rules conflict (planned)</h2>
+      <h2>When rules conflict</h2>
       <ol>
         <li><strong>Safety first:</strong> a rule never switches off a safety-critical device.</li>
         <li>A manual change less than 1 hour old wins.</li>
