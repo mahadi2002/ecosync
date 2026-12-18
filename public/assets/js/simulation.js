@@ -46,9 +46,11 @@ const SimPanel = (() => {
 
     const event = state.events.at(-1);
     if (event) {
-      const what = event.type === 'occupancy'
-        ? `${event.target} ${event.value === 1 ? 'occupied' : 'empty'}`
-        : `${event.target} drew ${event.value} W`;
+      const what = {
+        occupancy: () => `${event.target} ${event.value === 1 ? 'occupied' : 'empty'}`,
+        carbon: () => `grid carbon ${event.value} g/kWh`,
+        solar: () => `sunshine ${event.value} W/m²`,
+      }[event.type]?.() ?? `${event.target} drew ${event.value} W`;
       $('sim-last').textContent = `Last scenario event: ${event.time} ${what}`;
     } else if (state.day_over) {
       $('sim-last').textContent = 'The simulated day is over. Reset to play it again.';
