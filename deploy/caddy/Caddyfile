@@ -1,0 +1,14 @@
+# EcoSync live site (CR-001). {$DOMAIN} and {$PHP_SOCK} are filled in by deploy/setup-server.sh.
+{$DOMAIN} {
+	root * /srv/ecosync/public
+	encode gzip
+	php_fastcgi unix/{$PHP_SOCK}
+	file_server
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
+}

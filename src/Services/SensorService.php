@@ -125,6 +125,34 @@ final class SensorService
         return ['target' => $sensor['target'], 'stored_at' => $stamp];
     }
 
+    /**
+     * A reading the MQTT bridge received (SCRUM-100). The broker has already authenticated the sensor:
+     * its own login may only publish to its own topic (Mosquitto ACL), so no key is checked here.
+     * The same value checks as the API apply; the time is now.
+     *
+     * @return array{target: string, stored_at: string}
+     */
+    public function recordFromBroker(string $kind, string $name, float|bool $value, DateTimeImmutable $now): array
+    {
+        $nowText = $now->format('Y-m-d H:i:s');
+        if ($kind === 'device') {
+            $device = $this->sensors->deviceByName($name) ?? throw new NotFoundException("No device named $name");
+            $max = $device['rated_watt'] * self::WATTS_FACTOR;
+            if (!is_float($value) || $value < 0 || $value > $max) {
+                throw new ValidationException("watts must be a number from 0 to $max");
+            }
+            $minute = $now->format('Y-m-d H:i:00');
+            $this->sensors->storeWatts($device['id'], round($value, 2), $minute, $nowText);
+            return ['target' => $device['name'], 'stored_at' => $minute];
+        }
+        $zone = $this->sensors->zoneByName($name) ?? throw new NotFoundException("No zone named $name");
+        if (!is_bool($value)) {
+            throw new ValidationException('occupied must be true or false');
+        }
+        $this->sensors->storeOccupancy($zone['id'], $value, $nowText, $nowText);
+        return ['target' => $zone['name'], 'stored_at' => $nowText];
+    }
+
     private function readTime(mixed $at, DateTimeImmutable $now): DateTimeImmutable
     {
         if ($at === null) {
