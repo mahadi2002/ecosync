@@ -1,4 +1,4 @@
-/* Banner and logout link added to the copied app pages by the build (SCRUM-68). */
-.demo-banner { padding: 8px 16px; background: #fff4d6; border-bottom: 1px solid #e0c36a; color: #4a3b00; font-size: .875rem; text-align: center; }
-.demo-banner a { color: inherit; text-decoration: underline; }
+/* Banner and logout link added to the copied app pages by the build (SCRUM-68). Colours from the app tokens (SCRUM-95). */
+.demo-banner { padding: 8px 16px; background: var(--primary-soft); border-bottom: 1px solid var(--border-strong); color: var(--text); font-size: .875rem; text-align: center; }
+.demo-banner a { color: var(--text); text-decoration: underline; text-decoration-color: var(--primary); text-decoration-thickness: 2px; }
 a.button#logout { display: inline-block; text-decoration: none; }
