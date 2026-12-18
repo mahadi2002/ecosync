@@ -6,9 +6,10 @@ namespace App\Http;
 /** Every API answer is {ok: true, data} or {ok: false, error}. */
 final class Response
 {
-    public static function ok(mixed $data = null): never
+    /** @param string $cacheControl the default stops caching; only public, non-personal answers should change it */
+    public static function ok(mixed $data = null, string $cacheControl = 'no-store'): never
     {
-        self::send(200, ['ok' => true, 'data' => $data]);
+        self::send(200, ['ok' => true, 'data' => $data], $cacheControl);
     }
 
     public static function created(mixed $data = null): never
@@ -22,11 +23,11 @@ final class Response
     }
 
     /** @param array<string, mixed> $body */
-    private static function send(int $status, array $body): never
+    private static function send(int $status, array $body, string $cacheControl = 'no-store'): never
     {
         http_response_code($status);
         header('Content-Type: application/json; charset=utf-8');
-        header('Cache-Control: no-store');
+        header('Cache-Control: ' . $cacheControl);
         header('X-Content-Type-Options: nosniff');
         echo json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
         exit;
