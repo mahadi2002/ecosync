@@ -40,7 +40,7 @@ Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS +
 
 Re-running `schema.sql` drops and recreates all tables, so it also wipes the data. Run `seed.sql` again after it.
 
-**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, and the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`. Import them in number order.
+**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, and the savings split per rule needs `004_savings_by_rule.sql`. Import them in number order.
 
 ### Demo login
 
@@ -260,7 +260,7 @@ FR-16: replays the scenario day twice, with automation off (baseline, `NoRules`)
 | Call | Who | Does |
 |---|---|---|
 | `POST /api/savings/run.php` | SA | Runs both replays (a second or less), stores a `savings_runs` row, returns it with 201 |
-| `GET /api/savings.php` | SA, AO | `{ automation_available, latest, runs }`, the last 10 runs, newest first |
+| `GET /api/savings.php` | SA, AO | `{ automation_available, latest, runs }`, the last 10 runs, newest first; each run has `by_rule` |
 
 A run returns `baseline_kwh`, `automated_kwh`, `saved_kwh`, `co2_saved_kg` (saved kWh x `carbon_factor_kg_per_kwh`, 0.55) and `bdt_saved` (saved kWh x `tariff_bdt_per_kwh`, 8), plus `automation_available` and `rule_decisions`. It is refused with 409 while the simulation plays or while another run is going.
 
@@ -271,6 +271,8 @@ How a run works:
 - Afterwards the device states and overrides, the clock, and the day's readings and scenario occupancy are put back as they were. Rule log rows written during the replays are removed, since those decisions never happened.
 
 `SavingsCalculatorFactory` passes the `RuleEngine` to the automated replay. On the seeded `uiu-weekday.csv` day with the 4 seeded rules, a run saves 14.62 kWh (170.33 baseline, 155.71 automated), 8.04 kg CO2 and BDT 116.96. The Reports page has the **Run savings comparison** button for the Super Admin.
+
+**Saving per rule (SCRUM-78).** Each run also stores `by_rule` (`savings_runs.by_rule`, migration `004_savings_by_rule.sql`): `{ rules: [{rule_id, name, decisions, kwh, kg, bdt}], combined }`, biggest saving first. A device's saving (baseline kWh minus automated kWh) belongs to the one rule that changed it during the automated replay. A device that two rules changed goes to `combined`, shown as "Combined effects", so the rows always add up to the total. On the seeded weekday, all 14.62 kWh is rule 3, "Lights off in empty zones" (4 decisions). Runs stored before this change have `by_rule: null`, and the Reports page says the split is not available for them.
 
 The dashboard's carbon-saved card (`kpis.carbon_saved`) now shows `{ kg, run_at }` of the latest run, and `kg: null` before the first run.
 
