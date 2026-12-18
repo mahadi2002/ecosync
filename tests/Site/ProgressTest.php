@@ -31,6 +31,8 @@ final class ProgressTest extends TestCase
         $this->put('site/src/progress.html', (string) file_get_contents(self::REPO . '/site/src/progress.html'));
         // Targets of the real progress.html links, so the link check passes.
         $this->put('site/src/site.css', 'body{}');
+        $this->put('site/src/site.js', '');
+        $this->put('site/src/fonts/OFL-inter.txt', 'licence');
         $this->put('site/src/how-it-works.html', '<!doctype html>');
         $this->put('site/src/faq.html', '<!doctype html>');
         $this->put('site/src/demo/index.html', '<!doctype html>');
@@ -161,7 +163,8 @@ final class ProgressTest extends TestCase
         $this->assertSame([], $this->build());
         $html = $this->progressHtml();
         $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt; SCRUM-69 progress page', $html);
-        $this->assertStringNotContainsString('<script', $html);
+        $this->assertStringNotContainsString('<script>alert', $html, 'a title cannot inject a script');
+        $this->assertSame(1, substr_count($html, '<script'), 'only the page\'s own site.js');
         $this->assertStringContainsString('Work merged so far', $html);
         $this->assertStringContainsString('SCRUM-67', $html);
         $this->assertStringContainsString('+2 other merges', $html);
