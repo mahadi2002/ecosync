@@ -36,28 +36,24 @@
       <p>Lights and air conditioning can stay on in empty rooms. Heavy loads, such as EV chargers, can run when the power grid is at its dirtiest. Nobody sees this waste.</p>
 
       <h2>What EcoSync does</h2>
-      <p>Built and working today:</p>
       <ul>
         <li>A live dashboard: grid carbon, weather and solar, power in use, occupied rooms and carbon saved.</li>
         <li>A carbon banner that says whether grid carbon is low, medium or high.</li>
-        <li>An on/off switch for each device. Only the Super Admin can switch off a safety-critical device.</li>
+        <li>Four automation rules, each one written as a plain sentence, such as "When a zone is empty for at least 30 minutes, then switch the lights off."</li>
+        <li>An on/off switch for each device. A rule never switches off a safety-critical device, and only the Super Admin can do it by hand.</li>
+        <li>Alerts and a live activity feed of what the rules and people changed.</li>
         <li>A 24-hour simulated day, played at 1x, 10x or 60x speed.</li>
         <li>Room check-in from a phone, using the room's QR code. No login needed.</li>
-        <li>A savings report in kWh, kg of CO2 and BDT. Automated savings show once the rules are built.</li>
-      </ul>
-      <p>Planned, not built yet:</p>
-      <ul>
-        <li>Four automation rules, listed below.</li>
-        <li>Alerts.</li>
-        <li>A public Eco Board for the lobby.</li>
+        <li>A savings report in kWh, kg of CO2 and BDT, with the saving split per rule. On one recorded weekday the rules saved 14.62 kWh, 8.04 kg of CO2 and BDT 116.96.</li>
+        <li>A public Eco Board for the lobby screen.</li>
       </ul>
 
-      <h2>The 4 planned rules</h2>
+      <h2>The 4 rules</h2>
       <ul>
-        <li>Pause EV chargers when grid carbon is high.</li>
+        <li>Pause EV chargers when grid carbon is high (600 g CO2/kWh or more).</li>
         <li>Raise the AC setpoint by 2 °C when grid carbon is high.</li>
         <li>Turn lights off when a zone has been empty for 30 minutes.</li>
-        <li>Start delayed heavy loads when solar is high.</li>
+        <li>Start delayed heavy loads when solar is high (500 W/m² or more).</li>
       </ul>
 
       <h2>Try it</h2>

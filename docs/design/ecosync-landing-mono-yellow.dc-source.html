@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EcoSync: carbon-aware building management</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.eco{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);transition:background-color .35s ease,color .35s ease;min-width:0}
+.eco[data-theme="light"]{
+--bg:#FAFAFA;--surface:#FFFFFF;--surface-2:#F4F4F5;--surface-3:#E4E4E7;
+--border:#E4E4E7;--border-strong:#D4D4D8;
+--text:#18181B;--text-2:#52525B;--text-3:#6B6B74;
+--primary:#FACC15;--primary-hover:#EAB308;--on-primary:#18181B;--primary-soft:#FEF9C3;--primary-text:#713F12;
+--line:#A16207;--mark:#FACC15;
+--save:#27704A;--save-soft:#E2F2E8;
+--solar:#854D0E;--solar-fill:#FACC15;--solar-soft:#FEF9C3;
+--grid:#3F3F46;--grid-fill:#A1A1AA;--grid-soft:#F4F4F5;
+--low:#27704A;--low-soft:#E2F2E8;--mid:#9A5B0A;--mid-soft:#FBEFD9;--high:#B3383B;--high-soft:#FBE4E3;
+--band:#18181B;--band-2:#232327;--band-text:#FAFAFA;--band-text-2:#D4D4D8;--band-border:#3F3F46;
+--a1:#FEF3C7;--a2:#E4E4E7;
+--dot:rgba(24,24,27,.07);--shadow:0 1px 2px rgba(24,24,27,.04),0 12px 40px rgba(24,24,27,.06)}
+.eco[data-theme="dark"]{
+--bg:#0A0A0B;--surface:#141416;--surface-2:#1C1C1F;--surface-3:#27272A;
+--border:#27272A;--border-strong:#3F3F46;
+--text:#FAFAFA;--text-2:#D4D4D8;--text-3:#A1A1AA;
+--primary:#FACC15;--primary-hover:#FDE047;--on-primary:#18181B;--primary-soft:#3A3108;--primary-text:#FDE047;
+--line:#FACC15;--mark:#5C4A06;
+--save:#7BD3A0;--save-soft:#17322A;
+--solar:#FDE047;--solar-fill:#FACC15;--solar-soft:#3A3108;
+--grid:#D4D4D8;--grid-fill:#A1A1AA;--grid-soft:#27272A;
+--low:#7BD3A0;--low-soft:#17322A;--mid:#F2C06B;--mid-soft:#3A2E16;--high:#F49A9A;--high-soft:#3D1F22;
+--band:#141416;--band-2:#1C1C1F;--band-text:#FAFAFA;--band-text-2:#D4D4D8;--band-border:#3F3F46;
+--a1:#3A3108;--a2:#1C1C1F;
+--dot:rgba(250,250,250,.05);--shadow:0 1px 2px rgba(0,0,0,.3),0 16px 44px rgba(0,0,0,.35)}
+.eco h1,.eco h2,.eco h3{font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif;letter-spacing:-0.025em;font-weight:700}
+.num{font-family:'Plus Jakarta Sans',Inter,sans-serif;letter-spacing:-0.02em}
+.eco a{color:var(--text);text-decoration-color:var(--primary);text-decoration-thickness:2px;text-underline-offset:3px}.eco a:hover{color:var(--primary-text)}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.wrap{max-width:1200px;margin:0 auto;padding-left:24px;padding-right:24px;box-sizing:border-box}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;box-sizing:border-box;padding:12px 20px;border-radius:999px;font-weight:600;font-size:15px;text-decoration:none;transition:background-color .2s ease,transform .2s ease,border-color .2s ease;cursor:pointer}
+.eco .btn-primary{background:var(--primary);color:var(--on-primary);border:1px solid var(--primary)}
+.eco .btn-primary:hover{background:var(--primary-hover);color:var(--on-primary);transform:translateY(-1px)}
+.eco .btn-ghost{background:transparent;color:var(--text);border:1px solid var(--border-strong)}
+.eco .btn-ghost:hover{border-color:var(--primary);color:var(--text)}
+.eco .btn-band{background:transparent;color:var(--band-text);border:1px solid var(--band-border)}
+.eco .btn-band:hover{border-color:var(--band-text-2);color:var(--band-text)}
+.icon-btn{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);cursor:pointer;transition:transform .3s ease,border-color .2s ease}
+.icon-btn:hover{border-color:var(--primary);transform:rotate(-12deg)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:22px;box-shadow:var(--shadow);transition:transform .25s ease,border-color .25s ease}
+.lift:hover{transform:translateY(-3px);border-color:var(--border-strong)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--surface-2);color:var(--text-2);border:1px solid var(--border);white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.badge i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.b-live{background:var(--low-soft);color:var(--low)}
+.b-prog{background:var(--mid-soft);color:var(--mid)}
+.b-soon{background:var(--surface-2);color:var(--text-2);border:1px dashed var(--border-strong)}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2);margin:0 0 12px}
+.eyebrow::before{content:"";width:18px;height:4px;border-radius:2px;background:var(--primary)}
+.dotgrid{background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:22px 22px}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--line);display:inline-block;animation:pulse 2s ease-out infinite}
+.flow{stroke-dasharray:5 7;animation:dash 1.4s linear infinite}
+.flow-slow{stroke-dasharray:5 7;animation:dash 2.4s linear infinite}
+.rise{animation:rise .8s cubic-bezier(.2,.7,.2,1)}
+.rise-2{animation:rise .8s cubic-bezier(.2,.7,.2,1) .12s backwards}
+.rise-3{animation:rise .8s cubic-bezier(.2,.7,.2,1) .24s backwards}
+.rise-4{animation:rise .8s cubic-bezier(.2,.7,.2,1) .36s backwards}
+.float{animation:float 7s ease-in-out infinite}
+.grow-x{transform-origin:left center;animation:growx 1.4s cubic-bezier(.2,.7,.2,1)}
+.grow-y{transform-origin:center bottom;animation:growy 1.2s cubic-bezier(.2,.7,.2,1)}
+.sweep{animation:sweep 1.6s cubic-bezier(.2,.7,.2,1)}
+.needle{transform-origin:100px 100px;animation:needle 1.6s cubic-bezier(.2,.7,.2,1)}
+.draw{stroke-dasharray:900;animation:draw 2s ease-out}
+.feed-in{animation:feed .6s ease-out backwards}
+.blink{animation:blink 1.6s ease-in-out infinite}
+.spin-slow{transform-origin:center;animation:spin 18s linear infinite}
+.aurora{position:relative;overflow:hidden}
+.aurora::before,.aurora::after{content:"";position:absolute;border-radius:50%;filter:blur(80px);opacity:.9;pointer-events:none;animation:drift 16s ease-in-out infinite alternate}
+.aurora::before{width:560px;height:560px;background:var(--a1);top:-180px;left:-140px}
+.aurora::after{width:520px;height:520px;background:var(--a2);bottom:-220px;right:-100px;animation-delay:-8s}
+.aurora>*{position:relative}
+.glass{background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.mark{background:linear-gradient(transparent 60%,var(--mark) 60%,var(--mark) 92%,transparent 92%);padding:0 .08em}
+.logo-tile{width:34px;height:34px;border-radius:11px;background:var(--primary);display:inline-flex;align-items:center;justify-content:center;flex:none}
+@keyframes drift{to{transform:translate(40px,30px) scale(1.08)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(250,204,21,.6)}70%{box-shadow:0 0 0 9px rgba(250,204,21,0)}100%{box-shadow:0 0 0 0 rgba(250,204,21,0)}}
+@keyframes dash{to{stroke-dashoffset:-24}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes growx{from{transform:scaleX(0)}}
+@keyframes growy{from{transform:scaleY(0)}}
+@keyframes sweep{from{stroke-dashoffset:252}}
+@keyframes needle{from{transform:rotate(-90deg)}}
+@keyframes draw{from{stroke-dashoffset:900}}
+@keyframes feed{from{opacity:0;transform:translateX(-10px)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.eco *,.eco *::before,.eco *::after,.aurora::before,.aurora::after{animation:none !important;transition:none !important}}
+@media (max-width:760px){.navlinks{display:none !important}.hero-h1{font-size:40px !important}.sec{padding-top:64px !important;padding-bottom:64px !important}.hide-sm{display:none !important}}
+
+.seg{display:inline-flex;flex-wrap:wrap;gap:6px;padding:4px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border)}
+.seg-btn{min-height:40px;padding:8px 16px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--text-2);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background-color .2s ease,color .2s ease}
+.seg-btn:hover{color:var(--text)}
+.slot{background:var(--surface-2);border:1px dashed var(--border-strong);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--text-3);font-size:14px;text-align:center;padding:12px;box-sizing:border-box}
+.navlink{color:var(--text-2);text-decoration:none;font-weight:500}
+.eco .navlink:hover{color:var(--text)}
+.step-line{position:absolute;top:34px;left:12%;right:12%;height:2px}
+.tog{width:40px;height:22px;border-radius:999px;background:var(--surface-3);border:1px solid var(--border-strong);position:relative;display:inline-block;flex:none}
+.tog::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--text-3)}
+.tog.on{background:var(--primary);border-color:var(--primary)}
+.tog.on::after{left:20px;background:var(--on-primary)}
+.side a,.side span.dis{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border-radius:999px;font-size:15px;text-decoration:none;color:var(--band-text-2);box-sizing:border-box}
+.eco .side a:hover{background:var(--band-2);color:var(--band-text)}
+.side a.cur{background:var(--primary);color:var(--on-primary);font-weight:600}
+.eco .side a.cur:hover{background:var(--primary-hover);color:var(--on-primary)}
+.side span.dis{opacity:.75;cursor:not-allowed}
+.field{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:var(--text)}
+.field input{min-height:46px;border-radius:12px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);padding:0 14px;font:400 15px Inter,system-ui,sans-serif;box-sizing:border-box}
+.field input:focus{outline:2px solid var(--text);outline-offset:1px;border-color:var(--text)}
+.eco .btn:focus-visible,.eco .seg-btn:focus-visible,.eco .icon-btn:focus-visible,.eco a:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+
+.tbl{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.tbl th,.tbl td{border-bottom:1px solid var(--border);padding:14px 16px;text-align:left;font-size:15px;vertical-align:top;color:var(--text)}
+.tbl thead th{background:var(--surface-2);font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--text-2)}
+.tbl tbody tr:last-child td,.tbl tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div class="eco" data-theme="{{ theme }}">
+
+<header class="glass" style="position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--border)">
+  <div class="wrap" style="padding-top: 14px; padding-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap">
+    <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 22px"><span class="logo-tile" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="stroke: var(--on-primary)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c8 0 14-6 14-14-8 0-14 6-14 14z"/><path d="M5 19l7-7"/></svg></span>EcoSync</a>
+    <nav aria-label="Main" class="navlinks" style="display: flex; gap: 28px; font-size: 15px">
+      <a href="#decide" class="navlink">How it decides</a>
+      <a href="#features" class="navlink">Features</a>
+      <a href="#how" class="navlink">How it works</a>
+      <a href="#results" class="navlink">Results</a>
+      <a href="#team" class="navlink">Team and docs</a>
+    </nav>
+    <div style="display: flex; gap: 10px; align-items: center">
+      <button type="button" class="icon-btn" onClick="{{ toggleTheme }}" aria-label="{{ themeLabel }}" title="{{ themeLabel }}">
+  <sc-if value="{{ isDark }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></sc-if>
+  <sc-if value="{{ isLight }}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></sc-if>
+</button>
+      <a href="SignIn.dc.html" class="btn btn-ghost">Sign in</a>
+      <a href="App.dc.html" class="btn btn-primary">Try the demo</a>
+    </div>
+  </div>
+</header>
+
+<section id="top" class="aurora" style="border-bottom: 1px solid var(--border)">
+  <div class="wrap sec" style="padding-top: 80px; padding-bottom: 80px; display: flex; flex-wrap: wrap; gap: 48px; align-items: center">
+    <div class="rise" style="flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
+      <span class="chip" style="align-self: flex-start"><span class="live-dot" aria-hidden="true"></span>Carbon-aware building management for a UIU campus floor</span>
+      <h1 class="hero-h1" style="margin: 0; font-size: 56px; line-height: 1.04">Lights off in empty rooms. Heavy loads wait for a <span class="mark">cleaner grid</span>.</h1>
+      <p style="margin: 0; font-size: 18px; line-height: 1.55; color: var(--text-2); max-width: 540px">EcoSync reads grid carbon, sunlight and who is in each room, then switches devices so the floor uses less energy at the dirtiest hours.</p>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap">
+        <a href="App.dc.html" class="btn btn-primary" style="font-size: 16px; padding: 14px 24px">Try the demo, no account needed</a>
+        <a href="#decide" class="btn btn-ghost" style="font-size: 16px; padding: 14px 24px">See how it decides</a>
+      </div>
+      <p style="margin: 0; font-size: 14px; color: var(--text-3)">Building staff sign in with an account from their Super Admin. Students check in from the QR code on the door.</p>
+    </div>
+    <div class="card float" style="flex: 1 1 480px; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+        <strong style="display: inline-flex; align-items: center; gap: 8px; font-size: 15px"><span class="live-dot" aria-hidden="true"></span>Campus floor, live</strong>
+        <span class="chip">Sample data</span>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 16px">
+        <div style="flex: 1 1 200px; min-width: 0; background: var(--surface-2); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 6px">
+          <span style="font-size: 13px; color: var(--text-2); align-self: flex-start">Grid carbon</span>
+          <svg width="200" height="116" viewBox="0 0 200 116" role="img" aria-label="Grid carbon gauge reading moderate, 550 grams per kilowatt-hour">
+  <path d="M20 100 A80 80 0 0 1 60 30.72" fill="none" style="stroke: var(--low)" stroke-width="14" stroke-linecap="round"/>
+  <path d="M62 29.5 A80 80 0 0 1 138 29.5" fill="none" style="stroke: var(--mid)" stroke-width="14"/>
+  <path d="M140 30.72 A80 80 0 0 1 180 100" fill="none" style="stroke: var(--high)" stroke-width="14" stroke-linecap="round"/>
+  <g class="needle"><line x1="100" y1="100" x2="100" y2="36" style="stroke: var(--text)" stroke-width="4" stroke-linecap="round"/></g>
+  <circle cx="100" cy="100" r="8" style="fill: var(--text)"/>
+</svg>
+          <span style="font-size: 15px"><strong>550 g/kWh</strong> <span style="color: var(--mid); font-weight: 700">Moderate</span></span>
+        </div>
+        <div style="flex: 1 1 220px; min-width: 0; background: var(--surface-2); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 13px; color: var(--text-2)">Where power comes from</span>
+          <svg width="100%" height="150" viewBox="0 0 330 150" role="img" aria-label="Power flows from the grid and solar panels into the campus floor and on to its rooms">
+  <path class="flow" d="M78 32 C110 32 112 75 138 75" fill="none" style="stroke: var(--grid-fill)" stroke-width="3"/>
+  <path class="flow-slow" d="M78 118 C110 118 112 75 138 75" fill="none" style="stroke: var(--solar-fill)" stroke-width="3"/>
+  <path class="flow" d="M216 75 L250 75" fill="none" style="stroke: var(--line)" stroke-width="3"/>
+  <rect x="6" y="14" width="72" height="36" rx="10" style="fill: var(--grid-soft); stroke: var(--grid-fill)" stroke-width="1.5"/>
+  <text x="42" y="37" text-anchor="middle" style="fill: var(--text); font: 600 13px Inter, sans-serif">Grid</text>
+  <rect x="6" y="100" width="72" height="36" rx="10" style="fill: var(--solar-soft); stroke: var(--solar-fill)" stroke-width="1.5"/>
+  <text x="42" y="123" text-anchor="middle" style="fill: var(--text); font: 600 13px Inter, sans-serif">Solar</text>
+  <rect x="138" y="52" width="78" height="46" rx="12" style="fill: var(--primary); stroke: var(--primary)" stroke-width="1.5"/>
+  <text x="177" y="80" text-anchor="middle" style="fill: var(--on-primary); font: 700 13px Inter, sans-serif">Floor</text>
+  <rect x="250" y="52" width="74" height="46" rx="12" style="fill: var(--surface); stroke: var(--border-strong)" stroke-width="1.5"/>
+  <text x="287" y="80" text-anchor="middle" style="fill: var(--text); font: 600 13px Inter, sans-serif">Rooms</text>
+</svg>
+        </div>
+      </div>
+      <div>
+        <span style="font-size: 13px; color: var(--text-2)">What EcoSync just did</span>
+        <ul style="list-style: none; margin: 6px 0 0; padding: 0"><li class="feed-in" style="animation-delay: 0.4s; display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--border)"><span class="mono" style="font-size: 12px; color: var(--text-3); padding-top: 2px">12:04</span><span style="width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; background: var(--low); flex: none" aria-hidden="true"></span><span style="font-size: 14px; color: var(--text); line-height: 1.4">Lights off in Class 3, empty for 30 minutes</span></li><li class="feed-in" style="animation-delay: 0.7s; display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--border)"><span class="mono" style="font-size: 12px; color: var(--text-3); padding-top: 2px">12:02</span><span style="width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; background: var(--mid); flex: none" aria-hidden="true"></span><span style="font-size: 14px; color: var(--text); line-height: 1.4">EV charger paused while grid carbon is high</span></li><li class="feed-in" style="animation-delay: 1.0s; display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--border)"><span class="mono" style="font-size: 12px; color: var(--text-3); padding-top: 2px">11:58</span><span style="width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; background: var(--line); flex: none" aria-hidden="true"></span><span style="font-size: 14px; color: var(--text); line-height: 1.4">Lab 2 checked in by QR code</span></li></ul>
+      </div>
+    </div>
+  </div>
+  <div class="glass" style="border-top: 1px solid var(--border)">
+    <div class="wrap" style="padding-top: 28px; padding-bottom: 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px">
+      <div class="rise"><p style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 40px; font-weight: 700; color: var(--primary-text)">8.6%</p><p style="margin: 4px 0 0; font-size: 14px; color: var(--text-2)">less energy, automation on vs off</p></div>
+      <div class="rise-2"><p style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 40px; font-weight: 700">14.62 kWh</p><p style="margin: 4px 0 0; font-size: 14px; color: var(--text-2)">saved in one recorded weekday</p></div>
+      <div class="rise-3"><p style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 40px; font-weight: 700">8.04 kg</p><p style="margin: 4px 0 0; font-size: 14px; color: var(--text-2)">of CO2 avoided that day</p></div>
+      <div class="rise-4"><p style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 40px; font-weight: 700">BDT 116.96</p><p style="margin: 4px 0 0; font-size: 14px; color: var(--text-2)">off the electricity bill that day</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap sec" style="padding-top: 96px; padding-bottom: 48px">
+  <p class="eyebrow">The problem</p>
+  <h2 style="margin: 0 0 12px; font-size: 38px">The waste nobody sees</h2>
+  <p style="margin: 0 0 36px; font-size: 18px; color: var(--text-2); max-width: 680px">A campus floor follows the class timetable, but its devices don't.</p>
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px">
+    <div class="card lift rise" style="padding: 24px; display: flex; flex-direction: column; gap: 12px"><span style="width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--high-soft); color: var(--high)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg></span><h3 style="margin: 0; font-size: 20px">Empty rooms stay lit and cooled</h3><p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-2)">Lights and AC keep running long after a class ends.</p></div>
+    <div class="card lift rise-2" style="padding: 24px; display: flex; flex-direction: column; gap: 12px"><span style="width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--mid-soft); color: var(--mid)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></span><h3 style="margin: 0; font-size: 20px">Heavy loads run at the dirtiest hour</h3><p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-2)">EV chargers draw power whenever they're plugged in, even when the grid is burning the most fuel.</p></div>
+    <div class="card lift rise-3" style="padding: 24px; display: flex; flex-direction: column; gap: 12px"><span style="width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--grid-soft); color: var(--grid)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M3 3l18 18"/></svg></span><h3 style="margin: 0; font-size: 20px">Nobody can see it happening</h3><p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-2)">Without a live view, there's no moment where someone notices and acts.</p></div>
+  </div>
+</section>
+
+<section id="decide" class="wrap sec" style="padding-top: 48px; padding-bottom: 96px">
+  <p class="eyebrow">How EcoSync decides</p>
+  <h2 style="margin: 0 0 12px; font-size: 38px">Sense, decide, act, show. Every 15 minutes.</h2>
+  <p style="margin: 0 0 36px; font-size: 18px; color: var(--text-2); max-width: 720px">The same loop runs all day on the simulated clock, so the floor reacts to the grid and to people without anyone pressing a switch.</p>
+  <div style="display: flex; flex-wrap: wrap; gap: 0; align-items: stretch">
+    <div class="card rise" style="flex: 1 1 220px; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 12px; position: relative">
+      <div style="display: flex; align-items: center; gap: 12px"><span style="width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--primary-soft); color: var(--primary-text)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/></svg></span><span class="mono" style="font-size: 13px; color: var(--text-3)">01</span></div>
+      <h3 style="margin: 0; font-size: 20px">Sense</h3>
+      <p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-2)">Grid carbon from Electricity Maps, sun and weather from Open-Meteo, and room check-ins from QR codes.</p>
+    </div><div class="hide-sm" style="flex: 0 0 48px; display: flex; align-items: center; justify-content: center" aria-hidden="true"><svg width="48" height="16" viewBox="0 0 48 16"><path class="flow" d="M2 8 H40" fill="none" style="stroke: var(--line)" stroke-width="2.5"/><path d="M36 3 L44 8 L36 13" fill="none" style="stroke: var(--line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="card rise-2" style="flex: 1 1 220px; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 12px; position: relative">
+      <div style="display: flex; align-items: center; gap: 12px"><span style="width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--primary-soft); color: var(--primary-text)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg></span><span class="mono" style="font-size: 13px; color: var(--text-3)">02</span></div>
+      <h3 style="margin: 0; font-size: 20px">Decide</h3>
+      <p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-2)">Four rules run in priority order. Safety-critical devices are never switched off, and a manual change wins for an hour.</p>
+    </div><div class="hide-sm" style="flex: 0 0 48px; display: flex; align-items: center; justify-content: center" aria-hidden="true"><svg width="48" height="16" viewBox="0 0 48 16"><path class="flow" d="M2 8 H40" fill="none" style="stroke: var(--line)" stroke-width="2.5"/><path d="M36 3 L44 8 L36 13" fill="none" style="stroke: var(--line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="card rise-3" style="flex: 1 1 220px; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 12px; position: relative">
+      <div style="display: flex; align-items: center; gap: 12px"><span style="width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--primary-soft); color: var(--primary-text)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="3"/></svg></span><span class="mono" style="font-size: 13px; color: var(--text-3)">03</span></div>
+      <h3 style="margin: 0; font-size: 20px">Act</h3>
+      <p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-2)">Lights go off in empty rooms, EV chargers pause, the AC eases up and delayed loads wait for the sun.</p>
+    </div><div class="hide-sm" style="flex: 0 0 48px; display: flex; align-items: center; justify-content: center" aria-hidden="true"><svg width="48" height="16" viewBox="0 0 48 16"><path class="flow" d="M2 8 H40" fill="none" style="stroke: var(--line)" stroke-width="2.5"/><path d="M36 3 L44 8 L36 13" fill="none" style="stroke: var(--line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="card rise-4" style="flex: 1 1 220px; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 12px; position: relative">
+      <div style="display: flex; align-items: center; gap: 12px"><span style="width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--primary-soft); color: var(--primary-text)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span><span class="mono" style="font-size: 13px; color: var(--text-3)">04</span></div>
+      <h3 style="margin: 0; font-size: 20px">Show</h3>
+      <p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-2)">The dashboard, the lobby Eco Board and the savings report show what changed and what it saved.</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top: 32px; padding: 28px; display: flex; flex-wrap: wrap; gap: 32px">
+    <div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+      <div><h3 style="margin: 0 0 6px; font-size: 22px">Try it: set the conditions</h3><p style="margin: 0; font-size: 15px; color: var(--text-2)">Pick what the floor sees and watch which rules act.</p></div>
+      <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 600">Grid carbon</span>
+        <div class="seg" role="group" aria-label="Grid carbon"><sc-for list="{{ carbonOpts }}" as="item" hint-placeholder-count="3"><button type="button" class="seg-btn" onClick="{{ item.pick }}" aria-pressed="{{ item.pressed }}" style="{{ item.style }}">{{ item.label }}</button></sc-for></div></div>
+      <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 600">Class 3</span>
+        <div class="seg" role="group" aria-label="Class 3 occupancy"><sc-for list="{{ roomOpts }}" as="item" hint-placeholder-count="2"><button type="button" class="seg-btn" onClick="{{ item.pick }}" aria-pressed="{{ item.pressed }}" style="{{ item.style }}">{{ item.label }}</button></sc-for></div></div>
+      <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 600">Sunlight</span>
+        <div class="seg" role="group" aria-label="Sunlight"><sc-for list="{{ sunOpts }}" as="item" hint-placeholder-count="2"><button type="button" class="seg-btn" onClick="{{ item.pick }}" aria-pressed="{{ item.pressed }}" style="{{ item.style }}">{{ item.label }}</button></sc-for></div></div>
+    </div>
+    <div style="flex: 1.3 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 10px" aria-live="polite">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px"><strong style="font-size: 15px">What the devices do</strong><span class="chip">{{ actingLabel }}</span></div>
+      <sc-for list="{{ outcomes }}" as="row" hint-placeholder-count="5">
+        <div class="feed-in" style="display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2)">
+          <div style="flex: 1; min-width: 0"><strong style="font-size: 15px">{{ row.device }}</strong><p style="margin: 2px 0 0; font-size: 13px; color: var(--text-2)">{{ row.why }}</p></div>
+          <span style="{{ row.style }}; font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 999px; white-space: nowrap">{{ row.status }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</section>
+
+<section id="features" style="background: var(--surface-2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border)">
+  <div class="wrap sec" style="padding-top: 96px; padding-bottom: 96px">
+    <p class="eyebrow">Features</p>
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 32px">
+      <div><h2 style="margin: 0 0 12px; font-size: 38px">What EcoSync does</h2><p style="margin: 0; font-size: 18px; color: var(--text-2); max-width: 620px">Every feature carries its status, so you always know what you can try today.</p></div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap"><span class="badge b-live"><i></i>Live</span><span class="badge b-prog"><i></i>In progress</span><span class="badge b-soon"><i></i>Coming soon</span></div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+      <article class="card lift" style="grid-column: span 2; padding: 22px; display: flex; flex-direction: column; gap: 16px; min-width: 0;">
+      <div class="slot" data-picture-slot="contain" style="height: 260px">Dashboard screenshot</div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap"><h3 style="margin: 0; font-size: 20px">Live dashboard</h3><span class="badge b-live"><i></i>Live</span></div>
+        <p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-2)">Grid carbon, weather and solar, power in use, occupied rooms and carbon saved, with a switch for every device.</p>
+      </div>
+    </article><article class="card lift" style="padding: 22px; display: flex; flex-direction: column; gap: 16px; min-width: 0;">
+      <div style="display: flex; flex-direction: column; gap: 8px"><div style="border-radius: 10px; padding: 10px 12px; background: var(--low-soft); border-left: 4px solid var(--low); font-size: 14px; color: var(--text)"><strong style="color: var(--low)">Low.</strong> Good time for heavy loads.</div><div style="border-radius: 10px; padding: 10px 12px; background: var(--mid-soft); border-left: 4px solid var(--mid); font-size: 14px; color: var(--text)"><strong style="color: var(--mid)">Moderate (550 g/kWh).</strong> Run only what is needed.</div><div style="border-radius: 10px; padding: 10px 12px; background: var(--high-soft); border-left: 4px solid var(--high); font-size: 14px; color: var(--text)"><strong style="color: var(--high)">High.</strong> EV chargers paused, AC up 2 °C.</div></div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap"><h3 style="margin: 0; font-size: 20px">Grid carbon banner</h3><span class="badge b-live"><i></i>Live</span></div>
+        <p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-2)">Live carbon intensity from Electricity Maps, rated low, moderate or high. [Swap in the real cutoffs.]</p>
+      </div>
+    </article><article class="card lift" style="padding: 22px; display: flex; flex-direction: column; gap: 16px; min-width: 0;">
+      <div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; background: var(--surface-2); font-size: 14px"><span class="mono" style="width: 24px; height: 24px; border-radius: 6px; background: var(--primary-soft); color: var(--primary-text); display: inline-flex; align-items: center; justify-content: center; font-size: 12px">1</span>Pause EV chargers at high carbon</div><div style="display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; background: var(--surface-2); font-size: 14px"><span class="mono" style="width: 24px; height: 24px; border-radius: 6px; background: var(--primary-soft); color: var(--primary-text); display: inline-flex; align-items: center; justify-content: center; font-size: 12px">2</span>Raise the AC 2 °C at high carbon</div><div style="display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; background: var(--surface-2); font-size: 14px"><span class="mono" style="width: 24px; height: 24px; border-radius: 6px; background: var(--primary-soft); color: var(--primary-text); display: inline-flex; align-items: center; justify-content: center; font-size: 12px">3</span>Lights off after 30 min empty</div><div style="display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; background: var(--surface-2); font-size: 14px"><span class="mono" style="width: 24px; height: 24px; border-radius: 6px; background: var(--primary-soft); color: var(--primary-text); display: inline-flex; align-items: center; justify-content: center; font-size: 12px">4</span>Start delayed loads in strong sun</div></div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap"><h3 style="margin: 0; font-size: 20px">Four automation rules</h3><span class="badge b-live"><i></i>Live</span></div>
+        <p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-2)">Run in priority order. A safety-critical device is never switched off by a rule.</p>
+      </div>
+    </article><article class="card lift" style="padding: 22px; display: flex; flex-direction: column; gap: 16px; min-width: 0;">
+      <div style="display: flex; gap: 14px; align-items: stretch"><div class="slot" data-picture-slot="contain" style="width: 120px; height: 190px; border-radius: 20px; flex: none">Check-in screen on a phone</div><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px; color: var(--primary-text)"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg><span style="font-size: 13px; color: var(--text-2)">Code on every door</span></div></div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap"><h3 style="margin: 0; font-size: 20px">QR room check-in</h3><span class="badge b-live"><i></i>Live</span></div>
+        <p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-2)">Scan the code on the door to mark a room in use or empty. No app and no login.</p>
+      </div>
+    </article><article class="card lift" style="padding: 22px; display: flex; flex-direction: column; gap: 16px; min-width: 0;">
+      <div style="display: flex; flex-direction: column; gap: 10px"><div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; color: var(--text-2)">Automation off · 170.33 kWh</span><div style="height: 12px; border-radius: 6px; background: var(--surface-3)"><div class="grow-x" style="width: 100%; height: 100%; border-radius: 6px; background: var(--text-3)"></div></div></div><div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; color: var(--text-2)">Automation on · 155.71 kWh</span><div style="height: 12px; border-radius: 6px; background: var(--surface-3)"><div class="grow-x" style="width: 91.4%; height: 100%; border-radius: 6px; background: var(--primary)"></div></div></div></div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap"><h3 style="margin: 0; font-size: 20px">Savings report and alerts</h3><span class="badge b-live"><i></i>Live</span></div>
+        <p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-2)">The same day replayed with automation off and on, in kWh, kg CO2 and BDT, plus a feed of everything flagged.</p>
+      </div>
+    </article><article class="card lift" style="grid-column: span 2; padding: 22px; display: flex; flex-direction: column; gap: 16px; min-width: 0;">
+      <div class="slot" data-picture-slot="contain" style="height: 240px">Eco Board on the lobby screen</div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap"><h3 style="margin: 0; font-size: 20px">Eco Board for the lobby</h3><span class="badge b-live"><i></i>Live</span></div>
+        <p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-2)">A public screen with today's carbon level and what the floor has saved, for students and visitors.</p>
+      </div>
+    </article><article class="card lift" style="padding: 22px; display: flex; flex-direction: column; gap: 16px; min-width: 0;">
+      <div style="background: var(--surface-2); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+  <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px"><span class="mono" style="font-size: 28px; font-weight: 500">12:00</span><span class="chip"><span class="live-dot" aria-hidden="true"></span>Running</span></div>
+  <div style="height: 8px; border-radius: 4px; background: var(--surface-3)"><div class="grow-x" style="width: 50%; height: 100%; border-radius: 4px; background: var(--primary)"></div></div>
+  <div style="display: flex; gap: 6px"><span class="chip">1x</span><span class="chip">10x</span><span class="chip" style="background: var(--primary); color: var(--on-primary); border-color: var(--primary)">60x</span></div>
+</div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap"><h3 style="margin: 0; font-size: 20px">24-hour simulation</h3><span class="badge b-live"><i></i>Live</span></div>
+        <p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-2)">Run a recorded weekday at 1x, 10x or 60x and watch the rules act.</p>
+      </div>
+    </article>
+    </div>
+    <h3 style="margin: 56px 0 16px; font-size: 24px">On the way</h3>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px"><div class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: none; border-style: dashed"><span class="badge b-prog"><i></i>In progress</span><strong style="font-size: 16px">Savings per rule</strong><span style="font-size: 14px; line-height: 1.5; color: var(--text-2)">See how much each rule saved on the report.</span></div><div class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: none; border-style: dashed"><span class="badge b-prog"><i></i>In progress</span><strong style="font-size: 16px">Lights back on when a room fills</strong><span style="font-size: 14px; line-height: 1.5; color: var(--text-2)">A check-in turns the room's lights and AC back on.</span></div><div class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: none; border-style: dashed"><span class="badge b-soon"><i></i>Coming soon</span><strong style="font-size: 16px">Best time to run</strong><span style="font-size: 14px; line-height: 1.5; color: var(--text-2)">A 24-hour carbon forecast that marks the cleanest hours.</span></div><div class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: none; border-style: dashed"><span class="badge b-soon"><i></i>Coming soon</span><strong style="font-size: 16px">What-if planner and zone leaderboard</strong><span style="font-size: 14px; line-height: 1.5; color: var(--text-2)">Test rules on a sample day, and rank zones by savings.</span></div></div>
+  </div>
+</section>
+
+<section id="how" class="wrap sec" style="padding-top: 96px; padding-bottom: 96px">
+  <p class="eyebrow">How it works</p>
+  <h2 style="margin: 0 0 12px; font-size: 38px">From grid signal to switch</h2>
+  <p style="margin: 0 0 40px; font-size: 18px; color: var(--text-2); max-width: 720px">Every 15 minutes of the simulated day, EcoSync reads the grid and the rooms, runs the rules, and logs what each device used.</p>
+  <div style="display: flex; flex-wrap: wrap; gap: 0; align-items: stretch">
+    <div style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+      <p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2)">Inputs</p>
+      <div class="card" style="padding: 16px; box-shadow: none; background: var(--surface-2)"><strong style="font-size: 16px">Electricity Maps</strong><p style="margin: 4px 0 0; font-size: 14px; color: var(--text-2)">Grid carbon intensity</p></div><div class="card" style="padding: 16px; box-shadow: none; background: var(--surface-2)"><strong style="font-size: 16px">Open-Meteo</strong><p style="margin: 4px 0 0; font-size: 14px; color: var(--text-2)">Weather and solar</p></div><div class="card" style="padding: 16px; box-shadow: none; background: var(--surface-2)"><strong style="font-size: 16px">Room QR codes</strong><p style="margin: 4px 0 0; font-size: 14px; color: var(--text-2)">Who is in which room</p></div>
+    </div>
+    <div class="hide-sm" style="flex: 0 0 48px; display: flex; align-items: center; justify-content: center" aria-hidden="true"><svg width="48" height="16" viewBox="0 0 48 16"><path class="flow" d="M2 8 H40" fill="none" style="stroke: var(--line)" stroke-width="2.5"/><path d="M36 3 L44 8 L36 13" fill="none" style="stroke: var(--line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+      <p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2)">EcoSync server</p>
+      <div class="card" style="border: 2px solid var(--primary); padding: 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; box-shadow: none; background: var(--primary-soft)">
+        <strong style="font-size: 17px">PHP 8 REST API</strong>
+        <div style="font-size: 14px; color: var(--text); display: flex; flex-direction: column; gap: 6px">
+          <span>Rule engine (priority, grace time, safety first)</span>
+          <span>Simulation clock (15-minute steps)</span>
+          <span>Savings calculator (off vs on)</span>
+          <span>Alerts service</span>
+          <span>Last-good-value cache when an API is down</span>
+        </div>
+        <div style="border-top: 1px dashed var(--line); padding-top: 10px; font-size: 14px"><strong>MySQL</strong> <span style="color: var(--text-2)">devices, zones, readings, rules, users</span></div>
+      </div>
+    </div>
+    <div class="hide-sm" style="flex: 0 0 48px; display: flex; align-items: center; justify-content: center" aria-hidden="true"><svg width="48" height="16" viewBox="0 0 48 16"><path class="flow" d="M2 8 H40" fill="none" style="stroke: var(--line)" stroke-width="2.5"/><path d="M36 3 L44 8 L36 13" fill="none" style="stroke: var(--line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+      <p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2)">Screens</p>
+      <div class="card" style="padding: 16px; box-shadow: none; background: var(--surface-2)"><strong style="font-size: 16px">Staff dashboard</strong><p style="margin: 4px 0 0; font-size: 14px; color: var(--text-2)">Super Admin and Admin Operator</p></div><div class="card" style="padding: 16px; box-shadow: none; background: var(--surface-2)"><strong style="font-size: 16px">Eco Board</strong><p style="margin: 4px 0 0; font-size: 14px; color: var(--text-2)">Public lobby screen</p></div><div class="card" style="padding: 16px; box-shadow: none; background: var(--surface-2)"><strong style="font-size: 16px">Phone check-in</strong><p style="margin: 4px 0 0; font-size: 14px; color: var(--text-2)">Anyone with the room's code</p></div>
+    </div>
+  </div>
+
+  <h3 style="margin: 64px 0 16px; font-size: 24px">The rules, in priority order</h3>
+  <div style="overflow-x: auto">
+    <table class="tbl" style="min-width: 640px">
+      <thead><tr><th scope="col" style="width: 8%">#</th><th scope="col" style="width: 30%">Rule</th><th scope="col" style="width: 26%">When</th><th scope="col" style="width: 26%">Then</th><th scope="col" style="width: 10%">Grace</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">1</td><td><strong>Pause EV chargers</strong></td><td>Grid carbon is high [above ___ g/kWh]</td><td>EV chargers pause, resume when carbon is low or solar is high</td><td>None</td></tr>
+        <tr><td class="mono">2</td><td><strong>Raise the AC setpoint</strong></td><td>Grid carbon is high</td><td>AC setpoint goes up 2 °C</td><td>None</td></tr>
+        <tr><td class="mono">3</td><td><strong>Lights off in empty zones</strong></td><td>A zone has been empty</td><td>Lights switch off</td><td>30 min</td></tr>
+        <tr><td class="mono">4</td><td><strong>Start delayed heavy loads</strong></td><td>Solar output is high [above ___ W/m²]</td><td>Delayed heavy loads start</td><td>None</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div style="margin-top: 40px; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px">
+    <div class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 10px"><span style="width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--primary-soft); color: var(--primary-text)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span><h3 style="margin: 0; font-size: 18px">Super Admin</h3><p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-2)">Exactly one. Approves accounts and is the only one who can switch off a safety-critical device.</p></div>
+    <div class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 10px"><span style="width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--primary-soft); color: var(--primary-text)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="3"/></svg></span><h3 style="margin: 0; font-size: 18px">Admin Operator</h3><p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-2)">Runs the dashboard and simulation and switches ordinary devices.</p></div>
+    <div class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 10px"><span style="width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--primary-soft); color: var(--primary-text)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></span><h3 style="margin: 0; font-size: 18px">Anyone in the room</h3><p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-2)">Marks the room in use or empty from the QR code. Nothing personal is stored.</p></div>
+  </div>
+</section>
+
+<section id="results" style="background: var(--surface-2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border)">
+  <div class="wrap sec" style="padding-top: 96px; padding-bottom: 96px">
+    <p class="eyebrow">Results</p>
+    <h2 style="margin: 0 0 12px; font-size: 38px">One weekday, replayed twice</h2>
+    <p style="margin: 0 0 40px; font-size: 18px; color: var(--text-2); max-width: 720px">One recorded UIU weekday, replayed in 15-minute steps: once with automation off, once with the four rules on.</p>
+    <div style="display: flex; flex-wrap: wrap; gap: 24px">
+      <div class="card" style="flex: 2 1 520px; min-width: 0; padding: 32px; display: flex; flex-direction: column; gap: 22px">
+        <h3 style="margin: 0; font-size: 20px">Energy used that day</h3>
+        <div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between; font-size: 15px"><span>Automation off</span><strong class="mono">170.33 kWh</strong></div><div style="height: 28px; background: var(--surface-3); border-radius: 8px"><div class="grow-x" style="width: 100%; height: 100%; background: var(--text-3); border-radius: 8px"></div></div></div>
+        <div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between; font-size: 15px"><span>Automation on</span><strong class="mono">155.71 kWh</strong></div><div style="height: 28px; background: var(--surface-3); border-radius: 8px; position: relative"><div class="grow-x" style="width: 91.4%; height: 100%; background: var(--primary); border-radius: 8px"></div></div></div>
+        <p style="margin: 0; font-size: 15px; color: var(--text-2)">Savings per rule: [split the 14.62 kWh across the four rules once the report shows it].</p>
+      </div>
+      <div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <div class="card rise" style="padding: 24px; background: var(--band); border-color: var(--band-border)"><p style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 36px; font-weight: 700; color: var(--solar-fill)">14.62 kWh</p><p style="margin: 4px 0 0; font-size: 14px; color: var(--band-text-2)">energy saved (8.6%)</p></div>
+        <div class="card rise-2" style="padding: 24px"><p style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 36px; font-weight: 700; color: var(--save)">8.04 kg CO2</p><p style="margin: 4px 0 0; font-size: 14px; color: var(--text-2)">avoided at that day's grid carbon</p></div>
+        <div class="card rise-3" style="padding: 24px"><p style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 36px; font-weight: 700">BDT 116.96</p><p style="margin: 4px 0 0; font-size: 14px; color: var(--text-2)">saved on the electricity bill</p></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top: 24px; padding: 20px 28px; display: flex; flex-wrap: wrap; gap: 32px; font-size: 15px; box-shadow: none">
+      <span><strong>Tested with</strong> PHPUnit, Selenium and GitHub Actions on every pull request</span>
+      <span><strong>[___]</strong> tests passing</span>
+      <span><strong>[___]%</strong> line coverage</span>
+    </div>
+  </div>
+</section>
+
+<section id="compare" class="wrap sec" style="padding-top: 96px; padding-bottom: 96px">
+  <p class="eyebrow">Compared</p>
+  <h2 style="margin: 0 0 12px; font-size: 38px">How EcoSync compares</h2>
+  <p style="margin: 0 0 32px; font-size: 18px; color: var(--text-2); max-width: 760px">Other tools do one part well. EcoSync puts carbon timing, room occupancy and a public board together for one campus floor.</p>
+  <div style="overflow-x: auto">
+    <table class="tbl" style="min-width: 860px">
+      <thead><tr><th scope="col" style="width: 28%">Capability</th><th scope="col" style="width: 12%; background: var(--primary-soft); color: var(--primary-text)">EcoSync</th><th scope="col" style="width: 12%">SmartThings + Electricity Maps</th><th scope="col" style="width: 12%">WattTime</th><th scope="col" style="width: 12%">Home Assistant</th><th scope="col" style="width: 12%">Earthright Dashboard</th><th scope="col" style="width: 12%">BuildingOS</th></tr></thead>
+      <tbody><tr><th scope="row" style="font-weight: 500">Shifts loads to cleaner hours</th><td style="background: var(--primary-soft); font-weight: 700; color: var(--primary-text)">Yes</td><td>Yes</td><td>Yes</td><td>—</td><td>—</td><td>—</td></tr><tr><th scope="row" style="font-weight: 500">Acts on room occupancy</th><td style="background: var(--primary-soft); font-weight: 700; color: var(--primary-text)">Yes</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr><tr><th scope="row" style="font-weight: 500">Public lobby display</th><td style="background: var(--primary-soft); font-weight: 700; color: var(--primary-text)">Yes</td><td>—</td><td>—</td><td>—</td><td>Yes</td><td>Partly</td></tr><tr><th scope="row" style="font-weight: 500">Savings report</th><td style="background: var(--primary-soft); font-weight: 700; color: var(--primary-text)">Off vs on</td><td>Emissions</td><td>—</td><td>Period compare</td><td>Year to year</td><td>Annual</td></tr><tr><th scope="row" style="font-weight: 500">Free and open source</th><td style="background: var(--primary-soft); font-weight: 700; color: var(--primary-text)">[Yes?]</td><td>—</td><td>—</td><td>Yes</td><td>—</td><td>—</td></tr></tbody>
+    </table>
+  </div>
+  <p style="margin: 14px 0 0; font-size: 14px; color: var(--text-2)">— means not described on the product pages we read in December 2026. Sources are listed in the project's comparison notes.</p>
+</section>
+
+<section id="team" style="background: var(--surface); border-top: 1px solid var(--border)">
+  <div class="wrap sec" style="padding-top: 96px; padding-bottom: 96px; display: flex; flex-wrap: wrap; gap: 56px">
+    <div style="flex: 1 1 460px; min-width: 0">
+      <p class="eyebrow">Team</p>
+      <h2 style="margin: 0 0 28px; font-size: 34px">The people behind it</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 22px">
+        <div style="display: flex; align-items: center; gap: 14px"><span aria-hidden="true" style="width: 48px; height: 48px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-text); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-family: 'Plus Jakarta Sans', sans-serif">MT</span><div><strong style="font-size: 16px">Mahadi Hasan Tanmay</strong><p style="margin: 2px 0 0; font-size: 14px; color: var(--text-2)">Project lead</p></div></div><div style="display: flex; align-items: center; gap: 14px"><span aria-hidden="true" style="width: 48px; height: 48px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-text); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-family: 'Plus Jakarta Sans', sans-serif">RN</span><div><strong style="font-size: 16px">Rohana Akter Nisha</strong><p style="margin: 2px 0 0; font-size: 14px; color: var(--text-2)">Backend</p></div></div><div style="display: flex; align-items: center; gap: 14px"><span aria-hidden="true" style="width: 48px; height: 48px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-text); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-family: 'Plus Jakarta Sans', sans-serif">MS</span><div><strong style="font-size: 16px">Masud Sarrowar</strong><p style="margin: 2px 0 0; font-size: 14px; color: var(--text-2)">Frontend</p></div></div><div style="display: flex; align-items: center; gap: 14px"><span aria-hidden="true" style="width: 48px; height: 48px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-text); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-family: 'Plus Jakarta Sans', sans-serif">NS</span><div><strong style="font-size: 16px">Nushrat Shormi</strong><p style="margin: 2px 0 0; font-size: 14px; color: var(--text-2)">Testing and documentation</p></div></div>
+      </div>
+      <p style="margin: 28px 0 0; font-size: 15px; color: var(--text-2)">Software engineering course project, United International University, [course code and term]. Supervised by [supervisor].</p>
+    </div>
+    <div style="flex: 1 1 360px; min-width: 0">
+      <p class="eyebrow">Docs</p>
+      <h2 style="margin: 0 0 28px; font-size: 34px">Read the full story</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px">
+        <a href="#" class="card lift" style="padding: 14px 16px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text); box-shadow: none; min-height: 44px; box-sizing: border-box"><span style="color: var(--primary-text); display: inline-flex"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span><span style="font-weight: 600; font-size: 15px">Final report (PDF)</span></a><a href="#" class="card lift" style="padding: 14px 16px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text); box-shadow: none; min-height: 44px; box-sizing: border-box"><span style="color: var(--primary-text); display: inline-flex"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span style="font-weight: 600; font-size: 15px">Slides</span></a><a href="#" class="card lift" style="padding: 14px 16px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text); box-shadow: none; min-height: 44px; box-sizing: border-box"><span style="color: var(--primary-text); display: inline-flex"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span><span style="font-weight: 600; font-size: 15px">Poster</span></a><a href="#" class="card lift" style="padding: 14px 16px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text); box-shadow: none; min-height: 44px; box-sizing: border-box"><span style="color: var(--primary-text); display: inline-flex"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></span><span style="font-weight: 600; font-size: 15px">5-minute demo video</span></a><a href="#" class="card lift" style="padding: 14px 16px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text); box-shadow: none; min-height: 44px; box-sizing: border-box"><span style="color: var(--primary-text); display: inline-flex"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span><span style="font-weight: 600; font-size: 15px">SRS and diagrams</span></a><a href="#" class="card lift" style="padding: 14px 16px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text); box-shadow: none; min-height: 44px; box-sizing: border-box"><span style="color: var(--primary-text); display: inline-flex"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg></span><span style="font-weight: 600; font-size: 15px">Source on GitHub</span></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="background: var(--band); color: var(--band-text); position: relative; overflow: hidden">
+  <svg class="spin-slow hide-sm" width="420" height="420" viewBox="0 0 24 24" fill="none" style="position: absolute; right: -80px; top: -120px; stroke: var(--band-border)" stroke-width=".6" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+  <div class="wrap sec" style="padding-top: 80px; padding-bottom: 80px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between; position: relative">
+    <div style="flex: 1 1 460px; min-width: 0">
+      <h2 style="margin: 0 0 10px; font-size: 38px; color: var(--band-text)">Watch a day run in a minute</h2>
+      <p style="margin: 0; font-size: 18px; color: var(--band-text-2)">Press Play at 60x, check into a room from your phone, and see the carbon saved add up.</p>
+    </div>
+    <div style="display: flex; gap: 12px; flex-wrap: wrap">
+      <a href="App.dc.html" class="btn btn-primary" style="font-size: 16px; padding: 14px 24px">Try the demo</a>
+      <a href="SignIn.dc.html" class="btn btn-band" style="font-size: 16px; padding: 14px 24px">Sign in</a>
+    </div>
+  </div>
+  <footer style="border-top: 1px solid var(--band-border); position: relative">
+    <div class="wrap" style="padding-top: 24px; padding-bottom: 28px; display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; font-size: 14px; color: var(--band-text-2)">
+      <span>EcoSync · United International University · Demo data only</span>
+      <span>Grid carbon by <a href="https://www.electricitymaps.com/" style="color: var(--band-text)">Electricity Maps</a> · Weather by <a href="https://open-meteo.com/" style="color: var(--band-text)">Open-Meteo</a></span>
+      <span><a href="Roadmap.dc.html" style="color: var(--band-text)">Roadmap and project status</a> · <a href="#" style="color: var(--band-text)">GitHub</a> · <a href="#" style="color: var(--band-text)">[Contact email]</a></span>
+    </div>
+  </footer>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"carbon":{"editor":"enum","options":["low","moderate","high"],"default":"high"},"$preview":{"width":1440,"height":7700}}'>
+class Component extends DCLogic {
+renderVals() {
+const st = this.state || {};
+const theme = st.theme || this.props.theme || 'light';
+const isDark = theme === 'dark';
+const on = 'background: var(--primary); color: var(--on-primary); border-color: var(--primary)';
+const seg = (key, cur, opts) => opts.map((o) => ({ label: o.label, pressed: cur === o.id ? 'true' : 'false', style: cur === o.id ? on : '', pick: () => this.setState({ [key]: o.id }) }));
+const carbon = st.carbon || this.props.carbon || 'high';
+const room = st.room || 'empty';
+const sun = st.sun || 'low';
+const tone = { good: 'background: var(--low-soft); color: var(--low)', warn: 'background: var(--mid-soft); color: var(--mid)', idle: 'background: var(--surface-3); color: var(--text-2)' };
+const out = [];
+if (carbon === 'high') out.push({ device: 'EV chargers', status: 'Paused', why: 'Rule 1: grid carbon is high', style: tone.warn });
+else if (carbon === 'low') out.push({ device: 'EV chargers', status: 'Charging', why: 'Rule 1: carbon is low, so they resume', style: tone.good });
+else if (sun === 'high') out.push({ device: 'EV chargers', status: 'Charging', why: 'Rule 1: solar is high, so they resume', style: tone.good });
+else out.push({ device: 'EV chargers', status: 'No change', why: 'No rule acts at moderate carbon', style: tone.idle });
+if (carbon === 'high') out.push({ device: 'AC on the floor', status: 'Up 2 °C', why: 'Rule 2: grid carbon is high', style: tone.warn });
+else out.push({ device: 'AC on the floor', status: 'Normal', why: 'Rule 2 acts only at high carbon', style: tone.idle });
+if (room === 'empty') out.push({ device: 'Lights in Class 3', status: 'Off after 30 min', why: 'Rule 3: the room is empty', style: tone.good });
+else out.push({ device: 'Lights in Class 3', status: 'On', why: 'Someone checked in by QR code', style: tone.idle });
+if (sun === 'high') out.push({ device: 'Delayed heavy loads', status: 'Starting', why: 'Rule 4: solar output is high', style: tone.good });
+else out.push({ device: 'Delayed heavy loads', status: 'Waiting', why: 'Rule 4 waits for strong sun', style: tone.idle });
+out.push({ device: 'Safety-critical device', status: 'Always on', why: 'Rules never switch it off', style: tone.idle });
+const acting = out.filter((r) => r.style !== tone.idle).length;
+return {
+theme: theme,
+isDark: isDark,
+isLight: !isDark,
+themeLabel: isDark ? 'Switch to light theme' : 'Switch to dark theme',
+toggleTheme: () => this.setState({ theme: isDark ? 'light' : 'dark' }),
+carbonOpts: seg('carbon', carbon, [{ id: 'low', label: 'Low' }, { id: 'moderate', label: 'Moderate' }, { id: 'high', label: 'High' }]),
+roomOpts: seg('room', room, [{ id: 'in use', label: 'In use' }, { id: 'empty', label: 'Empty' }]),
+sunOpts: seg('sun', sun, [{ id: 'low', label: 'Weak' }, { id: 'high', label: 'Strong' }]),
+outcomes: out,
+actingLabel: acting === 1 ? '1 rule acting' : acting + ' rules acting'
+};
+}
+}
+</script>
+</body>
+</html>
