@@ -39,7 +39,8 @@ the `mysql` imports.
    - http://localhost/ecosync/.env shows **403 Forbidden**.
    - The dashboard shows the banner, five KPI cards, four rooms and the Simulation panel.
 7. **Rehearse twice** with `docs/demo-script.md` and a timer (target 5:00). After each run, do the
-   cleanup in the next section.
+   cleanup in the next section. Optional first check: the automated dry run at the end of the script
+   (`tests/rehearsal/dry-run.mjs`) clicks through the whole demo in about 36 seconds.
 8. **LAN address.** Connect the laptop to the network you will use in class (or its own Mobile Hotspot,
    see "If something fails"). In cmd: `ipconfig`, note the **IPv4 Address** of the Wi-Fi adapter,
    for example `192.168.0.105`.
@@ -64,14 +65,10 @@ DELETE FROM devices WHERE zone_id IN (SELECT id FROM zones WHERE name = 'Room 30
 DELETE FROM zones WHERE name = 'Room 303';
 DELETE FROM users WHERE email = 'operator@ecosync.local';
 DELETE FROM login_attempts;
-DELETE FROM alerts;
-DELETE FROM device_state_log;
 UPDATE devices SET override_until = NULL,
   state = IF(name IN ('AC-301','Lights-301','AC-Lab4','Lights-Lab4','Server Rack','Lights-Faculty','Network Switch'), 'ON', 'OFF');
 ```
 
-The seed has no alerts and no state-change log, so the two `DELETE`s for them only remove what the rehearsal and the
-rule engine added; without them the Alerts badge and Live activity grow with every rehearsal (a Reset keeps both).
 QR check-ins survive a simulation Reset on purpose, so without the first line a check-in from the last
 rehearsal shows up again when the clock passes that time.
 
@@ -79,8 +76,9 @@ rehearsal shows up again when the clock passes that time.
 
 1. XAMPP Control Panel: Apache and MySQL green.
 2. Run the cleanup SQL above if anything was clicked since the last cleanup.
-3. **Window 1** (normal browser window), log in as the Super Admin. Open three tabs:
-   `dashboard.html`, `zones.html`, `users.html` (all under http://localhost/ecosync/public/).
+3. **Window 1** (normal browser window), log in as the Super Admin. Open six tabs:
+   `dashboard.html`, `zones.html`, `users.html`, `rules.html`, `alerts.html`, `reports.html`
+   (all under http://localhost/ecosync/public/).
 4. **Park the simulation at 08:15**, on the dashboard tab:
    - Click **Reset**, OK.
    - Press F12, **Console** tab, paste and press Enter:
