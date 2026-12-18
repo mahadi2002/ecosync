@@ -182,6 +182,7 @@ $('logout').addEventListener('click', async () => {
   $('role').textContent = ROLE_NAMES[me.role];
   $('users-link').hidden = me.role !== 'SUPER_ADMIN';
   await refresh();
+  ActivityFeed.start();
   await SimPanel.start({
     onTick: onSimTick,
   }).then((state) => onSimTick(state, false)); // reloads only if occupancy moved since the first refresh

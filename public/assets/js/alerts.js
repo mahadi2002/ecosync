@@ -1,0 +1,97 @@
+'use strict';
+
+// Alerts page (FR-14): list, filter all/unread, mark one or all read.
+const $ = (id) => document.getElementById(id);
+const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
+const SEVERITY_NAMES = { INFO: 'Info', WARNING: 'Warning', CRITICAL: 'Critical' };
+
+let filter = 'all';
+let alerts = [];
+
+function showMessage(text, isError) {
+  $('message').textContent = text;
+  $('message').classList.toggle('error', isError);
+  $('message').hidden = text === '';
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text; // never innerHTML: messages contain device names
+  return node;
+}
+
+function row(alert) {
+  const li = el('li', `alert-row${alert.is_read ? ' read' : ''}`);
+  const badge = el('span', `badge sev-${alert.severity.toLowerCase()}`, (SEVERITY_NAMES[alert.severity] || alert.severity).toUpperCase());
+  const body = el('div', 'alert-body');
+  body.append(el('p', 'alert-message', alert.message));
+  const meta = [];
+  if (alert.device_name) meta.push(`Device: ${alert.device_name}`);
+  if (alert.sim_time) meta.push(`Sim time ${alert.sim_time.slice(0, 16)}`);
+  if (!alert.is_read) meta.push('Unread');
+  body.append(el('p', 'alert-meta muted', meta.join(' · ')));
+  li.append(badge, body);
+  if (!alert.is_read) {
+    const button = el('button', 'secondary', 'Mark read');
+    button.type = 'button';
+    button.setAttribute('aria-label', `Mark read: ${alert.message}`);
+    button.addEventListener('click', () => markRead({ ids: [alert.id] }, button));
+    li.append(button);
+  }
+  return li;
+}
+
+function render() {
+  const unread = alerts.filter((a) => !a.is_read).length;
+  const shown = filter === 'unread' ? alerts.filter((a) => !a.is_read) : alerts;
+  $('unread-count').textContent = `${unread} unread`;
+  $('mark-all').disabled = unread === 0;
+  NavAlerts.set(unread);
+  $('alert-list').replaceChildren(...shown.map(row));
+  $('empty').textContent = filter === 'unread' ? 'No unread alerts.' : 'No alerts yet.';
+  $('empty').hidden = shown.length > 0;
+}
+
+async function load() {
+  alerts = await Api.get('api/alerts.php?limit=200');
+  render();
+}
+
+async function markRead(body, button) {
+  button.disabled = true;
+  try {
+    await Api.post('api/alerts.php', body);
+    showMessage('', false);
+    await load();
+  } catch (error) {
+    button.disabled = false;
+    showMessage(error.message, true);
+  }
+}
+
+document.querySelectorAll('#filters button').forEach((button) => {
+  button.addEventListener('click', () => {
+    filter = button.dataset.filter;
+    document.querySelectorAll('#filters button').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+    render();
+  });
+});
+$('mark-all').addEventListener('click', (event) => markRead({ all: true }, event.currentTarget));
+$('refresh').addEventListener('click', () => load().catch((error) => showMessage(error.message, true)));
+$('logout').addEventListener('click', async () => {
+  try {
+    await Api.post('api/auth/logout.php');
+    window.location.assign('login.html');
+  } catch (error) {
+    showMessage(error.message, true);
+  }
+});
+
+(async () => {
+  const me = await Api.me();
+  $('who').textContent = me.full_name;
+  $('role').textContent = ROLE_NAMES[me.role];
+  $('users-link').hidden = me.role !== 'SUPER_ADMIN';
+  await load();
+})().catch((error) => showMessage(error.message, true));
