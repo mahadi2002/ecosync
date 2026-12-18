@@ -175,8 +175,8 @@ try {
   // 4:00 rules, alerts, savings report, and what the Operator cannot do.
   const rules = await sa.context().newPage();
   await rules.goto(`${BASE}rules.html`);
-  await rules.locator('#rule-rows tr').first().waitFor();
-  seen.rules = await rules.locator('#rule-rows tr').count();
+  await rules.locator('#rule-rows > li').first().waitFor();
+  seen.rules = await rules.locator('#rule-rows > li').count();
   const alerts = await sa.context().newPage();
   await alerts.goto(`${BASE}alerts.html`);
   await alerts.locator('#unread-count').filter({ hasText: /\d/ }).waitFor();
@@ -200,7 +200,7 @@ try {
   await op.locator('#role').filter({ hasText: /\S/ }).waitFor();
   check(await op.locator('#run-savings').isHidden(), 'Operator sees "Run savings comparison"');
   await op.goto(`${BASE}rules.html`);
-  await op.locator('#rule-rows tr').first().waitFor();
+  await op.locator('#rule-rows > li').first().waitFor();
   check(await op.locator('#rule-add').isHidden(), 'Operator sees "Add rule"');
   const opUsers = await op.goto(`${BASE}api/users.php`);
   seen.op_users_api = opUsers.status();
