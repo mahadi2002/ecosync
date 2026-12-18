@@ -145,7 +145,55 @@ final class DeviceDriverWiringTest extends DatabaseTestCase
             ->toggle($this->admin(), $id, 'OFF');
         self::assertSame('OFF', $this->state('Server Rack'), 'the database change is the Super Admin\'s call');
         self::assertSame([], $publisher->calls);
-        self::assertSame([], $this->unreachableAlerts());
+        $alerts = $this->unreachableAlerts();
+        self::assertCount(1, $alerts);
+        self::assertSame(
+            'Server Rack was left ON at the plug: EcoSync never cuts power to a safety-critical device over MQTT. Switch it off at the device.',
+            $alerts[0]['message']
+        );
         self::assertInstanceOf(MqttDriver::class, DeviceDrivers::resolver($this->pdo(), $publisher)->for('mqtt'));
+    }
+
+    public function testTheCurrentStateIsSentNotTheStateThatWasReported(): void
+    {
+        $id = $this->useMqtt('Lights-301'); // the database says ON
+        $publisher = new FakePublisher();
+        DeviceDrivers::listener($this->pdo(), $publisher)->stateChanged($id, 'OFF'); // a late, stale OFF
+        self::assertSame([["cmnd/ecosync-$id/POWER", 'ON']], $publisher->calls);
+    }
+
+    public function testAfterOneFailureTheRestOfTheRequestSkipsPublishingButStillAlerts(): void
+    {
+        $ids = [$this->useMqtt('Lights-301'), $this->useMqtt('AC-301'), $this->useMqtt('AC-Lab4')];
+        $publisher = new FakePublisher(false);
+        $listener = DeviceDrivers::listener($this->pdo(), $publisher);
+        foreach ($ids as $id) {
+            $listener->stateChanged($id, 'ON');
+        }
+        self::assertCount(1, $publisher->calls);
+        self::assertCount(3, $this->unreachableAlerts());
+        foreach ($ids as $id) {
+            $listener->stateChanged($id, 'ON'); // same day: no new alerts
+        }
+        self::assertCount(3, $this->unreachableAlerts());
+    }
+
+    public function testADatabaseErrorIsLoggedNotAlertedAndNeverThrown(): void
+    {
+        $id = $this->useMqtt('Lights-301');
+        $this->pdo()->exec('ALTER TABLE devices CHANGE driver driver_old ENUM(\'mqtt\') NULL');
+        $publisher = new FakePublisher();
+        $log = sys_get_temp_dir() . '/ecosync-errlog-' . bin2hex(random_bytes(4));
+        $previous = ini_set('error_log', $log);
+        try {
+            DeviceDrivers::listener($this->pdo(), $publisher)->stateChanged($id, 'ON');
+        } finally {
+            $this->pdo()->exec('ALTER TABLE devices CHANGE driver_old driver ENUM(\'mqtt\') NULL');
+            ini_set('error_log', (string) $previous);
+        }
+        self::assertSame([], $publisher->calls);
+        self::assertSame([], $this->unreachableAlerts());
+        self::assertStringContainsString('EcoSync', (string) file_get_contents($log));
+        unlink($log);
     }
 }

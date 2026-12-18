@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Devices;
 
 use Closure;
-use RuntimeException;
 
 /**
  * Switches a Tasmota-style smart plug over MQTT (SCRUM-93).
@@ -12,7 +11,8 @@ use RuntimeException;
  * Mapping: ON -> ON, THROTTLED -> ON (the plug has no partial power, the charger keeps running),
  * OFF -> OFF, PAUSED -> OFF.
  * Safety: a safety-critical device is never sent OFF, whoever asked (defence in depth; the
- * services already refuse it for rules and Admin/Operators).
+ * services already refuse it for rules and Admin/Operators). The driver then throws LeftOnForSafety
+ * so the caller can tell the operator the plug is still on.
  */
 final class MqttDriver implements DeviceDriver
 {
@@ -27,12 +27,12 @@ final class MqttDriver implements DeviceDriver
 
     public function apply(int $deviceId, string $state): void
     {
-        $payload = self::PAYLOADS[$state] ?? throw new RuntimeException("No MQTT payload for state $state");
+        $payload = self::PAYLOADS[$state] ?? throw new DeviceDriverFailed("No MQTT payload for state $state");
         if ($payload === 'OFF' && ($this->isSafetyCritical)($deviceId)) {
-            return;
+            throw new LeftOnForSafety("Device $deviceId is safety-critical and stays ON at the plug");
         }
         if (!$this->publisher->publish(self::topic($deviceId), $payload)) {
-            throw new RuntimeException("Device $deviceId did not accept the MQTT command");
+            throw new DeviceDriverFailed("Device $deviceId did not accept the MQTT command");
         }
     }
 
