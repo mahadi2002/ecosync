@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Simulation;
 
+use App\Devices\DeviceDrivers;
 use App\Repositories\AlertRepository;
 use App\Repositories\DashboardRepository;
 use App\Repositories\DeviceStateRepository;
@@ -24,18 +25,21 @@ final class SimulationEngineFactory
             new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'),
             self::rules($pdo, static function (int $deviceId, string $ruleName, DateTimeImmutable $simTime) use ($alerts): void {
                 $alerts->safetyBlocked($deviceId, $ruleName, $simTime->format('Y-m-d H:i:s'));
-            }),
+            }, true),
             alerts: $alerts,
         );
     }
 
-    /** The rules use the carbon and solar the scenario sets (SCRUM-89), in the tick and in the savings replay alike. */
-    public static function rules(PDO $pdo, ?\Closure $onSafetyBlocked = null): RuleEngine
+    /**
+     * The rules use the carbon and solar the scenario sets (SCRUM-89), in the tick and in the savings replay alike.
+     * $drive: also switch real devices (SCRUM-93). Only the live tick does; the savings replay stays simulated.
+     */
+    public static function rules(PDO $pdo, ?\Closure $onSafetyBlocked = null, bool $drive = false): RuleEngine
     {
         $levels = self::levels($pdo);
         return new RuleEngine(
             new RuleEngineRepository($pdo),
-            new DeviceStateRepository($pdo),
+            new DeviceStateRepository($pdo, $drive ? DeviceDrivers::listener($pdo) : null),
             new DashboardRepository($pdo),
             $onSafetyBlocked,
             scenarioLevels: static fn (string $simTime): array => $levels->at($simTime),

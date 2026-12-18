@@ -13,7 +13,7 @@ use App\Repositories\SettingsRepository;
  * Raises and lists alerts (FR-14). scan() runs from the simulation tick.
  *
  * Severity: OVER_RATED and SAFETY_BLOCKED are CRITICAL (equipment or safety at risk),
- * LONG_RUNTIME and API_DOWN are WARNING, EMPTY_ZONE and AFTER_HOURS are INFO (waste only).
+ * LONG_RUNTIME, API_DOWN and DEVICE_UNREACHABLE (a real device did not answer, once per device per day) are WARNING, EMPTY_ZONE and AFTER_HOURS are INFO (waste only).
  * An alert is not raised again while an unread one of the same type exists for the device
  * (API_DOWN: for the source). Read it, and the next scan may raise it again.
  */
@@ -102,6 +102,24 @@ final class AlertService
             'CRITICAL',
             mb_substr(sprintf('Rule "%s" tried to switch off %s, which is safety-critical. It stays ON', $ruleName, $name), 0, 255),
             $simTime
+        );
+    }
+
+    /**
+     * The real device did not answer (SCRUM-93). The database change stays; one WARNING per device per day.
+     * Never throws for an unknown device: it just raises nothing.
+     */
+    public function deviceUnreachable(int $deviceId): void
+    {
+        $name = $this->alerts->deviceName($deviceId);
+        if ($name === null) {
+            return;
+        }
+        $this->alerts->insertOncePerDay(
+            'DEVICE_UNREACHABLE',
+            $deviceId,
+            'WARNING',
+            mb_substr(sprintf('%s did not answer the MQTT command. Its state is saved here but the real device may not match', $name), 0, 255)
         );
     }
 
