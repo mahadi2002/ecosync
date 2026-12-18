@@ -22,6 +22,10 @@ final class StateTrackingRunner implements RuleRunner
     /** @var list<array{device_id: int, second: int, state: string}> */
     private array $changes = [];
     private int $decisions = 0;
+    /** @var array<int, array<int, true>> device id => ids of the rules that changed it (SCRUM-78) */
+    private array $touchedBy = [];
+    /** @var array<int, array{name: string, decisions: int}> rule id => name and applied decisions (SCRUM-78) */
+    private array $rules = [];
 
     /** @param Closure(): array<int, string> $deviceStates device id => state, read now */
     public function __construct(
@@ -40,12 +44,23 @@ final class StateTrackingRunner implements RuleRunner
         $this->last = $initialStates;
         $this->changes = [];
         $this->decisions = 0;
+        $this->touchedBy = [];
+        $this->rules = [];
     }
 
     public function run(DateTimeImmutable $simTime): array
     {
         $decisions = $this->inner->run($simTime);
         $this->decisions += count($decisions);
+        foreach ($decisions as $d) {
+            if (($d['outcome'] ?? null) !== 'APPLIED' || !isset($d['rule_id'], $d['device_id'])) {
+                continue; // a refused or unsupported decision changed nothing
+            }
+            $ruleId = (int) $d['rule_id'];
+            $this->touchedBy[(int) $d['device_id']][$ruleId] = true;
+            $this->rules[$ruleId] ??= ['name' => (string) ($d['rule'] ?? "Rule $ruleId"), 'decisions' => 0];
+            $this->rules[$ruleId]['decisions']++;
+        }
         $second = SimulationEngine::secondOfDay($simTime->format('Y-m-d H:i:s'));
         $now = ($this->deviceStates)();
         foreach ($now as $deviceId => $state) {
@@ -67,6 +82,22 @@ final class StateTrackingRunner implements RuleRunner
     public function decisions(): int
     {
         return $this->decisions;
+    }
+
+    /**
+     * Which rules changed each device in this replay (only APPLIED decisions).
+     *
+     * @return array<int, list<int>> device id => rule ids
+     */
+    public function touchedBy(): array
+    {
+        return array_map(static fn (array $ids): array => array_keys($ids), $this->touchedBy);
+    }
+
+    /** @return array<int, array{name: string, decisions: int}> rule id => name and applied decisions */
+    public function rules(): array
+    {
+        return $this->rules;
     }
 
     public function isNoRules(): bool

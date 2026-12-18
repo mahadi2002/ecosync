@@ -57,6 +57,24 @@
         </article>
       </section>
 
+      <h2 class="section-title">Saved by rule (latest run)</h2>
+      <p class="message" id="split-empty" hidden></p>
+      <div id="split" hidden>
+        <div class="chart-box chart-box-short">
+          <canvas id="rule-chart" role="img" aria-label="Bar chart of the kWh each rule saved in the latest run. The same figures are in the table below it."></canvas>
+        </div>
+        <div class="table-wrap">
+          <table class="stack">
+            <caption class="sr-only">Saving per rule in the latest run, biggest first</caption>
+            <thead>
+              <tr><th scope="col">Rule</th><th scope="col">Decisions</th><th scope="col">Saved kWh</th><th scope="col">CO2 saved kg</th><th scope="col">BDT saved</th></tr>
+            </thead>
+            <tbody id="rule-rows"></tbody>
+          </table>
+        </div>
+        <p class="muted" id="split-note"></p>
+      </div>
+
       <h2 class="section-title">Baseline vs automated energy</h2>
       <div class="chart-box">
         <canvas id="chart" role="img" aria-label="Bar chart of baseline and automated kWh for the last runs. The same figures are in the table below, Recent runs."></canvas>
