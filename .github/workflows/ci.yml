@@ -114,3 +114,26 @@ jobs:
             build/clover.xml
             build/coverage.txt
           if-no-files-found: warn
+
+  phpstan:
+    # Static analysis at level 6 (SCRUM-80). Config: phpstan.neon.
+    name: PHPStan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring, curl
+          coverage: none
+          tools: composer
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Run PHPStan
+        run: composer analyse

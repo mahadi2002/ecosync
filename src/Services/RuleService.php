@@ -30,7 +30,10 @@ final class RuleService
         return $this->rules->findAll();
     }
 
-    /** @param array<string, mixed> $input @return array<string, mixed> */
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
     public function create(array $input, User $actor): array
     {
         $this->requireSuperAdmin($actor);
@@ -43,7 +46,12 @@ final class RuleService
         return $this->rules->findById($id) ?? [];
     }
 
-    /** Full edit; fields not sent keep their current value. @param array<string, mixed> $input @return array<string, mixed> */
+    /**
+     * Full edit; fields not sent keep their current value.
+     *
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
     public function update(int $id, array $input, User $actor): array
     {
         $this->requireSuperAdmin($actor);

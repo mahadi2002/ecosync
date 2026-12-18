@@ -95,7 +95,7 @@ final class RuleEngine implements RuleRunner
      * for (null entry list means "everywhere" for the global conditions).
      *
      * @param array<string, mixed> $rule
-     * @param array<string, mixed> $context
+     * @param array{now: string, devices: list<array<string, mixed>>, levels: array{carbon: string, solar: string}|null} $context
      * @return list<int>|true|null
      */
     private function condition(array $rule, array &$context): array|bool|null
@@ -124,6 +124,7 @@ final class RuleEngine implements RuleRunner
     }
 
     /**
+     * @param array{now: string, devices: list<array<string, mixed>>, levels: array{carbon: string, solar: string}|null} $context
      * @return array{carbon: string, solar: string} read once per run, with the dashboard's thresholds.
      * A value the scenario sets at this simulated time wins over the live cache (SCRUM-89).
      */
