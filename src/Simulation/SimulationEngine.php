@@ -46,13 +46,21 @@ final class SimulationEngine
         $this->clock = $clock ?? static fn (): DateTimeImmutable => new DateTimeImmutable();
     }
 
-    /** Current state without moving the clock. */
+    /**
+     * Current state without moving the clock.
+     *
+     * @return array<string, mixed>
+     */
     public function state(): array
     {
         return $this->inTransaction(fn (array $s): array => [$s, [], false]);
     }
 
-    /** Advances the clock if it is running. Called by the dashboard every second. */
+    /**
+     * Advances the clock if it is running. Called by the dashboard every second.
+     *
+     * @return array<string, mixed>
+     */
     public function tick(): array
     {
         $now = ($this->clock)();
@@ -69,6 +77,7 @@ final class SimulationEngine
         });
     }
 
+    /** @return array<string, mixed> */
     public function play(): array
     {
         $now = ($this->clock)();
@@ -82,6 +91,7 @@ final class SimulationEngine
         });
     }
 
+    /** @return array<string, mixed> */
     public function pause(): array
     {
         return $this->inTransaction(function (array $s): array {
@@ -91,6 +101,7 @@ final class SimulationEngine
         });
     }
 
+    /** @return array<string, mixed> */
     public function setSpeed(mixed $speed): array
     {
         if (!is_int($speed) || !in_array($speed, self::SPEEDS, true)) {
@@ -106,7 +117,11 @@ final class SimulationEngine
         });
     }
 
-    /** Moves the clock forward by whole simulated minutes, running or not. */
+    /**
+     * Moves the clock forward by whole simulated minutes, running or not.
+     *
+     * @return array<string, mixed>
+     */
     public function step(mixed $minutes = self::DEFAULT_STEP_MINUTES): array
     {
         if (!is_int($minutes) || $minutes < 1 || $minutes > 240) {
@@ -115,7 +130,11 @@ final class SimulationEngine
         return $this->inTransaction(fn (array $s): array => $this->advance($s, $minutes * 60));
     }
 
-    /** Back to 00:00 of the same simulated day, paused, with that day's replay data cleared. */
+    /**
+     * Back to 00:00 of the same simulated day, paused, with that day's replay data cleared.
+     *
+     * @return array<string, mixed>
+     */
     public function reset(?int $scenarioId = null): array
     {
         if ($scenarioId !== null && !$this->repo->scenarioExists($scenarioId)) {
@@ -175,7 +194,10 @@ final class SimulationEngine
         }
     }
 
-    /** @return list<array<string, mixed>> */
+    /**
+     * @param array<string, mixed> $s
+     * @return list<array<string, mixed>>
+     */
     private function applyRows(array $s, int $fromMinute, int $toMinute, string $day): array
     {
         if ($s['csv_path'] === null) {
@@ -208,6 +230,7 @@ final class SimulationEngine
      * clock moved. The rules run after the commit because they open their own transactions.
      *
      * @param callable(array<string, mixed>): array{0: array<string, mixed>, 1: list<array<string, mixed>>, 2: bool} $change
+     * @return array<string, mixed>
      */
     private function inTransaction(callable $change): array
     {

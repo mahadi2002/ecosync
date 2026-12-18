@@ -71,6 +71,7 @@ Also, depending on what you changed:
 
 | You changed | Also run |
 |---|---|
+| Any PHP | `composer analyse` (PHPStan level 6) must pass |
 | Any PHP | `composer coverage` and check that your new class is covered (aim for 85%+) |
 | A page or JS | Open it at 390 px and 1280 px wide in Chrome DevTools: no sideways scroll, nothing in the Console tab |
 | `site/` or the demo data | `php site/build.php --out=site/dist`, then `node site/tests/smoke.mjs` and `node site/tests/demo.mjs` (see `site/DEPLOY.md`) |
