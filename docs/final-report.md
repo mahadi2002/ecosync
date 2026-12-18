@@ -209,7 +209,7 @@ What this means:
 - a recorded demo that runs the real app pages in the browser, with no server;
 - a progress page built from the merged GitHub pull requests.
 
-**TO FILL:** the live URL, once the production deploy is approved (G4).
+Live at **https://ecosync.mahadihasantanmay.com** since 18 December 2026, served over HTTPS with a free certificate that Cloudflare renews automatically. A merge to `main` updates only a preview copy. The live site changes only when the Site workflow is run by hand with `target=production`, so every release passes the same check first: the preview is smoke-tested, then approved (G4). The first release was checked at phone (390 px) and desktop (1280 px) widths: all 12 pages loaded with no errors, and the demo's Reports page showed the same 14.62 kWh saving as the real app.
 
 ## 8. Limitations and future work
 - Simulated devices only. Real switching would need smart plugs or a BMS integration.
