@@ -1,0 +1,4 @@
+/* Banner and logout link added to the copied app pages by the build (SCRUM-68). */
+.demo-banner { padding: 8px 16px; background: #fff4d6; border-bottom: 1px solid #e0c36a; color: #4a3b00; font-size: .875rem; text-align: center; }
+.demo-banner a { color: inherit; text-decoration: underline; }
+a.button#logout { display: inline-block; text-decoration: none; }
