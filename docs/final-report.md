@@ -3,7 +3,7 @@
 > SCRUM-45 draft, 2026-12-18. Owner: Mahadi Hasan Tanmay. Nushrat Shormi does evidence, formatting and proofreading (SCRUM-62).
 > Sections marked **TO FILL** wait for work that has not happened yet: the Postman run (SCRUM-42), the manual test cases (SCRUM-60), the student trial (SCRUM-43), the device and accessibility runs (SCRUM-71, SCRUM-81) and the checked references (SCRUM-72). Updated 18 December 2026.
 > If the instructor gives a template, move these sections into it. The content stays the same.
-> Numbers in this draft come from the code with every open pull request (#17 to #37) merged, branch `integration/sprint3`. Run them again on `main` once those PRs are merged.
+> Numbers in this draft come from `main` on 18 December 2026. Run them again after SCRUM-76 and SCRUM-77, which change the savings.
 
 ## 1. Introduction
 
@@ -28,10 +28,12 @@ EcoSync is a web app for one building. It:
 
 | Member | Main parts |
 |---|---|
-| Mahadi Hasan Tanmay | Team lead and project architect. Frontend and backend, with input on most of the work: setup and CI, the device state machine, simulation and savings, the showcase website, reviews, and the report |
-| Masud Sarrowar | Frontend and backend: auth and users, the dashboard, zones and reports pages, the Eco Board, and the Mono Yellow design |
-| Rohana Akter Nisha | Backend: the zones and devices API, the rules API, alerts and the activity feed |
-| Nushrat Shormi | Testing and documentation: research figures, Postman, manual tests, the user trial, the user manual and proofreading |
+| Mahadi Hasan Tanmay | Team lead and project architect. Frontend and backend, with input on most of the work: the database, login and security core, live data with fallback, the simulation engine and scenarios, the savings comparison, tests, CI and static analysis, the showcase site's hosting and releases, the Mono Yellow build, the MQTT proof of concept, integration and the report |
+| Masud Sarrowar | Frontend and backend: the dashboard and its API, zones, rules (sentence editor), simulation panel, QR check-in, alerts and reports pages, the per-rule and weekly reports, the Eco Board and leaderboard, the site skeleton and progress page, and the Mono Yellow design |
+| Rohana Akter Nisha | Backend: the zones and devices API, the device state machine, the rule engine, the rules API, alerts and the activity feed, energy readings, the use case and class diagrams, and the demo recorder |
+| Nushrat Shormi | Testing and documentation: the site text, research figures, Postman, manual tests, the user trial, the user manual and proofreading |
+
+The full table, with tickets and files, is in `docs/presentation/who-built-what.md` (SCRUM-88). Most pull requests were opened from the team lead's account because he integrated and merged each member's branch; the Jira ticket owner is the feature owner.
 
 Roles confirmed by the team lead on 18 December 2026.
 
@@ -164,7 +166,7 @@ Each entry is a short architecture decision record: the context, the decision, a
 ## 5. Testing
 
 ### 5.1 Automated tests (PHPUnit)
-- 839 tests, 2373 assertions. All pass on `main` (18 December 2026).
+- 872 tests, 2451 assertions. All pass on `main` (18 December 2026).
 - They run in CI on every pull request, on PHP 8.1 and 8.2 with MariaDB.
 - Every new feature is merged with a regression proof: the new test was shown to fail with the change removed.
 
@@ -173,14 +175,14 @@ TEST_DB_USER=... TEST_DB_PASS=... TEST_DB_REQUIRED=1 vendor/bin/phpunit
 ```
 
 ### 5.2 Coverage (NFR-06)
-Measured with PCOV, all PRs merged:
+Measured with PCOV on `main` (872 tests):
 
 | Scope | Lines |
 |---|---|
-| Whole codebase | 90.19% (1775 / 1968) |
+| Whole codebase | 90.84% (1885 / 2075) |
 | `RuleEngine` | 100% (87 / 87) |
 | `DeviceStateMachine` | 100% (31 / 31) |
-| `AlertService` | 98.33% (59 / 60) |
+| `AlertService` | 96.15% (75 / 78) |
 | `RuleService` | 97.78% (44 / 45) |
 | `SavingsCalculator` | 95.83% (115 / 120) |
 
@@ -188,12 +190,22 @@ Measured on 18 December 2026. CI fails a pull request when line coverage drops b
 
 NFR-06 is met: the rule engine and state machine are well above 80%.
 
-To rerun: `composer coverage`. Screenshot `build/coverage/index.html` for the appendix.
+To rerun: `composer coverage`. The summary page is in the appendix. `src/Http`, `src/External` and `bootstrap.php` show 0% because they run only inside a real web request. Those requests are made by the Selenium tests, the automated dry run and two HTTP-level API tests, in separate PHP processes that PCOV does not measure.
 
 ### 5.3 Browser tests (Selenium)
 `tests/selenium` covers login (correct and wrong password) and device toggling, including the safety refusal for an Admin/Operator.
 
-**TO FILL:** run on the lab PC (see `tests/selenium/README.md`) and paste the pytest summary here.
+Run on 18 December 2026 on a fresh `schema.sql` + `seed.sql` database, headless Chromium 158 on Linux, with no internet for the app:
+
+```
+tests/selenium/test_device_toggle.py::test_super_admin_switches_normal_device_off_and_on PASSED
+tests/selenium/test_device_toggle.py::test_operator_cannot_switch_off_safety_critical_device PASSED
+tests/selenium/test_login.py::test_super_admin_logs_in_and_sees_role PASSED
+tests/selenium/test_login.py::test_wrong_password_is_refused PASSED
+4 passed in 9.46s
+```
+
+Run them once more on the lab PC before the demo (`tests/selenium/README.md`).
 
 ### 5.4 UI check (SCRUM-47)
 Every page was checked with Playwright at 390x844 (phone) and 1920x1080 (lobby screen), as Super Admin and as Admin/Operator. There was no sideways scrolling and no console errors. The fixes are in PR #37.
@@ -236,7 +248,10 @@ What this means:
 
   Rule 4 (start delayed loads at high solar) had no delayed load to start, so it saved nothing. These numbers change once SCRUM-76 lets rules 1 and 2 act.
 
-**TO FILL:** a screenshot of `reports.html` and of the Eco Board after a run.
+The Reports page after this run, and the lobby Eco Board in the demo at 09:31 (Room 301 and Lab 4 have been in use for an hour, so they are ranked):
+
+![Reports page after a savings run](screenshots/reports-desktop-savings.png)
+![Eco Board with the greenest-rooms leaderboard](screenshots/ecoboard-lobby-after-run.png)
 
 ## 7. Showcase website
 `ecosync.mahadihasantanmay.com`, on the free Cloudflare Pages tier (approved at G3):
@@ -252,8 +267,8 @@ Since 18 December 2026 the site and the app use the Mono Yellow design in light 
 - **Sprints in Jira:** Sprints 1-2 (foundation), Sprint 3 (rules, alerts, showcase site), Sprint 4 (every rule live, test evidence, redesign), Sprint 5 (trial, report, presentation), Sprint 6 (stretch, after submission). Each sprint has a goal, and every member has work in it.
 - **Tickets in one industry format:** user story, context, step-by-step tasks, files to touch, numbered Given/When/Then acceptance criteria, tests, out of scope, branch and PR name.
 - **Definition of Done and a PR template** (`CONTRIBUTING.md`, `.github/pull_request_template.md`): tests pass locally and in CI, UI checked at 390 and 1280 px, docs updated, every acceptance criterion ticked with proof.
-- **Pull requests:** 52 pull requests by 18 December 2026 (50 merged), each with CI on PHP 8.1 and 8.2. Larger changes were also reviewed by an automated code review; its findings were fixed with tests before merging.
-- **Releases:** a merge to `main` deploys a preview of the site; production is a manual step after the preview passes its checks (three releases on 18 December 2026).
+- **Pull requests:** 59 pull requests by 18 December 2026 (57 merged), each with CI on PHP 8.1 and 8.2. Larger changes were also reviewed by an automated code review; its findings were fixed with tests before merging.
+- **Releases:** a merge to `main` deploys a preview of the site; production is a manual step after the preview passes its checks (six releases by 18 December 2026, each recorded on SCRUM-74).
 
 ## 9. Evaluation against the goals
 
@@ -278,5 +293,7 @@ See `docs/research-figures.md`, section "References". **TO FILL:** Nushrat verif
 
 ## Appendix
 - **TO FILL:** screenshots of every page (from the user manual, SCRUM-61).
-- **TO FILL:** coverage report screenshot.
+- Coverage summary (PCOV, 18 December 2026):
+
+  ![Coverage summary](screenshots/coverage-summary.png)
 - **TO FILL:** Jira sprint board and burndown screenshots.

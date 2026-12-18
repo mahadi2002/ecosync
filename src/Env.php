@@ -3,7 +3,10 @@ declare(strict_types=1);
 
 namespace App;
 
-/** Reads KEY=value lines from .env. */
+/**
+ * Reads KEY=value lines from .env. A key keeps the first value loaded, so a file loaded earlier
+ * (the HTTP-level tests point the app at the test database this way) is not overridden by .env.
+ */
 final class Env
 {
     /** @var array<string, string> */
@@ -20,7 +23,7 @@ final class Env
                 continue;
             }
             [$key, $value] = explode('=', $line, 2);
-            self::$values[trim($key)] = trim(trim($value), "\"'");
+            self::$values[trim($key)] ??= trim(trim($value), "\"'");
         }
     }
 
