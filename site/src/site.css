@@ -81,7 +81,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-v
 .icon-btn svg { stroke: currentColor; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 22px; box-shadow: var(--shadow); padding: 24px; transition: transform .25s ease, border-color .25s ease; }
 .lift:hover { transform: translateY(-3px); border-color: var(--border-strong); }
-.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); white-space: nowrap; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); white-space: nowrap; max-width: 100%; }
 .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
 .badge i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; display: inline-block; }
 .b-live { background: var(--low-soft); color: var(--low); }
@@ -152,7 +152,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-v
 .aurora::before, .aurora::after { content: ""; position: absolute; border-radius: 50%; filter: blur(80px); opacity: .9; pointer-events: none; animation: drift 16s ease-in-out infinite alternate; }
 .aurora::before { width: 560px; height: 560px; background: var(--a1); top: -180px; left: -140px; }
 .aurora::after { width: 520px; height: 520px; background: var(--a2); bottom: -220px; right: -100px; animation-delay: -8s; }
-.aurora > * { position: relative; }
+.aurora > * { position: relative; z-index: 1; }
 .hero { padding: 72px 0 56px; }
 .hero-grid { display: grid; gap: 40px; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; }
 .hero-sub { font-size: 19px; color: var(--text-2); max-width: 560px; }
@@ -196,7 +196,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-v
 
 /* Features */
 .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
-.features { display: grid; gap: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.features { display: grid; gap: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row dense; }
 .feature { display: flex; flex-direction: column; gap: 10px; }
 .feature.wide { grid-column: span 2; }
 .feature-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
@@ -257,6 +257,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-v
 .prose { max-width: 820px; padding-bottom: 80px; }
 .prose h2 { font-size: 26px; margin-top: 44px; }
 .prose h3 { margin-top: 28px; }
+.prose .card h3 { margin-top: 0; }
 .prose ul, .prose ol { padding-left: 1.3em; }
 .prose li { margin-bottom: 6px; }
 .prose figure { margin: 16px 0; padding: 16px; border-radius: 16px; background: #fff; border: 1px solid var(--border); }
