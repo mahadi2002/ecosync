@@ -1,0 +1,199 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Simulation;
+
+use App\Exceptions\ConflictException;
+use App\Repositories\DashboardRepository;
+use App\Repositories\DeviceStateRepository;
+use App\Repositories\RuleRepository;
+use App\Services\DashboardService;
+use App\Services\DeviceStateMachine;
+use Closure;
+use DateTimeImmutable;
+
+/**
+ * Applies the FR-10 rules once per simulation tick (SCRUM-26, NFR-03).
+ *
+ * Rules come from the rules table. condition_key and action_key pick code from the fixed
+ * maps below; an unknown key is ignored. Conflict order, per run:
+ *  1. Safety first: a rule never switches off or pauses a safety-critical device. The
+ *     attempt is skipped and $onSafetyBlocked(deviceId, ruleName, simTime) is called.
+ *  2. Priority: rules run in rules.priority order, LOWER NUMBER FIRST (1 beats 4). The
+ *     first rule that wants a device owns it for this run, even if the device is already
+ *     in the wanted state, so a lower-priority rule cannot undo it.
+ *  3. A device with override_until later than the simulated time is left alone.
+ * Every change goes through DeviceStateMachine and is logged as source RULE with rule_id
+ * and sim_time. A condition with grace_minutes must have held that long (the empty-zone
+ * time comes from occupancy_log at the simulated time).
+ *
+ * Rule 2 (AC setpoint +2 C) cannot be done: devices have no setpoint, and HVAC cannot be
+ * THROTTLED (DeviceStateMachine, chk_devices_ev_states). It changes nothing; the first
+ * time it applies to a device a NOT_SUPPORTED decision is reported.
+ * "Delayed heavy loads" (rule 4) are devices a rule delayed: PAUSED or THROTTLED ones.
+ */
+final class RuleEngine implements RuleRunner
+{
+    private readonly DeviceStateMachine $machine;
+    /** @var array<int, true> devices already reported as NOT_SUPPORTED */
+    private array $unsupportedReported = [];
+
+    /** @param (Closure(int, string, DateTimeImmutable): void)|null $onSafetyBlocked deviceId, ruleName, simTime */
+    public function __construct(
+        private readonly RuleRepository $rules,
+        private readonly DeviceStateRepository $devices,
+        private readonly DashboardRepository $dashboard,
+        private readonly ?Closure $onSafetyBlocked = null,
+        ?DeviceStateMachine $machine = null,
+    ) {
+        $this->machine = $machine ?? new DeviceStateMachine();
+    }
+
+    public function run(DateTimeImmutable $simTime): array
+    {
+        $rules = $this->rules->enabledRules();
+        if ($rules === []) {
+            return [];
+        }
+        $now = $simTime->format('Y-m-d H:i:s');
+        $deviceRows = $this->rules->devices();
+        $byId = [];
+        foreach ($deviceRows as $d) {
+            $byId[(int) $d['id']] = $d;
+        }
+        $context = ['now' => $now, 'devices' => $deviceRows, 'levels' => null];
+
+        $owned = [];
+        $decisions = [];
+        foreach ($rules as $rule) {
+            $zones = $this->condition($rule, $context);
+            if ($zones === null) {
+                continue;
+            }
+            foreach ($this->intents($rule['action_key'], $deviceRows, $zones) as [$id, $to]) {
+                if (isset($owned[$id])) {
+                    continue; // a rule with a better priority number already decided this device
+                }
+                $owned[$id] = true;
+                $d = $this->decide($rule, $byId[$id], $to, $simTime, $now);
+                if ($d !== null) {
+                    $decisions[] = $d;
+                    $byId[$id]['state'] = $d['outcome'] === 'APPLIED' ? $to : $byId[$id]['state'];
+                }
+            }
+        }
+        return $decisions;
+    }
+
+    /**
+     * Whether the rule's condition holds now. Null: it does not. Otherwise the zones it holds
+     * for (null entry list means "everywhere" for the global conditions).
+     *
+     * @param array<string, mixed> $rule
+     * @param array<string, mixed> $context
+     * @return list<int>|true|null
+     */
+    private function condition(array $rule, array &$context): array|bool|null
+    {
+        switch ($rule['condition_key']) {
+            case 'CARBON_HIGH':
+                return $this->levels($context)['carbon'] === 'HIGH' ? true : null;
+            case 'SOLAR_HIGH':
+                return $this->levels($context)['solar'] === 'HIGH' ? true : null;
+            case 'ZONE_EMPTY':
+                $zones = [];
+                foreach ($this->rules->zoneIds() as $zoneId) {
+                    $since = $this->rules->emptySince($zoneId, $context['now']);
+                    if ($since === null) {
+                        continue;
+                    }
+                    $minutes = (strtotime($context['now']) - strtotime($since)) / 60;
+                    if ($minutes >= $rule['grace_minutes']) {
+                        $zones[] = $zoneId;
+                    }
+                }
+                return $zones === [] ? null : $zones;
+            default:
+                return null;
+        }
+    }
+
+    /** @return array{carbon: string, solar: string} read once per run, with the dashboard's thresholds */
+    private function levels(array &$context): array
+    {
+        if ($context['levels'] === null) {
+            $cache = $this->dashboard->externalCache();
+            $carbon = DashboardService::carbonLevel(DashboardService::carbonIntensity($cache['CARBON']['payload'] ?? null));
+            $solar = DashboardService::solarLevel(DashboardService::weather($cache['WEATHER']['payload'] ?? null)['solar_w_m2']);
+            $context['levels'] = ['carbon' => $carbon, 'solar' => $solar];
+        }
+        return $context['levels'];
+    }
+
+    /**
+     * What the action wants: device id and the state it should be in.
+     *
+     * @param list<array<string, mixed>> $devices
+     * @param list<int>|true $zones
+     * @return list<array{0: int, 1: string}>
+     */
+    private function intents(string $action, array $devices, array|bool $zones): array
+    {
+        $out = [];
+        foreach ($devices as $d) {
+            $id = (int) $d['id'];
+            $want = match ($action) {
+                'PAUSE_EV_CHARGERS' => $d['category'] === 'EV_CHARGER' ? 'PAUSED' : null,
+                'LIGHTS_OFF' => $d['category'] === 'LIGHTING' && is_array($zones) && in_array((int) $d['zone_id'], $zones, true) ? 'OFF' : null,
+                'START_DEFERRED_LOADS' => in_array($d['state'], ['PAUSED', 'THROTTLED'], true) ? 'ON' : null,
+                'RAISE_AC_SETPOINT_2C' => $d['category'] === 'HVAC' && $d['state'] === 'ON' ? 'SETPOINT' : null,
+                default => null,
+            };
+            if ($want !== null) {
+                $out[] = [$id, $want];
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * @param array<string, mixed> $rule
+     * @param array<string, mixed> $device
+     * @return array<string, mixed>|null a decision worth reporting, or null for "nothing to do"
+     */
+    private function decide(array $rule, array $device, string $to, DateTimeImmutable $simTime, string $now): ?array
+    {
+        $id = (int) $device['id'];
+        $base = ['rule_id' => $rule['id'], 'rule' => $rule['name'], 'device_id' => $id, 'device' => $device['name'], 'time' => $simTime->format('H:i')];
+
+        if ($to === 'SETPOINT') {
+            if (isset($this->unsupportedReported[$id])) {
+                return null;
+            }
+            $this->unsupportedReported[$id] = true;
+            return $base + ['from' => $device['state'], 'to' => $device['state'], 'outcome' => 'NOT_SUPPORTED'];
+        }
+        $from = (string) $device['state'];
+        if ($from === $to) {
+            return null;
+        }
+        if ((bool) $device['safety_critical'] && $to !== 'ON') {
+            if ($this->onSafetyBlocked !== null) {
+                ($this->onSafetyBlocked)($id, $rule['name'], $simTime);
+            }
+            return $base + ['from' => $from, 'to' => $to, 'outcome' => 'BLOCKED_SAFETY'];
+        }
+        if ($device['override_until'] !== null && (string) $device['override_until'] > $now) {
+            return null; // a manual switch beats the rules until override_until
+        }
+        try {
+            $this->machine->assertAllowed($device, $to, 'RULE');
+        } catch (ConflictException) {
+            return null; // refused and logged by the state machine
+        }
+        if (!$this->devices->changeState($id, $from, $to, 'RULE', null, null, false, $rule['id'], $now)) {
+            return null; // the device changed under us
+        }
+        return $base + ['from' => $from, 'to' => $to, 'outcome' => 'APPLIED'];
+    }
+}

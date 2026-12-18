@@ -31,6 +31,7 @@ class DeviceStateRepository
      * Moves the device from $from to $to and logs it, in one transaction.
      * False if the state was not $from any more (a click in another tab or a rule got there first),
      * or if the device is safety-critical and $mayStopSafetyCritical is false while $to is not ON.
+     * $ruleId and $simTime (the simulated time) are set by the RuleEngine; manual changes leave them NULL.
      * Checking safety_critical inside the UPDATE also catches a device marked safety-critical a moment ago.
      */
     public function changeState(
@@ -41,6 +42,8 @@ class DeviceStateRepository
         ?int $userId,
         ?int $overrideMinutes,
         bool $mayStopSafetyCritical,
+        ?int $ruleId = null,
+        ?string $simTime = null,
     ): bool {
         $this->pdo->beginTransaction();
         try {
@@ -55,8 +58,9 @@ class DeviceStateRepository
                 return false;
             }
             $this->pdo->prepare(
-                'INSERT INTO device_state_log (device_id, from_state, to_state, source, user_id) VALUES (?, ?, ?, ?, ?)'
-            )->execute([$deviceId, $from, $to, $source, $userId]);
+                'INSERT INTO device_state_log (device_id, from_state, to_state, source, user_id, rule_id, sim_time)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)'
+            )->execute([$deviceId, $from, $to, $source, $userId, $ruleId, $simTime]);
             $this->pdo->commit();
             return true;
         } catch (Throwable $e) {
