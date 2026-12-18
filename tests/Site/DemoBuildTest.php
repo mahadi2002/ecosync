@@ -173,6 +173,15 @@ final class DemoBuildTest extends TestCase
         $this->assertStringContainsString('<a href="zones.html">Zones</a>', $html);
     }
 
+    public function testTheAppFontsAreCopiedForTheDemoStylesheet(): void
+    {
+        $this->assertSame([], $this->build());
+        foreach (['inter.woff2', 'plus-jakarta-sans.woff2', 'jetbrains-mono-500.woff2', 'OFL-inter.txt'] as $font) {
+            $this->assertFileExists($this->out . "/demo/assets/fonts/$font");
+        }
+        $this->assertStringContainsString('url("../fonts/inter.woff2")', (string) file_get_contents($this->out . '/demo/assets/css/app.css'));
+    }
+
     public function testAMissingAppPageIsSkipped(): void
     {
         unlink($this->root . '/public/zones.html');
