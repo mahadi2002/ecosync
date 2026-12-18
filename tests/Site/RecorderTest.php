@@ -14,7 +14,7 @@ require_once __DIR__ . '/../../site/recorder/Recorder.php';
 /** The demo recorder (SCRUM-68). Needs the test database like the Integration suite; TEST_DB_REQUIRED=1 makes a missing one a failure. */
 final class RecorderTest extends TestCase
 {
-    private const FILES = ['timeline.json', 'refusals.json', 'checkin.json'];
+    private const FILES = ['timeline.json', 'refusals.json', 'checkin.json', 'extras.json'];
 
     /** @var array<string, array<string, string>> run label => file => bytes, shared by the tests of this class */
     private static array $runs = [];
@@ -172,6 +172,26 @@ final class RecorderTest extends TestCase
             ['status' => 404, 'message' => 'This QR code is not valid. Scan the code on the room door again.'],
             $checkin['bad_token']
         );
+    }
+
+    public function testExtrasHoldRulesAlertsActivityAndSavings(): void
+    {
+        $extras = json_decode($this->run1()['extras.json'], true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame(['rules', 'alerts', 'activity', 'savings'], array_keys($extras));
+        $this->assertNotEmpty($extras['rules']);
+        $this->assertNotEmpty($extras['alerts']);
+        $this->assertLessThan(200, count($extras['alerts']));
+        $this->assertNotEmpty($extras['activity']);
+        foreach ($extras['alerts'] as $alert) {
+            $this->assertSame($alert['sim_time'], $alert['created_at']);
+            $this->assertFalse($alert['is_read']);
+        }
+        $times = array_column($extras['alerts'], 'sim_time');
+        $sorted = $times;
+        rsort($sorted);
+        $this->assertSame($sorted, $times, 'alerts are newest first');
+        $this->assertIsArray($extras['savings']['latest']);
+        $this->assertNotEmpty($extras['savings']['runs']);
     }
 
     public function testNoEmailsOrSecretsInTheOutput(): void
