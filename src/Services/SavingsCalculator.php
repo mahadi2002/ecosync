@@ -86,20 +86,29 @@ final class SavingsCalculator
             $snapshot = $this->savings->snapshot($dayStart, $dayEnd);
 
             try {
-                $baselineKwh = $this->replay($this->baselineEngine, $this->baselineRunner, $dayStart, $dayEnd);
-                $automatedKwh = $this->replay($this->automatedEngine, $this->automatedRunner, $dayStart, $dayEnd);
+                $baselineByDevice = $this->replay($this->baselineEngine, $this->baselineRunner, $dayStart, $dayEnd);
+                $automatedByDevice = $this->replay($this->automatedEngine, $this->automatedRunner, $dayStart, $dayEnd);
             } finally {
                 $this->putBack($snapshot, $state, $dayStart, $dayEnd);
             }
 
             [$factor, $tariff] = $this->factors();
-            $result = self::compare($baselineKwh, $automatedKwh, $factor, $tariff);
+            $result = self::compare(array_sum($baselineByDevice), array_sum($automatedByDevice), $factor, $tariff);
+            $byRule = self::splitByRule(
+                $baselineByDevice,
+                $automatedByDevice,
+                $this->automatedRunner->touchedBy(),
+                $this->automatedRunner->rules(),
+                $factor,
+                $tariff,
+            );
             $id = $this->savings->insertRun(
                 (int) $state['scenario']['id'],
                 $result['baseline_kwh'],
                 $result['automated_kwh'],
                 $result['co2_saved_kg'],
                 $result['bdt_saved'],
+                $byRule,
             );
             $stored = $this->savings->findRun($id);
 
@@ -108,6 +117,7 @@ final class SavingsCalculator
                 'scenario' => $state['scenario'],
                 'day' => $day,
                 ...$result,
+                'by_rule' => $byRule,
                 'carbon_factor_kg_per_kwh' => $factor,
                 'tariff_bdt_per_kwh' => $tariff,
                 'step_minutes' => self::STEP_MINUTES,
@@ -150,6 +160,52 @@ final class SavingsCalculator
     }
 
     /**
+     * Which rule saved how much (SCRUM-78). A device's saving is its baseline kWh minus its
+     * automated kWh. When exactly one rule changed that device in the automated replay, the
+     * whole saving is that rule's. Otherwise (two rules touched it, or it changed with no rule)
+     * the saving goes to "combined", shown as its own row rather than guessed, so the rules
+     * plus combined always add up to the total saving.
+     *
+     * @param array<int, float> $baselineByDevice device id => kWh with automation off
+     * @param array<int, float> $automatedByDevice device id => kWh with the rules on
+     * @param array<int, list<int>> $touchedBy device id => rules that changed it
+     * @param array<int, array{name: string, decisions: int}> $rules rule id => name and applied decisions
+     * @return array{rules: list<array{rule_id: int, name: string, decisions: int, kwh: float, kg: float, bdt: float}>,
+     *               combined: array{kwh: float, kg: float, bdt: float}|null}
+     */
+    public static function splitByRule(
+        array $baselineByDevice,
+        array $automatedByDevice,
+        array $touchedBy,
+        array $rules,
+        float $carbonFactor,
+        float $tariff,
+    ): array {
+        $kwh = array_fill_keys(array_keys($rules), 0.0);
+        $combined = 0.0;
+        foreach ($baselineByDevice + $automatedByDevice as $deviceId => $_) {
+            $saved = ($baselineByDevice[$deviceId] ?? 0.0) - ($automatedByDevice[$deviceId] ?? 0.0);
+            $by = $touchedBy[$deviceId] ?? [];
+            if (count($by) === 1 && isset($kwh[$by[0]])) {
+                $kwh[$by[0]] += $saved;
+            } else {
+                $combined += $saved;
+            }
+        }
+        $money = static fn (float $k): array => [
+            'kwh' => round($k, 3),
+            'kg' => round($k * $carbonFactor, 3),
+            'bdt' => round($k * $tariff, 2),
+        ];
+        $rows = [];
+        foreach ($rules as $ruleId => $rule) {
+            $rows[] = ['rule_id' => $ruleId, 'name' => $rule['name'], 'decisions' => $rule['decisions'], ...$money($kwh[$ruleId])];
+        }
+        usort($rows, static fn (array $a, array $b): int => [$b['kwh'], $a['rule_id']] <=> [$a['kwh'], $b['rule_id']]);
+        return ['rules' => $rows, 'combined' => abs($combined) < 0.0005 ? null : $money($combined)];
+    }
+
+    /**
      * @param array<string, mixed> $row a savings_runs row with scenario_name
      * @return array<string, mixed>
      */
@@ -165,12 +221,18 @@ final class SavingsCalculator
             'saved_kwh' => round($baseline - $automated, 3),
             'co2_saved_kg' => (float) $row['co2_saved_kg'],
             'bdt_saved' => (float) $row['bdt_saved'],
+            // null for runs stored before SCRUM-78: the page says the split is not available
+            'by_rule' => isset($row['by_rule']) ? json_decode((string) $row['by_rule'], true) : null,
             'created_at' => $row['created_at'],
         ];
     }
 
-    /** One replay of the day; returns its kWh. */
-    private function replay(SimulationEngine $engine, StateTrackingRunner $runner, string $dayStart, string $dayEnd): float
+    /**
+     * One replay of the day.
+     *
+     * @return array<int, float> device id => kWh
+     */
+    private function replay(SimulationEngine $engine, StateTrackingRunner $runner, string $dayStart, string $dayEnd): array
     {
         $this->savings->switchAllOn();
         $initial = $this->savings->deviceStates();
@@ -183,7 +245,7 @@ final class SavingsCalculator
             }
         } while (!$step['day_over']);
 
-        return EnergyIntegrator::kwh($this->savings->readingsOfDay($dayStart, $dayEnd), $runner->changes(), $initial);
+        return EnergyIntegrator::kwhByDevice($this->savings->readingsOfDay($dayStart, $dayEnd), $runner->changes(), $initial);
     }
 
     /**
