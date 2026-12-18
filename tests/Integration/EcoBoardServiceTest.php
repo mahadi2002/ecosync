@@ -25,6 +25,7 @@ final class EcoBoardServiceTest extends DatabaseTestCase
         $this->pdo()->exec('DELETE FROM savings_runs');
         $this->pdo()->exec('DELETE FROM external_cache');
         $this->pdo()->exec('UPDATE zones SET occupied = 0');
+        $this->pdo()->exec("DELETE FROM occupancy_log WHERE source = 'QR'");
     }
 
     public function testShapeHasExactlyTheAllowedKeys(): void
@@ -51,6 +52,12 @@ final class EcoBoardServiceTest extends DatabaseTestCase
     public function testOccupiedZonesCarbonAndLatestRunAreReported(): void
     {
         $this->pdo()->exec('UPDATE zones SET occupied = 1 WHERE id IN (1, 3)');
+        // With a sim_state row, occupancy is read from occupancy_log at the simulated time (SCRUM-24/65).
+        $this->pdo()->exec(
+            "INSERT INTO occupancy_log (zone_id, occupied, source, sim_time)
+             SELECT z.id, 1, 'QR', COALESCE((SELECT sim_time FROM sim_state WHERE id = 1), NOW())
+             FROM zones z WHERE z.id IN (1, 3)"
+        );
         $this->pdo()->exec(
             "INSERT INTO external_cache (source, payload, fetched_at, ok)
              VALUES ('CARBON', '{\"carbonIntensity\": 612.4, \"zone\": \"BD\"}', '2026-12-17 09:58:00', 1)"
