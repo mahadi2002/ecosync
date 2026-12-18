@@ -53,7 +53,7 @@ final class DemoBuildTest extends TestCase
     public function testDemoPagesUseDemoApiNotApi(): void
     {
         $this->build();
-        foreach (['dashboard', 'zones', 'checkin'] as $page) {
+        foreach (['dashboard', 'zones', 'checkin', 'reports', 'alerts', 'rules'] as $page) {
             $html = $this->out("demo/$page.html");
             $this->assertStringContainsString('<script src="assets/demo-api.js" defer></script>', $html, $page);
             $this->assertStringNotContainsString('api.js"', str_replace('demo-api.js"', '', $html), $page);
@@ -66,7 +66,7 @@ final class DemoBuildTest extends TestCase
     public function testPageScriptsAndStyleAreCopiedButNotTheOthers(): void
     {
         $this->build();
-        foreach (['dashboard.js', 'simulation.js', 'zones.js', 'checkin.js'] as $js) {
+        foreach (['dashboard.js', 'simulation.js', 'zones.js', 'checkin.js', 'reports.js', 'alerts.js', 'rules.js'] as $js) {
             $this->assertFileExists($this->out . "/demo/assets/js/$js");
         }
         foreach (['login.js', 'signup.js', 'users.js'] as $js) {
@@ -93,7 +93,7 @@ final class DemoBuildTest extends TestCase
     public function testBannerIsInsertedOnceAsANoteWithoutScript(): void
     {
         $this->build();
-        foreach (['dashboard', 'zones', 'checkin'] as $page) {
+        foreach (['dashboard', 'zones', 'checkin', 'reports', 'alerts', 'rules'] as $page) {
             $html = $this->out("demo/$page.html");
             $this->assertSame(1, substr_count($html, 'role="note"'), $page);
             $this->assertStringContainsString('reset when you reload', $html, $page);
@@ -110,9 +110,28 @@ final class DemoBuildTest extends TestCase
     public function testRecordingIsCopiedUnchanged(): void
     {
         $this->build();
-        foreach (['timeline.json', 'refusals.json', 'checkin.json'] as $file) {
+        foreach (['timeline.json', 'refusals.json', 'checkin.json', 'extras.json'] as $file) {
             $this->assertFileEquals(self::REPO . "/site/demo-data/$file", $this->out . "/demo/data/$file");
         }
+    }
+
+    public function testChartJsIsCopiedWithItsLicence(): void
+    {
+        $this->build();
+        $html = $this->out('demo/reports.html');
+        $this->assertStringContainsString('src="assets/lib/chart.umd.js"', $html);
+        $this->assertStringNotContainsString('assets/vendor/', $html);
+        $this->assertFileEquals(self::REPO . '/public/assets/vendor/chartjs/chart.umd.js', $this->out . '/demo/assets/lib/chart.umd.js');
+        $this->assertFileEquals(self::REPO . '/public/assets/vendor/chartjs/LICENSE.md', $this->out . '/demo/assets/lib/chart.LICENSE.md');
+        $this->assertDirectoryDoesNotExist($this->out . '/demo/assets/vendor');
+    }
+
+    public function testUnknownVendoredScriptFailsClosed(): void
+    {
+        $page = (string) file_get_contents($this->root . '/public/reports.html');
+        file_put_contents($this->root . '/public/reports.html', str_replace('assets/vendor/chartjs/chart.umd.js', 'assets/vendor/other/lib.js', $page));
+        $errors = $this->build();
+        $this->assertNotEmpty(array_filter($errors, static fn (string $e): bool => str_contains($e, 'assets/vendor/other/lib.js')));
     }
 
     public function testMissingRecordingFailsClosed(): void
@@ -146,11 +165,11 @@ final class DemoBuildTest extends TestCase
         $dash = (string) file_get_contents($this->root . '/public/dashboard.html');
         file_put_contents(
             $this->root . '/public/dashboard.html',
-            str_replace('<a href="zones.html">Zones</a>', '<a href="zones.html">Zones</a><a href="reports.html">Reports</a>', $dash)
+            str_replace('<a href="zones.html">Zones</a>', '<a href="zones.html">Zones</a><a href="ecoboard.html">Eco Board</a>', $dash)
         );
         $this->assertSame([], $this->build());
         $html = $this->out('demo/dashboard.html');
-        $this->assertStringContainsString('<a>Reports</a>', $html);
+        $this->assertStringContainsString('<a>Eco Board</a>', $html);
         $this->assertStringContainsString('<a href="zones.html">Zones</a>', $html);
     }
 
@@ -158,8 +177,10 @@ final class DemoBuildTest extends TestCase
     {
         unlink($this->root . '/public/zones.html');
         unlink($this->root . '/public/assets/js/zones.js');
-        $dash = (string) file_get_contents($this->root . '/public/dashboard.html');
-        file_put_contents($this->root . '/public/dashboard.html', str_replace('<a href="zones.html">Zones</a>', '', $dash));
+        foreach (['dashboard', 'reports', 'alerts', 'rules'] as $page) {
+            $html = (string) file_get_contents($this->root . "/public/$page.html");
+            file_put_contents($this->root . "/public/$page.html", preg_replace('~<a href="zones\.html"[^>]*>Zones</a>~', '', $html));
+        }
         $index = (string) file_get_contents($this->root . '/site/src/demo/index.html');
         file_put_contents($this->root . '/site/src/demo/index.html', str_replace('<li><a href="zones.html">Zones and devices</a></li>', '', $index));
         $this->assertSame([], $this->build());
