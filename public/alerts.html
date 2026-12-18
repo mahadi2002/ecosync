@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alerts - EcoSync</title>
+  <link rel="stylesheet" href="assets/css/app.css">
+  <script src="assets/js/api.js" defer></script>
+  <script src="assets/js/nav-alerts.js" defer></script>
+  <script src="assets/js/alerts.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./">EcoSync</a>
+    <nav class="nav" aria-label="Main">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="zones.html">Zones</a>
+      <a href="alerts.html" id="alerts-link" aria-current="page">Alerts <span class="badge count" id="alerts-count" hidden></span></a>
+      <a href="users.html" id="users-link" hidden>Users</a>
+    </nav>
+    <span class="who"><span id="who"></span> <span class="badge role" id="role"></span></span>
+    <button class="secondary" type="button" id="refresh">Refresh</button>
+    <button class="secondary" type="button" id="logout">Log out</button>
+  </header>
+
+  <main class="page">
+    <h1>Alerts</h1>
+    <p class="muted" id="unread-count" aria-live="polite"></p>
+    <p class="message" id="message" role="status" hidden></p>
+
+    <div class="alert-tools">
+      <div class="sim-speeds" id="filters" role="group" aria-label="Filter">
+        <button type="button" class="secondary" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" class="secondary" data-filter="unread" aria-pressed="false">Unread</button>
+      </div>
+      <button type="button" id="mark-all" disabled>Mark all read</button>
+    </div>
+
+    <ul class="alert-list" id="alert-list" aria-label="Alerts"></ul>
+    <p class="muted empty" id="empty" hidden></p>
+  </main>
+</body>
+</html>

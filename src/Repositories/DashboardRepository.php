@@ -12,11 +12,25 @@ class DashboardRepository
     {
     }
 
-    /** @return list<array<string, mixed>> every zone, by floor and name */
+    /**
+     * Every zone, by floor and name. occupied is read the way the simulation reads it:
+     * the latest occupancy_log row (scenario or QR) at or before the simulated time, and
+     * empty if there is none. Only without a sim_state row does zones.occupied count.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function zones(): array
     {
         return $this->pdo->query(
-            'SELECT id, name, floor, type, occupied FROM zones ORDER BY floor, name, id'
+            'SELECT z.id, z.name, z.floor, z.type,
+                    CASE WHEN s.id IS NULL THEN z.occupied
+                         ELSE COALESCE((SELECT o.occupied FROM occupancy_log o
+                                        WHERE o.zone_id = z.id AND o.sim_time <= s.sim_time
+                                        ORDER BY o.sim_time DESC, o.id DESC LIMIT 1), 0)
+                    END AS occupied
+             FROM zones z
+             LEFT JOIN sim_state s ON s.id = 1
+             ORDER BY z.floor, z.name, z.id'
         )->fetchAll();
     }
 
@@ -52,12 +66,32 @@ class DashboardRepository
     /**
      * The newest savings run (FR-16), for the carbon-saved card.
      *
-     * @return array{co2_saved_kg: string, created_at: string}|null
+     * @return array{baseline_kwh: string, automated_kwh: string, co2_saved_kg: string, bdt_saved: string, created_at: string}|null
      */
     public function latestSavingsRun(): ?array
     {
         return $this->pdo->query(
-            'SELECT co2_saved_kg, created_at FROM savings_runs ORDER BY created_at DESC, id DESC LIMIT 1'
+            'SELECT baseline_kwh, automated_kwh, co2_saved_kg, bdt_saved, created_at FROM savings_runs ORDER BY created_at DESC, id DESC LIMIT 1'
         )->fetch() ?: null;
+    }
+
+    /**
+     * kWh drawn on one simulated day: SUM(watts) / 60000, because each reading stands for the
+     * minute it is stamped (SimulationRepository::logMinuteReadings).
+     */
+    public function kwhOfDay(string $day): float
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT COALESCE(SUM(watts), 0) / 60000 FROM energy_readings WHERE sim_time >= ? AND sim_time < ? + INTERVAL 1 DAY'
+        );
+        $stmt->execute(["$day 00:00:00", "$day 00:00:00"]);
+        return (float) $stmt->fetchColumn();
+    }
+
+    /** The simulated day (Y-m-d) from sim_state, or null if the simulation is not set up. */
+    public function simDay(): ?string
+    {
+        $time = $this->pdo->query('SELECT sim_time FROM sim_state WHERE id = 1')->fetchColumn();
+        return $time === false ? null : substr((string) $time, 0, 10);
     }
 }
