@@ -66,6 +66,7 @@ EcoSync is a web app for one building. It:
 | FR-15 | A live activity feed of device changes. | `api/activity.php` | Done (PR #26, #31) |
 | FR-16 | A savings report: the same day with automation off and on, in kWh, kg CO2 and BDT. | `SavingsCalculator`, `reports.html` | Done |
 | FR-17 | Energy readings per device per simulated minute. | `energy_readings` | Done (PR #27) |
+| FR-18 | A public Eco Board: a read-only lobby screen that anyone can open without logging in. It shows totals only, with no emails, tokens or device names. | `api/public/ecoboard.php`, `EcoBoardService`, `ecoboard.html` | Done (PR #21) |
 
 **TO FILL:** if the course SRS numbered the requirements differently, map them here. These IDs are the ones the code comments use.
 
