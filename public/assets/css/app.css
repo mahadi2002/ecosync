@@ -93,7 +93,7 @@ tbody tr:last-child td { border-bottom: 0; }
 td button { padding: 5px 12px; font-size: .875rem; }
 
 /* Dashboard (SCRUM-15) */
-.nav { display: flex; gap: 16px; }
+.nav { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .nav a { color: var(--muted); font-weight: 600; text-decoration: none; }
 .nav a[aria-current="page"], .nav a:hover { color: var(--accent); }
 .badge.role { background: #e6efe9; color: var(--accent-dark); }
@@ -227,4 +227,16 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .alert-row { flex-wrap: wrap; }
   .alert-body { flex-basis: calc(100% - 100px); }
   .nav { gap: 12px; }
+}
+
+/* UI pass (SCRUM-47): a wide table becomes one card per row on a phone. Cells with
+   data-label show it first, so the hidden header is not needed to read a row. */
+@media (max-width: 560px) {
+  table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; width: auto; }
+  table.stack tr { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  table.stack tr:last-child { border-bottom: 0; }
+  table.stack td { padding: 3px 0; border: 0; text-align: left; }
+  table.stack td:first-child:not([data-label]) { font-weight: 600; }
+  table.stack td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); font-weight: 600; }
 }
