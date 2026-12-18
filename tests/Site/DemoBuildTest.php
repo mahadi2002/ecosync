@@ -100,7 +100,11 @@ final class DemoBuildTest extends TestCase
             $this->assertStringContainsString('<link rel="stylesheet" href="assets/demo.css">', $html, $page);
             $this->assertMatchesRegularExpression('~<body[^>]*>\s*<div class="demo-banner" role="note">~', $html, $page);
         }
-        $this->assertSame(3, substr_count($this->out('demo/dashboard.html'), '<script'));
+        // api.js is swapped for demo-api.js: no script is added or lost.
+        $this->assertSame(
+            substr_count((string) file_get_contents(self::REPO . '/public/dashboard.html'), '<script'),
+            substr_count($this->out('demo/dashboard.html'), '<script')
+        );
     }
 
     public function testRecordingIsCopiedUnchanged(): void
@@ -135,6 +139,19 @@ final class DemoBuildTest extends TestCase
     {
         file_put_contents($this->root . '/site/demo-data/checkin.json', '{"tokens":{},"x":"EcoSync@2026"}');
         $this->assertNotEmpty($this->build());
+    }
+
+    public function testALinkToAnAppPageOutsideTheDemoLosesItsHref(): void
+    {
+        $dash = (string) file_get_contents($this->root . '/public/dashboard.html');
+        file_put_contents(
+            $this->root . '/public/dashboard.html',
+            str_replace('<a href="zones.html">Zones</a>', '<a href="zones.html">Zones</a><a href="reports.html">Reports</a>', $dash)
+        );
+        $this->assertSame([], $this->build());
+        $html = $this->out('demo/dashboard.html');
+        $this->assertStringContainsString('<a>Reports</a>', $html);
+        $this->assertStringContainsString('<a href="zones.html">Zones</a>', $html);
     }
 
     public function testAMissingAppPageIsSkipped(): void
