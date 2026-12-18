@@ -64,10 +64,14 @@ DELETE FROM devices WHERE zone_id IN (SELECT id FROM zones WHERE name = 'Room 30
 DELETE FROM zones WHERE name = 'Room 303';
 DELETE FROM users WHERE email = 'operator@ecosync.local';
 DELETE FROM login_attempts;
+DELETE FROM alerts;
+DELETE FROM device_state_log;
 UPDATE devices SET override_until = NULL,
   state = IF(name IN ('AC-301','Lights-301','AC-Lab4','Lights-Lab4','Server Rack','Lights-Faculty','Network Switch'), 'ON', 'OFF');
 ```
 
+The seed has no alerts and no state-change log, so the two `DELETE`s for them only remove what the rehearsal and the
+rule engine added; without them the Alerts badge and Live activity grow with every rehearsal (a Reset keeps both).
 QR check-ins survive a simulation Reset on purpose, so without the first line a check-in from the last
 rehearsal shows up again when the clock passes that time.
 
