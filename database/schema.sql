@@ -3,7 +3,7 @@
 -- Re-running this file DROPS every table and all data. Run seed.sql afterwards.
 --
 -- An existing database keeps its data with the files in migrations/ instead:
--- 001 login_attempts, 002 external_cache.last_attempt_at, 003 Sprint 3 tables.
+-- 001 login_attempts, 002 external_cache.last_attempt_at, 003 Sprint 3 tables, 004 savings_runs.by_rule.
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
@@ -288,6 +288,7 @@ CREATE TABLE savings_runs (
     automated_kwh DECIMAL(10,3) NOT NULL,
     co2_saved_kg  DECIMAL(10,3) NOT NULL,
     bdt_saved     DECIMAL(10,2) NOT NULL,
+    by_rule       TEXT NULL DEFAULT NULL COMMENT 'JSON: saving per rule (SCRUM-78); NULL for older runs',
     created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY idx_savings_scenario (scenario_id, created_at),
