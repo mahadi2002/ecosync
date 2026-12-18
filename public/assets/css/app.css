@@ -237,7 +237,7 @@ label.check input { width: auto; }
   .sim-controls { margin-left: 0; }
   .auth main { padding: 24px 20px; }
   .topbar, .page { padding-left: 16px; padding-right: 16px; }
-  .topbar button { padding: 5px 14px; font-size: .875rem; }
+  .topbar button:not(.icon-btn) { padding: 5px 14px; font-size: .875rem; }
   .kpis { grid-template-columns: repeat(2, 1fr); }
   .kpi { padding: 12px; }
   .kpi .value { font-size: 1.25rem; }
@@ -320,7 +320,3 @@ td.num, th.num { text-align: right; font-family: "JetBrains Mono", ui-monospace,
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
 
-/* Eco Board (ecoboard.css is not restyled here, so its two fixed colours are mapped to tokens) */
-body .board-error { background: var(--high-soft); color: var(--high); }
-body .tile.tile-save { border-color: var(--save); background: var(--save-soft); }
-body .tile.tile-save .big { color: var(--save); }
