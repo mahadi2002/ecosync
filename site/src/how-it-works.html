@@ -18,6 +18,7 @@
           <li><a href="how-it-works.html" aria-current="page">How it works</a></li>
           <li><a href="demo/index.html">Live demo</a></li>
           <li><a href="progress.html">Progress</a></li>
+          <li><a href="faq.html">FAQ</a></li>
           <li><a href="docs.html">Docs</a></li>
         </ul>
       </nav>
@@ -28,9 +29,18 @@
     <div class="wrap">
       <h1>How it works</h1>
 
+      <h2>In five steps</h2>
+      <ol>
+        <li><strong>Check the grid.</strong> EcoSync gets the grid's carbon level and the weather from public APIs. If an API is down, it keeps the last good value and shows its time.</li>
+        <li><strong>Check the rooms.</strong> A room is occupied when someone checks in with its QR code, or when the simulated day says so.</li>
+        <li><strong>Check the devices.</strong> Each device is on or off. While it is on, its power use is recorded.</li>
+        <li><strong>Show the result.</strong> The dashboard shows the carbon level, the power in use and the rooms in use.</li>
+        <li><strong>Act.</strong> Staff can switch devices by hand. Rules that switch devices by themselves are planned and not built yet.</li>
+      </ol>
+
       <h2>Architecture</h2>
       <p>EcoSync is plain PHP 8 in layers: API files, then services, then repositories, then MySQL. The pages use vanilla JavaScript and talk to a JSON REST API.</p>
-      <p>It runs on one laptop with XAMPP. The backend fetches weather and carbon data every 5 minutes and caches it. If an API fails, the last good value is shown.</p>
+      <p>It runs on one laptop with XAMPP. When the dashboard loads, the backend refreshes weather and carbon data if the saved copy is more than 5 minutes old. If an API fails, the last good value is shown.</p>
 
       <h2>Use cases</h2>
       <figure>
@@ -99,9 +109,9 @@
           </tbody>
         </table>
       </div>
-      <p>Any other change is refused and logged.</p>
+      <p>Manual changes work today. The rule rows apply once the automation rules are built. Any other change is refused.</p>
 
-      <h2>When rules conflict</h2>
+      <h2>When rules conflict (planned)</h2>
       <ol>
         <li><strong>Safety first:</strong> a rule never switches off a safety-critical device.</li>
         <li>A manual change less than 1 hour old wins.</li>
@@ -110,9 +120,9 @@
 
       <h2>Who can do what</h2>
       <ul>
-        <li><strong>Super Admin</strong> (exactly one): approves users and manages rules.</li>
-        <li><strong>Admin Operator</strong>: zones, devices, simulation and ON/OFF.</li>
-        <li><strong>Anyone with a room's QR code</strong>: check in or out, with no login.</li>
+        <li><strong>Super Admin</strong> (exactly one): approves new accounts and can switch off any device, including safety-critical ones.</li>
+        <li><strong>Admin Operator</strong>: uses the dashboard and simulation, and switches devices on and off. Only the Super Admin can switch off a safety-critical device.</li>
+        <li><strong>Anyone with a room's QR code</strong>: marks the room as in use or empty, with no login.</li>
       </ul>
     </div>
   </main>
