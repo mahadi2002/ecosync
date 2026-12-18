@@ -94,6 +94,22 @@ class AlertRepository
         return $stmt->rowCount() === 1;
     }
 
+    /**
+     * Adds the alert unless one of the same type already exists for the device today (read or not).
+     * One statement, so two failures at once cannot both add it. True if added.
+     */
+    public function insertOncePerDay(string $type, int $deviceId, string $severity, string $message): bool
+    {
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO alerts (device_id, type, severity, message)
+             SELECT ?, ?, ?, ? FROM DUAL
+             WHERE NOT EXISTS (SELECT 1 FROM alerts
+                               WHERE type = ? AND device_id = ? AND DATE(created_at) = CURRENT_DATE())'
+        );
+        $stmt->execute([$deviceId, $type, $severity, $message, $type, $deviceId]);
+        return $stmt->rowCount() === 1;
+    }
+
     public function deviceName(int $deviceId): ?string
     {
         $stmt = $this->pdo->prepare('SELECT name FROM devices WHERE id = ?');
