@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Simulation;
 
+use App\AppMode;
 use App\Exceptions\ConflictException;
 use App\Exceptions\ValidationException;
 use App\Repositories\SimulationRepository;
@@ -21,6 +22,12 @@ use Throwable;
  * Reset goes back to 00:00:00 and the first tick or step then applies the 00:00 rows.
  *
  * The simulated day ends at 23:59:59; the clock then stops on its own.
+ *
+ * Live mode (CR-001, SCRUM-98): the clock is the real clock. liveTick() moves it to the current
+ * minute (a cron job calls it every minute, and so does every open dashboard); a new real day starts
+ * at 00:00 without clearing the last one. Devices and zones whose sensor reported in the last
+ * AppMode::SENSOR_SILENT_MINUTES skip the scenario's rows: their own readings stand. Play, pause,
+ * speed, step and reset are refused: nobody may stop or rewind a real building's clock.
  */
 final class SimulationEngine
 {
@@ -42,6 +49,7 @@ final class SimulationEngine
         /** The savings replays pass false: they integrate scenario readings on their own (EnergyIntegrator). */
         private readonly bool $writeReadings = true,
         private readonly ?AlertService $alerts = null,
+        private readonly bool $live = false,
     ) {
         $this->clock = $clock ?? static fn (): DateTimeImmutable => new DateTimeImmutable();
     }
@@ -63,6 +71,9 @@ final class SimulationEngine
      */
     public function tick(): array
     {
+        if ($this->live) {
+            return $this->liveTick();
+        }
         $now = ($this->clock)();
         return $this->inTransaction(function (array $s) use ($now): array {
             if (!$s['running']) {
@@ -77,9 +88,57 @@ final class SimulationEngine
         });
     }
 
+    /**
+     * Live mode: moves the clock to the start of the current real minute, applying the scenario
+     * for every device and zone without a recent sensor reading. Calling it twice in one minute
+     * moves nothing, so the cron job and open dashboards never apply a minute twice.
+     *
+     * @return array<string, mixed>
+     */
+    public function liveTick(): array
+    {
+        $now = ($this->clock)();
+        $silentSince = $now->modify('-' . AppMode::SENSOR_SILENT_MINUTES . ' minutes')->format('Y-m-d H:i:s');
+        $result = $this->inTransaction(function (array $s) use ($now, $silentSince): array {
+            $day = $now->format('Y-m-d');
+            if (substr($s['sim_time'], 0, 10) !== $day) {
+                $s['sim_time'] = "$day 00:00:00"; // a new real day; yesterday's data stays
+            }
+            $s['running'] = true;
+            $s['speed'] = 1;
+            $s['last_tick_real'] = $now->format('Y-m-d H:i:s.v');
+            $target = intdiv(self::secondOfDay($now->format('Y-m-d H:i:s')), 60) * 60;
+            $from = self::secondOfDay($s['sim_time']);
+            if ($from > $target) {
+                // The clock was played ahead in simulation mode today: drop what that replay wrote from this
+                // minute on and continue from the real time, so live mode never waits for it to catch up.
+                $start = max($target - 60, 0);
+                $this->repo->clearDay($day . ' ' . gmdate('H:i:s', $start + ($start === $target ? 0 : 1)), "$day 23:59:59");
+                $s['sim_time'] = $day . ' ' . gmdate('H:i:s', $start);
+                $from = $start;
+            }
+            if ($target <= $from) { // already at this minute; 00:00's rows are applied at 00:01
+                return [$s, [], false];
+            }
+            return $this->advance($s, $target - $from, $this->repo->sensored($silentSince));
+        });
+        if ($result['moved']) {
+            $this->alerts?->sensorsSilent($silentSince, $result['sim_time']);
+        }
+        return $result;
+    }
+
+    private function refuseInLiveMode(): void
+    {
+        if ($this->live) {
+            throw new ConflictException('The clock follows real time in live mode: it cannot be played, paused, stepped or reset.');
+        }
+    }
+
     /** @return array<string, mixed> */
     public function play(): array
     {
+        $this->refuseInLiveMode();
         $now = ($this->clock)();
         return $this->inTransaction(function (array $s) use ($now): array {
             if (self::secondOfDay($s['sim_time']) >= self::DAY_SECONDS) {
@@ -94,6 +153,7 @@ final class SimulationEngine
     /** @return array<string, mixed> */
     public function pause(): array
     {
+        $this->refuseInLiveMode();
         return $this->inTransaction(function (array $s): array {
             $s['running'] = false;
             $s['last_tick_real'] = null;
@@ -107,6 +167,7 @@ final class SimulationEngine
         if (!is_int($speed) || !in_array($speed, self::SPEEDS, true)) {
             throw new ValidationException('speed must be 1, 10 or 60');
         }
+        $this->refuseInLiveMode();
         $now = ($this->clock)();
         return $this->inTransaction(function (array $s) use ($speed, $now): array {
             $s['speed'] = $speed;
@@ -127,6 +188,7 @@ final class SimulationEngine
         if (!is_int($minutes) || $minutes < 1 || $minutes > 240) {
             throw new ValidationException('minutes must be a whole number from 1 to 240');
         }
+        $this->refuseInLiveMode();
         return $this->inTransaction(fn (array $s): array => $this->advance($s, $minutes * 60));
     }
 
@@ -137,6 +199,7 @@ final class SimulationEngine
      */
     public function reset(?int $scenarioId = null): array
     {
+        $this->refuseInLiveMode();
         if ($scenarioId !== null && !$this->repo->scenarioExists($scenarioId)) {
             throw new ValidationException('No scenario with that id');
         }
@@ -157,9 +220,10 @@ final class SimulationEngine
 
     /**
      * @param array<string, mixed> $s
+     * @param array{devices: array<string, true>, zones: array<string, true>} $sensored names whose sensor stands in for the scenario
      * @return array{0: array<string, mixed>, 1: list<array<string, mixed>>, 2: bool}
      */
-    private function advance(array $s, int $simSeconds): array
+    private function advance(array $s, int $simSeconds, array $sensored = ['devices' => [], 'zones' => []]): array
     {
         $from = self::secondOfDay($s['sim_time']);
         $to = min($from + max($simSeconds, 0), self::DAY_SECONDS);
@@ -172,7 +236,7 @@ final class SimulationEngine
         $day = substr($s['sim_time'], 0, 10);
         // From 00:00:00 the 00:00 rows are still due; after that a row is due once
         // the clock has passed its minute.
-        $events = $this->applyRows($s, $from === 0 ? -1 : intdiv($from, 60), intdiv($to, 60), $day);
+        $events = $this->applyRows($s, $from === 0 ? -1 : intdiv($from, 60), intdiv($to, 60), $day, $sensored);
         $this->writeMinuteReadings($from, $to, $day);
         $s['sim_time'] = $day . ' ' . gmdate('H:i:s', $to);
         if ($to >= self::DAY_SECONDS) {
@@ -196,9 +260,10 @@ final class SimulationEngine
 
     /**
      * @param array<string, mixed> $s
+     * @param array{devices: array<string, true>, zones: array<string, true>} $sensored
      * @return list<array<string, mixed>>
      */
-    private function applyRows(array $s, int $fromMinute, int $toMinute, string $day): array
+    private function applyRows(array $s, int $fromMinute, int $toMinute, string $day, array $sensored): array
     {
         if ($s['csv_path'] === null) {
             return [];
@@ -211,6 +276,9 @@ final class SimulationEngine
         }
         foreach (ScenarioLoader::dueBetween($rows, $fromMinute, $toMinute) as $row) {
             $at = "$day {$row->time()}:00";
+            if (isset($sensored[$row->type === ScenarioRow::OCCUPANCY ? 'zones' : 'devices'][$row->target])) {
+                continue; // a real sensor reports this one (live mode)
+            }
             if (isset(ScenarioRow::LEVELS[$row->type])) {
                 $written = true; // nothing to store: ScenarioLevels reads it from the file (SCRUM-89)
             } elseif ($row->type === ScenarioRow::OCCUPANCY) {
@@ -253,6 +321,8 @@ final class SimulationEngine
             $this->alerts?->scan($s['sim_time']);
         }
         return [
+            'mode' => $this->live ? 'live' : 'simulation',
+            'moved' => $moved,
             'scenario' => $s['scenario_id'] === null ? null : ['id' => $s['scenario_id'], 'name' => $s['scenario_name']],
             'sim_time' => $s['sim_time'],
             'speed' => $s['speed'],

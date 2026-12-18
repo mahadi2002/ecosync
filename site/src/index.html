@@ -38,13 +38,13 @@
       <div class="hero-grid">
         <div>
           <p class="note"><span class="live-dot" aria-hidden="true"></span> Carbon-aware building management for a UIU campus floor</p>
-          <h1 id="hero-title">Lights off in empty rooms. Heavy loads wait for a <span class="mark">cleaner grid</span>.</h1>
-          <p class="hero-sub">EcoSync switches off devices nobody needs and holds heavy loads until the grid is cleaner. The floor is simulated. Grid carbon and weather come from public APIs: Electricity Maps and Open-Meteo.</p>
+          <h1 id="hero-title">From the grid to every room, use less and use it <span class="mark">cleaner</span>.</h1>
+          <p class="hero-sub">EcoSync watches each room's devices and the grid's carbon, switches off what empty rooms do not need, and shows what that saves. Real meters and smart plugs can report to it; rooms without a sensor follow a simulated UIU weekday. Grid carbon and weather come from Electricity Maps and Open-Meteo.</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="demo/index.html">Try the demo, no account needed</a>
             <a class="btn btn-ghost" href="#decide">See how it decides</a>
           </div>
-          <p class="hero-note">Staff use the app on the campus server. Students check in from the QR code on the door.</p>
+          <p class="hero-note">The demo replays a recorded day in your browser. Staff use the app on the server; students check in from the QR code on the door.</p>
         </div>
 
         <div class="card console float">
@@ -89,6 +89,37 @@
         </div>
       </div>
     </div>
+    <svg class="grid-strip" viewBox="0 140 1440 480" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Power flowing from the grid's pylons, through a meter, into a building with solar panels and an EV charger">
+      <g class="gs-line" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M0 560H1440"/>
+        <g transform="translate(70 170)"><path d="M40 390 70 0l30 390M52 230h36M46 310h48M58 140h24M70 0v-14M30 40h80M38 90h64"/><path d="M48 300 92 230M92 300 48 230M56 220 84 140M84 220 56 140"/></g>
+        <g transform="translate(330 250)"><path d="M30 310 55 0l25 310M40 180h30M36 250h38M44 100h22M20 32h70M26 72h58"/><path d="M38 240 72 180M72 240 38 180M44 170 66 100M66 170 44 100"/></g>
+        <path d="M100 210C230 260 300 270 350 282M180 210C260 250 320 262 420 282M100 260C230 300 300 310 350 322M180 260C260 300 330 312 420 322"/>
+        <path d="M350 282C520 330 700 360 905 392M420 282C560 320 720 350 905 392M350 322C540 372 720 392 905 420"/>
+      </g>
+      <g class="gs-flow" fill="none" stroke-width="3" stroke-linecap="round">
+        <path d="M180 210C260 250 320 262 420 282C560 320 720 350 905 392"/>
+        <path d="M100 260C230 300 300 310 350 322C540 372 720 392 905 420"/>
+      </g>
+      <g class="gs-house" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+        <rect class="gs-fill" x="895" y="380" width="26" height="44" rx="4"/>
+        <path d="M901 394h14M901 402h9"/>
+        <path class="gs-fill" d="M940 560V400l170-120 170 120v160"/>
+        <path d="M920 412 1110 270l190 142"/>
+        <path class="gs-solar" d="M1000 330l80-56M1012 346l80-56M1024 362l80-56M1000 330l24 32M1040 302l24 32M1080 274l24 32" stroke-width="2.5"/>
+        <rect class="gs-fill2" x="990" y="440" width="80" height="60" rx="6"/>
+        <path d="M1030 440v60M990 470h80"/>
+        <rect class="gs-fill2" x="1150" y="460" width="70" height="100" rx="6"/>
+        <rect class="gs-fill" x="1320" y="470" width="44" height="90" rx="10"/>
+        <path d="M1342 492v20M1334 504l8 8 8-8M1364 520c20 0 22 40 40 40"/>
+      </g>
+      <g class="gs-text">
+        <text x="120" y="600">Power grid</text>
+        <text x="845" y="452">Meter</text>
+        <text x="1060" y="600">Building</text>
+        <text x="1300" y="600">EV charger</text>
+      </g>
+    </svg>
   </section>
 
   <div class="wrap">
@@ -100,6 +131,21 @@
     </div>
     <p class="hero-note">On one recorded UIU weekday, replayed with automation off and on.</p>
   </div>
+
+  <section id="steps" class="sec" aria-labelledby="steps-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">How the energy flows</p>
+        <h2 id="steps-title">Four steps, from the grid to a saving</h2>
+      </div>
+      <ol class="steps">
+        <li class="card"><span class="step-num">01</span><h3>Grid</h3><p>Live grid carbon and sunshine for Dhaka, every five minutes.</p></li>
+        <li class="card"><span class="step-num">02</span><h3>Sensors</h3><p>Meters, smart plugs and room sensors send their readings to EcoSync.</p></li>
+        <li class="card"><span class="step-num">03</span><h3>Rules</h3><p>Rules switch off what empty rooms do not need, and never a safety device.</p></li>
+        <li class="card card-band"><span class="step-num">04</span><h3>Saving</h3><p>kWh, kg CO2 and taka saved, per rule and per week.</p></li>
+      </ol>
+    </div>
+  </section>
 
   <section id="problem" class="sec">
     <div class="wrap">
@@ -280,6 +326,24 @@
     </div>
   </section>
 
+  <section id="sensors" class="band sensors" aria-labelledby="sensors-title">
+    <div class="wrap sensors-grid">
+      <div>
+        <p class="eyebrow">Connect sensors</p>
+        <h2 id="sensors-title">Plug in real data. EcoSync manages the rest.</h2>
+        <p>Each meter, smart plug or room sensor gets its own key from the Super Admin and posts its readings. The dashboard, rules, alerts and reports use them at once. A device without a sensor, or one that has gone quiet for ten minutes, follows the simulated day.</p>
+      </div>
+      <pre class="code-card"><code><span class="c-muted">POST /api/readings.php</span>
+Authorization: Bearer esk_[YOUR SENSOR KEY]
+
+{ "device": "AC-301",
+  "watts": 1480,
+  "at": "2027-01-05T09:30:00+06:00" }
+
+<span class="c-ok">200 OK  stored, rules use it at the next minute</span></code></pre>
+    </div>
+  </section>
+
   <section id="results" class="sec sec-tint">
     <div class="wrap">
       <div class="sec-head">
@@ -304,7 +368,7 @@
         <div class="card"><span class="num save">8.04 kg</span>CO2 avoided</div>
         <div class="card"><span class="num">BDT 116.96</span>saved</div>
       </div>
-      <p class="tests-strip"><strong>872</strong> PHPUnit tests passing · 90% line coverage · PHPStan level 6 · checked by GitHub Actions on every pull request · Selenium browser tests</p>
+      <p class="tests-strip"><strong>905</strong> PHPUnit tests passing · 90% line coverage · PHPStan level 6 · checked by GitHub Actions on every pull request · Selenium browser tests</p>
     </div>
   </section>
 

@@ -39,7 +39,7 @@ class DashboardRepository
     {
         return $this->pdo->query(
             'SELECT id, zone_id, name, category, rated_watt, priority, safety_critical, state,
-                    override_until, active_hours, energy_kwh
+                    override_until, active_hours, energy_kwh, sensor_seen_at
              FROM devices ORDER BY zone_id, name, id'
         )->fetchAll();
     }

@@ -3,26 +3,31 @@ declare(strict_types=1);
 
 // GET: current simulation state, clock unchanged.
 // POST {action}: play | pause | speed {speed: 1|10|60} | step {minutes: 1-240, default 15}
-//                | reset {scenario_id?} (FR-12). SA, AO.
+//                | reset {scenario_id?} (FR-12). GET: SA, AO. POST: Super Admin only (CR-001: a shared
+//                demo account must not stop or rewind everyone's clock). In live mode every POST is a 409.
 require __DIR__ . '/../../../src/bootstrap.php';
 
+use App\AppMode;
 use App\Database;
 use App\Exceptions\ValidationException;
 use App\Http\Guard;
 use App\Http\Request;
 use App\Http\Response;
+use App\Models\User;
 use App\Simulation\SimulationEngine;
 use App\Simulation\SimulationEngineFactory;
 
 Guard::method('GET', 'POST');
-Guard::requireLogin();
+$user = Guard::requireLogin();
 
 $engine = SimulationEngineFactory::create(Database::connection());
 
 if (Request::method() === 'GET') {
-    Response::ok($engine->state());
+    // can_control: the page shows Play, speed, step and reset only to whom the POST below allows them.
+    Response::ok($engine->state() + ['can_control' => $user->role === User::SUPER_ADMIN && !AppMode::isLive()]);
 }
 
+Guard::requireRole($user, User::SUPER_ADMIN);
 Guard::requireCsrf();
 $body = Request::json();
 $scenarioId = $body['scenario_id'] ?? null;

@@ -9,6 +9,7 @@
   <script src="assets/js/api.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
   <script src="assets/js/zones.js" defer></script>
+  <script src="assets/js/sensor-keys.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -143,6 +144,41 @@
           <tbody id="device-rows"></tbody>
         </table>
       </div>
+    </section>
+
+    <section class="panel" id="sensor-keys" aria-labelledby="keys-title" hidden>
+      <div class="panel-head">
+        <h2 id="keys-title">Sensor keys</h2>
+      </div>
+      <p class="muted">A real meter, smart plug or room sensor sends its readings with its own key (see docs/real-devices.md). Devices without a sensor follow the simulated day.</p>
+      <p class="message" id="key-message" role="status" hidden></p>
+      <form class="card-form" id="key-form" novalidate>
+        <div class="form-grid">
+          <div>
+            <label for="key-kind">Sensor for</label>
+            <select id="key-kind">
+              <option value="device">A device (watts)</option>
+              <option value="zone">A zone (occupancy)</option>
+            </select>
+          </div>
+          <div>
+            <label for="key-target">Device or zone name</label>
+            <input id="key-target" maxlength="100" required placeholder="AC-301">
+          </div>
+        </div>
+        <div class="actions"><button type="submit">Create key</button></div>
+      </form>
+      <div class="message success" id="key-new" hidden>
+        <p>Key for <strong id="key-new-target"></strong>. Copy it now: it is not shown again.</p>
+        <p><code id="key-value"></code></p>
+      </div>
+      <div class="table-wrap">
+        <table class="stack">
+          <thead><tr><th scope="col">For</th><th scope="col">Sends</th><th scope="col">Last used</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+          <tbody id="key-rows"></tbody>
+        </table>
+      </div>
+      <p class="muted" id="key-empty">No keys yet.</p>
     </section>
   </main>
 </body>
