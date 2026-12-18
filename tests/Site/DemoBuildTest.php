@@ -182,7 +182,9 @@ final class DemoBuildTest extends TestCase
             file_put_contents($this->root . "/public/$page.html", preg_replace('~<a href="zones\.html"[^>]*>Zones</a>~', '', $html));
         }
         $index = (string) file_get_contents($this->root . '/site/src/demo/index.html');
-        file_put_contents($this->root . '/site/src/demo/index.html', str_replace('<li><a href="zones.html">Zones and devices</a></li>', '', $index));
+        $index = (string) preg_replace('~<div class="card lift">\s*<h3><a href="zones\.html">Zones and devices</a></h3>.*?</div>~s', '', $index, -1, $removed);
+        $this->assertSame(1, $removed, 'the demo index lists the zones page as one card');
+        file_put_contents($this->root . '/site/src/demo/index.html', $index);
         $this->assertSame([], $this->build());
         $this->assertFileDoesNotExist($this->out . '/demo/zones.html');
         $this->assertFileExists($this->out . '/demo/dashboard.html');

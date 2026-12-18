@@ -15,13 +15,14 @@ final class ProgressRecorder
     /**
      * Closed PRs into merged-only progress: tickets newest first, and a count of merges with no SCRUM key.
      * @param list<mixed> $pulls pull request objects as the REST API returns them
-     * @return array{built_at: string, tickets: list<array{key: string, last_merged: string, titles: list<string>}>, other_count: int}
+     * @return array{built_at: string, tickets: list<array{key: string, last_merged: string, titles: list<string>}>, other_count: int, merges: list<array{number: int, merged_at: string, title: string, keys: list<string>}>}
      */
     public static function summarize(array $pulls, string $builtAt): array
     {
         /** @var array<string, list<array{at: int, iso: string, title: string}>> $byKey */
         $byKey = [];
         $other = 0;
+        $merges = [];
         foreach ($pulls as $pr) {
             if (!is_array($pr) || !isset($pr['merged_at']) || !is_string($pr['merged_at'])) {
                 continue; // closed but not merged
@@ -41,6 +42,14 @@ final class ProgressRecorder
             foreach ($keys as $key) {
                 $byKey[$key][] = $entry;
             }
+            usort($keys, 'strnatcmp');
+            $merges[] = [
+                'number' => is_int($pr['number'] ?? null) ? $pr['number'] : 0,
+                'merged_at' => $pr['merged_at'],
+                'title' => $entry['title'],
+                'keys' => $keys,
+                '_at' => $at,
+            ];
         }
 
         $tickets = [];
@@ -59,7 +68,13 @@ final class ProgressRecorder
             $tickets
         );
 
-        return ['built_at' => $builtAt, 'tickets' => $tickets, 'other_count' => $other];
+        usort($merges, static fn (array $a, array $b): int => [$b['_at'], $b['number']] <=> [$a['_at'], $a['number']]);
+        $merges = array_map(static function (array $m): array {
+            unset($m['_at']);
+            return $m;
+        }, $merges);
+
+        return ['built_at' => $builtAt, 'tickets' => $tickets, 'other_count' => $other, 'merges' => $merges];
     }
 
     /** First line only, with emails and URLs removed, whitespace collapsed. Escaping for HTML happens at build time. */
