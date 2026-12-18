@@ -122,11 +122,13 @@ class SavingsRepository
         ], $stmt->fetchAll());
     }
 
-    public function insertRun(int $scenarioId, float $baselineKwh, float $automatedKwh, float $co2SavedKg, float $bdtSaved): int
+    /** @param array<string, mixed>|null $byRule the split per rule (SCRUM-78), stored as JSON */
+    public function insertRun(int $scenarioId, float $baselineKwh, float $automatedKwh, float $co2SavedKg, float $bdtSaved, ?array $byRule = null): int
     {
         $this->pdo->prepare(
-            'INSERT INTO savings_runs (scenario_id, baseline_kwh, automated_kwh, co2_saved_kg, bdt_saved) VALUES (?, ?, ?, ?, ?)'
-        )->execute([$scenarioId, $baselineKwh, $automatedKwh, $co2SavedKg, $bdtSaved]);
+            'INSERT INTO savings_runs (scenario_id, baseline_kwh, automated_kwh, co2_saved_kg, bdt_saved, by_rule) VALUES (?, ?, ?, ?, ?, ?)'
+        )->execute([$scenarioId, $baselineKwh, $automatedKwh, $co2SavedKg, $bdtSaved,
+            $byRule === null ? null : json_encode($byRule, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)]);
         return (int) $this->pdo->lastInsertId();
     }
 
@@ -135,7 +137,7 @@ class SavingsRepository
     {
         $stmt = $this->pdo->prepare(
             'SELECT r.id, r.scenario_id, c.name AS scenario_name, r.baseline_kwh, r.automated_kwh,
-                    r.co2_saved_kg, r.bdt_saved, r.created_at
+                    r.co2_saved_kg, r.bdt_saved, r.by_rule, r.created_at
              FROM savings_runs r JOIN scenarios c ON c.id = r.scenario_id WHERE r.id = ?'
         );
         $stmt->execute([$id]);
@@ -147,7 +149,7 @@ class SavingsRepository
     {
         $stmt = $this->pdo->prepare(
             'SELECT r.id, r.scenario_id, c.name AS scenario_name, r.baseline_kwh, r.automated_kwh,
-                    r.co2_saved_kg, r.bdt_saved, r.created_at
+                    r.co2_saved_kg, r.bdt_saved, r.by_rule, r.created_at
              FROM savings_runs r JOIN scenarios c ON c.id = r.scenario_id
              ORDER BY r.created_at DESC, r.id DESC LIMIT ?'
         );

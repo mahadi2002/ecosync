@@ -4,6 +4,7 @@
 const $ = (id) => document.getElementById(id);
 const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
 let chart = null;
+let ruleChart = null;
 let canRun = true; // false while automation is unavailable (no new runs possible)
 
 function showMessage(text, isError) {
@@ -48,6 +49,65 @@ function renderTable(runs) {
     );
     return row;
   }));
+}
+
+// SCRUM-78: which rule saved how much in the latest run. A device changed by two rules is
+// shown as "Combined effects" rather than guessed, so the rows always add up to the total.
+function renderSplit(run) {
+  const split = run.by_rule;
+  const has = split !== null && split !== undefined && (split.rules.length > 0 || split.combined !== null);
+  $('split').hidden = !has;
+  $('split-empty').hidden = has;
+  if (!has) {
+    $('split-empty').textContent = split
+      ? 'No rule acted in this run, so there is nothing to split.'
+      : 'Split not available for this run. Run a new savings comparison to see it.';
+    return;
+  }
+  const rows = split.rules.map((r) => ({ name: r.name, decisions: String(r.decisions), kwh: r.kwh, kg: r.kg, bdt: r.bdt }));
+  if (split.combined) {
+    rows.push({ name: 'Combined effects', decisions: '-', ...split.combined });
+  }
+  $('rule-rows').replaceChildren(...rows.map((r) => {
+    const row = el('tr');
+    const td = (className, text, label) => {
+      const cell = el('td', className, text);
+      if (label) cell.dataset.label = label;
+      return cell;
+    };
+    row.append(
+      el('td', '', r.name),
+      td('num', r.decisions, 'Decisions'),
+      td('num', fmt(r.kwh, 3), 'Saved kWh'),
+      td('num', fmt(r.kg, 3), 'CO2 saved kg'),
+      td('num', fmt(r.bdt, 2), 'BDT saved'),
+    );
+    return row;
+  }));
+  $('split-note').textContent = split.combined
+    ? 'Combined effects: devices that more than one rule changed. Their saving is not split between the rules.'
+    : 'Each device saving belongs to the one rule that changed it.';
+
+  const data = {
+    labels: rows.map((r) => r.name),
+    datasets: [{ label: 'Saved kWh', data: rows.map((r) => r.kwh), backgroundColor: '#1c6b45' }],
+  };
+  if (ruleChart) {
+    ruleChart.data = data;
+    ruleChart.update();
+    return;
+  }
+  ruleChart = new Chart($('rule-chart'), {
+    type: 'bar',
+    data,
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { x: { beginAtZero: true, title: { display: true, text: 'kWh saved' } } },
+      plugins: { legend: { display: false } },
+    },
+  });
 }
 
 function renderChart(runs) {
@@ -95,6 +155,7 @@ async function refresh() {
   $('content').hidden = !hasRuns;
   if (hasRuns) {
     renderKpis(data.latest);
+    renderSplit(data.latest);
     renderChart(data.runs);
     renderTable(data.runs);
   }

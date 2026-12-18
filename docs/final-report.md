@@ -199,7 +199,14 @@ One savings run on the seeded "UIU weekday" scenario:
 What this means:
 - 14.62 kWh a day for four rooms is roughly 3.7 kWh per room per day.
 - The research summary (`docs/research-figures.md`, section 4) compares this with published occupancy-control savings.
-- Rules 1 and 2 cannot act in this seed: there is no EV charger, and there is no setpoint column. So the saving comes from rules 3 and 4. **TO FILL:** a split per rule, from `device_state_log` (rule_id) of a run.
+- Rules 1 and 2 cannot act in this seed yet: there is no EV charger and no setpoint column (SCRUM-76 adds both).
+- **Saving per rule** (SCRUM-78, Reports page): each device's saving goes to the one rule that changed it, and a device changed by two rules is shown as "Combined effects" instead of being guessed. On the seeded weekday all of it comes from one rule:
+
+| Rule | Decisions | Saved kWh | CO2 saved kg | BDT saved |
+|---|---|---|---|---|
+| Lights off in empty zones | 4 | 14.620 | 8.041 | 116.96 |
+
+  Rule 4 (start delayed loads at high solar) had no delayed load to start, so it saved nothing. These numbers change once SCRUM-76 lets rules 1 and 2 act.
 
 **TO FILL:** a screenshot of `reports.html` and of the Eco Board after a run.
 
