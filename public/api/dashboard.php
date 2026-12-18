@@ -11,6 +11,7 @@ use App\Repositories\DashboardRepository;
 use App\Repositories\SettingsRepository;
 use App\Services\DashboardService;
 use App\Services\ExternalDataServiceFactory;
+use App\Simulation\SimulationEngineFactory;
 
 Guard::method('GET');
 Guard::requireLogin();
@@ -26,5 +27,5 @@ try {
     error_log('EcoSync: external refresh error: ' . $e->getMessage());
 }
 
-$service = new DashboardService(new DashboardRepository($pdo), new SettingsRepository($pdo));
+$service = new DashboardService(new DashboardRepository($pdo), new SettingsRepository($pdo), SimulationEngineFactory::levels($pdo));
 Response::ok($service->build($now));

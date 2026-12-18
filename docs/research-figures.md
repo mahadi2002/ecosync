@@ -20,6 +20,8 @@ Figures with sources for the EcoSync final report. EcoSync is a smart-building e
 | Figure | Value | Where in the app |
 |---|---|---|
 | Fallback grid intensity (offline demo) | 550 gCO2/kWh | `scenarios/fallback-external.json` (`CARBON.carbonIntensity`) |
+| Scenario grid intensity, weekday (SCRUM-89) | 550 gCO2/kWh, 680 from 17:00 to 20:00, 560 after | `scenarios/uiu-weekday.csv` (`carbon` rows). **Illustrative:** the evening-peak window and level need a source (SCRUM-72). |
+| Scenario solar, weekday (SCRUM-89) | 0 at night, 150 from 07:00, 420 from 10:00, 620 from 11:00 to 14:00, 380, 60 from 17:00 | `scenarios/uiu-weekday.csv` (`solar` rows). **Illustrative:** a clear December day in Dhaka needs a source (SCRUM-72). |
 | Savings factor | 0.55 kg CO2/kWh | `database/seed.sql` (`carbon_factor_kg_per_kwh`); default in `src/Services/DashboardService.php` |
 | Banner thresholds | MEDIUM from 400, HIGH from 600 gCO2/kWh | `src/Services/DashboardService.php` |
 | Live value | Electricity Maps API, by latitude and longitude | `src/Services/ExternalDataService.php` |
