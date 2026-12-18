@@ -12,7 +12,7 @@ final class EcoBoardServiceTest extends DatabaseTestCase
 {
     private const KEYS = [
         'generated_at', 'active_load_kw', 'devices_on', 'devices_total', 'zones_occupied', 'zones_total',
-        'carbon_intensity_g_per_kwh', 'saved_kwh', 'saved_co2_kg', 'saved_bdt',
+        'carbon_intensity_g_per_kwh', 'saved_kwh', 'saved_co2_kg', 'saved_bdt', 'leaderboard',
     ];
 
     private function board(): array
