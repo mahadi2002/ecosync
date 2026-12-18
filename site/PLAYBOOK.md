@@ -39,7 +39,7 @@ Pick: **A**, decided by Mahadi. B stays the "app" stage if it is ever needed.
 
 **Defaults I filled in (reject any):**
 1. **Team section: names and roles only**, from the README: Mahadi (lead), Rohana (backend), Masud (frontend), Nushrat Shormi (testing and docs). Photos only if you send them.
-2. **Cloudflare Pages (Direct Upload).** First pick was Workers static assets; revised at SCRUM-70 (2026-12-18) to Pages: assets only, `_headers` and custom domain without a Worker script, one-click rollback. Both are free. Owner confirms at G3.
+2. **Cloudflare Pages (Direct Upload).** First pick was Workers static assets; revised at SCRUM-70 (2026-12-18) to Pages: assets only, `_headers` and custom domain without a Worker script, one-click rollback. Both are free. **Confirmed: G3 approved by Mahadi on 2026-12-18 for Cloudflare Pages.**
 3. **Build and deploy from GitHub Actions** with `wrangler deploy`, not Cloudflare's own Git build. The recorder needs PHP + MariaDB, which the Actions runner has like CI, and Cloudflare's build image does not. This needs one Cloudflare API token as a GitHub secret (G3).
 4. **Progress data from the GitHub REST API at build time**, with the Action's built-in `GITHUB_TOKEN`. No new token. The page is plain HTML, so no token reaches the browser.
 5. **The demo is the real `public/*.html` and `assets/js` from `main`**, copied at build time with `api.js` replaced by `demo-api.js`. No second copy of the pages to keep in sync.
@@ -76,7 +76,7 @@ Roles active: frontend (static pages), devops (build script, later the workflow)
 | 67b pages and style | `site/src/**` | Haiku (LOW: static HTML/CSS) | opened by the smoke test, 0 console errors, no broken links | done |
 | 68 recorder + demo-api | `site/recorder/`, `site/demo-data/`, `site/src/demo/assets/`, `site/SiteBuilder.php`, `site/tests/demo.mjs`, `tests/Site/` | Sonnet | `vendor/bin/phpunit --testsuite Site` and `node site/tests/demo.mjs <url>` | done |
 | 69 progress | `site/recorder/progress.php`, `site/src/progress.html` | Haiku | `vendor/bin/phpunit --testsuite Site` | done |
-| 70 workflow + deploy runbook | `.github/workflows/site.yml`, `site/DEPLOY.md` | Sonnet | `actionlint`; local run of the build steps | prepared 2026-12-18; waiting for G3 (accounts, token) and G4 (domain) |
+| 70 workflow + deploy runbook | `.github/workflows/site.yml`, `site/DEPLOY.md` | Sonnet | `actionlint`; local run of the build steps | prepared 2026-12-18; **G3 approved 2026-12-18**; owner setup (DEPLOY.md steps 1-6) and preview next; waiting for G4 (production + domain) |
 
 Interface between 67a and 67b: `docs.html` holds `<!-- DOCS:demo-script -->` once, which the build replaces; diagrams are `img/use-case.png` and `img/class-diagram.png`; `progress.html` and `demo/index.html` are "coming soon" stubs until 68/69.
 
@@ -103,3 +103,4 @@ Research and review: Opus. Fixes go back to the same agent; after two failed fix
 - 2026-12-17: SCRUM-67 built. Review fixes: the build only writes to site/dist inside the repo, refuses symlinks, scans every file and URL, redacts all demo logins in docs, and never prints the deploy token.
 - 2026-12-17: SCRUM-68 built. Demo QR token is `demo` + zone id zero-padded to 32 characters (letters and digits only: the app's check-in regex refuses `-`). Sample weather and carbon are recorded as STALE (`ok = 0`) so the dashboard says "last known values" and no spurious change appears at minute 11. Recording committed in `site/demo-data/`; `demo-api.js` lives in `site/src/demo/assets/`.
 - 2026-12-18: SCRUM-70 prepared (no account, token or deploy). `site.yml` builds and tests on PR, deploys to Cloudflare Pages (Direct Upload, `wrangler@4.176.0`) from `main` behind the `production` environment; Actions pinned to SHAs. Setup steps and rollback are in `site/DEPLOY.md`. ARCHITECTURE.md ADR-2, ESSENTIALS and this playbook now say Pages (was Workers static assets); other differences: path filters per the task brief, deploy gated by an environment instead of a secrets check. Pages free limits could not be verified online.
+- 2026-12-18: **G3 approved** (Mahadi, in chat): Cloudflare Pages project and API token on his account. site.yml gains a `target` input (preview/production) so the first deploy is a preview URL for the G4 smoke test; DEPLOY.md adds the custom domain only after G4.
