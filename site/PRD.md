@@ -66,8 +66,8 @@ As the team, we want the site rebuilt on every merge to `main` so that the demo 
 | Backup video (SCRUM-63) | | embedded on Home |
 
 ## Non-goals
-- No real login, accounts, passwords or user data on the site.
-- No PHP, database or server online (that is the later "app" stage).
+- ~~No real login, accounts, passwords or user data on the site~~: lifted by CR-001. Real accounts and a public demo account (Operator, reset nightly).
+- ~~No PHP, database or server online~~: lifted by CR-001 (approved 2026-12-18). The site becomes the live app on an Oracle Always Free VM; see `site/CR-001-live-app.md`.
 - No Jira data, no analytics, no cookies, no trackers.
 - No separate copy of the app's pages: the demo uses the files from `main`.
 - No paid plan, add-on or domain.
