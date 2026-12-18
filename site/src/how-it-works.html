@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How it works: EcoSync</title>
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html">EcoSync</a>
+      <nav aria-label="Main">
+        <ul class="nav-list">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="how-it-works.html" aria-current="page">How it works</a></li>
+          <li><a href="demo/index.html">Live demo</a></li>
+          <li><a href="progress.html">Progress</a></li>
+          <li><a href="faq.html">FAQ</a></li>
+          <li><a href="docs.html">Docs</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <h1>How it works</h1>
+
+      <h2>In five steps</h2>
+      <ol>
+        <li><strong>Check the grid.</strong> EcoSync gets the grid's carbon level and the weather from public APIs. If an API is down, it keeps the last good value and shows its time.</li>
+        <li><strong>Check the rooms.</strong> A room is occupied when someone checks in with its QR code, or when the simulated day says so.</li>
+        <li><strong>Check the devices.</strong> Each device is on or off. While it is on, its power use is recorded.</li>
+        <li><strong>Show the result.</strong> The dashboard shows the carbon level, the power in use and the rooms in use.</li>
+        <li><strong>Act.</strong> Staff can switch devices by hand. Rules that switch devices by themselves are planned and not built yet.</li>
+      </ol>
+
+      <h2>Architecture</h2>
+      <p>EcoSync is plain PHP 8 in layers: API files, then services, then repositories, then MySQL. The pages use vanilla JavaScript and talk to a JSON REST API.</p>
+      <p>It runs on one laptop with XAMPP. When the dashboard loads, the backend refreshes weather and carbon data if the saved copy is more than 5 minutes old. If an API fails, the last good value is shown.</p>
+
+      <h2>Use cases</h2>
+      <figure>
+        <img src="img/use-case.png" alt="Use case diagram: Super Admin, Admin Operator and phone user, and the features each one uses" loading="lazy">
+        <figcaption><a href="img/use-case.png">Open full size</a></figcaption>
+      </figure>
+
+      <h2>Classes</h2>
+      <figure>
+        <img src="img/class-diagram.png" alt="Class diagram: models, services, simulation, external data and repositories" loading="lazy">
+        <figcaption><a href="img/class-diagram.png">Open full size</a></figcaption>
+      </figure>
+
+      <h2>Device states</h2>
+      <div class="table-wrap">
+        <table>
+          <caption>Allowed device state changes</caption>
+          <thead>
+            <tr>
+              <th scope="col">Change</th>
+              <th scope="col">Who</th>
+              <th scope="col">Condition</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>OFF → ON</td>
+              <td>Manual or rule</td>
+              <td>None</td>
+            </tr>
+            <tr>
+              <td>ON → OFF</td>
+              <td>Manual or rule</td>
+              <td>None</td>
+            </tr>
+            <tr>
+              <td>ON → THROTTLED</td>
+              <td>Rule (EV chargers only)</td>
+              <td>Carbon is High</td>
+            </tr>
+            <tr>
+              <td>ON → PAUSED</td>
+              <td>Rule (EV chargers only)</td>
+              <td>Carbon is High</td>
+            </tr>
+            <tr>
+              <td>THROTTLED → ON</td>
+              <td>Rule (EV chargers only)</td>
+              <td>Carbon is Low or solar is High</td>
+            </tr>
+            <tr>
+              <td>PAUSED → ON</td>
+              <td>Rule (EV chargers only)</td>
+              <td>Carbon is Low or solar is High</td>
+            </tr>
+            <tr>
+              <td>THROTTLED → OFF</td>
+              <td>Manual</td>
+              <td>None</td>
+            </tr>
+            <tr>
+              <td>PAUSED → OFF</td>
+              <td>Manual</td>
+              <td>None</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Manual changes work today. The rule rows apply once the automation rules are built. Any other change is refused.</p>
+
+      <h2>When rules conflict (planned)</h2>
+      <ol>
+        <li><strong>Safety first:</strong> a rule never switches off a safety-critical device.</li>
+        <li>A manual change less than 1 hour old wins.</li>
+        <li>Otherwise the rule with the higher priority wins.</li>
+      </ol>
+
+      <h2>Who can do what</h2>
+      <ul>
+        <li><strong>Super Admin</strong> (exactly one): approves new accounts and can switch off any device, including safety-critical ones.</li>
+        <li><strong>Admin Operator</strong>: uses the dashboard and simulation, and switches devices on and off. Only the Super Admin can switch off a safety-critical device.</li>
+        <li><strong>Anyone with a room's QR code</strong>: marks the room as in use or empty, with no login.</li>
+      </ul>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>EcoSync, a software engineering course project at United International University. Demo data only.</p>
+    </div>
+  </footer>
+</body>
+</html>
