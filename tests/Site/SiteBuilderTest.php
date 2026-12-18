@@ -210,6 +210,18 @@ final class SiteBuilderTest extends TestCase
         $this->assertFileExists($this->root . '/site/src/index.html');
     }
 
+    public function testPresenterOnlyNotesAreLeftOutOfThePublicDocs(): void
+    {
+        $this->put('docs/demo-script.md', "## Steps\n\nShow the dashboard.\n\n## Things not to claim\n\n- Secret caveat.\n\n## Fallback\n\nUse the sample.\n");
+
+        $this->assertSame([], $this->build());
+        $html = (string) file_get_contents($this->out . '/docs.html');
+        $this->assertStringContainsString('Show the dashboard.', $html);
+        $this->assertStringContainsString('Use the sample.', $html, 'the section after it is kept');
+        $this->assertStringNotContainsString('Secret caveat', $html);
+        $this->assertStringNotContainsString('Things not to claim', $html);
+    }
+
     public function testDocsHeadingsSitBelowThePageHeadings(): void
     {
         $this->put('docs/demo-script.md', "# Title\n\n## Part\n");

@@ -220,6 +220,8 @@ TXT;
         $env->addExtension(new CommonMarkCoreExtension());
         $env->addExtension(new GithubFlavoredMarkdownExtension());
         $markdown = (string) preg_replace(array_keys(self::REDACT), array_values(self::REDACT), (string) file_get_contents($md));
+        // Presenter-only notes stay in the repo: a "## Things not to claim" section is left out up to the next "## " heading.
+        $markdown = (string) preg_replace('~^## Things not to claim\b.*?(?=^## |\z)~ms', '', $markdown);
         $rendered = (new MarkdownConverter($env))->convert($markdown)->getContent();
         // The page already has its h1 and h2, so the script's headings start at h3 (h6 at most).
         $rendered = (string) preg_replace_callback(
