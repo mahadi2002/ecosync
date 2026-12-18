@@ -120,7 +120,7 @@ A ticket is **Done** when:
 
 ### Logging a bug found in testing
 
-Create a Jira **Bug** assigned to the page's owner (section 9), in the current sprint, with:
+Create a Jira **Task** with the label `bug` (the project has no Bug type), assigned to the page's owner (section 9), in the current sprint, and add a row to `docs/testing/bug-log.md`. Use:
 
 ```
 Title:    [page] short description, e.g. "[zones] table overflows on Android"
@@ -137,8 +137,8 @@ Found by: SCRUM-xx (your test ticket)
 
 | Area | Owner |
 |---|---|
-| Team lead and architect: setup, CI, simulation, state machine, savings, website, report, reviews, final say on scope; frontend and backend | Mahadi |
-| Backend: rule engine, alerts, activity feed, zones and devices API, external data | Rohana |
+| Team lead and architect: setup, security core, CI, live data, simulation, savings, website, report, reviews, final say on scope; frontend and backend | Mahadi |
+| Backend: rule engine, state machine, alerts, activity feed, zones and devices API, demo recorder | Rohana |
 | Frontend and backend: dashboard, zones, reports, rules and Eco Board pages, QR check-in page, and their services | Masud |
 | Testing and documentation: user trial, research, user manual, report evidence, video | Nushrat |
 

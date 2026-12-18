@@ -24,7 +24,7 @@ the `mysql` imports.
      C:\xampp\mysql\bin\mysql -u root ecosync < database\schema.sql
      C:\xampp\mysql\bin\mysql -u root ecosync < database\seed.sql
      ```
-   - **Keep the data.** Import the migrations in order. All four are safe to run again.
+   - **Keep the data.** Import the migrations in order. All five are safe to run again.
      ```
      C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\001_login_attempts.sql
      C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\002_external_cache_attempts.sql

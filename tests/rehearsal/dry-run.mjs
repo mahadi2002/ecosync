@@ -196,6 +196,27 @@ try {
   await sa.locator('#kpi-saved').filter({ hasText: /\d/ }).waitFor();
   seen.dashboard_saved = await text(sa, '#kpi-saved');
 
+  // 4:15 per-rule split, weekly report, Eco Board leaderboard (SCRUM-78, 92, 86).
+  seen.split = (await reports.locator('#rule-rows tr').allInnerTexts()).map((s) => s.replace(/\s+/g, ' ').trim());
+  check(seen.split.some((row) => row.startsWith('Lights off in empty zones') && row.includes('14.620')),
+    `per-rule split shows ${JSON.stringify(seen.split)}`);
+  const weekly = await sa.context().newPage();
+  await weekly.goto(`${BASE}weekly.html`);
+  await weekly.locator('#savings-summary').filter({ hasText: /\d/ }).waitFor();
+  seen.weekly = await text(weekly, '#savings-summary');
+  check(seen.weekly.includes('14.62 kWh'), `weekly report savings line is "${seen.weekly}"`);
+  // The leaderboard ranks rooms in use for at least an hour today: two more steps take the clock to 09:31.
+  for (const at of ['09:16', '09:31']) {
+    await sa.click('#sim-step');
+    await sa.locator('#sim-clock', { hasText: at }).waitFor();
+  }
+  const board = await sa.context().newPage();
+  await board.goto(`${BASE}ecoboard.html`);
+  await board.locator('#greenest li').first().waitFor();
+  seen.greenest = (await board.locator('#greenest li').allInnerTexts()).map((s) => s.replace(/\s+/g, ' ').trim());
+  check(/Room 301/.test(seen.greenest[0] ?? ''), `Eco Board leaderboard starts with ${seen.greenest[0]}`);
+  lap(`split "${seen.split[0]}", weekly "${seen.weekly.slice(0, 60)}", greenest ${seen.greenest.length} rooms`);
+
   await op.goto(`${BASE}reports.html`);
   await op.locator('#role').filter({ hasText: /\S/ }).waitFor();
   check(await op.locator('#run-savings').isHidden(), 'Operator sees "Run savings comparison"');
