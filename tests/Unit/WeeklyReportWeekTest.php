@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
-use App\Exceptions\HttpException;
+use App\Exceptions\ValidationException;
 use App\Services\WeeklyReportService;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -56,13 +56,13 @@ final class WeeklyReportWeekTest extends TestCase
     }
 
     #[DataProvider('badWeeks')]
-    public function testBadWeeksAre422(string $week): void
+    public function testBadWeeksAre400(string $week): void
     {
         try {
             WeeklyReportService::parseWeek($week);
             self::fail("Accepted: $week");
-        } catch (HttpException $e) {
-            self::assertSame(422, $e->status);
+        } catch (ValidationException $e) {
+            self::assertSame(400, $e->status);
         }
     }
 

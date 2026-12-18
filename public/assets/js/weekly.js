@@ -85,12 +85,12 @@ function renderDays(report) {
 function renderSavings(savings) {
   const latest = savings.latest;
   $('split').hidden = true;
+  $('savings-note').hidden = latest === null;
   if (latest === null) {
-    $('savings-summary').textContent = 'No savings run this week.';
+    $('savings-summary').textContent = 'No savings comparison yet.';
     return;
   }
-  const runs = savings.runs === 1 ? '1 savings run' : `${savings.runs} savings runs`;
-  $('savings-summary').textContent = `${runs} this week. Latest, run #${latest.id} on ${latest.created_at.slice(0, 16)}: `
+  $('savings-summary').textContent = `Latest savings comparison, run on ${latest.created_at.slice(0, 10)}: `
     + `saved ${fmt(latest.saved_kwh, 2)} kWh, ${fmt(latest.co2_saved_kg, 2)} kg CO2 and BDT ${fmt(latest.bdt_saved, 2)}.`;
   const split = latest.by_rule;
   if (!split) {
