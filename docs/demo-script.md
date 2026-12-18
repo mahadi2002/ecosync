@@ -71,7 +71,9 @@ Window 1, tab 1 (Dashboard). Press F5 once so Room 303 shows.
 
 1. **Banner and KPIs** (20 s). Read the banner: grid carbon level and g CO2/kWh.
    The top badge says "APIs live" with internet, or "APIs: last known values" without it.
-   Point at Active load ("7 of 13 devices on") and the zone cards with their load in kW.
+   Point at Active load ("4 of 13 devices on", 4.85 kW) and the zone cards with their load in kW.
+   Point at **Live activity**: "Overnight the rule engine switched the lights off in the empty rooms."
+   (Those three Rule lines are at 04:00 simulated time; the Alerts badge in the top bar shows the night's alerts.)
    - No internet: say "The APIs are not reachable here, so the dashboard shows the last stored values,
      marked with their time. On a first run it uses our sample file, `scenarios/fallback-external.json`."
      This is the designed offline behaviour, not an error.
@@ -103,17 +105,19 @@ Fallbacks:
 
 ## 4:30 to 5:00 Nushrat: what is next
 
-Say: "Next sprint: the rule engine switches lights off in empty rooms and delays heavy loads at high carbon,
-then alerts and the carbon saved figure." Point at the empty **Carbon saved** card ("Shown after the first
-simulation run"). Take questions.
+Say: "The rule engine is already running: it switched the lights off overnight, and it leaves a device alone
+for a while after someone switches it by hand. The Alerts, Rules and Reports pages are in the top bar." Point at the
+**Carbon saved** card ("Shown after the first simulation run"): it fills in once the Super Admin runs a savings
+comparison on the Reports page, which takes a few seconds, so not during the 5 minutes. Take questions.
 
 ---
 
 ## Things not to claim
 
 - **Today's carbon** is the seed total from `devices.energy_kwh`, not live metering.
-- The simulation does not switch devices or change Active load yet: rules come with SCRUM-26.
-  It moves the clock, room occupancy and stored readings.
+- Rules do run: on each simulation step the rule engine can switch devices, and every change shows in Live activity.
+  Do not promise a specific rule action during the 5 minutes; the scripted steps were checked, other times were not.
+- A manual switch in Live activity shows the real clock time, not the simulated time. Rule lines show the simulated time.
 - Carbon without an Electricity Maps key is always the sample value, marked as not live.
 
 ## After each rehearsal
