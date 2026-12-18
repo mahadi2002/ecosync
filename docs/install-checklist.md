@@ -39,7 +39,8 @@ the `mysql` imports.
    - http://localhost/ecosync/.env shows **403 Forbidden**.
    - The dashboard shows the banner, five KPI cards, four rooms and the Simulation panel.
 7. **Rehearse twice** with `docs/demo-script.md` and a timer (target 5:00). After each run, do the
-   cleanup in the next section.
+   cleanup in the next section. Optional first check: the automated dry run at the end of the script
+   (`tests/rehearsal/dry-run.mjs`) clicks through the whole demo in about 36 seconds.
 8. **LAN address.** Connect the laptop to the network you will use in class (or its own Mobile Hotspot,
    see "If something fails"). In cmd: `ipconfig`, note the **IPv4 Address** of the Wi-Fi adapter,
    for example `192.168.0.105`.
@@ -75,8 +76,9 @@ rehearsal shows up again when the clock passes that time.
 
 1. XAMPP Control Panel: Apache and MySQL green.
 2. Run the cleanup SQL above if anything was clicked since the last cleanup.
-3. **Window 1** (normal browser window), log in as the Super Admin. Open three tabs:
-   `dashboard.html`, `zones.html`, `users.html` (all under http://localhost/ecosync/public/).
+3. **Window 1** (normal browser window), log in as the Super Admin. Open six tabs:
+   `dashboard.html`, `zones.html`, `users.html`, `rules.html`, `alerts.html`, `reports.html`
+   (all under http://localhost/ecosync/public/).
 4. **Park the simulation at 08:15**, on the dashboard tab:
    - Click **Reset**, OK.
    - Press F12, **Console** tab, paste and press Enter:
