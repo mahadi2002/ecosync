@@ -30,7 +30,10 @@ function row(alert) {
   if (alert.device_name) meta.push(`Device: ${alert.device_name}`);
   if (alert.sim_time) meta.push(`Sim time ${alert.sim_time.slice(0, 16)}`);
   if (!alert.is_read) meta.push('Unread');
-  body.append(el('p', 'alert-meta muted', meta.join(' · ')));
+  // Each part stays on one line, so a date never breaks at its hyphens; the text is the same as before.
+  const metaLine = el('p', 'alert-meta muted');
+  meta.forEach((part, i) => metaLine.append(...(i > 0 ? [' · '] : []), el('span', 'nowrap', part)));
+  body.append(metaLine);
   li.append(badge, body);
   if (!alert.is_read) {
     const button = el('button', 'secondary', 'Mark read');

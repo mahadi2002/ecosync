@@ -236,6 +236,18 @@ TXT;
             static fn (array $m): string => '<' . $m[1] . 'h' . min((int) $m[2] + 2, 6),
             $rendered
         );
+        // Wide tables scroll in their own box, and every scroll box can be reached and scrolled by keyboard.
+        $table = 0;
+        $rendered = (string) preg_replace_callback(
+            '~<table>~',
+            static function () use (&$table): string {
+                $table++;
+                return '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Table ' . $table . '">' . "\n<table>";
+            },
+            $rendered
+        );
+        $rendered = str_replace('</table>', "</table>\n</div>", $rendered);
+        $rendered = str_replace('<pre>', '<pre tabindex="0">', $rendered);
         file_put_contents($page, str_replace(self::MARKER, $rendered, $html));
     }
 

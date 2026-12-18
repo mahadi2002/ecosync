@@ -242,6 +242,7 @@ label.check input { width: auto; }
   .topbar, .page { padding-left: 16px; padding-right: 16px; }
   .topbar button:not(.icon-btn) { padding: 5px 14px; font-size: .875rem; }
   .kpis { grid-template-columns: repeat(2, 1fr); }
+  .kpis > :last-child:nth-child(odd) { grid-column: 1 / -1; } /* no lone card beside a gap */
   .kpi { padding: 12px; }
   .kpi .value { font-size: 1.25rem; }
   .zones { grid-template-columns: 1fr; }
@@ -308,8 +309,9 @@ td.num, th.num { text-align: right; font-family: "JetBrains Mono", ui-monospace,
 .rule-card:focus { outline: 2px solid var(--text); outline-offset: 2px; }
 .rule-card.off { background: var(--bg); box-shadow: none; }
 .rule-card.off .rule-sentence { color: var(--text-2); }
-.rule-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.rule-head h3 { margin: 0; margin-right: auto; font-size: 1rem; }
+.rule-head { display: flex; align-items: flex-start; gap: 4px 12px; }
+.rule-head h3 { flex: 1; min-width: 0; margin: 0; font-size: 1rem; }
+.rule-head .badge { flex: none; }
 .rule-sentence { margin: 8px 0 4px; font-size: 1.0625rem; line-height: 1.6; overflow-wrap: anywhere; }
 .rule-sentence .term { padding: 1px 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; border-radius: 6px; background: var(--primary-soft); color: var(--primary-text); font-weight: 600; }
 .rule-meta { margin: 0 0 8px; color: var(--text-2); font-size: .875rem; }
@@ -404,3 +406,5 @@ a:not([href]) { color: inherit; text-decoration: none; cursor: default; }
   .grid-scene { max-width: 300px; }
   .auth.split main { width: auto; margin: 24px 16px; justify-self: stretch; max-width: none; }
 }
+
+.nowrap { white-space: nowrap; }
