@@ -29,7 +29,7 @@ final class DeviceStateMachineTest extends TestCase
     /** @return iterable<string, array{string, string, string, string, bool}> */
     public static function pairs(): iterable
     {
-        foreach (['EV_CHARGER', 'LIGHTING'] as $category) {
+        foreach (['EV_CHARGER', 'LIGHTING', 'HVAC', 'IT_LOAD'] as $category) {
             foreach (self::STATES as $from) {
                 foreach (self::STATES as $to) {
                     foreach (self::SOURCES as $source) {
@@ -55,6 +55,74 @@ final class DeviceStateMachineTest extends TestCase
             $this->assertIsString($reason);
             $this->assertNotSame('', $reason);
         }
+    }
+
+    /** @return iterable<string, array{string, string, string, string, string}> from, to, category, source, expected message */
+    public static function refusedWithMessage(): iterable
+    {
+        yield 'HVAC cannot be throttled' => ['ON', 'THROTTLED', 'HVAC', 'RULE', 'A HVAC device cannot be THROTTLED'];
+        yield 'HVAC cannot be paused' => ['ON', 'PAUSED', 'HVAC', 'RULE', 'A HVAC device cannot be PAUSED'];
+        yield 'IT load cannot be paused' => ['ON', 'PAUSED', 'IT_LOAD', 'RULE', 'A IT_LOAD device cannot be PAUSED'];
+        yield 'HVAC paused cannot be started' => ['PAUSED', 'ON', 'HVAC', 'RULE', 'A HVAC device cannot be PAUSED'];
+        yield 'HVAC throttled cannot be started' => ['THROTTLED', 'ON', 'HVAC', 'RULE', 'A HVAC device cannot be THROTTLED'];
+        yield 'EV off cannot be throttled' => ['OFF', 'THROTTLED', 'EV_CHARGER', 'RULE', 'A OFF device cannot be changed to THROTTLED'];
+        yield 'EV throttled cannot be paused' => ['THROTTLED', 'PAUSED', 'EV_CHARGER', 'RULE', 'A THROTTLED device cannot be changed to PAUSED'];
+        yield 'EV paused cannot be throttled' => ['PAUSED', 'THROTTLED', 'EV_CHARGER', 'RULE', 'A PAUSED device cannot be changed to THROTTLED'];
+        yield 'EV on cannot be paused by a scenario' => ['ON', 'PAUSED', 'EV_CHARGER', 'SCENARIO', 'A ON device cannot be changed to PAUSED by SCENARIO'];
+        yield 'EV throttled cannot be switched on by hand' => ['THROTTLED', 'ON', 'EV_CHARGER', 'MANUAL', 'A THROTTLED device cannot be switched ON by hand'];
+        yield 'EV paused cannot be switched off by a rule' => ['PAUSED', 'OFF', 'EV_CHARGER', 'RULE', 'A PAUSED device cannot be changed to OFF by RULE'];
+        yield 'EV on cannot be switched on again' => ['ON', 'ON', 'EV_CHARGER', 'MANUAL', 'A ON device is already ON'];
+        yield 'off light cannot be switched off again' => ['OFF', 'OFF', 'LIGHTING', 'RULE', 'A OFF device is already OFF'];
+    }
+
+    #[DataProvider('refusedWithMessage')]
+    public function testRefusalNamesTheRuleThatWasBroken(string $from, string $to, string $category, string $source, string $message): void
+    {
+        $this->assertSame($message, DeviceStateMachine::refusal($from, $to, $category, false, $source));
+    }
+
+    public function testManualSwitchOfARuleOnlyTransitionSaysByHand(): void
+    {
+        $this->assertSame('A ON device cannot be switched THROTTLED by hand', DeviceStateMachine::refusal('ON', 'THROTTLED', 'EV_CHARGER', false, 'MANUAL'));
+    }
+
+    public function testScenarioSourceIsNamedInTheRefusal(): void
+    {
+        $this->assertSame('A ON device cannot be changed to THROTTLED by SCENARIO', DeviceStateMachine::refusal('ON', 'THROTTLED', 'EV_CHARGER', false, 'SCENARIO'));
+    }
+
+    public function testHvacMayBeSwitchedOnAndOffByHandAndByRules(): void
+    {
+        foreach (['MANUAL', 'RULE'] as $source) {
+            $this->assertNull(DeviceStateMachine::refusal('OFF', 'ON', 'HVAC', false, $source), $source . ' on');
+            $this->assertNull(DeviceStateMachine::refusal('ON', 'OFF', 'HVAC', false, $source), $source . ' off');
+        }
+    }
+
+    public function testScenarioMayNotChangeAnyStateTransition(): void
+    {
+        $this->assertSame('A OFF device cannot be changed to ON by SCENARIO', DeviceStateMachine::refusal('OFF', 'ON', 'HVAC', false, 'SCENARIO'));
+    }
+
+    public function testUnknownStateChangeNamesBothStatesInItsReason(): void
+    {
+        $this->assertSame('Unknown device state change BROKEN to ON', DeviceStateMachine::refusal('BROKEN', 'ON', 'HVAC', false, 'MANUAL'));
+        $this->assertSame('Unknown change source ROBOT', DeviceStateMachine::refusal('OFF', 'ON', 'HVAC', false, 'ROBOT'));
+        $this->assertSame('Unknown device category TOASTER', DeviceStateMachine::refusal('OFF', 'ON', 'TOASTER', false, 'MANUAL'));
+    }
+
+    public function testSafetyCriticalDeviceCanOnlyBeStoppedByAManualSwitch(): void
+    {
+        $this->assertSame('A safety-critical device cannot be changed to OFF by RULE', DeviceStateMachine::refusal('ON', 'OFF', 'LIGHTING', true, 'RULE'));
+        $this->assertSame('A safety-critical device cannot be changed to PAUSED by RULE', DeviceStateMachine::refusal('ON', 'PAUSED', 'EV_CHARGER', true, 'RULE'));
+        $this->assertNull(DeviceStateMachine::refusal('ON', 'OFF', 'LIGHTING', true, 'MANUAL'));
+        $this->assertNull(DeviceStateMachine::refusal('OFF', 'ON', 'LIGHTING', true, 'RULE'));
+    }
+
+    public function testSafetyCriticalFlagDoesNotLetAnInvalidTransitionThrough(): void
+    {
+        $this->assertSame('A OFF device cannot be changed to THROTTLED', DeviceStateMachine::refusal('OFF', 'THROTTLED', 'EV_CHARGER', true, 'RULE'));
+        $this->assertSame('A HVAC device cannot be PAUSED', DeviceStateMachine::refusal('ON', 'PAUSED', 'HVAC', true, 'RULE'));
     }
 
     public function testRuleCannotSwitchOffSafetyCriticalDevice(): void
