@@ -171,32 +171,91 @@ final class ProgressTest extends TestCase
         $this->assertStringContainsString('<ol class="timeline">', $html);
     }
 
-    public function testMergeNamingTwoTicketsIsListedOnceWithBothKeys(): void
+    public function testSummaryListsEachMergedPrOnceNewestFirstWithItsOwnKeys(): void
+    {
+        $merges = $this->summary()['merges'];
+        $this->assertSame([103, 107, 102, 101], array_column($merges, 'number'));
+        $this->assertSame(['SCRUM-68', 'SCRUM-69'], $merges[1]['keys']);
+        $this->assertSame('2026-12-13T12:00:00Z', $merges[1]['merged_at']);
+        $this->assertSame('SCRUM-67 follow-up: mail before', $merges[2]['title']);
+        $this->assertSame(['SCRUM-67'], $merges[3]['keys']);
+    }
+
+    public function testSameTitleUnderDifferentTicketsGivesTwoMergesWithOwnDatesAndKeys(): void
+    {
+        $data = \ProgressRecorder::summarize([
+            ['number' => 5, 'title' => 'SCRUM-5 Fix tests', 'merged_at' => '2026-12-01T09:00:00Z'],
+            ['number' => 6, 'title' => 'SCRUM-5 Fix tests', 'merged_at' => '2026-12-09T09:00:00Z'],
+            ['number' => 7, 'title' => 'SCRUM-30 Fix tests', 'merged_at' => '2026-12-09T09:00:00Z'],
+            ['number' => 8, 'title' => 'SCRUM-30 SCRUM-5 SCRUM-12 combined', 'merged_at' => '2026-11-01T09:00:00Z'],
+        ], self::BUILT_AT);
+        $this->assertSame([7, 6, 5, 8], array_column($data['merges'], 'number'), 'ties: higher number first');
+        $this->assertSame(['SCRUM-5', 'SCRUM-12', 'SCRUM-30'], $data['merges'][3]['keys'], 'natural key order');
+        $this->assertSame('2026-12-01T09:00:00Z', $data['merges'][2]['merged_at']);
+    }
+
+    public function testTimelineShowsEachMergeOnceWithItsOwnDate(): void
     {
         $this->writeProgressJson($this->summary());
         $this->assertSame([], $this->build());
         $html = $this->progressHtml();
         $this->assertSame(1, substr_count($html, 'SCRUM-68 and SCRUM-69 shared work'));
-        $this->assertMatchesRegularExpression(
-            '~shared work<div class="keys"><span class="chip">SCRUM-68</span><span class="chip">SCRUM-69</span></div>~',
+        $this->assertStringContainsString(
+            '<li><time datetime="2026-12-13">2026-12-13</time>SCRUM-68 and SCRUM-69 shared work<div class="keys"><span class="chip">SCRUM-68</span><span class="chip">SCRUM-69</span></div></li>',
             $html
         );
+        $this->assertStringContainsString('<time datetime="2026-12-10">2026-12-10</time>SCRUM-67 one exit', $html, 'older PR keeps its own date');
         $this->assertSame(4, substr_count($html, '<li><time'));
+        $this->assertLessThan(strpos($html, 'shared work'), strpos($html, 'progress page'));
+        $this->assertLessThan(strpos($html, 'follow-up'), strpos($html, 'shared work'));
     }
 
-    public function testTimelineIsNewestFirstAndKeysSortNaturally(): void
+    public function testSameTitleMergesAreNotCombinedByTheBuilder(): void
     {
-        $this->writeProgressJson(['built_at' => self::BUILT_AT, 'other_count' => 0, 'tickets' => [
-            ['key' => 'SCRUM-9', 'last_merged' => '2026-12-01T09:00:00Z', 'titles' => ['old one', 'shared']],
-            ['key' => 'SCRUM-10', 'last_merged' => '2026-12-10T09:00:00Z', 'titles' => ['shared']],
-            ['key' => 'SCRUM-11', 'last_merged' => '2026-12-05T09:00:00Z', 'titles' => ['middle']],
-        ]]);
+        $this->writeProgressJson(\ProgressRecorder::summarize([
+            ['number' => 5, 'title' => 'SCRUM-5 Fix tests', 'merged_at' => '2026-12-01T09:00:00Z'],
+            ['number' => 7, 'title' => 'SCRUM-5 Fix tests', 'merged_at' => '2026-12-09T09:00:00Z'],
+        ], self::BUILT_AT));
+        $this->assertSame([], $this->build());
+        $this->assertSame(2, substr_count($this->progressHtml(), 'SCRUM-5 Fix tests'));
+    }
+
+    /** @return array<string, array{array<string, mixed>}> */
+    public static function badMerges(): array
+    {
+        $ok = ['number' => 1, 'merged_at' => '2026-12-01T09:00:00Z', 'title' => 't', 'keys' => ['SCRUM-1']];
+        return [
+            'duplicate number' => [[$ok, $ok]],
+            'zero number' => [[array_merge($ok, ['number' => 0])]],
+            'string number' => [[array_merge($ok, ['number' => '1'])]],
+            'bad key' => [[array_merge($ok, ['keys' => ['<img>']])]],
+            'empty keys' => [[array_merge($ok, ['keys' => []])]],
+            'bad date' => [[array_merge($ok, ['merged_at' => 'yesterday'])]],
+            'title not string' => [[array_merge($ok, ['title' => 5])]],
+            'not a list' => [['a' => $ok]],
+        ];
+    }
+
+    /** @param array<string, mixed> $merges */
+    #[\PHPUnit\Framework\Attributes\DataProvider('badMerges')]
+    public function testInvalidMergesFailTheBuild(array $merges): void
+    {
+        $this->writeProgressJson(['built_at' => self::BUILT_AT, 'tickets' => [], 'other_count' => 0, 'merges' => $merges]);
+        $errors = $this->build();
+        $this->assertNotSame([], $errors);
+        $this->assertStringContainsString('progress.json is not valid', $errors[0]);
+    }
+
+    public function testFileWithoutMergesRendersThePerTicketLayout(): void
+    {
+        $data = $this->summary();
+        unset($data['merges']);
+        $this->writeProgressJson($data);
         $this->assertSame([], $this->build());
         $html = $this->progressHtml();
-        $this->assertSame(1, substr_count($html, 'shared'));
-        $this->assertLessThan(strpos($html, 'middle'), strpos($html, 'shared'));
-        $this->assertLessThan(strpos($html, 'old one'), strpos($html, 'middle'));
-        $this->assertStringContainsString('<time datetime="2026-12-10">2026-12-10</time>shared<div class="keys"><span class="chip">SCRUM-9</span><span class="chip">SCRUM-10</span></div>', $html);
+        $this->assertStringContainsString('<h3>SCRUM-67</h3>', $html);
+        $this->assertStringContainsString('Last merged <time datetime="2026-12-12">2026-12-12</time>', $html);
+        $this->assertStringNotContainsString('<ol class="timeline">', $html);
     }
 
     public function testEmptyTicketsShowEmptyStateWithoutTimeline(): void
