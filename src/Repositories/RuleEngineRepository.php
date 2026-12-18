@@ -6,7 +6,7 @@ namespace App\Repositories;
 use PDO;
 
 /** What the RuleEngine reads: the rules, the devices and how long a zone has been empty (FR-10). */
-class RuleRepository
+class RuleEngineRepository
 {
     public function __construct(private readonly PDO $pdo)
     {

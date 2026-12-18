@@ -5,7 +5,7 @@ namespace App\Simulation;
 
 use App\Repositories\DashboardRepository;
 use App\Repositories\DeviceStateRepository;
-use App\Repositories\RuleRepository;
+use App\Repositories\RuleEngineRepository;
 use App\Repositories\SimulationRepository;
 use PDO;
 
@@ -23,6 +23,6 @@ final class SimulationEngineFactory
 
     public static function rules(PDO $pdo, ?\Closure $onSafetyBlocked = null): RuleEngine
     {
-        return new RuleEngine(new RuleRepository($pdo), new DeviceStateRepository($pdo), new DashboardRepository($pdo), $onSafetyBlocked);
+        return new RuleEngine(new RuleEngineRepository($pdo), new DeviceStateRepository($pdo), new DashboardRepository($pdo), $onSafetyBlocked);
     }
 }

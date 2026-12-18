@@ -5,7 +5,7 @@ namespace Tests\Integration;
 
 use App\Repositories\DashboardRepository;
 use App\Repositories\DeviceStateRepository;
-use App\Repositories\RuleRepository;
+use App\Repositories\RuleEngineRepository;
 use App\Repositories\SavingsRepository;
 use App\Models\User;
 use App\Repositories\SettingsRepository;
@@ -48,7 +48,7 @@ final class RuleEngineTest extends DatabaseTestCase
     {
         $pdo = $this->pdo();
         return new RuleEngine(
-            new RuleRepository($pdo),
+            new RuleEngineRepository($pdo),
             new DeviceStateRepository($pdo),
             new DashboardRepository($pdo),
             function (int $deviceId, string $rule, DateTimeImmutable $at): void {
