@@ -36,11 +36,24 @@ final class EnergyIntegrator
      */
     public static function kwh(array $readings, array $changes, array $initialStates = [], int $dayEnd = self::DAY_END_SECOND): float
     {
-        $total = 0.0;
+        return array_sum(self::kwhByDevice($readings, $changes, $initialStates, $dayEnd));
+    }
+
+    /**
+     * The same as kwh(), per device (SCRUM-78: the savings split per rule needs it).
+     *
+     * @param list<array{device_id: int, second: int, watts: float}> $readings
+     * @param list<array{device_id: int, second: int, state: string}> $changes
+     * @param array<int, string> $initialStates
+     * @return array<int, float> device id => kWh; devices with no reading or change are left out
+     */
+    public static function kwhByDevice(array $readings, array $changes, array $initialStates = [], int $dayEnd = self::DAY_END_SECOND): array
+    {
+        $kwh = [];
         foreach (self::byDevice($readings, $changes) as $deviceId => $events) {
-            $total += self::deviceWattSeconds($events, $initialStates[$deviceId] ?? 'ON', $dayEnd);
+            $kwh[$deviceId] = self::deviceWattSeconds($events, $initialStates[$deviceId] ?? 'ON', $dayEnd) / 3_600_000; // watt-seconds to kWh
         }
-        return $total / 3_600_000; // watt-seconds to kWh
+        return $kwh;
     }
 
     public static function stateFactor(string $state): float
