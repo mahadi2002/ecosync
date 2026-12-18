@@ -28,12 +28,12 @@ EcoSync is a web app for one building. It:
 
 | Member | Main parts |
 |---|---|
-| Mahadi Hasan Tanmay (lead) | Setup and CI, device state machine, rule engine, savings, showcase website, report |
-| Masud Sarrowar | Auth and users, dashboard, zones page, reports page, Eco Board |
-| Rohana Akter Nisha | Zones and devices API, rules API and page, alerts and activity feed |
-| Nushrat Shormi | Research figures, Postman, manual tests, user manual, user trial, proofreading |
+| Mahadi Hasan Tanmay | Team lead and project architect. Frontend and backend, with input on most of the work: setup and CI, the device state machine, simulation and savings, the showcase website, reviews, and the report |
+| Masud Sarrowar | Frontend and backend: auth and users, the dashboard, zones and reports pages, the Eco Board, and the Mono Yellow design |
+| Rohana Akter Nisha | Backend: the zones and devices API, the rules API, alerts and the activity feed |
+| Nushrat Shormi | Testing and documentation: research figures, Postman, manual tests, the user trial, the user manual and proofreading |
 
-**TO FILL:** check this table against Jira before submitting.
+Roles confirmed by the team lead on 18 December 2026.
 
 ## 2. Software Requirements Specification
 

@@ -54,7 +54,7 @@ try {
   // The recorded day plays: the clock advances through the timeline.
   const dash = await open();
   await dash.goto(`${base}demo/dashboard.html`, { waitUntil: 'networkidle' });
-  check((await dash.locator('[role="note"]').count()) === 1, 'dashboard shows the demo banner once');
+  check((await dash.locator('.demo-banner[role="region"]').count()) === 1, 'dashboard shows the demo banner once');
   await dash.locator('#sim-clock').waitFor();
   check((await dash.locator('#who').textContent()) === 'Demo visitor', 'demo visitor is signed in');
   check((await dash.locator('#role').textContent()) === 'Admin/Operator', 'demo visitor is an Admin/Operator');
