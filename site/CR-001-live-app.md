@@ -95,6 +95,19 @@ A device shows "sensor" or "simulated" on the dashboard. A sensor silent for 10 
 - **Bad release on the VM:** `git checkout <previous tag>` on the VM and reload PHP-FPM; database migrations are forward-only and tested on a copy first.
 - Rollback triggers: login or the dashboard fails, error rate clearly up, pages blank or slow (over 3 s), sensors rejected.
 
+## Status (18 December 2026)
+
+| Ticket | State |
+|---|---|
+| SCRUM-98 live mode | Done (PR #61) |
+| SCRUM-99 readings API | Done (PR #61) |
+| SCRUM-102 demo account | Done (PR #61) |
+| SCRUM-101 redesign | Home and login done (PR #61, released); moving the showcase pages into the app waits for the VM |
+| SCRUM-100 MQTT bridge | Built and tested against a local Mosquitto broker (PR #62) |
+| SCRUM-97 server | Setup kit and runbook ready (`deploy/`, `site/SERVER.md`, PR #62); waits for the Oracle account (Mahadi) |
+| SCRUM-103 security and test pass | Nushrat, on the VM before the switch |
+| SCRUM-104 address switch | Mahadi, after SCRUM-97 and SCRUM-103 (G4) |
+
 ## Work breakdown (proposed Jira tickets, Sprint 5)
 
 | # | Ticket | Owner | Depends on | Size |
