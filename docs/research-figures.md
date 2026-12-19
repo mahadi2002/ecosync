@@ -146,6 +146,64 @@ Notes:
 
 ---
 
+## 6. Scenario days (SCRUM-82)
+
+Two more simulated days sit beside `uiu-weekday.csv`: `scenarios/uiu-exam-week.csv` and `scenarios/uiu-holiday.csv`. Same format and conventions as the weekday file: header line, all five zones empty at 00:00, Server Rack and Network Switch readings through the day, a `carbon` and a `solar` row at 00:00, and a device's readings sent when its zone fills. All sources below accessed 2026-12-19. The UIU calendars are PDFs read through a text extractor that garbled some labels; each date below was checked against its printed weekday.
+
+### What each day contains
+
+| File | Rows | Occupancy | Grid carbon (`carbon,grid`) | Solar (`solar,sky`) |
+|---|---|---|---|---|
+| `uiu-exam-week.csv` | 53 | Room 301 and Room 302 08:00 to 21:00; Lab 4 08:00 to 22:00; Faculty Office 08:30 to 18:00; Parking EV Bay 17:00 to 21:00 (EV-Charger-1 at 6800 W) | 550, 680 from 18:00 to 21:00 (HIGH), 560 after | Same as the weekday: 0, 150 from 07:00, 420 from 10:00, 620 from 11:00 to 14:00 (HIGH), 380, 60 from 17:00, 0 from 18:00 |
+| `uiu-holiday.csv` | 27 | Faculty Office 10:00 to 13:00 only; every other zone empty all day | 550 all day (MEDIUM) | 0, 150 from 07:00, 350 from 09:00, 750 from 11:00 to 15:00 (HIGH), 400, 60 from 17:00, 0 from 18:00 |
+
+On the holiday, AC-Faculty and Lights-Faculty read 0 W from 13:00, so after the office empties only Server Rack and Network Switch draw power. Every reading in both files is at or below the device's `rated_watt` in `database/seed.sql` (checked by `tests/Integration/ScenarioDaysTest.php`).
+
+### Published facts behind the days
+
+| Fact | Value | Source | Confidence |
+|---|---|---|---|
+| UIU mid-term weeks (undergraduate) | Spring 2026: Apr 18 to 24. Summer 2026: Aug 22 to 29. Fall 2026: Dec 5 to 12 | UIU academic calendars, Spring, Summer and Fall 2026 (undergraduate). https://www.uiu.ac.bd/wp-content/uploads/2026/02/Revised-Academic-Calendar-UG-261-12.5.26.pdf ; https://www.uiu.ac.bd/wp-content/uploads/2026/06/Academic-Calendar_262_Undergraduate-Programs.pdf ; https://www.uiu.ac.bd/wp-content/uploads/2026/10/Revised-Academic-Calendar_263_26.10.26.pdf | High (UIU's own documents) |
+| UIU final-exam weeks | Spring 2026: Jun 21 to 28. Summer 2026: Oct 10 to 17. Fall 2026: Jan 25 to Feb 1, 2027 | same calendars | High |
+| Classes stop before finals | 3 to 4 days ("Classes will remain suspended", e.g. Jan 21 to 24, 2027 before the Fall 2026 finals) | same calendars | High |
+| Exam weeks fall in each trimester | One mid-term week near the middle, one final week at the end, so about 2 of every 13 to 15 weeks | same calendars | High (count is ours, from the dates above) |
+| UIU holidays in a trimester | Government holidays such as Victory Day (Dec 16), Christmas (Dec 25), Eid-ul-Fitr (Mar 17 to 27, 2026), Eid-ul-Adha (May 25 to Jun 5, 2026), Durga Puja (Oct 20 to 22, 2026). Religious dates depend on the moon | same calendars | High |
+| UIU closes during the trimester break | "Trimester break (University will remain closed)", Fall 2025 calendar | UIU, Revised Academic Calendar UG Fall 2025. https://www.uiu.ac.bd/wp-content/uploads/2025/10/Revised-Academic-Calendar-UG-253-3.1.26.pdf | Medium (label clear, the printed date range is inconsistent) |
+| UIU exam slots | 09:00 to 11:00, 11:30 to 13:30, 14:00 to 16:00 | UIU Data Science department, Exam Routine Template, Spring 2026. https://datascience.uiu.ac.bd/wp-content/uploads/sites/11/2026/01/Exam-Routine-Template_-Spring-2026.pdf | Medium (one department's template) |
+| Bangladesh grid evening peak | "Daily demand in the Bangladesh grid peaks in the evening, between 6pm and 11pm" (p. 23). Peak demand day in the model: Sept 20 at 8:00 pm, 10,833 MW (p. 16) | NREL (2025). Modeling the Least-Cost Operation of Bangladesh's Electricity Grid with Higher Levels of Renewable Energy. https://nrel.gov/docs/fy25osti/92309.pdf | High (government research lab report) |
+| Same, older wording | "Traditionally, the demand for electricity in Bangladesh peaks between 5 pm and 11 pm" (25 Aug 2022) | The Financial Express. Govt sees good result soon as electricity peak time shifting to daytime. https://today.thefinancialexpress.com.bd/print/govt-sees-good-result-soon-as-electricity-peak-time-shifting-to-daytime-1661364914 | Medium (newspaper) |
+| Tariff time band | BPDB's tariff table has a 1700 to 2300 hrs band (category G-2); the page does not call it "peak" | BPDB tariff page (effective 1 March 2007). https://bpdb.portal.gov.bd/site/page/518d8598-4038-4283-814c-3e5ffca6a148 | Low (old, unlabelled) |
+| Hourly grid carbon intensity for Bangladesh | not found | — | not found |
+| Hourly solar radiation for Dhaka (W/m²) | not found (the BUET study found gives only daily totals, about 5 kWh/m²·day in April) | Huq A.M.A. (1993). Global Solar Radiation on Horizontal Surface in Dhaka. JMERD 16. https://jmerd.me.buet.ac.bd/archive/volume_16/JMERD_paper_vol_16_page_41-46.pdf | not found |
+
+### How the days use these facts
+
+- **Exam week.** The high-carbon window, 18:00 to 21:00, lies inside both published evening-peak windows (17:00 to 23:00 and 18:00 to 23:00) and includes NREL's 8:00 pm peak hour. It is one hour later than the weekday's 17:00 to 20:00 window, so the two days test the carbon rules at different times. The EV charger runs from 17:00, so "Pause EV chargers at high carbon" acts at 18:00.
+- **Holiday.** Models a day UIU is closed (a government holiday or the trimester break): no classes, so the classrooms and Lab 4 stay empty and the result is the floor's always-on load.
+
+### Assumptions (no source found)
+
+- **Rooms busy 08:00 to 21:00, Lab 4 to 22:00.** Set by the ticket. The published exam slots run 09:00 to 16:00 only. 08:00 is set-up before the first slot; 16:00 to 21:00 (22:00 for Lab 4) stands for make-up exams, study groups and lab practice. Not sourced.
+- **Faculty Office in exam week 08:30 to 18:00.** Staff present for invigilation and paperwork. Not sourced.
+- **Faculty Office on the holiday 10:00 to 13:00.** A staff member comes in briefly, for example to submit grades (Fall 2026 grades are due Feb 4, 2027, after finals end Feb 1). Not sourced.
+- **Carbon levels.** 550, 680 and 560 g/kWh are the weekday's illustrative values (section 1). That carbon intensity rises with evening demand is an assumption: no hourly carbon data for Bangladesh was found. The holiday keeps 550 all day because nothing on the floor can be shifted that day.
+- **Solar levels.** "Normal" sun in exam week copies the weekday profile. The holiday's 750 W/m² from 11:00 to 15:00 is a strong-sun value chosen to stay above the app's HIGH threshold (500 W/m²) for exactly those four hours. Both are illustrative, with no hourly Dhaka data found.
+- **Device readings** reuse the weekday file's values (and stay at or below each `rated_watt`). PCs-Lab4 is 4200 W in the morning and 3800 W from 16:00 (fewer PCs in use in the evening), 650 W idle after 22:00.
+
+### Descriptions for the report's testing section
+
+**UIU exam week** (`uiu-exam-week.csv`)
+Rooms 301 and 302 are busy 08:00 to 21:00 and Lab 4 to 22:00, longer than a teaching day; the Faculty Office is staffed 08:30 to 18:00.
+Grid carbon is HIGH from 18:00 to 21:00, inside Bangladesh's evening peak, while the EV charger runs 17:00 to 21:00; solar is the normal weekday profile.
+Tests that the carbon rules act at a later time than on the weekday (EV charger paused at 18:00) and that lights-off waits until the rooms empty late.
+
+**UIU holiday** (`uiu-holiday.csv`)
+UIU is closed: every room stays empty except the Faculty Office from 10:00 to 13:00.
+After 13:00 only the Server Rack and Network Switch draw power; strong sun from 11:00 to 15:00, grid carbon steady at 550 g/kWh.
+Tests the floor's always-on baseline (about 31 kWh from the two safety-critical devices) and that strong sun alone starts nothing when no EV charger is paused.
+
+---
+
 ## What to cite in the report
 
 1. **Grid intensity:** Ember, Bangladesh, 2024, about 694 gCO2e/kWh (lifecycle). Cross-check: Climate Analytics, 588 gCO2/kWh (2022, direct). Say the app's 0.55 kg/kWh is a conservative fixed factor, close to the 2019 IFI combined margin (0.565).
@@ -153,6 +211,7 @@ Notes:
 3. **Device ratings:** Panasonic/Haier AC datasheets (1.5 ton about 1.45-1.6 kW), Philips 18 W LED tube, Epson projector about 280-300 W, Cisco/Miercom switch about 120 W. Say PC load (150 W each) is a peak value.
 4. **Savings evidence:** LBNL meta-analysis (24% lighting, occupancy sensors); PNNL (8-13% whole building with presence sensors, Miami to Chicago); LBNL field test (Lin et al. 2023).
 5. **Related work:** Desigo CC, VOLTTRON, Home Assistant, OpenEMS.
+6. **Scenario days:** UIU academic calendars 2026 for exam weeks and holidays; NREL (2025) for the 18:00 to 23:00 evening peak (section 6).
 
 ## Could not verify
 
@@ -166,7 +225,7 @@ Notes:
 
 ## References
 
-All accessed 2026-12-17.
+Items 1 to 39 accessed 2026-12-17; items 40 to 48 accessed 2026-12-19.
 
 1. Ember. Bangladesh country profile. https://ember-climate.org/countries-and-regions/countries/bangladesh
 2. MapTheory. Carbon Intensity of Electricity (2024). https://maptheory.org/stats/carbon-intensity-of-electricity
@@ -207,3 +266,12 @@ All accessed 2026-12-17.
 37. Siemens. Desigo CC. https://www.siemens.com/global/en/products/buildings/automation/desigo/building-management/desigo-cc.html
 38. Buildings.com. Building management systems to improve energy efficiency (VOLTTRON). https://www.buildings.com/smart-buildings/article/33017859/github.com/VOLTTRON/volttron
 39. VOLTA. Open-source EMS comparison. https://volta-org.be/media/0einnd13/open-source-ems.pdf
+40. UIU. Academic Calendar, Spring 2026 Trimester, Undergraduate Programs (revised). https://www.uiu.ac.bd/wp-content/uploads/2026/02/Revised-Academic-Calendar-UG-261-12.5.26.pdf
+41. UIU. Academic Calendar, Summer 2026 Trimester, Undergraduate Programs. https://www.uiu.ac.bd/wp-content/uploads/2026/06/Academic-Calendar_262_Undergraduate-Programs.pdf
+42. UIU. Academic Calendar, Fall 2026 Trimester, Undergraduate Programs (revised). https://www.uiu.ac.bd/wp-content/uploads/2026/10/Revised-Academic-Calendar_263_26.10.26.pdf
+43. UIU. Academic Calendar, Fall 2025 Trimester, Undergraduate Programs (revised). https://www.uiu.ac.bd/wp-content/uploads/2025/10/Revised-Academic-Calendar-UG-253-3.1.26.pdf
+44. UIU Data Science. Exam Routine Template, Spring 2026. https://datascience.uiu.ac.bd/wp-content/uploads/sites/11/2026/01/Exam-Routine-Template_-Spring-2026.pdf
+45. NREL (January 2025). Modeling the Least-Cost Operation of Bangladesh's Electricity Grid with Higher Levels of Renewable Energy. https://nrel.gov/docs/fy25osti/92309.pdf
+46. The Financial Express (25 August 2022). Govt sees good result soon as electricity peak time shifting to daytime. https://today.thefinancialexpress.com.bd/print/govt-sees-good-result-soon-as-electricity-peak-time-shifting-to-daytime-1661364914
+47. BPDB. Electricity tariff page (effective 1 March 2007). https://bpdb.portal.gov.bd/site/page/518d8598-4038-4283-814c-3e5ffca6a148
+48. Huq A.M.A. (1993). Global Solar Radiation on Horizontal Surface in Dhaka for April 90 to March 91. Journal of Mechanical Engineering Research and Developments 16. https://jmerd.me.buet.ac.bd/archive/volume_16/JMERD_paper_vol_16_page_41-46.pdf
