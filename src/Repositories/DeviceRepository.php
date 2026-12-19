@@ -89,6 +89,30 @@ final class DeviceRepository
         return $stmt->fetchColumn() !== false;
     }
 
+    /**
+     * The site a zone belongs to and who created it (SCRUM-112), for the device permission check.
+     *
+     * @return array{site_id: int, created_by: ?int, is_default: bool}|null null when the zone does not exist
+     */
+    public function zoneAccess(int $zoneId): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT z.site_id, st.created_by, z.site_id = ' . SiteRepository::DEFAULT_SITE_SQL . ' AS is_default
+             FROM zones z JOIN sites st ON st.id = z.site_id WHERE z.id = ?'
+        );
+        $stmt->execute([$zoneId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($row === false) {
+            return null;
+        }
+
+        return [
+            'site_id' => (int) $row['site_id'],
+            'created_by' => $row['created_by'] === null ? null : (int) $row['created_by'],
+            'is_default' => (int) $row['is_default'] === 1,
+        ];
+    }
+
     public function create(
         int $zoneId,
         string $name,
