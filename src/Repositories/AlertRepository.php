@@ -18,7 +18,7 @@ class AlertRepository
      * same rule the dashboard uses; no row means empty) and when it last switched, from the
      * newest device_state_log row that has a sim_time (or $dayStart if there is none).
      *
-     * @return list<array{id: int, name: string, rated_watt: int, zone_name: string, occupied: int, watts: ?float, on_since: string}>
+     * @return list<array{id: int, name: string, rated_watt: int, safety_critical: bool, zone_name: string, occupied: int, watts: ?float, on_since: string}>
      */
     public function devicesOn(string $simTime, string $dayStart): array
     {
