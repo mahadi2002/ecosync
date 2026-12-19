@@ -84,6 +84,7 @@ function deviceRow(device) {
   input.setAttribute('role', 'switch');
   input.checked = device.state !== 'OFF';
   input.setAttribute('aria-label', `${device.name} power`);
+  input.dataset.deviceId = String(device.id);
   input.addEventListener('change', () => toggle(device, input));
   label.append(input, el('span', 'slider'));
 
@@ -104,7 +105,11 @@ function renderBestWindow(best) {
     : 'No good solar window left today';
 }
 
+// SCRUM-81: the device a keyboard user just switched; renderZones puts focus back on its new switch.
+let refocusDevice = null;
+
 function renderZones(zones) {
+  const active = document.activeElement?.dataset?.deviceId ?? refocusDevice;
   $('zones').replaceChildren(...zones.map((zone) => {
     const card = el('article', 'zone');
     const head = el('header', 'zone-head');
@@ -122,11 +127,16 @@ function renderZones(zones) {
     card.append(head, list);
     return card;
   }));
+  if (active !== null && active !== undefined) {
+    document.querySelector(`#zones input[data-device-id="${active}"]`)?.focus();
+    refocusDevice = null;
+  }
 }
 
 // FR-06: the server decides. On a refusal (403 safety-critical, 409 changed) the switch flips back.
 async function toggle(device, input) {
   const state = input.checked ? 'ON' : 'OFF';
+  if (document.activeElement === input) refocusDevice = String(device.id); // disabling drops focus
   input.disabled = true;
   showMessage('', false);
   let changed;
@@ -135,6 +145,8 @@ async function toggle(device, input) {
   } catch (error) {
     input.checked = !input.checked;
     input.disabled = false;
+    if (refocusDevice !== null) input.focus();
+    refocusDevice = null;
     showMessage(error.message, true);
     return;
   }

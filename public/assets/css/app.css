@@ -292,7 +292,8 @@ td.num, th.num { text-align: right; font-family: "JetBrains Mono", ui-monospace,
 .alert-list:empty, .feed-list:empty { display: none; }
 .alert-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
 .alert-row:last-child, .feed-item:last-child { border-bottom: 0; }
-.alert-row.read { opacity: .7; }
+/* A read alert keeps full contrast (SCRUM-81: fading it put the grey meta text under 4.5:1); unread ones stand out by the bold message and the "Unread" label. */
+.alert-row.read .alert-message { font-weight: 400; }
 .alert-row .badge { flex: none; min-width: 84px; text-align: center; }
 .alert-body { flex: 1; min-width: 0; }
 .alert-body p { margin: 0; overflow-wrap: anywhere; }
@@ -330,7 +331,8 @@ td.num, th.num { text-align: right; font-family: "JetBrains Mono", ui-monospace,
 .group-toggle:hover { background: transparent; color: var(--text); }
 .group-toggle::after { content: "\25B8"; color: var(--text-2); }
 .group-toggle[aria-expanded="true"]::after { content: "\25BE"; }
-td.details-cell { display: none; }
+/* The phone-only Details column; its header is for screen readers only (SCRUM-81). */
+td.details-cell, th.details-cell { display: none; }
 @media (max-width: 560px) {
   table.stack tr.zone-group { padding: 0; }
   table.stack tr.zone-group th { display: block; }
@@ -339,6 +341,7 @@ td.details-cell { display: none; }
   table.stack tr.device-row > td.extra { display: none; flex-basis: 100%; }
   table.stack tr.device-row.open > td.extra { display: block; }
   table.stack tr.device-row > td.details-cell { display: block; margin-left: auto; }
+  table.stack th.details-cell { display: table-cell; }
   table.stack tr.device-row > td.details-cell button { padding: 4px 12px; font-size: .875rem; }
 }
 

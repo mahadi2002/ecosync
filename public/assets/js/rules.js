@@ -131,7 +131,11 @@ function openForm(rule) {
 }
 
 $('rule-add').addEventListener('click', () => openForm(null));
-$('rule-cancel').addEventListener('click', () => { $('rule-form').hidden = true; });
+$('rule-cancel').addEventListener('click', () => {
+  $('rule-form').hidden = true;
+  // SCRUM-81: back to the Add rule button (or the rule being edited), not the top of the page.
+  ((editingId ? $(`rule-${editingId}`) : null) ?? $('rule-add')).focus();
+});
 ['rule-condition', 'rule-action', 'rule-grace'].forEach((id) => $(id).addEventListener('input', preview));
 
 $('rule-form').addEventListener('submit', async (event) => {

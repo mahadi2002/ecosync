@@ -1,0 +1,110 @@
+{
+ "login": {
+  "score": 100,
+  "lhUrl": "http://127.0.0.1:8090/login.html",
+  "failed": [],
+  "axe": [],
+  "axeOpen": [],
+  "axeDark": [],
+  "final": "http://127.0.0.1:8090/login.html"
+ },
+ "signup": {
+  "score": 100,
+  "lhUrl": "http://127.0.0.1:8090/signup.html",
+  "failed": [],
+  "axe": [],
+  "axeOpen": [],
+  "axeDark": [],
+  "final": "http://127.0.0.1:8090/signup.html"
+ },
+ "dashboard": {
+  "score": 100,
+  "lhUrl": "http://127.0.0.1:8090/dashboard.html",
+  "failed": [],
+  "axe": [],
+  "axeOpen": [],
+  "axeDark": [],
+  "final": "http://127.0.0.1:8090/dashboard.html"
+ },
+ "zones": {
+  "score": 100,
+  "lhUrl": "http://127.0.0.1:8090/zones.html",
+  "failed": [],
+  "axe": [],
+  "axeOpen": [],
+  "axeDark": [],
+  "final": "http://127.0.0.1:8090/zones.html"
+ },
+ "reports": {
+  "score": 100,
+  "lhUrl": "http://127.0.0.1:8090/reports.html",
+  "failed": [],
+  "axe": [],
+  "axeOpen": [],
+  "axeDark": [],
+  "final": "http://127.0.0.1:8090/reports.html"
+ },
+ "alerts": {
+  "score": 100,
+  "lhUrl": "http://127.0.0.1:8090/alerts.html",
+  "failed": [],
+  "axe": [],
+  "axeOpen": [],
+  "axeDark": [],
+  "final": "http://127.0.0.1:8090/alerts.html"
+ },
+ "rules": {
+  "score": 100,
+  "lhUrl": "http://127.0.0.1:8090/rules.html",
+  "failed": [],
+  "axe": [],
+  "axeOpen": [],
+  "axeDark": [],
+  "final": "http://127.0.0.1:8090/rules.html"
+ },
+ "planner": {
+  "score": 100,
+  "lhUrl": "http://127.0.0.1:8090/planner.html",
+  "failed": [],
+  "axe": [],
+  "axeOpen": [],
+  "axeDark": [],
+  "final": "http://127.0.0.1:8090/planner.html"
+ },
+ "users": {
+  "score": 100,
+  "lhUrl": "http://127.0.0.1:8090/users.html",
+  "failed": [],
+  "axe": [],
+  "axeOpen": [],
+  "axeDark": [],
+  "final": "http://127.0.0.1:8090/users.html"
+ },
+ "weekly": {
+  "score": 100,
+  "lhUrl": "http://127.0.0.1:8090/weekly.html",
+  "failed": [],
+  "axe": [],
+  "axeOpen": [],
+  "axeDark": [],
+  "final": "http://127.0.0.1:8090/weekly.html"
+ },
+ "ecoboard": {
+  "score": 100,
+  "lhUrl": "http://127.0.0.1:8090/ecoboard.html",
+  "failed": [],
+  "axe": [],
+  "axeOpen": [],
+  "axeDark": [],
+  "final": "http://127.0.0.1:8090/ecoboard.html"
+ },
+ "checkin": {
+  "score": 100,
+  "lhUrl": "http://127.0.0.1:8090/checkin.html?token=51dabfd41748712357a055570742d578",
+  "failed": [],
+  "axe": [],
+  "axeOpen": [],
+  "axeDark": [],
+  "final": "http://127.0.0.1:8090/checkin.html?token=51dabfd41748712357a055570742d578"
+ }
+}
