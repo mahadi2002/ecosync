@@ -33,7 +33,9 @@ class DeviceStateRepository
      * or if the device is safety-critical and $mayStopSafetyCritical is false while $to is not ON.
      * A manual override ends $overrideMinutes after the simulated clock (the real clock if there is none),
      * because the rules compare it with simulated time.
-     * $ruleId and $simTime (the simulated time) are set by the RuleEngine; manual changes leave them NULL.
+     * $ruleId and $simTime (the simulated time) are set by the RuleEngine. Without $simTime the row gets the
+     * simulated clock from sim_state (SCRUM-77), so manual switches and rule decisions read as one timeline;
+     * it stays NULL only when there is no simulation.
      * Checking safety_critical inside the UPDATE also catches a device marked safety-critical a moment ago.
      * After the commit, the optional listener hears about the change (SCRUM-93: it drives the real device).
      * This is the single place every state change passes, so no caller can forget it. The listener runs
@@ -64,7 +66,7 @@ class DeviceStateRepository
             }
             $this->pdo->prepare(
                 'INSERT INTO device_state_log (device_id, from_state, to_state, source, user_id, rule_id, sim_time)
-                 VALUES (?, ?, ?, ?, ?, ?, ?)'
+                 VALUES (?, ?, ?, ?, ?, ?, COALESCE(?, (SELECT sim_time FROM sim_state WHERE id = 1)))'
             )->execute([$deviceId, $from, $to, $source, $userId, $ruleId, $simTime]);
             $this->pdo->commit();
         } catch (Throwable $e) {

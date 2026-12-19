@@ -40,11 +40,13 @@ Found before the formal test runs, by code review, the automated checks or the s
 | 18 Dec 2026 | Showcase site | Team roles out of date | Team lead | Major | PR #58 |
 | 18 Dec 2026 | Tests | The weekly-report HTTP tests failed on any machine with a local `.env`: the app's `.env` overrode the test database settings | Full test run before the release | Major (every team laptop) | `Env::load` keeps the first value loaded; `EnvTest` fails without the fix |
 | 18 Dec 2026 | All app pages | At 1024 to 1440 px the theme button (and on the dashboard Refresh and Log out) wrapped onto a second row on the left | Report screenshots (SCRUM-45) | Minor | The name and buttons wrap as one right-aligned group |
+| 19 Dec 2026 | Reports (savings) | In the rules-on replay, a device that was off when its scenario reading came lost that reading, so a light switched back on drew nothing | Building rule 5 (SCRUM-77) | Major (overstated saving) | Both replays use the all-on day's readings (PR for SCRUM-77) |
+| 19 Dec 2026 | Reports (savings) | Rule 2's setpoint saving never reached the report (0 kWh), and the EV bay's QR code failed check-in | Review of PR #64 | Major | PR #64 |
+| 19 Dec 2026 | Dashboard, Live activity | A manual switch showed the laptop's real time while rule decisions showed the simulated time | Rehearsal | Minor | Manual switches log the simulated time (SCRUM-77) |
+| 19 Dec 2026 | Rules | Lights did not come back on when a room filled | Rehearsal | Minor | Rule 5 (SCRUM-77) |
 
 ## Accepted (known limitations)
 
 | Problem | Why it stays | Where it is listed |
 |---|---|---|
 | A charger paused at high carbon is not resumed when carbon drops, so rule 1's saving includes charging the car never got | Resuming is SCRUM-90 | Report §6 and §10, demo script "Things not to claim" |
-| Lights do not come back on when a room fills | Rule 5 is SCRUM-77 | Demo script "Things not to claim" |
-| A manual switch shows the real time in Live activity, rule decisions the simulated time | Low impact; the demo avoids pointing at it | Demo script |

@@ -37,7 +37,7 @@
     <div class="wrap narrow">
       <p class="eyebrow">Method</p>
       <h1>How it works</h1>
-      <p>EcoSync checks the grid, the rooms and the devices, then runs four rules in priority order after each step of the simulated day.</p>
+      <p>EcoSync checks the grid, the rooms and the devices, then runs five rules in priority order after each step of the simulated day.</p>
     </div>
   </div>
 
@@ -54,7 +54,7 @@
 
     <h2>Architecture</h2>
     <p>EcoSync is plain PHP 8 in layers: API files, then services, then repositories, then MySQL. The pages use vanilla JavaScript and talk to a JSON REST API.</p>
-    <p>In the lab it runs on one laptop with XAMPP, on a simulated day. The same code is being set up on the project's server, where the rules run every minute on the real clock and real sensors can report to it. When the dashboard loads, the backend refreshes weather and carbon data if the saved copy is more than 5 minutes old. If an API fails, the last good value is shown.</p>
+    <p>In the lab it runs on one laptop with XAMPP, on a simulated day. The same code can also run on a server, where the rules run every minute on the real clock and real sensors report to it; it is not hosted online yet. When the dashboard loads, the backend refreshes weather and carbon data if the saved copy is more than 5 minutes old. If an API fails, the last good value is shown.</p>
 
     <h2>Use cases</h2>
     <figure>

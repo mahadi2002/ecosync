@@ -14,8 +14,8 @@ use App\Repositories\RuleRepository;
 final class RuleService
 {
     /** The only keys the rule engine runs (seed.sql). A rule with another key would never fire. */
-    public const CONDITION_KEYS = ['CARBON_HIGH', 'ZONE_EMPTY', 'SOLAR_HIGH'];
-    public const ACTION_KEYS = ['PAUSE_EV_CHARGERS', 'RAISE_AC_SETPOINT_2C', 'LIGHTS_OFF', 'START_DEFERRED_LOADS'];
+    public const CONDITION_KEYS = ['CARBON_HIGH', 'ZONE_EMPTY', 'SOLAR_HIGH', 'ZONE_OCCUPIED'];
+    public const ACTION_KEYS = ['PAUSE_EV_CHARGERS', 'RAISE_AC_SETPOINT_2C', 'LIGHTS_OFF', 'START_DEFERRED_LOADS', 'LIGHTS_ON_OCCUPIED'];
 
     private RuleRepository $rules;
 
