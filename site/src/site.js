@@ -1,4 +1,4 @@
-/* EcoSync showcase site: theme and the "Try it" widget. Plain ES2017, no modules, no libraries.
+/* EcoSync showcase site: theme, the "Try it" widget, the diagram viewer and the on-page contents. Plain ES2017, no modules, no libraries.
    Loaded in <head>: the theme is set before first paint; DOM work waits for DOMContentLoaded.
    Text only: every node is made with createElement and textContent. */
 (function () {
@@ -143,6 +143,152 @@
     render();
   }
 
+  /* Diagram viewer: a link with class "zoom" or "zoom-link" opens its image full size in a dialog,
+     fitted to the screen first, then at actual size to scroll or drag around. Without dialog support
+     (or with a modifier key) the link opens the image as usual, in a new tab. */
+  var viewer = null;
+
+  function makeButton(label, className) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = className;
+    b.textContent = label;
+    return b;
+  }
+
+  function buildViewer() {
+    var dialog = document.createElement('dialog');
+    dialog.className = 'viewer fit';
+    dialog.setAttribute('aria-label', 'Diagram, full size');
+
+    var bar = document.createElement('div');
+    bar.className = 'viewer-bar';
+    var title = document.createElement('span');
+    title.className = 'viewer-title';
+    var size = makeButton('Actual size', 'btn btn-ghost');
+    var open = document.createElement('a');
+    open.className = 'btn btn-ghost';
+    open.target = '_blank';
+    open.rel = 'noopener';
+    open.textContent = 'Open in a new tab';
+    var close = makeButton('Close', 'btn btn-primary');
+    bar.appendChild(title);
+    bar.appendChild(size);
+    bar.appendChild(open);
+    bar.appendChild(close);
+
+    var body = document.createElement('div');
+    body.className = 'viewer-body';
+    body.tabIndex = 0;
+    var img = document.createElement('img');
+    body.appendChild(img);
+
+    dialog.appendChild(bar);
+    dialog.appendChild(body);
+    document.body.appendChild(dialog);
+
+    function setFit(fit) {
+      dialog.classList.toggle('fit', fit);
+      size.textContent = fit ? 'Actual size' : 'Fit to screen';
+    }
+
+    size.addEventListener('click', function () {
+      setFit(!dialog.classList.contains('fit'));
+    });
+    close.addEventListener('click', function () {
+      dialog.close();
+    });
+    img.addEventListener('click', function () {
+      if (dialog.classList.contains('fit')) {
+        setFit(false);
+      }
+    });
+
+    // Drag to move around a large image at actual size.
+    var drag = null;
+    body.addEventListener('pointerdown', function (event) {
+      if (dialog.classList.contains('fit') || event.button !== 0) {
+        return;
+      }
+      drag = { x: event.clientX, y: event.clientY, left: body.scrollLeft, top: body.scrollTop };
+      body.classList.add('dragging');
+      event.preventDefault();
+    });
+    window.addEventListener('pointermove', function (event) {
+      if (drag) {
+        body.scrollLeft = drag.left - (event.clientX - drag.x);
+        body.scrollTop = drag.top - (event.clientY - drag.y);
+      }
+    });
+    window.addEventListener('pointerup', function () {
+      drag = null;
+      body.classList.remove('dragging');
+    });
+
+    return {
+      show: function (src, alt, label) {
+        img.src = src;
+        img.alt = alt;
+        title.textContent = label;
+        open.href = src;
+        setFit(true);
+        dialog.showModal();
+        body.scrollTop = 0;
+        body.scrollLeft = 0;
+        close.focus();
+      }
+    };
+  }
+
+  function initViewer() {
+    var links = document.querySelectorAll('a.zoom, a.zoom-link');
+    if (links.length === 0 || typeof document.createElement('dialog').showModal !== 'function') {
+      return;
+    }
+    for (var i = 0; i < links.length; i++) {
+      links[i].addEventListener('click', function (event) {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+          return;
+        }
+        var link = event.currentTarget;
+        var figure = link.closest('figure');
+        var image = figure ? figure.querySelector('img') : null;
+        var heading = figure && figure.parentNode ? figure.parentNode.querySelector('h2') : null;
+        event.preventDefault();
+        viewer = viewer || buildViewer();
+        viewer.show(link.getAttribute('href'), image ? image.alt : '', heading ? heading.textContent : 'Diagram');
+      });
+    }
+  }
+
+  /* On-page contents: marks the link of the section being read. */
+  function initToc() {
+    var links = document.querySelectorAll('.toc a[href^="#"]');
+    if (links.length === 0 || !('IntersectionObserver' in window)) {
+      return;
+    }
+    var byId = {};
+    for (var i = 0; i < links.length; i++) {
+      byId[links[i].getAttribute('href').slice(1)] = links[i];
+    }
+    var observer = new IntersectionObserver(function (entries) {
+      for (var j = 0; j < entries.length; j++) {
+        if (entries[j].isIntersecting && byId[entries[j].target.id]) {
+          for (var k = 0; k < links.length; k++) {
+            links[k].removeAttribute('aria-current');
+          }
+          byId[entries[j].target.id].setAttribute('aria-current', 'location');
+        }
+      }
+    }, { rootMargin: '-90px 0px -60% 0px' });
+    for (var id in byId) {
+      var section = document.getElementById(id);
+      if (section) {
+        observer.observe(section);
+      }
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     paintToggles();
 
@@ -155,5 +301,7 @@
     if (tryRoot) {
       initTry(tryRoot);
     }
+    initViewer();
+    initToc();
   });
 })();

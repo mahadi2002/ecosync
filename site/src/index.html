@@ -37,14 +37,14 @@
     <div class="wrap">
       <div class="hero-grid">
         <div>
-          <p class="note"><span class="live-dot" aria-hidden="true"></span> Carbon-aware building management for a UIU campus floor</p>
-          <h1 id="hero-title">From the grid to every room, use less and use it <span class="mark">cleaner</span>.</h1>
-          <p class="hero-sub">EcoSync watches each room's devices and the grid's carbon, switches off what empty rooms do not need, and shows what that saves. Real meters and smart plugs can report to it; rooms without a sensor follow a simulated UIU weekday. Grid carbon and weather come from Electricity Maps and Open-Meteo.</p>
+          <p class="note"><span class="live-dot" aria-hidden="true"></span> Carbon-aware building management for a United International University (UIU) campus floor</p>
+          <h1 id="hero-title">From the grid to every room, use less and use it <span class="mark">cleaner.</span></h1>
+          <p class="hero-sub">EcoSync switches off what empty rooms don't need and runs heavy loads when the grid is cleaner.</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="demo/index.html">Try the demo, no account needed</a>
             <a class="btn btn-ghost" href="#decide">See how it decides</a>
           </div>
-          <p class="hero-note">The demo replays a recorded day in your browser. Staff use the app on the server; students check in from the QR code on the door.</p>
+          <p class="hero-note">The online demo replays a recorded day in your browser. The app itself runs on the team laptop.</p>
         </div>
 
         <div class="card console float">
@@ -159,44 +159,30 @@
     </div>
   </section>
 
-  <section id="steps" class="sec" aria-labelledby="steps-title">
-    <div class="wrap">
-      <div class="sec-head">
-        <p class="eyebrow">How the energy flows</p>
-        <h2 id="steps-title">Four steps, from the grid to a saving</h2>
-      </div>
-      <ol class="steps">
-        <li class="card"><span class="step-num">01</span><h3>Grid</h3><p>Live grid carbon and sunshine for Dhaka, every five minutes.</p></li>
-        <li class="card"><span class="step-num">02</span><h3>Sensors</h3><p>Meters, smart plugs and room sensors send their readings to EcoSync.</p></li>
-        <li class="card"><span class="step-num">03</span><h3>Rules</h3><p>Rules switch off what empty rooms do not need, and never a safety device.</p></li>
-        <li class="card card-band"><span class="step-num">04</span><h3>Saving</h3><p>kWh, kg CO2 and taka saved, per rule and per week.</p></li>
-      </ol>
-    </div>
-  </section>
-
   <section id="decide" class="sec sec-tint">
     <div class="wrap">
       <div class="sec-head">
         <p class="eyebrow">How it decides</p>
         <h2>Sense, decide, act, show. Every minute.</h2>
+        <p>One loop runs the whole floor. Try it below: pick the inputs and see what each device does.</p>
       </div>
       <div class="steps">
         <div class="card step">
           <p class="step-num">01</p>
           <h3>Sense</h3>
-          <p>Grid carbon comes from Electricity Maps, sun and weather from Open-Meteo. Meters and smart plugs report watts, and rooms report check-ins by QR code or sensor.</p>
+          <p>Grid carbon from Electricity Maps, sun from Open-Meteo, watts from meters and plugs, and room check-ins.</p>
           <svg class="step-arrow i-stroke" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </div>
         <div class="card step">
           <p class="step-num">02</p>
           <h3>Decide</h3>
-          <p>Four rules run in priority order. A rule never switches off a safety-critical device. A manual change wins for 60 minutes.</p>
+          <p>Four rules run in priority order. A safety device is never switched off, and a manual change wins for 60 minutes.</p>
           <svg class="step-arrow i-stroke" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </div>
-        <div class="card step">
+        <div class="card step card-band">
           <p class="step-num">03</p>
           <h3>Act</h3>
-          <p>Lights go off in rooms empty for 30 minutes. Rule 4 starts delayed heavy loads in strong sun. Rules 1 and 2 act on EV chargers and the AC setpoint as those devices join the floor.</p>
+          <p>Lights go off in rooms empty for 30 minutes, and heavy loads wait for a cleaner grid or strong sun.</p>
           <svg class="step-arrow i-stroke" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </div>
         <div class="card step">
@@ -242,90 +228,14 @@
     </div>
   </section>
 
-  <section id="features" class="sec sec-tint">
+  <section id="features" class="sec">
     <div class="wrap">
       <div class="sec-head">
         <p class="eyebrow">Features</p>
         <h2>What EcoSync does</h2>
-        <p>Each feature shows its status. Live means it runs on the demo floor today.</p>
+        <p>Live: works in the app today, and most of it in the online demo. Runs locally: works on the team laptop, not online.</p>
       </div>
       <!-- FEATURES:list -->
-    </div>
-  </section>
-
-  <section id="how" class="sec">
-    <div class="wrap">
-      <div class="sec-head">
-        <p class="eyebrow">How it works</p>
-        <h2>From grid signal to switch</h2>
-      </div>
-      <div class="flow-cols">
-        <div class="card">
-          <h3>Inputs</h3>
-          <ul class="flow-list">
-            <li><strong>Electricity Maps</strong>Grid carbon</li>
-            <li><strong>Open-Meteo</strong>Weather and solar</li>
-            <li><strong>Room QR codes</strong>Check-ins from a phone</li>
-            <li><strong>Sensors</strong>Meters, smart plugs, room sensors</li>
-          </ul>
-        </div>
-        <svg class="arrow i-stroke" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        <div class="card server">
-          <h3>EcoSync server</h3>
-          <ul class="flow-list">
-            <li>PHP 8 REST API</li>
-            <li>Rule engine: priority order, grace time, safety first</li>
-            <li>Live clock: the rules run every minute; a simulated day for rooms without a sensor</li>
-            <li>Sensor readings: an API with a key per sensor, and MQTT</li>
-            <li>Savings calculator: automation off vs on</li>
-            <li>Alerts and a live activity feed</li>
-            <li>Last good value kept when an API is down</li>
-            <li>MariaDB</li>
-          </ul>
-        </div>
-        <svg class="arrow i-stroke" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        <div class="card">
-          <h3>Screens</h3>
-          <ul class="flow-list">
-            <li><strong>Staff dashboard</strong>Rules, devices, savings</li>
-            <li><strong>Eco Board</strong>Lobby screen</li>
-            <li><strong>Phone check-in</strong>Room QR code</li>
-          </ul>
-        </div>
-      </div>
-
-      <h3 class="subhead">The rules, in priority order</h3>
-      <div class="tbl-wrap" tabindex="0" role="region" aria-label="The rules">
-        <table class="tbl stack">
-          <thead>
-            <tr><th scope="col">#</th><th scope="col">Rule</th><th scope="col">When</th><th scope="col">Then</th><th scope="col">Grace</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>Rule 1</td><td data-label="Rule">Pause EV chargers at high carbon</td><td data-label="When">Grid carbon is 600 g CO2/kWh or more</td><td data-label="Then">Pause the EV chargers</td><td data-label="Grace">0 min</td></tr>
-            <tr><td>Rule 2</td><td data-label="Rule">Raise the AC setpoint at high carbon</td><td data-label="When">Grid carbon is 600 g CO2/kWh or more</td><td data-label="Then">Raise the AC setpoint by 2 °C</td><td data-label="Grace">0 min</td></tr>
-            <tr><td>Rule 3</td><td data-label="Rule">Lights off in empty zones</td><td data-label="When">A zone has been empty for 30 minutes</td><td data-label="Then">Switch the lights off</td><td data-label="Grace">30 min</td></tr>
-            <tr><td>Rule 4</td><td data-label="Rule">Start delayed heavy loads at high solar</td><td data-label="When">Solar is 500 W/m² or more</td><td data-label="Then">Start delayed heavy loads</td><td data-label="Grace">0 min</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="small muted">Safety-critical devices, such as the server rack and the network switch, are never paused or switched off by a rule.</p>
-
-      <h3 class="subhead">Who can do what</h3>
-      <div class="grid-3">
-        <div class="card">
-          <h3>Super Admin</h3>
-          <p>Exactly one account. The only role that can switch a safety-critical device off by hand.</p>
-        </div>
-        <div class="card">
-          <h3>Admin or Operator</h3>
-          <p>Building staff. A new account stays pending until it is approved.</p>
-        </div>
-        <div class="card">
-          <h3>Anyone in the room</h3>
-          <p>No login. Checks in with the room's QR code. Nothing personal is stored.</p>
-        </div>
-      </div>
-      <p class="hero-note"><a href="how-it-works.html">Diagrams and device states</a></p>
     </div>
   </section>
 
@@ -334,7 +244,8 @@
       <div>
         <p class="eyebrow">Connect sensors</p>
         <h2 id="sensors-title">Plug in real data. EcoSync manages the rest.</h2>
-        <p>Each meter, smart plug or room sensor gets its own key from the Super Admin and posts its readings. The dashboard, rules, alerts and reports use them at once. A device without a sensor, or one that has gone quiet for ten minutes, follows the simulated day.</p>
+        <p>Each meter, smart plug or room sensor posts its readings with its own key. A device without a sensor follows the simulated day.</p>
+        <p><a class="btn btn-primary" href="docs.html#api">Read the sensor API</a></p>
       </div>
       <pre class="code-card"><code><span class="c-muted">POST /api/readings.php</span>
 Authorization: Bearer esk_[YOUR SENSOR KEY]
@@ -343,7 +254,8 @@ Authorization: Bearer esk_[YOUR SENSOR KEY]
   "watts": 1480,
   "at": "2027-01-05T09:30:00+06:00" }
 
-<span class="c-ok">200 OK  stored, rules use it at the next minute</span></code></pre>
+<span class="c-ok">200 {"ok": true, "data": {"target": "AC-301",
+      "stored_at": "2027-01-05 09:30:00"}}</span></code></pre>
     </div>
   </section>
 
@@ -365,7 +277,7 @@ Authorization: Bearer esk_[YOUR SENSOR KEY]
           <span class="mono">155.71 kWh</span>
         </div>
       </div>
-      <p class="small muted">Saved per rule: all 14.62 kWh came from rule 3, Lights off in empty zones (4 decisions). Rules 1 and 2 have nothing to act on yet.</p>
+      <p class="small muted">Saved per rule: all 14.62 kWh came from rule 3, Lights off in empty zones (4 decisions). The recorded day has no EV charger or AC setpoint, so rules 1 and 2 had nothing to act on.</p>
       <div class="result-cards">
         <div class="card card-band"><span class="num">14.62 kWh</span>energy saved (8.6%)</div>
         <div class="card"><span class="num save">8.04 kg</span>CO2 avoided</div>
@@ -380,23 +292,29 @@ Authorization: Bearer esk_[YOUR SENSOR KEY]
       <div class="sec-head">
         <p class="eyebrow">Compared</p>
         <h2>How EcoSync compares</h2>
-        <p>Other tools do one part well. EcoSync puts carbon timing, room occupancy and a public board together for one campus floor.</p>
+        <p>Other tools do parts of this well, and Home Assistant can do most of it if you build the automations yourself. EcoSync comes ready for one campus floor.</p>
       </div>
       <div class="tbl-wrap" tabindex="0" role="region" aria-label="How EcoSync compares">
-        <table class="tbl">
+        <table class="tbl stack compare">
           <thead>
-            <tr><th scope="col">Capability</th><th scope="col" class="us">EcoSync</th><th scope="col">SmartThings + Electricity Maps</th><th scope="col">WattTime</th><th scope="col">Home Assistant</th><th scope="col">Earthright Dashboard</th><th scope="col">BuildingOS</th></tr>
+            <tr><th scope="col">Ready to use</th><th scope="col" class="us">EcoSync</th><th scope="col">SmartThings + Electricity Maps</th><th scope="col">WattTime</th><th scope="col">Home Assistant</th><th scope="col">Earthright Dashboard</th><th scope="col">BuildingOS</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">Shifts loads to cleaner hours</th><td class="us">Yes</td><td>Yes</td><td>Yes</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Acts on room occupancy</th><td class="us">Yes</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Public lobby display</th><td class="us">Yes</td><td>—</td><td>—</td><td>—</td><td>Yes</td><td>Partly</td></tr>
-            <tr><th scope="row">Savings report</th><td class="us">Off vs on</td><td>Emissions</td><td>—</td><td>Period compare</td><td>Year to year</td><td>Annual</td></tr>
-            <tr><th scope="row">Runs on free services only</th><td class="us">Yes</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+            <tr><th scope="row">Runs heavy loads at cleaner grid hours</th><td class="us" data-label="EcoSync">Yes</td><td data-label="SmartThings + Electricity Maps">Yes</td><td data-label="WattTime">Yes</td><td data-label="Home Assistant">If you build the automation</td><td data-label="Earthright Dashboard">—</td><td data-label="BuildingOS">—</td></tr>
+            <tr><th scope="row">Switches off empty rooms, set up for a campus floor</th><td class="us" data-label="EcoSync">Yes</td><td data-label="SmartThings + Electricity Maps">—</td><td data-label="WattTime">—</td><td data-label="Home Assistant">If you build the automation</td><td data-label="Earthright Dashboard">—</td><td data-label="BuildingOS">—</td></tr>
+            <tr><th scope="row">Campus roles: one Super Admin, approved staff</th><td class="us" data-label="EcoSync">Yes</td><td data-label="SmartThings + Electricity Maps">—</td><td data-label="WattTime">—</td><td data-label="Home Assistant">No, made for homes</td><td data-label="Earthright Dashboard">—</td><td data-label="BuildingOS">—</td></tr>
+            <tr><th scope="row">Public lobby display</th><td class="us" data-label="EcoSync">Yes</td><td data-label="SmartThings + Electricity Maps">—</td><td data-label="WattTime">—</td><td data-label="Home Assistant">If you build the dashboard</td><td data-label="Earthright Dashboard">Yes</td><td data-label="BuildingOS">Partly</td></tr>
+            <tr><th scope="row">Savings report</th><td class="us" data-label="EcoSync">Automation off vs on</td><td data-label="SmartThings + Electricity Maps">Emissions</td><td data-label="WattTime">—</td><td data-label="Home Assistant">Period compare</td><td data-label="Earthright Dashboard">Year to year</td><td data-label="BuildingOS">Annual</td></tr>
+            <tr><th scope="row">Free to run</th><td class="us" data-label="EcoSync">Yes, free services only</td><td data-label="SmartThings + Electricity Maps">—</td><td data-label="WattTime">—</td><td data-label="Home Assistant">Yes, free and open source</td><td data-label="Earthright Dashboard">—</td><td data-label="BuildingOS">—</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted">— means not described on the product pages we read in December 2026.</p>
+      <p class="small muted">— means not described on the product pages we read in December 2026. "If you build" means the product can do it, but you write the automation or dashboard yourself.
+        Sources: <a href="https://blog.smartthings.com/partner-spotlight/qa-smartthings-and-electricity-maps-on-optimizing-your-homes-carbon-footprint/">SmartThings and Electricity Maps</a>,
+        <a href="https://watttime.org/?p=1346">WattTime</a>,
+        <a href="https://www.home-assistant.io/dashboards/energy/">Home Assistant energy</a> and <a href="https://www.home-assistant.io/docs/automation/">automations</a>,
+        <a href="https://deltacontrols.com/products/earthright-dashboard">Earthright Dashboard</a>,
+        <a href="https://campustechnology.com/articles/2013/08/26/lucids-buildingos-unites-energy-data.aspx">BuildingOS</a>.</p>
     </div>
   </section>
 
@@ -414,8 +332,8 @@ Authorization: Bearer esk_[YOUR SENSOR KEY]
       </div>
       <h3 class="subhead">Read more</h3>
       <div class="docs-grid">
-        <a class="doc-link" href="docs.html">Demo script<span>Steps for the live demo</span></a>
-        <a class="doc-link" href="how-it-works.html">How it works and diagrams<span>Pipeline, rules and device states</span></a>
+        <a class="doc-link" href="docs.html">User guide and sensor API<span>Staff, Super Admin, check-in, readings</span></a>
+        <a class="doc-link" href="how-it-works.html">How it works and diagrams<span>Architecture, rules, ER and state diagrams</span></a>
         <a class="doc-link" href="demo/index.html">Live demo<span>A recorded day, no account needed</span></a>
         <a class="doc-link" href="progress.html">Project status<span>Sprints and merged work</span></a>
         <span class="doc-link dis">Final report<span>9 January 2027</span></span>

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ecosync.mahadihasantanmay.com/sitemap.xml

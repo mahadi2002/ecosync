@@ -372,3 +372,132 @@ body > main { flex: 1 0 auto; }
 @media (max-width: 640px) {
   .feature a, .prose figcaption a { display: inline-flex; align-items: center; min-height: 44px; }
 }
+
+/* Site review 3 (19 Dec 2026, SCRUM-106) */
+/* Highlight card: dark band in light theme, yellow-tinted in dark theme, where the band would match the cards. */
+.card-band h3, .card-band a { color: var(--band-text); }
+.card-band .eyebrow { color: var(--band-text-2); }
+[data-theme="dark"] .card-band { background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary) 45%, transparent); color: var(--text-2); }
+[data-theme="dark"] .card-band .eyebrow { color: var(--primary-text); }
+/* The scene under the hero is too small to read on a phone. */
+@media (max-width: 600px) { .grid-strip { display: none; } }
+
+/* Feature grid: SiteBuilder works out each card's span so every row is full. */
+.features { grid-auto-flow: row; }
+.feature.span-2 { grid-column: span 2; }
+.feature.span-3 { grid-column: span 3; }
+@media (max-width: 980px) {
+  .features { grid-auto-flow: row dense; }
+  .feature.span-2, .feature.span-3 { grid-column: auto; }
+  .features > .feature:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) { .features > .feature:last-child:nth-child(odd) { grid-column: auto; } }
+.legend .b-local, .b-local { background: var(--primary-soft); color: var(--primary-text); }
+
+/* Inner pages: a page head like the home page, then a sticky table of contents beside the content. */
+.page-head.aurora { padding: 64px 0 40px; margin-bottom: 24px; border-bottom: 1px solid var(--border); }
+.doc-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; align-items: start; padding-bottom: 88px; }
+.toc { position: sticky; top: 96px; }
+.toc-title { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); margin-bottom: 10px; }
+.toc ol { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--border); }
+.toc a { display: block; margin-left: -2px; padding: 6px 0 6px 14px; border-left: 2px solid transparent; color: var(--text-2); text-decoration: none; font-size: 14px; font-weight: 500; }
+.toc a:hover, .toc a[aria-current="location"] { color: var(--text); border-left-color: var(--primary); }
+.doc-body { min-width: 0; }
+.doc-body > .note { margin-bottom: 32px; }
+.doc-body .note a { color: inherit; }
+.doc-sec { padding-bottom: 40px; margin-bottom: 40px; border-bottom: 1px solid var(--border); scroll-margin-top: 90px; }
+.doc-sec:last-child { border-bottom: 0; margin-bottom: 0; }
+.doc-sec h2 { font-size: clamp(24px, 2.6vw, 32px); }
+.doc-sec > h3 { margin-top: 28px; }
+.doc-sec > p { max-width: 760px; }
+.doc-sec .tbl-wrap, .doc-sec .flow-cols, .doc-sec .grid-3, .doc-sec .grid-2, .doc-sec .steps { margin: 16px 0; }
+.doc-body .steps { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.doc-body .card ul, .doc-body .card ol { padding-left: 1.2em; margin: 0; }
+.doc-body .card li { margin-bottom: 6px; }
+.grid-2 { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.callout { margin-top: 20px; background: var(--primary-soft); border-color: transparent; box-shadow: none; color: var(--primary-text); }
+.callout h3, .callout a { color: inherit; }
+.callout .muted { color: inherit; opacity: .85; }
+.doc-body .code-card { margin: 12px 0; }
+@media (max-width: 980px) {
+  .doc-layout { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .toc { position: static; }
+  .toc ol { display: flex; flex-wrap: wrap; gap: 8px; border: 0; }
+  .toc a { margin: 0; padding: 8px 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); }
+}
+
+/* Diagrams: a preview that fits the column, opened full size in the viewer (site.js) or a new tab. */
+.diagram { margin: 16px 0; padding: 16px; border-radius: 18px; background: #FFFFFF; border: 1px solid var(--border); }
+.diagram .zoom { display: block; cursor: zoom-in; border-radius: 8px; }
+.diagram img { display: block; margin: 0 auto; width: auto; height: auto; max-width: 100%; max-height: 560px; }
+.diagram figcaption { margin-top: 10px; font-size: 14px; color: #3F3F46; }
+.diagram figcaption a { color: #18181B; font-weight: 600; }
+[data-theme="dark"] .diagram { background: #C9C9CE; border-color: var(--border-strong); }
+[data-theme="dark"] .diagram img { filter: brightness(.88); }
+@media (max-width: 640px) { .diagram figcaption a { display: inline-flex; align-items: center; min-height: 44px; } }
+.viewer { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--bg); color: var(--text); }
+.viewer[open] { display: flex; flex-direction: column; }
+.viewer::backdrop { background: rgba(0, 0, 0, .6); }
+.viewer-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+.viewer-title { margin-right: auto; font-weight: 700; }
+.viewer-bar .btn { min-height: 40px; padding: 8px 16px; font-size: 14px; }
+.viewer-body { flex: 1; min-height: 0; overflow: auto; background: #FFFFFF; cursor: grab; }
+.viewer-body.dragging { cursor: grabbing; }
+.viewer-body img { display: block; max-width: none; height: auto; }
+.viewer.fit .viewer-body { display: flex; align-items: center; justify-content: center; cursor: zoom-in; }
+.viewer.fit .viewer-body img { max-width: 100%; max-height: calc(100vh - 72px); width: auto; }
+[data-theme="dark"] .viewer-body { background: #C9C9CE; }
+
+/* FAQ: answers as cards with the site's own open/close marker, the contact card beside them. */
+.faq-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 40px; align-items: start; padding-bottom: 88px; }
+.faq-aside { position: sticky; top: 96px; }
+.faq-list details { margin: 0 0 12px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); }
+.faq-list summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 22px; list-style: none; cursor: pointer; font: 700 17px/1.35 "Plus Jakarta Sans", "Inter", sans-serif; }
+.faq-list summary::-webkit-details-marker { display: none; }
+.faq-list summary::after { content: "+"; flex: none; width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--primary-soft); color: var(--primary-text); font: 700 20px/1 "Inter", sans-serif; }
+.faq-list details[open] summary::after { content: "\2212"; background: var(--primary); color: var(--on-primary); }
+.faq-list details > :not(summary) { margin: 0 22px 18px; color: var(--text-2); }
+.faq-list details ul { padding-left: 1.3em; }
+.faq-list li { margin-bottom: 6px; }
+@media (max-width: 980px) {
+  .faq-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .faq-aside { position: static; order: 2; }
+}
+
+/* Project status: summary cards on top, then one card per sprint. */
+.progress-body { padding-bottom: 88px; }
+.progress-body > h2 { margin-top: 8px; }
+.summary-grid { display: grid; gap: 20px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 56px; }
+.summary-grid .num { display: block; font-size: 44px; line-height: 1.1; color: var(--primary); }
+.summary-grid ul { margin: 0; padding-left: 1.1em; font-size: 15px; }
+.summary-grid li { margin-bottom: 4px; }
+.summary-grid .dates { list-style: none; padding: 0; }
+.summary-grid .dates time { display: block; font-family: "JetBrains Mono", monospace; font-size: 13px; color: var(--text-3); }
+.card-band .dates time { color: var(--band-text-2); }
+.sprint { margin: 0 0 20px; }
+.sprint-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px; }
+.sprint-head h3 { margin: 0; font-size: 22px; }
+.changes { list-style: none; margin: 12px 0 0; padding: 0; }
+.changes li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 4px 16px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--border); font-size: 15px; }
+.changes time { font-family: "JetBrains Mono", monospace; font-size: 13px; color: var(--text-3); }
+.changes .keys { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+a.chip { text-decoration: none; }
+a.chip:hover { border-color: var(--primary); color: var(--text); }
+@media (max-width: 980px) { .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .summary-grid { grid-template-columns: minmax(0, 1fr); }
+  .changes li { grid-template-columns: 52px minmax(0, 1fr); }
+  .changes .keys { grid-column: 2; justify-content: flex-start; }
+}
+
+/* The comparison table: one card per capability on phones, like the rules table. */
+@media (max-width: 640px) {
+  .tbl.stack th[scope="row"] { display: block; width: 100%; border: 0; padding: 6px 14px 4px; font-size: 16px; }
+}
+
+/* Demo index */
+.demo-body { padding-bottom: 88px; }
+.demo-body > h2 { margin-top: 48px; }
+.room-links { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.room-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); text-decoration: none; font-weight: 600; }
+.room-links a:hover { border-color: var(--primary); color: var(--text); }
