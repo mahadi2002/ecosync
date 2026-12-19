@@ -16,6 +16,8 @@ use App\Repositories\SettingsRepository;
  * LONG_RUNTIME, API_DOWN and DEVICE_UNREACHABLE (a real device did not answer, once per device per day) are WARNING, EMPTY_ZONE and AFTER_HOURS are INFO (waste only).
  * An alert is not raised again while an unread one of the same type exists for the device
  * (API_DOWN: for the source). Read it, and the next scan may raise it again.
+ * A safety-critical device (server rack, network switch) is meant to stay ON in an empty room and at
+ * night, so it never gets EMPTY_ZONE or AFTER_HOURS (SCRUM-105); OVER_RATED and LONG_RUNTIME still apply.
  */
 final class AlertService
 {
@@ -84,6 +86,9 @@ final class AlertService
             $seconds = $now - strtotime($d['on_since']);
             if ($seconds > self::LONG_RUNTIME_SECONDS) {
                 $raise('LONG_RUNTIME', $id, 'WARNING', sprintf('%s has been ON for %.1f hours', $name, $seconds / 3600));
+            }
+            if ($d['safety_critical']) {
+                continue; // waste alerts are not for a device that must stay ON
             }
             if ($d['occupied'] === 0) {
                 $raise('EMPTY_ZONE', $id, 'INFO', sprintf('%s is ON but %s is empty', $name, $d['zone_name']));
