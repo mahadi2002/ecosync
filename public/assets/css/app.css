@@ -189,6 +189,7 @@ td button { padding: 5px 14px; font-size: .875rem; }
 .device-info { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; font-size: .9375rem; }
 .device-name { font-weight: 600; }
 .badge.safety { background: var(--high-soft); color: var(--high); border-color: transparent; }
+.badge.type-label { margin-bottom: 4px; background: var(--mid-soft); color: var(--mid); border-color: transparent; } /* SCRUM-91 */
 .badge.state-on { background: var(--low-soft); color: var(--low); border-color: transparent; }
 .badge.state-throttled, .badge.state-paused { background: var(--mid-soft); color: var(--mid); border-color: transparent; }
 
