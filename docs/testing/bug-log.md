@@ -50,5 +50,6 @@ Found before the formal test runs, by code review, the automated checks or the s
 
 | Problem | Why it stays | Where it is listed |
 |---|---|---|
+| A charger paused at high carbon is not resumed when carbon drops, so rule 1's saving includes charging the car never got | Resuming is SCRUM-90 | Report §6 and §10, demo script "Things not to claim" |
 | Lights do not come back on when a room fills | Rule 5 is SCRUM-77 | Demo script "Things not to claim" |
 | A manual switch shows the real time in Live activity, rule decisions the simulated time | Low impact; the demo avoids pointing at it | Demo script |

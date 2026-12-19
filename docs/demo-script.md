@@ -34,7 +34,7 @@ Demo login: `superadmin@ecosync.local` / `EcoSync@2026`.
 New Operator for the demo: `operator@ecosync.local` / `Operator@2026`.
 
 What the dashboard shows at the start (08:15, paused): badge "APIs: last known values" without internet,
-banner "Grid carbon is moderate (550 g CO2/kWh)" (the sample value), Active load **4 of 12 devices on**.
+banner "Grid carbon is moderate (550 g CO2/kWh)" (the sample value), Active load **5 of 13 devices on** (the EV charger counts).
 The rule "Lights off in empty zones" already switched the lights of Room 301, Lab 4 and the Faculty Office
 off at 04:00 while the clock was parked; the Live activity list shows those three rule decisions.
 
@@ -84,7 +84,7 @@ Window 1, tab 1 (Dashboard). Press F5 once so Room 303 shows.
 
 1. **Manual switch** (15 s). In Room 302, turn **AC-302** on.
    Audience sees "AC-302 switched ON. Rules leave it alone until 09:15." Active load becomes
-   **6.35 kW, 5 of 13 devices on** (13 because AC-303 was just added).
+   **13.35 kW, 6 of 14 devices on** (14 because AC-303 was just added; the idle EV charger counts at its rated 7 kW).
 2. **Safety** (15 s). Go to window 2 (the Operator), press F5. Turn **Server Rack** (Lab 4) off.
    Audience sees "Safety-critical devices can only be switched off by the Super Admin" and the switch flips back on.
    Say: "The rules cannot switch it off either; if one tries, the Alerts page gets a critical alert."
@@ -115,28 +115,29 @@ Fallbacks:
    the AC setpoint at high carbon, lights off in empty zones, start delayed loads at high solar.
    Optional (10 s): click **Add rule** and change "When" to show the preview sentence update, then **Cancel**.
    Point back at the dashboard's Live activity: "Lights off in empty zones" switched three lights off at 04:00.
-2. **Alerts** (Rohana, 20 s). Window 1, tab 5, press F5. **12 unread**: for example "AC-302 is ON but Room 302 is
+2. **Alerts** (Rohana, 20 s). Window 1, tab 5, press F5. **14 unread**: for example "AC-302 is ON but Room 302 is
    empty", "AC-302 is ON outside working hours (08:30)", and without internet two warnings
    "The CARBON / WEATHER API is not responding; showing the last good data". Click **Mark all read**.
 3. **Savings** (Masud, 30 s). Window 1, tab 6. Click **Run savings comparison**.
-   Audience sees "Saved 14.62 kWh in this run." and **14.62 kWh, 8.04 kg CO2, BDT 116.96**
-   (170.33 kWh with automation off, 155.71 kWh with the rules on).
+   Audience sees "Saved 46.92 kWh in this run." and **46.92 kWh, 25.81 kg CO2, BDT 375.36**
+   (204.33 kWh with automation off, 157.41 kWh with the rules on).
    Say: "We replay the same day twice, rules off and rules on. 0.55 kg CO2 and 8 taka per kWh."
-   Scroll to **Saving per rule**: one row, "Lights off in empty zones", 4 decisions, **14.620 kWh**.
+   Scroll to **Saving per rule**: three rows, "Pause EV chargers at high carbon" **27.200 kWh**,
+   "Lights off in empty zones" **14.620 kWh**, "Raise AC setpoint at high carbon" **5.099 kWh**.
    Say: "Each device's saving goes to the rule that changed it, so we know which rule pays off."
-   Back on the dashboard (F5), the Carbon saved card shows **8.04 kg CO2**.
+   Back on the dashboard (F5), the Carbon saved card shows **25.81 kg CO2**.
 
 Fallback: "409" or "while the simulation plays": the clock is running. Click **Pause** on the dashboard first.
 
 ## 4:10 to 4:40 Masud: weekly report and the lobby screen
 
 1. **Weekly report** (10 s). Window 1, tab 7, press F5. A one-page report for the simulated week with the energy,
-   CO2 and cost, and the line "Latest savings comparison ... saved 14.62 kWh, 8.04 kg CO2 and BDT 116.96".
+   CO2 and cost, and the line "Latest savings comparison ... saved 46.92 kWh, 25.81 kg CO2 and BDT 375.36".
    Point at **Print or save as PDF**: "The facility manager prints this every Monday."
 2. **Eco Board** (20 s). Back on tab 1 (dashboard), click **Step 15 min** twice: the clock shows **09:31**.
    Window 1, tab 8 (Eco Board), press F5. **Greenest rooms today**: **1. Room 301**, **2. Lab 4**.
    Say: "The lobby screen ranks rooms by energy per hour in use, so rooms compete to be green.
-   A room needs an hour of use today to be ranked." The cards at the bottom show the 14.6 kWh saved.
+   A room needs an hour of use today to be ranked." The cards at the bottom show the 46.9 kWh saved.
 
 Fallback: "Not enough data yet today" on the Eco Board: the clock is before 09:30. Step once more and press F5.
 
@@ -154,7 +155,9 @@ Take questions.
 - During the simulation, grid carbon and sunshine come from the scenario file, and the cards say "(scenario)":
   550 g (moderate) all day, 680 g (high) from 17:00 to 20:00, and strong sun from 11:00 to 14:00 (SCRUM-89).
   They are illustrative values, not live readings. Outside a scenario value, the live API or the sample is used.
-- "Raise AC setpoint" is recorded as not supported: the devices have no setpoint, so it changes nothing.
+- Rule 1's 27.2 kWh is a pause, not an efficiency: nothing restarts the charger when carbon drops at 20:00
+  (that is SCRUM-90), so the car is not fully charged. Say "it moves charging out of the dirty hours".
+- Rule 2's saving is an estimate: 6 % less AC power per °C above 24 °C, not a measurement.
 - No rule switches lights back on when a room fills up: at 08:30 Room 301 is occupied with its lights off.
 - **Active load** is the rated watts of the devices that are ON, not a reading; occupancy does not change it.
 - The Eco Board's score is **today's** kWh divided by the hours the room was in use, so early in the day it is
@@ -168,7 +171,6 @@ Keep the 5 minutes: each new step replaces seconds from the longest steps above 
 
 | Ticket | Step | Who |
 |---|---|---|
-| SCRUM-76 | Rules 1 and 2 act: at 17:00 (680 g) the EV charger pauses and the AC setpoint goes up 2 °C; the per-rule table gains their rows | Rohana |
 | SCRUM-77 | Rule 5: lights come back on when Room 301 fills at 08:30 (remove that line from "Things not to claim") | Rohana |
 | SCRUM-84 | Planner page: tick rules, pick a day, **Compare** (30 s) | Masud |
 | SCRUM-85 | "Best time to run" card on the dashboard | Rohana |
