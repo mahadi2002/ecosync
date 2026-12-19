@@ -78,6 +78,35 @@ class DeviceStateRepository
     }
 
     /**
+     * Puts a raised setpoint back to $normalC (SCRUM-90, rule 7) and logs it as a RULE row with the
+     * device's state on both sides. False when the setpoint is not above $normalC any more.
+     */
+    public function restoreSetpoint(int $deviceId, float $normalC, int $ruleId, string $simTime): bool
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $update = $this->pdo->prepare(
+                "UPDATE devices SET setpoint_c = ?
+                 WHERE id = ? AND category = 'HVAC' AND safety_critical = 0 AND setpoint_c > ?"
+            );
+            $update->execute([$normalC, $deviceId, $normalC]);
+            if ($update->rowCount() !== 1) {
+                $this->pdo->rollBack();
+                return false;
+            }
+            $this->pdo->prepare(
+                "INSERT INTO device_state_log (device_id, from_state, to_state, source, user_id, rule_id, sim_time)
+                 SELECT id, state, state, 'RULE', NULL, ?, ? FROM devices WHERE id = ?"
+            )->execute([$ruleId, $simTime, $deviceId]);
+            $this->pdo->commit();
+        } catch (Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
+        return true;
+    }
+
+    /**
      * Raises an ON, non-safety-critical HVAC device's setpoint by $delta degrees, capped at $maxC.
      * Logs a RULE entry (ON -> ON) in device_state_log. Returns true if updated.
      */

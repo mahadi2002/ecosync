@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Http\TextInput;
 use App\Exceptions\ConflictException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationException;
@@ -93,7 +94,7 @@ final class ZoneService
      */
     private function validateInput(array $input): array
     {
-        $name = trim((string) ($input['name'] ?? ''));
+        $name = trim(TextInput::get($input, 'name'));
         if ($name === '') {
             throw new ValidationException('Zone name is required.');
         }
@@ -107,14 +108,14 @@ final class ZoneService
         }
         $floor = (int) $rawFloor;
 
-        $type = strtoupper(trim((string) ($input['type'] ?? '')));
+        $type = strtoupper(trim(TextInput::get($input, 'type')));
         if (!in_array($type, self::ALLOWED_TYPES, true)) {
             throw new ValidationException(
                 'Invalid zone type. Allowed: ' . implode(', ', self::ALLOWED_TYPES) . '.'
             );
         }
 
-        $description = trim((string) ($input['description'] ?? ''));
+        $description = trim(TextInput::get($input, 'description'));
         if (mb_strlen($description) > self::MAX_DESCRIPTION_LENGTH) {
             throw new ValidationException(
                 'Description must be ' . self::MAX_DESCRIPTION_LENGTH . ' characters or fewer.'

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Exceptions\ConflictException;
+use App\Exceptions\ValidationException;
 use App\Repositories\SavingsRepository;
 use App\Repositories\SettingsRepository;
 use App\Repositories\SimulationRepository;
@@ -82,18 +83,7 @@ final class SavingsCalculator
                 throw new ConflictException('Pick a scenario for the simulation first.');
             }
             $day = substr($state['sim_time'], 0, 10);
-            [$dayStart, $dayEnd] = ["$day 00:00:00", "$day 23:59:59"];
-            $snapshot = $this->savings->snapshot($dayStart, $dayEnd);
-
-            try {
-                // Both replays use the scenario's readings from the all-on baseline. The engine stores a reading
-                // only for a device that is ON, so in the automated replay a light a rule switched off would
-                // lose its readings and draw nothing after a rule switches it back on (SCRUM-77).
-                [$baselineByDevice, $readings] = $this->replay($this->baselineEngine, $this->baselineRunner, $dayStart, $dayEnd);
-                [$automatedByDevice] = $this->replay($this->automatedEngine, $this->automatedRunner, $dayStart, $dayEnd, $readings);
-            } finally {
-                $this->putBack($snapshot, $state, $dayStart, $dayEnd);
-            }
+            [$baselineByDevice, $automatedByDevice] = $this->replayBoth($state, null);
 
             [$factor, $tariff] = $this->factors();
             $result = self::compare(array_sum($baselineByDevice), array_sum($automatedByDevice), $factor, $tariff);
@@ -251,6 +241,79 @@ final class SavingsCalculator
 
         $readings ??= $this->savings->readingsOfDay($dayStart, $dayEnd);
         return [EnergyIntegrator::kwhByDevice($readings, $runner->changes(), $initial), $readings];
+    }
+
+    /**
+     * What-if (SCRUM-83): the same two replays on the scenario in $scenarioFile, with this calculator's
+     * rules (SavingsCalculatorFactory::whatIf gives it only the chosen ones). Nothing is stored, and
+     * everything the replays touched is put back as in run().
+     *
+     * @return array{baseline_kwh: float, automated_kwh: float, saved_kwh: float, kg: float, bdt: float,
+     *               by_rule: array<string, mixed>, scenario: array{id: int, name: string, file: string}}
+     * @throws ValidationException 400 for a file that is not a registered scenario
+     * @throws ConflictException 409 while the simulation plays or another run is going
+     */
+    public function whatIf(string $scenarioFile): array
+    {
+        $scenario = $this->simulation->scenarioByFile($scenarioFile)
+            ?? throw new ValidationException('scenario must be one of the scenario files in the scenarios table');
+        if (!$this->savings->acquireLock()) {
+            throw new ConflictException('A savings run or what-if is already going. Try again in a moment.');
+        }
+        try {
+            $state = $this->baselineEngine->state();
+            if ($state['running']) {
+                throw new ConflictException('Pause the simulation before a what-if.');
+            }
+            [$baselineByDevice, $automatedByDevice] = $this->replayBoth($state, $scenario['id']);
+        } finally {
+            $this->savings->releaseLock();
+        }
+        [$factor, $tariff] = $this->factors();
+        $result = self::compare(array_sum($baselineByDevice), array_sum($automatedByDevice), $factor, $tariff);
+        return [
+            'baseline_kwh' => $result['baseline_kwh'],
+            'automated_kwh' => $result['automated_kwh'],
+            'saved_kwh' => $result['saved_kwh'],
+            'kg' => $result['co2_saved_kg'],
+            'bdt' => $result['bdt_saved'],
+            'by_rule' => self::splitByRule(
+                $baselineByDevice,
+                $automatedByDevice,
+                $this->automatedRunner->touchedBy(),
+                $this->automatedRunner->rules(),
+                $factor,
+                $tariff,
+            ),
+            'scenario' => $scenario,
+        ];
+    }
+
+    /**
+     * Snapshot, both replays (on $scenarioId if given, else the clock's scenario), then put everything
+     * back, even if a replay failed.
+     *
+     * @param array<string, mixed> $state the engine state before the run
+     * @return array{0: array<int, float>, 1: array<int, float>} device id => kWh, automation off and on
+     */
+    private function replayBoth(array $state, ?int $scenarioId): array
+    {
+        $day = substr($state['sim_time'], 0, 10);
+        [$dayStart, $dayEnd] = ["$day 00:00:00", "$day 23:59:59"];
+        $snapshot = $this->savings->snapshot($dayStart, $dayEnd);
+        try {
+            if ($scenarioId !== null) {
+                $this->simulation->saveState($scenarioId, $state['sim_time'], $state['speed'], false, null);
+            }
+            // Both replays use the scenario's readings from the all-on baseline. The engine stores a reading
+            // only for a device that is ON, so in the automated replay a light a rule switched off would
+            // lose its readings and draw nothing after a rule switches it back on (SCRUM-77).
+            [$baselineByDevice, $readings] = $this->replay($this->baselineEngine, $this->baselineRunner, $dayStart, $dayEnd);
+            [$automatedByDevice] = $this->replay($this->automatedEngine, $this->automatedRunner, $dayStart, $dayEnd, $readings);
+        } finally {
+            $this->putBack($snapshot, $state, $dayStart, $dayEnd);
+        }
+        return [$baselineByDevice, $automatedByDevice];
     }
 
     /**

@@ -17,7 +17,8 @@ final class Sprint3SchemaTest extends DatabaseTestCase
         )->fetchAll();
 
         self::assertSame(
-            ['PAUSE_EV_CHARGERS', 'RAISE_AC_SETPOINT_2C', 'LIGHTS_OFF', 'START_DEFERRED_LOADS', 'LIGHTS_ON_OCCUPIED'],
+            ['PAUSE_EV_CHARGERS', 'RAISE_AC_SETPOINT_2C', 'LIGHTS_OFF', 'START_DEFERRED_LOADS', 'LIGHTS_ON_OCCUPIED',
+             'RESUME_EV_CHARGERS', 'RESTORE_AC_SETPOINT', 'AC_ON_OCCUPIED'],
             array_column($rules, 'action_key')
         );
         self::assertSame(30, (int) $rules[2]['grace_minutes']);
@@ -66,8 +67,8 @@ final class Sprint3SchemaTest extends DatabaseTestCase
     {
         self::runSqlFile(dirname(__DIR__, 2) . '/database/migrations/003_sprint3_tables.sql');
 
-        self::assertSame(5, (int) $this->pdo()->query('SELECT COUNT(*) FROM rules WHERE name NOT LIKE \'Temp%\'')->fetchColumn(), 'the seed\'s 5 rules; 003 adds none');
-        self::assertSame(1, (int) $this->pdo()->query('SELECT COUNT(*) FROM scenarios')->fetchColumn());
+        self::assertSame(8, (int) $this->pdo()->query('SELECT COUNT(*) FROM rules WHERE name NOT LIKE \'Temp%\'')->fetchColumn(), 'the seed\'s 8 rules; 003 adds none');
+        self::assertSame(3, (int) $this->pdo()->query('SELECT COUNT(*) FROM scenarios')->fetchColumn(), 'weekday, exam week, holiday (SCRUM-82)');
         self::assertSame(1, (int) $this->pdo()->query('SELECT COUNT(*) FROM sim_state')->fetchColumn());
     }
 

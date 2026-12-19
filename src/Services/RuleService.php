@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Http\TextInput;
 use App\Exceptions\ConflictException;
 use App\Exceptions\ForbiddenException;
 use App\Exceptions\NotFoundException;
@@ -14,8 +15,9 @@ use App\Repositories\RuleRepository;
 final class RuleService
 {
     /** The only keys the rule engine runs (seed.sql). A rule with another key would never fire. */
-    public const CONDITION_KEYS = ['CARBON_HIGH', 'ZONE_EMPTY', 'SOLAR_HIGH', 'ZONE_OCCUPIED'];
-    public const ACTION_KEYS = ['PAUSE_EV_CHARGERS', 'RAISE_AC_SETPOINT_2C', 'LIGHTS_OFF', 'START_DEFERRED_LOADS', 'LIGHTS_ON_OCCUPIED'];
+    public const CONDITION_KEYS = ['CARBON_HIGH', 'ZONE_EMPTY', 'SOLAR_HIGH', 'ZONE_OCCUPIED', 'CARBON_NOT_HIGH', 'ZONE_OCCUPIED_AND_HOT'];
+    public const ACTION_KEYS = ['PAUSE_EV_CHARGERS', 'RAISE_AC_SETPOINT_2C', 'LIGHTS_OFF', 'START_DEFERRED_LOADS', 'LIGHTS_ON_OCCUPIED',
+        'RESUME_EV_CHARGERS', 'RESTORE_AC_SETPOINT', 'AC_ON_OCCUPIED'];
 
     private RuleRepository $rules;
 
@@ -92,18 +94,18 @@ final class RuleService
      */
     private function validate(array $input, ?array $existing): array
     {
-        $name = trim((string) ($input['name'] ?? ''));
+        $name = trim(TextInput::get($input, 'name'));
         if ($name === '') {
             throw new ValidationException('Rule name is required.');
         }
         if (mb_strlen($name) > 100) {
             throw new ValidationException('Rule name must be 100 characters or fewer.');
         }
-        $condition = (string) ($input['condition_key'] ?? '');
+        $condition = TextInput::get($input, 'condition_key');
         if (!in_array($condition, self::CONDITION_KEYS, true)) {
             throw new ValidationException('Unknown condition. Allowed: ' . implode(', ', self::CONDITION_KEYS) . '.');
         }
-        $action = (string) ($input['action_key'] ?? '');
+        $action = TextInput::get($input, 'action_key');
         if (!in_array($action, self::ACTION_KEYS, true)) {
             throw new ValidationException('Unknown action. Allowed: ' . implode(', ', self::ACTION_KEYS) . '.');
         }
