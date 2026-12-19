@@ -14,7 +14,7 @@ not recorded either.
 
 ## Results
 
-26 checks: 23 passed, 1 failed, 2 left for a person.
+26 checks: 25 passed (P2 after its fix in SCRUM-108, S2 after SCRUM-106 added HSTS), 1 left for a person.
 
 | ID | Check | Command or steps | Expected | Actual | Pass/Fail |
 |---|---|---|---|---|---|
@@ -35,22 +35,22 @@ not recorded either.
 | R6 | Over 60 readings a minute | After a 65 s pause, 62 valid readings with `$KEY_302` in a loop, counted with `uniq -c` | 60 × 200, then 429 with `Retry-After: 60` | 60 × 200, 2 × 429; headers `Retry-After: 60`, "At most 60 readings a minute per sensor" | Pass |
 | R7 | Valid reading (control) | `Authorization: Bearer $KEY_301`, and again as `X-Sensor-Key: $KEY_301` | 200 | 200 each, `{"target":"AC-301","stored_at":...}` | Pass |
 | P1 | Seeded Super Admin password stops working after a change | `php database/set_password.php superadmin@ecosync.local` (it reads the new password from the prompt), then log in with `EcoSync@2026`, then with the new password | Old: 401; new: 200 | Old: 401 "Invalid email or password"; new: 200 | Pass |
-| P2 | A session opened with the old password ends after the change | Log in as Super Admin before P1 (cookie jar `sa.jar`), run P1, then `GET api/users.php` with `sa.jar` | 401 (common practice; not written in the SRS) | 200: the old session still works until it expires or logs out | **Fail** (bug log) |
+| P2 | A session opened with the old password ends after the change | Log in as Super Admin before P1 (cookie jar `sa.jar`), run P1, then `GET api/users.php` with `sa.jar` | 401 (common practice; not written in the SRS) | Before the fix: 200 (the old session kept working). After SCRUM-108, rerun 19 Dec on a local copy: 401 "Please log in" | Pass (fixed in SCRUM-108) |
 | L1 | Login lockout after 5 failed logins | 7 logins as `superadmin@ecosync.local` with a wrong password, then 1 with the right one | 401 × 5, then 429 | 401 × 5; tries 6 and 7: 429, `Retry-After: 900`, "Too many login attempts. Try again in 15 minutes"; the right password was also refused with 429 | Pass |
 | L2 | API without a session | No cookie: `GET` dashboard, zones, users, rules, sensor-keys, simulation/control; `POST savings/whatif.php` | 401 | 401 for all 7, "Please log in" | Pass |
 | L3 | A write without the CSRF token | As Super Admin: `PATCH api/rules.php?id=1` with no `X-CSRF-Token`, then with `X-CSRF-Token: 0000`; `POST api/zones.php` with none; `POST api/auth/login.php` with none (fresh jar) | 403 | 403 for all 4, "Your form expired. Reload the page and try again" | Pass |
 | M1 | Live mode: nobody plays the clock | As Super Admin: `POST api/simulation/control.php` `{"action":"play"}` | 409 (README) | 409, "The clock follows real time in live mode..." | Pass |
 | S1 | Showcase site security headers (config) | Read `site/SiteBuilder.php` (`HEADERS`), `site/build.php` and `.github/workflows/site.yml`; built with `php site/build.php --out=<tmp>` and read the generated `_headers` | CSP, nosniff and a referrer policy for every path | `_headers` for `/*`: `Content-Security-Policy: default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`. No `Strict-Transport-Security` or `Permissions-Policy` line | Pass |
-| S2 | Showcase site HTTPS-only behaviour | Same files, plus `site/DEPLOY.md` | HTTP goes to HTTPS; HSTS sent | Nothing in the repo sets it: no HSTS header and no redirect rule. Wrangler deploys `site/dist` to Pages; any HTTP to HTTPS redirect on the custom domain comes from a Cloudflare dashboard setting that cannot be seen from here | Left for a person |
+| S2 | Showcase site HTTPS-only behaviour | `curl -sI http://ecosync.mahadihasantanmay.com/` and `curl -sI https://ecosync.mahadihasantanmay.com/`, after SCRUM-106 added HSTS to `_headers` | HTTP goes to HTTPS; HSTS sent | 19 Dec, after the production deploy: HTTP 301 to `https://ecosync.mahadihasantanmay.com/`; HTTPS 200 with `strict-transport-security: max-age=31536000` | Pass |
 | S3 | Showcase site loads | WebFetch `https://ecosync.mahadihasantanmay.com/` | The home page | Loaded: title "EcoSync: carbon-aware building management", nav Home, How it works, Live demo, FAQ, Docs | Pass |
 | S4 | securityheaders.com grade | Paste `https://ecosync.mahadihasantanmay.com/` into https://securityheaders.com/ (tick "Hide results" and "Follow redirects") | No missing CSP or nosniff | Not run: no browser here | Left for a person |
 
 ## Still to do by a person
 
-- **securityheaders.com run (S4, S2).** Needs a browser. Paste `https://ecosync.mahadihasantanmay.com/` into
-  https://securityheaders.com/ and record the grade and the headers it lists. Also open
-  `http://ecosync.mahadihasantanmay.com/` and note whether it moves to `https://`. Expect it to report a missing HSTS
-  and Permissions-Policy header (not verified), since `_headers` sets neither.
+- **securityheaders.com run (S4).** Needs a browser. Paste `https://ecosync.mahadihasantanmay.com/` into
+  https://securityheaders.com/ and record the grade and the headers it lists. Expect it to report a missing
+  Permissions-Policy header (not verified), since `_headers` does not set one. HSTS and the HTTP to HTTPS redirect
+  are now checked (S2).
 - **Device run on phones (SCRUM-71).** Needs two or more real phones (Android Chrome, iPhone Safari) and the laptop.
   Follow [device-matrix.md](device-matrix.md): the showcase site, the demo and the QR check-in page on each phone, and
   the NFR-02 stopwatch timing on the laptop.

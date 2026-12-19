@@ -5,6 +5,7 @@ namespace Tests\Unit;
 
 use App\Services\SavingsCalculator;
 use App\Simulation\EnergyIntegrator;
+use App\Simulation\ScenarioLoader;
 use App\Simulation\StateTrackingRunner;
 use App\Simulation\RuleRunner;
 use DateTimeImmutable;
@@ -93,5 +94,43 @@ final class SavingsSplitTest extends TestCase
 
         $runner->begin([]);
         self::assertSame([], $runner->touchedBy(), 'a new replay starts empty');
+    }
+
+    public function testWithCo2PerDeviceEachRuleGetsItsDevicesCo2NotTheFlatFactor(): void
+    {
+        $split = SavingsCalculator::splitByRule(
+            [10 => 5.0, 12 => 7.0],
+            [10 => 2.0, 12 => 1.0],
+            [10 => [3], 12 => [1]],
+            self::RULES,
+            0.55,
+            8.0,
+            [10 => 2.75, 12 => 4.5],   // baseline kg: lights at 0.55, charger partly in the dirty evening
+            [10 => 1.1, 12 => 0.42],
+        );
+
+        self::assertSame([
+            ['rule_id' => 1, 'name' => 'Pause EV', 'decisions' => 1, 'kwh' => 6.0, 'kg' => 4.08, 'bdt' => 48.0],
+            ['rule_id' => 3, 'name' => 'Lights off', 'decisions' => 4, 'kwh' => 3.0, 'kg' => 1.65, 'bdt' => 24.0],
+        ], $split['rules'], 'money stays kWh x tariff');
+    }
+
+    public function testCombinedCo2IsCountedPerDeviceToo(): void
+    {
+        $split = SavingsCalculator::splitByRule([10 => 5.0], [10 => 1.0], [10 => [3, 1]], self::RULES, 0.55, 8.0, [10 => 3.0], [10 => 0.5]);
+
+        self::assertSame(['kwh' => 4.0, 'kg' => 2.5, 'bdt' => 32.0], $split['combined']);
+    }
+
+    public function testCarbonStepsComeFromTheScenarioCarbonRowsInKgPerKwh(): void
+    {
+        $rows = ScenarioLoader::parse("sim_time,type,target,value\n00:00,carbon,grid,550\n08:30,occupancy,Room 301,1\n17:00,carbon,grid,680\n20:00,carbon,grid,560\n");
+
+        self::assertSame([0 => 0.55, 61200 => 0.68, 72000 => 0.56], SavingsCalculator::carbonSteps($rows));
+    }
+
+    public function testAScenarioWithNoCarbonRowsHasNoSteps(): void
+    {
+        self::assertSame([], SavingsCalculator::carbonSteps(ScenarioLoader::parse("sim_time,type,target,value\n08:30,occupancy,Room 301,1\n")));
     }
 }

@@ -347,7 +347,7 @@ FR-16: replays the scenario day twice, with automation off (baseline, `NoRules`)
 | `POST /api/savings/run.php` | SA | Runs both replays (a second or less), stores a `savings_runs` row, returns it with 201 |
 | `GET /api/savings.php` | SA, AO | `{ automation_available, latest, runs }`, the last 10 runs, newest first; each run has `by_rule` |
 
-A run returns `baseline_kwh`, `automated_kwh`, `saved_kwh`, `co2_saved_kg` (saved kWh x `carbon_factor_kg_per_kwh`, 0.55) and `bdt_saved` (saved kWh x `tariff_bdt_per_kwh`, 8), plus `automation_available` and `rule_decisions`. It is refused with 409 while the simulation plays or while another run is going.
+A run returns `baseline_kwh`, `automated_kwh`, `saved_kwh`, `co2_saved_kg` (each saved kWh at the grid carbon the scenario sets for its hour; `carbon_factor_kg_per_kwh`, 0.55, where it sets none) and `bdt_saved` (saved kWh x `tariff_bdt_per_kwh`, 8), plus `automation_available` and `rule_decisions`. It is refused with 409 while the simulation plays or while another run is going.
 
 How a run works:
 
@@ -355,7 +355,7 @@ How a run works:
 - A reading counts from its time until that device's next reading or midnight. OFF and PAUSED draw nothing; a device that goes ON again draws its last reading. THROTTLED (EV chargers only) counts as half.
 - Afterwards the device states and overrides, the clock, and the day's readings and scenario occupancy are put back as they were. Rule log rows written during the replays are removed, since those decisions never happened.
 
-`SavingsCalculatorFactory` passes the `RuleEngine` to the automated replay. On the seeded `uiu-weekday.csv` day with the 8 seeded rules, a run saves 30.99 kWh (204.33 baseline, 173.34 automated), 17.05 kg CO2 and BDT 247.92. The Reports page has the **Run savings comparison** button for the Super Admin.
+`SavingsCalculatorFactory` passes the `RuleEngine` to the automated replay. On the seeded `uiu-weekday.csv` day with the 8 seeded rules, a run saves 30.99 kWh (204.33 baseline, 173.34 automated), 20.34 kg CO2 and BDT 247.92. CO2 is counted at the grid carbon the scenario sets at each moment (680 g/kWh from 17:00 to 20:00), so the evening EV pause weighs more than a noon saving; the `carbon_factor_kg_per_kwh` setting is used only where the scenario sets no carbon. Money is one tariff all day. The Reports page has the **Run savings comparison** button for the Super Admin.
 
 **Saving per rule (SCRUM-78).** Each run also stores `by_rule` (`savings_runs.by_rule`, migration `004_savings_by_rule.sql`): `{ rules: [{rule_id, name, decisions, kwh, kg, bdt}], combined }`, biggest saving first. A device's saving (baseline kWh minus automated kWh) belongs to the one rule that changed it during the automated replay. A device that two rules changed goes to `combined`, shown as "Combined effects", so the rows always add up to the total. On the seeded weekday, all 14.62 kWh is rule 3, "Lights off in empty zones" (4 decisions). Runs stored before this change have `by_rule: null`, and the Reports page says the split is not available for them.
 

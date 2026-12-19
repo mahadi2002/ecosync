@@ -24,5 +24,5 @@ if (Request::method() === 'GET') {
 
 Guard::requireCsrf();
 $user = $demo->signInUser();
-Session::logIn($user->id);
+Session::logIn($user->id, $user->passwordHash);
 Response::ok(['user' => $user->toArray(), 'csrf_token' => Session::csrfToken()]);
