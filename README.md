@@ -300,7 +300,7 @@ FR-16: replays the scenario day twice, with automation off (baseline, `NoRules`)
 | `POST /api/savings/run.php` | SA | Runs both replays (a second or less), stores a `savings_runs` row, returns it with 201 |
 | `GET /api/savings.php` | SA, AO | `{ automation_available, latest, runs }`, the last 10 runs, newest first; each run has `by_rule` |
 
-A run returns `baseline_kwh`, `automated_kwh`, `saved_kwh`, `co2_saved_kg` (saved kWh x `carbon_factor_kg_per_kwh`, 0.55) and `bdt_saved` (saved kWh x `tariff_bdt_per_kwh`, 8), plus `automation_available` and `rule_decisions`. It is refused with 409 while the simulation plays or while another run is going.
+A run returns `baseline_kwh`, `automated_kwh`, `saved_kwh`, `co2_saved_kg` (each saved kWh at the grid carbon the scenario sets for its hour; `carbon_factor_kg_per_kwh`, 0.55, where it sets none) and `bdt_saved` (saved kWh x `tariff_bdt_per_kwh`, 8), plus `automation_available` and `rule_decisions`. It is refused with 409 while the simulation plays or while another run is going.
 
 How a run works:
 
