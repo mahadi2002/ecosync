@@ -37,11 +37,12 @@ final class SimulationEngineFactory
      * The rules use the carbon and solar the scenario sets (SCRUM-89), in the tick and in the savings replay alike.
      * $drive: also switch real devices (SCRUM-93). Only the live tick does; the savings replay stays simulated.
      */
-    public static function rules(PDO $pdo, ?\Closure $onSafetyBlocked = null, bool $drive = false): RuleEngine
+    /** @param list<int>|null $onlyRuleIds SCRUM-83 what-if: run exactly these rules */
+    public static function rules(PDO $pdo, ?\Closure $onSafetyBlocked = null, bool $drive = false, ?array $onlyRuleIds = null): RuleEngine
     {
         $levels = self::levels($pdo);
         return new RuleEngine(
-            new RuleEngineRepository($pdo),
+            new RuleEngineRepository($pdo, $onlyRuleIds),
             new DeviceStateRepository($pdo, $drive ? DeviceDrivers::listener($pdo) : null),
             new DashboardRepository($pdo),
             $onSafetyBlocked,

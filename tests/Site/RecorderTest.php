@@ -103,7 +103,7 @@ final class RecorderTest extends TestCase
     {
         $timeline = json_decode($this->run1()['timeline.json'], true, 512, JSON_THROW_ON_ERROR);
         $this->assertGreaterThan(1, count($timeline));
-        $this->assertLessThan(300_000, strlen($this->run1()['timeline.json']));
+        $this->assertLessThan(320_000, strlen($this->run1()['timeline.json']), 'size budget; SCRUM-85 added best_window to the dashboard');
 
         $first = $timeline[0];
         foreach (['minute', 'sim_time', 'occupancy', 'events', 'rule_decisions', 'dashboard', 'zones', 'devices'] as $key) {
@@ -177,7 +177,13 @@ final class RecorderTest extends TestCase
     public function testExtrasHoldRulesAlertsActivityAndSavings(): void
     {
         $extras = json_decode($this->run1()['extras.json'], true, 512, JSON_THROW_ON_ERROR);
-        $this->assertSame(['rules', 'alerts', 'activity', 'savings'], array_keys($extras));
+        $this->assertSame(['rules', 'alerts', 'activity', 'savings', 'scenarios', 'whatif'], array_keys($extras));
+        // SCRUM-84: per scenario, the Planner's answer for all rules, none and each rule alone
+        $this->assertCount(count($extras['scenarios']) * (count($extras['rules']) + 2), $extras['whatif']);
+        $all = $extras['whatif'][0];
+        $this->assertSame(array_column($extras['rules'], 'id'), $all['rule_ids']);
+        $this->assertEqualsWithDelta($extras['savings']['latest']['saved_kwh'], $all['answer']['saved_kwh'], 0.005, 'all rules = the savings run');
+        $this->assertSame(0.0, $extras['whatif'][1]['answer']['saved_kwh'], 'no rule saves nothing');
         $this->assertNotEmpty($extras['rules']);
         $this->assertNotEmpty($extras['alerts']);
         $this->assertLessThan(200, count($extras['alerts']));

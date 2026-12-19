@@ -198,6 +198,57 @@ final class DemoBuildTest extends TestCase
         $this->assertNotEmpty($this->build());
     }
 
+    public function testBannerIsOneLineOnAPhone(): void
+    {
+        $this->build();
+        $html = $this->out('demo/dashboard.html');
+        $this->assertStringContainsString('<strong>Demo on a recorded day</strong>', $html);
+        $this->assertStringContainsString('<a href="../index.html">Back to site</a>', $html);
+        $this->assertStringContainsString('class="demo-banner-note"', $html);
+        $css = $this->out('demo/assets/demo.css');
+        $this->assertMatchesRegularExpression('~@media \(max-width: 760px\)\s*\{[^}]*\}\s*\.demo-banner-note \{ display: none; \}~', $css);
+    }
+
+    public function testEmptyStatesAreWordedForTheReplayedDay(): void
+    {
+        $this->assertSame([], $this->build());
+        $dash = $this->out('demo/dashboard.html');
+        $this->assertStringContainsString('<p class="muted empty" id="feed-empty">Press Play to start the day. Rule decisions appear here.</p>', $dash);
+        $this->assertStringContainsString('id="kpi-saved-sub" data-empty="Shown when the day has played to 23:59. Press Play to start it."', $dash);
+        // The app's own page keeps its words.
+        $this->assertStringContainsString('id="feed-empty">No activity yet</p>', (string) file_get_contents($this->root . '/public/dashboard.html'));
+    }
+
+    public function testTheWeeklyReportLineIsDroppedFromTheDemoReports(): void
+    {
+        $this->assertSame([], $this->build());
+        $this->assertStringContainsString('id="weekly-note"', (string) file_get_contents($this->root . '/public/reports.html'));
+        $html = $this->out('demo/reports.html');
+        $this->assertStringNotContainsString('weekly-note', $html);
+        $this->assertStringNotContainsString('Need it on paper', $html);
+    }
+
+    public function testCheckinListsTheDemoRoomsAsLinks(): void
+    {
+        $this->assertSame([], $this->build());
+        $html = $this->out('demo/checkin.html');
+        $this->assertStringContainsString('<h1>Room check-in</h1>', $html);
+        $tokens = json_decode((string) file_get_contents($this->root . '/site/demo-data/checkin.json'), true)['tokens'];
+        $this->assertNotEmpty($tokens);
+        foreach ($tokens as $token => $name) {
+            $this->assertStringContainsString('<a href="checkin.html?token=' . $token . '">' . htmlspecialchars($name) . '</a>', $html);
+        }
+        $this->assertStringNotContainsString('demo-rooms', $this->out('demo/dashboard.html'));
+    }
+
+    public function testARoomTokenThatIsNotLettersAndDigitsFailsTheBuild(): void
+    {
+        file_put_contents($this->root . '/site/demo-data/checkin.json', '{"tokens":{"a\"><script>":"Room"},"bad_token":{"status":404,"message":"x"}}');
+        $errors = $this->build();
+        $this->assertContains('site/demo-data/checkin.json: a room token must be letters and digits with a name', $errors);
+        $this->assertStringNotContainsString('<script>"', $this->out('demo/checkin.html'));
+    }
+
     public function testALinkToAnAppPageOutsideTheDemoLosesItsHref(): void
     {
         $dash = (string) file_get_contents($this->root . '/public/dashboard.html');
@@ -224,7 +275,7 @@ final class DemoBuildTest extends TestCase
     {
         unlink($this->root . '/public/zones.html');
         unlink($this->root . '/public/assets/js/zones.js');
-        foreach (['dashboard', 'reports', 'alerts', 'rules'] as $page) {
+        foreach (['dashboard', 'reports', 'planner', 'alerts', 'rules'] as $page) {
             $html = (string) file_get_contents($this->root . "/public/$page.html");
             file_put_contents($this->root . "/public/$page.html", preg_replace('~<a href="zones\.html"[^>]*>Zones</a>~', '', $html));
         }
