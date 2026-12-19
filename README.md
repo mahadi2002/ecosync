@@ -40,7 +40,7 @@ Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS +
 
 Re-running `schema.sql` drops and recreates all tables, so it also wipes the data. Run `seed.sql` again after it.
 
-**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, the savings split per rule needs `004_savings_by_rule.sql`, real devices over MQTT (SCRUM-93) need `005_device_driver.sql`, and the exam-week and holiday scenarios (SCRUM-82) need `009_scenario_days.sql`. Import them in number order.
+**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, the savings split per rule needs `004_savings_by_rule.sql`, real devices over MQTT (SCRUM-93) need `005_device_driver.sql`, the exam-week and holiday scenarios (SCRUM-82) need `009_scenario_days.sql`, sites, floors and units above rooms (SCRUM-110) need `012_sites_floors_units.sql`, which puts every existing room under the site "UIU campus", and the household appliance categories and amps entry (SCRUM-111) need `013_appliance_categories.sql`. Import them in number order.
 
 ### Demo login
 
@@ -206,7 +206,8 @@ await Api.post('api/zones.php', { name: 'Room 303', floor: '3', type: 'CLASSROOM
           active_load: {watts, devices_on, devices_total},                             // sum of rated_watt of ON devices
           today_carbon: {kwh, kg},
           carbon_saved: {kg, run_at} },                                                        // kg null before the first savings run
-  zones: [ { id, name, floor, type, occupied, load_watts, devices: [ {id, name, category, rated_watt, safety_critical, state, override_until, ...} ] } ],
+  zones: [ { id, name, floor, type, occupied, load_watts, devices: [ {id, name, category, rated_watt, safety_critical, state, override_until, ..., source, watt_source, energy_basis} ],
+             site_id, site_name, floor_id, floor_name, unit_id, unit_name } ],                 // SCRUM-110, SCRUM-111
   best_window: { from, to, avg_w_m2, reason, source } | null }                         // SCRUM-85
 ```
 
@@ -267,6 +268,52 @@ Rules run after every tick in `priority` order, lowest number first. The first r
 - **Seeding.** New installs get the rules from `seed.sql`; existing databases from migrations `008_rule5_lights_on.sql` and `010_comfort_rules.sql`.
 
 **Scenario picker (SCRUM-84).** For the Super Admin, the simulation panel has a "Kind of day" dropdown (the scenarios from `GET /api/scenarios.php`). Picking another day asks to confirm, then sends `reset` with its `scenario_id`: the clock goes back to 00:00, pauses, and the day replays that scenario. With one scenario the dropdown is shown but disabled.
+
+## Sites, floors and units (SCRUM-110)
+
+Rooms (zones) sit in places above them: a **site** (type `HOME`, `FLAT`, `OFFICE_BUILDING`, `OFFICE_FLOOR`, `SOCIETY` or `CAMPUS`) has **floors**, a floor has **units** (`OFFICE`, `FLAT`, `SHOP`, `LAB`, `COMMON_AREA` or `OTHER`), and every room belongs to one unit. The UIU floor is the first site, "UIU campus", with the floors "Floor 0", "Floor 3" and "Floor 4" and one unit per floor named like the floor. The dashboard shows the rooms under their floor and unit headings.
+
+| Call | Body | Who |
+|---|---|---|
+| `GET /api/sites.php` | | Anyone logged in: every site with its `floors` and their `units`, plus `is_default` and `can_manage` |
+| `POST /api/sites.php` | `{name, type}` | Any active user; that user becomes the site's creator (`created_by`) |
+| `PUT /api/sites.php?id=N` | `{name, type?}` | The site's creator or the Super Admin |
+| `DELETE /api/sites.php?id=N` | | Same; only a site with no floors and no rooms (409 otherwise). The default site is never deleted |
+| `POST /api/floors.php` | `{site_id, label, sort_order?}` | Same; `sort_order` defaults to one above the top floor |
+| `PUT` / `DELETE /api/floors.php?id=N` | `{label?, sort_order?}` | Same; delete only without units |
+| `POST /api/units.php` | `{floor_id, name, type?}` | Same; `type` defaults to `OTHER` |
+| `PUT` / `DELETE /api/units.php?id=N` | `{name?, type?}` | Same; delete only without rooms |
+
+Everyone else gets 403, every write needs the CSRF token, and the demo account changes nothing. A floor label is unique in its site and a unit name in its floor (409).
+
+**Rooms.** `POST /api/zones.php` also takes `unit_id`; the floor number is then optional and defaults to the floor's `sort_order`. Rooms of another site are added, changed and deleted by that site's creator and the Super Admin. Rooms of the default site keep their old rules: any admin adds and edits them, the Super Admin deletes them, and a room sent with only a floor number goes to the unit "Floor N" (made if missing). Room names are unique **per site**, so two sites can each have a "Room 1"; the same name twice in one site is a 409. `GET /api/zones.php` and the dashboard add `site_id`, `site_name`, `floor_id`, `floor_name`, `unit_id` and `unit_name` to every room and keep all the old fields.
+
+**How the database keeps it right.** MySQL cannot put a unique key across a join, so `zones` stores `site_id` next to `unit_id` with `UNIQUE (site_id, name)`. `floors` and `units` store the site id too, and composite foreign keys (`units (floor_id, site_id)` to `floors`, `zones (unit_id, site_id)` to `units`) refuse a room whose site differs from its unit's.
+
+**The simulation.** The scenario files name rooms and devices of the default site (the lowest site id, "UIU campus"), so the simulation looks names up only inside that site (`SiteRepository::DEFAULT_SITE_SQL`). A room called "Room 301" in another site gets no scenario rows. Limiting what each tenant can see is not built yet.
+
+## Set up a place (SCRUM-112)
+
+A new user describes their place in a guided wizard, `setup.html`, one step per screen: the type of place (home, flat, office floor, office building or society), its name and floors, its units and rooms, the appliances in each room, and a summary. A home or a flat skips the floors and units: it is saved as one floor, "Main floor", with one unit named after the place. Nothing is saved until **Save my place** on the summary.
+
+**When it opens.** After logging in, an active user who is not the Super Admin, is not the demo account and has created no site yet goes to the wizard instead of the dashboard. **Skip for now** goes to the dashboard, and that browser remembers it for the next login. The dashboard has a **Set up a place** button next to "Zones and devices" for adding another place later. The demo account can walk through the wizard (with **Try with a sample flat**) but cannot save.
+
+**Appliances.** Each row picks an item from the appliance catalogue (`GET /api/appliances.php`), with how many, the watts (filled with the typical value; type the W from the rating sticker if you can) and the hours a day it runs. A label that shows only amps can be entered as amps instead: the watts are 220 x A and marked estimated. A count above 1 makes that many devices, numbered "Ceiling fan 1", "Ceiling fan 2"; the hours are used only for the estimate.
+
+**Estimate.** kWh a day = watts x hours x count / 1000, so a 75 W fan for 8 hours a day is 0.6 kWh. A month is 30 days, and the bill uses `tariff_bdt_per_kwh` from the settings table. The same arithmetic is in `public/assets/js/estimate.js` (the summary) and `App\Devices\EnergyEstimate` (the answer after saving).
+
+| Call | Body | Who |
+|---|---|---|
+| `GET /api/setup.php` | | Anyone logged in: `needs_setup`, `can_save`, `tariff_bdt_per_kwh`, `days_per_month`, the types and the limits |
+| `POST /api/setup.php` | `{type, name, rooms: [...]}` for `HOME` and `FLAT`, `{type, name, floors: [{label, units: [{name, type, rooms: [...]}]}]}` for the others | Any active user except the demo account (403); 201 with the site, the counts and the estimate |
+
+A room is `{name, type, appliances: [{appliance_key, name?, count, hours, rated_watt? or amps?}]}`. The server checks everything before it writes anything: names are required (the place and units up to 100 characters, floors up to 50, appliance names up to 90), counts 1 to 50, hours 0 to 24, watts 1 to 20000, at most 50 floors, 50 units a floor, 30 rooms a unit, 30 appliance rows a room and 500 devices in one save. An office floor has exactly one floor. Floor labels must differ in the place, unit names on a floor and room names in a unit (400). A room name used in more than one unit gets the unit's name after it, "Bedroom (Flat 2A)", because room names are unique per site. The save runs `SiteService`, `ZoneService` and `DeviceService` inside one transaction (`App\Services\SetupService`), so a failure half way leaves no rows.
+
+**Devices in your own site.** As with rooms, devices follow their site: in the default site any admin adds and edits devices and the Super Admin deletes them, as before; in any other site the site's creator and the Super Admin add, edit and delete them, and everyone else gets 403.
+
+**Sensors.** The summary's **Connect sensors** opens the sensor keys on the Zones page. Only the Super Admin makes sensor keys today, so other users are told to ask for one.
+
+**Browser test.** `node tests/browser/setup-wizard.mjs http://127.0.0.1:8090/` (Playwright with Chromium) signs up and approves a new account, walks the wizard at 390 px in light and dark theme, checks the 0.6 kWh fan and saves the sample flat.
 
 ## QR check-in (SCRUM-32)
 
@@ -340,7 +387,7 @@ What a chosen set of rules would save on a chosen scenario day, before anyone tu
 
 Besides the fixed-threshold alerts, `AlertService::scan()` raises **ANOMALY** (WARNING) when a device behaves unlike its own normal use. There is at most one per device per simulated day, read or not. Safety-critical devices never raise one.
 
-- **Overnight:** ON and drawing power between 23:00 and 06:00 while its zone has been empty for an hour or more, for example "Projector-301 has been on overnight in an empty room (Room 301)". EV chargers are left out, since charging overnight is normal, and so is a device at 0 W.
+- **Overnight:** ON and drawing power between 23:00 and 06:00 while its zone has been empty for an hour or more, for example "Projector-301 has been on overnight in an empty room (Room 301)". EV chargers, fridges and freezers are left out, since running overnight is normal for them, and so is a device at 0 W.
 - **Spike:** its last 3 readings are all above 1.5 times its usual watts for this hour, for example "AC-Lab4 is drawing 2.2 kW, usually 1.4 kW at this hour". The usual value is the median of each day's average for that hour over the 7 days before. With no earlier day (a single simulated day) there is no spike check.
 - **Cost:** two queries for all devices per scan (`AlertRepository::hourlyBaseline()` and `latestReadings()`).
 - **Where it shows:** migration `011_anomaly_alert.sql` adds the type, and the Alerts page labels it "Unusual use".
@@ -354,6 +401,32 @@ A one-page summary of one ISO week, for the facility manager to print or save as
 | `GET /api/reports/weekly.php?week=2026-W52` | SA, AO | The report for that week. Without `week`, the week of the simulated day (`sim_state.sim_time`, else today in Asia/Dhaka). 401 logged out, 405 for other methods, 400 for a bad week |
 
 The week is `YYYY-Www`, years 2020 to 2100, weeks 01 to 53 (a week 53 must exist in that year), and runs Monday 00:00 to Sunday 23:59:59 of simulated time. The answer has `totals` (kWh = SUM(watts) / 60000, kg CO2 and BDT from the settings `carbon_factor_kg_per_kwh` and `tariff_bdt_per_kwh`), `days` (7 entries, zero-filled), `busiest_day`, `savings` (`latest`: the newest savings comparison of all, whatever the week, with its `by_rule` split, or `null`; runs are stamped with the real clock, so they cannot be matched to a simulated week) and `alerts` (`total` and `by_type` for alerts whose `sim_time` is in the week).
+
+## Monthly report (SCRUM-111)
+
+The same report for a whole month, on `monthly.html` (linked from the weekly summary and from Reports). `src/Services/MonthlyReportService.php` builds it on `WeeklyReportService::period()`, the calculation the weekly report uses, so a week inside the month shows the same kWh on both pages.
+
+| Call | Who | Does |
+|---|---|---|
+| `GET /api/reports/monthly.php?month=2026-12` | SA, AO | The report for that month. Without `month`, the month of the simulated day. 401 logged out, 405 for other methods, 400 for a bad month |
+
+The month is `YYYY-MM`, years 2020 to 2100, and runs from the 1st 00:00 to the last day 23:59:59 of simulated time. The answer has the weekly report's `totals`, `savings` and `alerts`, plus `days` (every day of the month, zero-filled), `weeks` (one row per ISO week, counting only its days in this month, with kWh, kg CO2 and BDT) and `busiest_day`. The total is the sum of the days and of the weeks.
+
+Both reports also have `by_device` (kWh per device, biggest first) and `energy_basis` (`measured_kwh` and `estimated_kwh`). A device's energy is **measured** when its sensor last reported inside the period (or within 10 minutes after it), and **estimated** otherwise, because a label's watts are a maximum. Only the sensor's last report is kept, so an older period of a device whose sensor still reports reads as estimated: it errs on the side of "estimated". The dashboard marks each device the same way in `energy_basis`, against the last 10 minutes.
+
+## Appliances and label watts (SCRUM-111)
+
+Devices have ten categories: `HVAC`, `LIGHTING`, `EV_CHARGER`, `IT_LOAD`, and for homes and offices `FAN`, `REFRIGERATION`, `ENTERTAINMENT`, `KITCHEN`, `WATER_PUMP` and `OTHER` (`App\Devices\DeviceCategories`, migration `013_appliance_categories.sql`). The rules act on a category by name, so the new ones are left alone: lights off in empty zones still switches off `LIGHTING` only, and the AC rules act on `HVAC` only. The overnight anomaly check leaves out fridges and freezers as it does EV chargers.
+
+`GET /api/appliances.php` (any logged-in user, read-only) returns the appliance catalogue in `src/Devices/appliance-catalogue.json`: common Bangladeshi household and office items, each with a typical label wattage, a hint on where to find the real number, and `auto_off_safe`. The wattages are typical and rounded, not measured.
+
+`POST /api/devices.php` takes the watts in one of three ways, and `devices.watt_source` records which:
+
+- `rated_watt`: the W printed on the label (`LABEL`).
+- `amps`: for a label that shows only A, the watts are 220 x A, rounded (`AMPS_ESTIMATE`). 0.5 A is saved as 110 W. It is rough for motors such as fans, pumps and fridges.
+- neither, with `appliance_key`: the catalogue's typical watts (`TYPICAL`).
+
+`appliance_key` also fills in the name and category when they are left out. An entry with `auto_off_safe: false` (fridge, freezer, water pump, medical equipment and a few more) makes the new device safety-critical, so no rule switches it off. Only the Super Admin can turn that off, by sending `safety_critical: false`.
 
 ## Real devices (SCRUM-93)
 

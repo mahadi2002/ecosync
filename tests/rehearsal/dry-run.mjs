@@ -102,6 +102,12 @@ try {
   await users.getByRole('button', { name: 'Approve Demo Operator' }).click();
   seen.approved = await message(users, /approved/);
   await login(op, OP);
+  // SCRUM-112: a new account's first login opens the set-up wizard; the campus Operator skips it.
+  await op.waitForURL(/setup|dashboard/);
+  if (op.url().includes('setup')) {
+    seen.setup_wizard = 'opened';
+    await op.click('#skip');
+  }
   await op.waitForURL(/dashboard/);
   seen.op_role = await text(op, '#role');
   check(await op.locator('#users-link').isHidden(), 'Operator sees the Users link');

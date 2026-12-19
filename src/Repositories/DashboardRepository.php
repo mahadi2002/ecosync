@@ -13,9 +13,10 @@ class DashboardRepository
     }
 
     /**
-     * Every zone, by floor and name. occupied is read the way the simulation reads it:
-     * the latest occupancy_log row (scenario or QR) at or before the simulated time, and
-     * empty if there is none. Only without a sim_state row does zones.occupied count.
+     * Every zone, by site, floor (bottom up), unit and name, with the names of its site, floor and
+     * unit (SCRUM-110). occupied is read the way the simulation reads it: the latest
+     * occupancy_log row (scenario or QR) at or before the simulated time, and empty if there is
+     * none. Only without a sim_state row does zones.occupied count.
      *
      * @return list<array<string, mixed>>
      */
@@ -27,10 +28,15 @@ class DashboardRepository
                          ELSE COALESCE((SELECT o.occupied FROM occupancy_log o
                                         WHERE o.zone_id = z.id AND o.sim_time <= s.sim_time
                                         ORDER BY o.sim_time DESC, o.id DESC LIMIT 1), 0)
-                    END AS occupied
+                    END AS occupied,
+                    z.site_id, st.name AS site_name, f.id AS floor_id, f.label AS floor_name,
+                    z.unit_id, u.name AS unit_name
              FROM zones z
              LEFT JOIN sim_state s ON s.id = 1
-             ORDER BY z.floor, z.name, z.id'
+             LEFT JOIN sites st ON st.id = z.site_id
+             LEFT JOIN units u ON u.id = z.unit_id
+             LEFT JOIN floors f ON f.id = u.floor_id
+             ORDER BY z.site_id, f.sort_order, f.label, u.name, z.name, z.id'
         )->fetchAll();
     }
 
@@ -38,7 +44,7 @@ class DashboardRepository
     public function devices(): array
     {
         return $this->pdo->query(
-            'SELECT id, zone_id, name, category, rated_watt, priority, safety_critical, state,
+            'SELECT id, zone_id, name, category, rated_watt, watt_source, priority, safety_critical, state,
                     override_until, active_hours, energy_kwh, sensor_seen_at
              FROM devices ORDER BY zone_id, name, id'
         )->fetchAll();

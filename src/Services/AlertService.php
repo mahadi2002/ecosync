@@ -29,6 +29,8 @@ final class AlertService
     /** Overnight, for the "left on all night" anomaly: from 23:00 to 06:00. */
     private const NIGHT_FROM = '23:00';
     private const NIGHT_TO = '06:00';
+    /** SCRUM-111: categories that are meant to run overnight, so an empty room is no anomaly. */
+    private const RUNS_OVERNIGHT = ['EV_CHARGER', 'REFRIGERATION'];
     public const MAX_LIMIT = 200;
     private const DEFAULT_START = '09:00';
     private const DEFAULT_END = '18:00';
@@ -108,7 +110,7 @@ final class AlertService
      * simulated day. Safety-critical devices are left out: they are meant to run all the time.
      * - Overnight: ON and drawing power (its latest reading above 0 W) between 23:00 and 06:00, while
      *   its zone has been empty for an hour or more. An idle device is not waste, and neither is an EV
-     *   charging overnight (often the cleanest and cheapest time to charge).
+     *   charging overnight (often the cleanest and cheapest time to charge) or a fridge or freezer.
      * - Spike: its last 3 readings are all over 1.5 times its usual watts for this hour (the median
      *   of the 7 days before; with no earlier day there is no baseline and no spike check).
      * Two queries for all devices (baseline and latest readings), whatever the number of devices.
@@ -134,7 +136,7 @@ final class AlertService
             if ($usual !== null && $usual > 0 && count($recent) === self::SPIKE_READINGS
                 && min($recent) > self::SPIKE_FACTOR * $usual) {
                 $message = sprintf('%s is drawing %s kW, usually %s kW at this hour', $d['name'], self::kw($recent[0]), self::kw($usual));
-            } elseif ($night && $d['empty_for_hour'] && $d['category'] !== 'EV_CHARGER' && $d['watts'] !== null && $d['watts'] > 0) {
+            } elseif ($night && $d['empty_for_hour'] && !in_array($d['category'], self::RUNS_OVERNIGHT, true) && $d['watts'] !== null && $d['watts'] > 0) {
                 $message = sprintf('%s has been on overnight in an empty room (%s)', $d['name'], $d['zone_name']);
             }
             if ($message !== null && $this->alerts->insertOncePerSimDay('ANOMALY', $d['id'], 'WARNING', $message, $simTime)) {
