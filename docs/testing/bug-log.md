@@ -50,6 +50,7 @@ Found before the formal test runs, by code review, the automated checks or the s
 | 19 Dec 2026 | Reports (savings) | Rule 2's setpoint saving never reached the report (0 kWh), and the EV bay's QR code failed check-in | Review of PR #64 | Major | PR #64 |
 | 19 Dec 2026 | Dashboard, Live activity | A manual switch showed the laptop's real time while rule decisions showed the simulated time | Rehearsal | Minor | Manual switches log the simulated time (SCRUM-77) |
 | 19 Dec 2026 | Rules | Lights did not come back on when a room filled | Rehearsal | Minor | Rule 5 (SCRUM-77) |
+| 19 Dec 2026 | API (zones, devices, rules) | A list sent where text belongs gave a 500 instead of a validation message | Manual test TC-11 (SCRUM-60) | Minor | SCRUM-107, PR #71: 400 "<field> must be text"; TC-11 rerun and passed |
 | 19 Dec 2026 | Rules | A charger paused at high carbon was never restarted, and a raised setpoint was never put back | Report review | Minor | Comfort rules 6 to 8 (SCRUM-90) |
 
 ## Accepted (known limitations)
