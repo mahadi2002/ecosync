@@ -12,6 +12,7 @@ use App\Simulation\EnergyIntegrator;
 use App\Simulation\NoRules;
 use App\Simulation\RuleRunner;
 use App\Simulation\ScenarioLoader;
+use App\Simulation\ScenarioRow;
 use App\Simulation\SimulationEngine;
 use App\Simulation\StateTrackingRunner;
 use Throwable;
@@ -31,6 +32,12 @@ use Throwable;
  * Both replays start with every device ON so that they start the same, whatever the last
  * demo or manual switch left behind. That is "nobody switches anything off", which is
  * what automation off means; the scenario's readings decide how much each device draws.
+ *
+ * CO2 is counted by time of day: each kWh, in both replays, at the grid carbon the scenario
+ * sets at that time ("17:00,carbon,grid,680"), the same values the rules decide on. Before the
+ * scenario's first carbon row, or in a scenario with none, the carbon_factor_kg_per_kwh setting
+ * is used. So a kWh a rule saves in the high-carbon evening counts for more CO2 than one saved
+ * at noon. Money stays one tariff for the whole day.
  */
 final class SavingsCalculator
 {
@@ -45,7 +52,7 @@ final class SavingsCalculator
 
     public function __construct(
         private readonly SimulationRepository $simulation,
-        ScenarioLoader $loader,
+        private readonly ScenarioLoader $loader,
         private readonly SavingsRepository $savings,
         private readonly SettingsRepository $settings,
         RuleRunner $automatedRules,
@@ -83,17 +90,25 @@ final class SavingsCalculator
                 throw new ConflictException('Pick a scenario for the simulation first.');
             }
             $day = substr($state['sim_time'], 0, 10);
-            [$baselineByDevice, $automatedByDevice] = $this->replayBoth($state, null);
-
             [$factor, $tariff] = $this->factors();
-            $result = self::compare(array_sum($baselineByDevice), array_sum($automatedByDevice), $factor, $tariff);
+            $replays = $this->replayBoth($state, null, $factor);
+
+            $result = self::compare(
+                array_sum($replays['baseline_kwh']),
+                array_sum($replays['automated_kwh']),
+                $factor,
+                $tariff,
+                array_sum($replays['baseline_kg']) - array_sum($replays['automated_kg']),
+            );
             $byRule = self::splitByRule(
-                $baselineByDevice,
-                $automatedByDevice,
+                $replays['baseline_kwh'],
+                $replays['automated_kwh'],
                 $this->automatedRunner->touchedBy(),
                 $this->automatedRunner->rules(),
                 $factor,
                 $tariff,
+                $replays['baseline_kg'],
+                $replays['automated_kg'],
             );
             $id = $this->savings->insertRun(
                 (int) $state['scenario']['id'],
@@ -112,6 +127,7 @@ final class SavingsCalculator
                 ...$result,
                 'by_rule' => $byRule,
                 'carbon_factor_kg_per_kwh' => $factor,
+                'carbon_by_time' => $replays['carbon_by_time'],
                 'tariff_bdt_per_kwh' => $tariff,
                 'step_minutes' => self::STEP_MINUTES,
                 'automation_available' => $this->automationAvailable(),
@@ -137,17 +153,19 @@ final class SavingsCalculator
     /**
      * The savings maths (FR-16): kWh saved, then kg CO2 and BDT from the settings.
      * Negative when automation used more, for example a rule that starts delayed loads.
+     * $co2SavedKg, when given, is the CO2 already counted by time of day; otherwise the kWh
+     * saved times the flat carbon factor.
      *
      * @return array{baseline_kwh: float, automated_kwh: float, saved_kwh: float, co2_saved_kg: float, bdt_saved: float}
      */
-    public static function compare(float $baselineKwh, float $automatedKwh, float $carbonFactor, float $tariff): array
+    public static function compare(float $baselineKwh, float $automatedKwh, float $carbonFactor, float $tariff, ?float $co2SavedKg = null): array
     {
         $saved = $baselineKwh - $automatedKwh;
         return [
             'baseline_kwh' => round($baselineKwh, 3),
             'automated_kwh' => round($automatedKwh, 3),
             'saved_kwh' => round($saved, 3),
-            'co2_saved_kg' => round($saved * $carbonFactor, 3),
+            'co2_saved_kg' => round($co2SavedKg ?? $saved * $carbonFactor, 3),
             'bdt_saved' => round($saved * $tariff, 2),
         ];
     }
@@ -158,11 +176,15 @@ final class SavingsCalculator
      * whole saving is that rule's. Otherwise (two rules touched it, or it changed with no rule)
      * the saving goes to "combined", shown as its own row rather than guessed, so the rules
      * plus combined always add up to the total saving.
+     * With $baselineKgByDevice and $automatedKgByDevice (CO2 counted by time of day), a rule's kg
+     * is its devices' kg saved the same way; without them, its kWh times the flat factor.
      *
      * @param array<int, float> $baselineByDevice device id => kWh with automation off
      * @param array<int, float> $automatedByDevice device id => kWh with the rules on
      * @param array<int, list<int>> $touchedBy device id => rules that changed it
      * @param array<int, array{name: string, decisions: int}> $rules rule id => name and applied decisions
+     * @param array<int, float>|null $baselineKgByDevice device id => kg CO2 with automation off
+     * @param array<int, float>|null $automatedKgByDevice device id => kg CO2 with the rules on
      * @return array{rules: list<array{rule_id: int, name: string, decisions: int, kwh: float, kg: float, bdt: float}>,
      *               combined: array{kwh: float, kg: float, bdt: float}|null}
      */
@@ -173,29 +195,39 @@ final class SavingsCalculator
         array $rules,
         float $carbonFactor,
         float $tariff,
+        ?array $baselineKgByDevice = null,
+        ?array $automatedKgByDevice = null,
     ): array {
+        $byTime = $baselineKgByDevice !== null && $automatedKgByDevice !== null;
         $kwh = array_fill_keys(array_keys($rules), 0.0);
+        $kg = $kwh;
         $combined = 0.0;
+        $combinedKg = 0.0;
         foreach ($baselineByDevice + $automatedByDevice as $deviceId => $_) {
             $saved = ($baselineByDevice[$deviceId] ?? 0.0) - ($automatedByDevice[$deviceId] ?? 0.0);
+            $savedKg = $byTime
+                ? ($baselineKgByDevice[$deviceId] ?? 0.0) - ($automatedKgByDevice[$deviceId] ?? 0.0)
+                : $saved * $carbonFactor;
             $by = $touchedBy[$deviceId] ?? [];
             if (count($by) === 1 && isset($kwh[$by[0]])) {
                 $kwh[$by[0]] += $saved;
+                $kg[$by[0]] += $savedKg;
             } else {
                 $combined += $saved;
+                $combinedKg += $savedKg;
             }
         }
-        $money = static fn (float $k): array => [
+        $money = static fn (float $k, float $c): array => [
             'kwh' => round($k, 3),
-            'kg' => round($k * $carbonFactor, 3),
+            'kg' => round($c, 3),
             'bdt' => round($k * $tariff, 2),
         ];
         $rows = [];
         foreach ($rules as $ruleId => $rule) {
-            $rows[] = ['rule_id' => $ruleId, 'name' => $rule['name'], 'decisions' => $rule['decisions'], ...$money($kwh[$ruleId])];
+            $rows[] = ['rule_id' => $ruleId, 'name' => $rule['name'], 'decisions' => $rule['decisions'], ...$money($kwh[$ruleId], $kg[$ruleId])];
         }
         usort($rows, static fn (array $a, array $b): int => [$b['kwh'], $a['rule_id']] <=> [$a['kwh'], $b['rule_id']]);
-        return ['rules' => $rows, 'combined' => abs($combined) < 0.0005 ? null : $money($combined)];
+        return ['rules' => $rows, 'combined' => abs($combined) < 0.0005 ? null : $money($combined, $combinedKg)];
     }
 
     /**
@@ -223,11 +255,20 @@ final class SavingsCalculator
     /**
      * One replay of the day, integrated over $readings (by default the readings this replay stored).
      *
+     * @param array<int, float> $carbonFrom second of the day => kg CO2 per kWh from then on
      * @param list<array{device_id: int, second: int, watts: float}>|null $readings
-     * @return array{0: array<int, float>, 1: list<array{device_id: int, second: int, watts: float}>} device id => kWh, and the readings used
+     * @return array{0: array<int, float>, 1: list<array{device_id: int, second: int, watts: float}>, 2: array<int, float>}
+     *         device id => kWh, the readings used, and device id => kg CO2
      */
-    private function replay(SimulationEngine $engine, StateTrackingRunner $runner, string $dayStart, string $dayEnd, ?array $readings = null): array
-    {
+    private function replay(
+        SimulationEngine $engine,
+        StateTrackingRunner $runner,
+        string $dayStart,
+        string $dayEnd,
+        array $carbonFrom,
+        float $factor,
+        ?array $readings = null,
+    ): array {
         $this->savings->switchAllOn();
         $initial = $this->savings->deviceStates();
         $runner->begin($initial);
@@ -240,7 +281,12 @@ final class SavingsCalculator
         } while (!$step['day_over']);
 
         $readings ??= $this->savings->readingsOfDay($dayStart, $dayEnd);
-        return [EnergyIntegrator::kwhByDevice($readings, $runner->changes(), $initial), $readings];
+        $changes = $runner->changes();
+        return [
+            EnergyIntegrator::kwhByDevice($readings, $changes, $initial),
+            $readings,
+            EnergyIntegrator::kgCo2ByDevice($readings, $changes, $initial, $carbonFrom, $factor),
+        ];
     }
 
     /**
@@ -265,12 +311,18 @@ final class SavingsCalculator
             if ($state['running']) {
                 throw new ConflictException('Pause the simulation before a what-if.');
             }
-            [$baselineByDevice, $automatedByDevice] = $this->replayBoth($state, $scenario['id']);
+            [$factor, $tariff] = $this->factors();
+            $replays = $this->replayBoth($state, $scenario['id'], $factor);
         } finally {
             $this->savings->releaseLock();
         }
-        [$factor, $tariff] = $this->factors();
-        $result = self::compare(array_sum($baselineByDevice), array_sum($automatedByDevice), $factor, $tariff);
+        $result = self::compare(
+            array_sum($replays['baseline_kwh']),
+            array_sum($replays['automated_kwh']),
+            $factor,
+            $tariff,
+            array_sum($replays['baseline_kg']) - array_sum($replays['automated_kg']),
+        );
         return [
             'baseline_kwh' => $result['baseline_kwh'],
             'automated_kwh' => $result['automated_kwh'],
@@ -278,12 +330,14 @@ final class SavingsCalculator
             'kg' => $result['co2_saved_kg'],
             'bdt' => $result['bdt_saved'],
             'by_rule' => self::splitByRule(
-                $baselineByDevice,
-                $automatedByDevice,
+                $replays['baseline_kwh'],
+                $replays['automated_kwh'],
                 $this->automatedRunner->touchedBy(),
                 $this->automatedRunner->rules(),
                 $factor,
                 $tariff,
+                $replays['baseline_kg'],
+                $replays['automated_kg'],
             ),
             'scenario' => $scenario,
         ];
@@ -294,9 +348,12 @@ final class SavingsCalculator
      * back, even if a replay failed.
      *
      * @param array<string, mixed> $state the engine state before the run
-     * @return array{0: array<int, float>, 1: array<int, float>} device id => kWh, automation off and on
+     * @param float $factor kg CO2 per kWh where the scenario sets no grid carbon
+     * @return array{baseline_kwh: array<int, float>, automated_kwh: array<int, float>,
+     *               baseline_kg: array<int, float>, automated_kg: array<int, float>, carbon_by_time: bool}
+     *         per device id, automation off and on; carbon_by_time is false when the scenario sets no grid carbon
      */
-    private function replayBoth(array $state, ?int $scenarioId): array
+    private function replayBoth(array $state, ?int $scenarioId, float $factor): array
     {
         $day = substr($state['sim_time'], 0, 10);
         [$dayStart, $dayEnd] = ["$day 00:00:00", "$day 23:59:59"];
@@ -305,15 +362,52 @@ final class SavingsCalculator
             if ($scenarioId !== null) {
                 $this->simulation->saveState($scenarioId, $state['sim_time'], $state['speed'], false, null);
             }
+            $carbonFrom = $this->carbonFrom();
             // Both replays use the scenario's readings from the all-on baseline. The engine stores a reading
             // only for a device that is ON, so in the automated replay a light a rule switched off would
             // lose its readings and draw nothing after a rule switches it back on (SCRUM-77).
-            [$baselineByDevice, $readings] = $this->replay($this->baselineEngine, $this->baselineRunner, $dayStart, $dayEnd);
-            [$automatedByDevice] = $this->replay($this->automatedEngine, $this->automatedRunner, $dayStart, $dayEnd, $readings);
+            [$baselineKwh, $readings, $baselineKg] = $this->replay(
+                $this->baselineEngine, $this->baselineRunner, $dayStart, $dayEnd, $carbonFrom, $factor
+            );
+            [$automatedKwh, , $automatedKg] = $this->replay(
+                $this->automatedEngine, $this->automatedRunner, $dayStart, $dayEnd, $carbonFrom, $factor, $readings
+            );
         } finally {
             $this->putBack($snapshot, $state, $dayStart, $dayEnd);
         }
-        return [$baselineByDevice, $automatedByDevice];
+        return [
+            'baseline_kwh' => $baselineKwh,
+            'automated_kwh' => $automatedKwh,
+            'baseline_kg' => $baselineKg,
+            'automated_kg' => $automatedKg,
+            'carbon_by_time' => $carbonFrom !== [],
+        ];
+    }
+
+    /**
+     * The grid carbon the clock's scenario sets through the day, as kg CO2 per kWh.
+     *
+     * @return array<int, float> second of the day => kg CO2 per kWh from then on; empty when the scenario sets none
+     */
+    private function carbonFrom(): array
+    {
+        $file = $this->simulation->scenarioAndTime()['csv_path'] ?? null;
+        return $file === null ? [] : self::carbonSteps($this->loader->load($file));
+    }
+
+    /**
+     * @param list<ScenarioRow> $rows a scenario's rows, in time order
+     * @return array<int, float> second of the day => kg CO2 per kWh from then on
+     */
+    public static function carbonSteps(array $rows): array
+    {
+        $steps = [];
+        foreach ($rows as $row) {
+            if ($row->type === ScenarioRow::CARBON) {
+                $steps[$row->minute * 60] = $row->value / 1000;
+            }
+        }
+        return $steps;
     }
 
     /**

@@ -92,4 +92,56 @@ final class EnergyIntegratorTest extends TestCase
         self::assertSame(0.0, EnergyIntegrator::stateFactor('OFF'));
         self::assertSame(0.0, EnergyIntegrator::stateFactor('PAUSED'));
     }
+
+    public function testCo2UsesTheGridCarbonInForceAtEachSecond(): void
+    {
+        // 1000 W all day; 0.55 kg/kWh until 17:00, 0.68 until 20:00, then 0.56
+        $carbon = [0 => 0.55, 17 * self::H => 0.68, 20 * self::H => 0.56];
+        $kg = EnergyIntegrator::kgCo2ByDevice([self::reading(1, 0, 1000)], [], [], $carbon, 0.55);
+        self::assertEqualsWithDelta(17 * 0.55 + 3 * 0.68 + 4 * 0.56, $kg[1], 1e-9);
+    }
+
+    public function testCo2OfADevicePausedInTheDirtyHoursIsCountedAtThoseHours(): void
+    {
+        // An EV charger paused 17:00-20:00 saves 3 kWh, all at 0.68 kg/kWh
+        $carbon = [0 => 0.55, 17 * self::H => 0.68, 20 * self::H => 0.56];
+        $readings = [self::reading(1, 0, 1000)];
+        $baseline = EnergyIntegrator::kgCo2ByDevice($readings, [], [], $carbon, 0.55)[1];
+        $paused = EnergyIntegrator::kgCo2ByDevice(
+            $readings,
+            [self::change(1, 17 * self::H, 'PAUSED'), self::change(1, 20 * self::H, 'ON')],
+            [],
+            $carbon,
+            0.55,
+        )[1];
+        self::assertEqualsWithDelta(3 * 0.68, $baseline - $paused, 1e-9);
+    }
+
+    public function testCo2BeforeTheFirstCarbonValueUsesTheFlatFactor(): void
+    {
+        // 2000 W from 06:00; flat 0.5 until 12:00, then 0.8
+        $kg = EnergyIntegrator::kgCo2ByDevice([self::reading(1, 6 * self::H, 2000)], [], [], [12 * self::H => 0.8], 0.5);
+        self::assertEqualsWithDelta(6 * 2 * 0.5 + 12 * 2 * 0.8, $kg[1], 1e-9);
+    }
+
+    public function testWithNoCarbonValuesCo2IsTheKwhTimesTheFlatFactor(): void
+    {
+        $readings = [self::reading(1, 0, 1000), self::reading(2, 8 * self::H, 500)];
+        $changes = [self::change(1, 10 * self::H, 'OFF')];
+        $kwh = EnergyIntegrator::kwhByDevice($readings, $changes);
+        $kg = EnergyIntegrator::kgCo2ByDevice($readings, $changes, [], [], 0.55);
+        foreach ($kwh as $device => $k) {
+            self::assertEqualsWithDelta($k * 0.55, $kg[$device], 1e-9);
+        }
+    }
+
+    public function testCarbonChangesOnlyTheCo2NotTheEnergy(): void
+    {
+        $readings = [self::reading(1, 0, 1000)];
+        $changes = [self::change(1, 12 * self::H, 'THROTTLED')];
+        self::assertEqualsWithDelta(18.0, EnergyIntegrator::kwh($readings, $changes), 1e-9);
+        $kg = EnergyIntegrator::kgCo2ByDevice($readings, $changes, [], [6 * self::H => 1.0], 0.0);
+        // 06:00-12:00 at 1 kW + 12:00-24:00 at 0.5 kW, all at 1 kg/kWh; nothing before 06:00
+        self::assertEqualsWithDelta(6.0 + 6.0, $kg[1], 1e-9);
+    }
 }
