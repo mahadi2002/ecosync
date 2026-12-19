@@ -20,11 +20,27 @@ final class Session
         ]);
     }
 
-    public static function logIn(int $userId): void
+    public static function logIn(int $userId, string $passwordHash): void
     {
         // New ID at login, so an ID planted before login is useless (session fixation).
         session_regenerate_id(true);
-        $_SESSION = ['user_id' => $userId];
+        $_SESSION = ['user_id' => $userId, 'password_stamp' => self::passwordStamp($passwordHash)];
+    }
+
+    /**
+     * SCRUM-108: true while the account still has the password this session logged in with.
+     * A session from before a password change (or from before this check existed) fails.
+     */
+    public static function matchesPassword(string $passwordHash): bool
+    {
+        $stamp = $_SESSION['password_stamp'] ?? null;
+        return is_string($stamp) && hash_equals(self::passwordStamp($passwordHash), $stamp);
+    }
+
+    /** A digest of the hash, so the session store never holds the hash itself. */
+    private static function passwordStamp(string $passwordHash): string
+    {
+        return hash('sha256', $passwordHash);
     }
 
     public static function logOut(): void
