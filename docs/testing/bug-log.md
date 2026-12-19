@@ -23,7 +23,7 @@ section (§5) and its limitations (§10).
 
 | Key | Title | Found by | Severity | Status | PR | Verified by |
 |---|---|---|---|---|---|---|
-| To file | Changing a password (`database/set_password.php`) does not end sessions already signed in with the old one ([live-site-checks.md](live-site-checks.md) P2) | Security pass (SCRUM-103), 19 Dec 2026 | Minor (security; to triage) | Open | | |
+| — | None open | | | | | |
 
 Rows are added as bugs are filed. The student trial (SCRUM-43) and the device, manual and accessibility runs
 (SCRUM-71 [device matrix](device-matrix.md), SCRUM-60 [manual test cases](manual-test-cases.md), SCRUM-81
@@ -51,6 +51,7 @@ Found before the formal test runs, by code review, the automated checks or the s
 | 19 Dec 2026 | Dashboard, Live activity | A manual switch showed the laptop's real time while rule decisions showed the simulated time | Rehearsal | Minor | Manual switches log the simulated time (SCRUM-77) |
 | 19 Dec 2026 | Rules | Lights did not come back on when a room filled | Rehearsal | Minor | Rule 5 (SCRUM-77) |
 | 19 Dec 2026 | API (zones, devices, rules) | A list sent where text belongs gave a 500 instead of a validation message | Manual test TC-11 (SCRUM-60) | Minor | SCRUM-107, PR #71: 400 "<field> must be text"; TC-11 rerun and passed |
+| 19 Dec 2026 | API (every signed-in call) | Changing a password (`database/set_password.php`) did not end sessions opened with the old one ([live-site-checks.md](live-site-checks.md) P2) | Security pass (SCRUM-103) | Minor (security) | SCRUM-108: each session keeps a digest of the password hash it logged in with; a changed password gives 401 on the next call. Test `PasswordChangeSessionTest`; P2 rerun and passed |
 | 19 Dec 2026 | Rules | A charger paused at high carbon was never restarted, and a raised setpoint was never put back | Report review | Minor | Comfort rules 6 to 8 (SCRUM-90) |
 
 ## Accepted (known limitations)
