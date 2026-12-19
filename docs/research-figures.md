@@ -11,6 +11,17 @@ Figures with sources for the EcoSync final report. EcoSync is a smart-building e
 - Rule: no figure is invented. Where nothing was found, the table says "not found".
 - Before the report goes out, someone should open each link and check the number.
 
+## Link check (19 December 2026)
+
+A second pass tried to open every link from the build environment. **None could be opened** (the hosts are outside its network). Web search could still confirm some figures from the publishers' own search extracts. So the status below is honest but partial: every row marked "open by hand" still needs a person with a normal browser.
+
+| Status | References | What it means |
+|---|---|---|
+| Confirmed in a search extract, 19 Dec 2026 | [5] Climate Analytics 580 g (2019); [45] NREL, evening peak 6 pm to 11 pm and the 8 pm peak; [1] Ember, 2% low-carbon electricity in 2025; [49] Ministry of Power, about 6% per °C | The number appears in the publisher's own text. Open the page once to note the page or section. |
+| Conflicts with what we cite | [7] The Daily Star (Ember data): a search extract gives about 741 g/kWh for 2023 and 723 for 2022, higher than the 694 (2024) we cite from secondary sites | Open Ember's own Bangladesh page and use its number and year. |
+| Not confirmed by search | [10]-[13] Tk 9.05/kWh for educational institutions (June 2026) | No search result showed it. Find the BERC order or one of the cited articles before quoting it. |
+| Open by hand | every other reference | Not reached from the build environment and not found in a search extract. |
+
 ---
 
 ## 1. Bangladesh grid carbon intensity
@@ -20,7 +31,7 @@ Figures with sources for the EcoSync final report. EcoSync is a smart-building e
 | Figure | Value | Where in the app |
 |---|---|---|
 | Fallback grid intensity (offline demo) | 550 gCO2/kWh | `scenarios/fallback-external.json` (`CARBON.carbonIntensity`) |
-| Scenario grid intensity, weekday (SCRUM-89) | 550 gCO2/kWh, 680 from 17:00 to 20:00, 560 after | `scenarios/uiu-weekday.csv` (`carbon` rows). **Illustrative:** the evening-peak window and level need a source (SCRUM-72). |
+| Scenario grid intensity, weekday (SCRUM-89) | 550 gCO2/kWh, 680 from 17:00 to 20:00, 560 after | `scenarios/uiu-weekday.csv` (`carbon` rows). **Illustrative:** the evening peak itself is sourced (NREL [45]: 6 pm to 11 pm), but no hourly carbon level for Bangladesh was found, so 680 g stays an assumption (section 8). |
 | Scenario solar, weekday (SCRUM-89) | 0 at night, 150 from 07:00, 420 from 10:00, 620 from 11:00 to 14:00, 380, 60 from 17:00 | `scenarios/uiu-weekday.csv` (`solar` rows). **Illustrative:** a clear December day in Dhaka needs a source (SCRUM-72). |
 | Savings factor | 0.55 kg CO2/kWh | `database/seed.sql` (`carbon_factor_kg_per_kwh`); default in `src/Services/DashboardService.php` |
 | Banner thresholds | MEDIUM from 400, HIGH from 600 gCO2/kWh | `src/Services/DashboardService.php` |
@@ -60,6 +71,7 @@ Figures with sources for the EcoSync final report. EcoSync is a smart-building e
 - Cite **Ember (2024, lifecycle, about 694 gCO2e/kWh)** as the headline grid average. Ember is an open, widely used primary dataset. It uses the same lifecycle method as Electricity Maps, the app's live source. Check the exact number on the Ember page first; we only saw it through secondary sites.
 - Cite **Climate Analytics (588 g, 2022)** as a direct-emissions cross-check.
 - Describe the app's 0.55 kg/kWh as a **conservative fixed factor**, close to the IFI combined margin (0.565, 2019). Do not present it as the current grid average.
+- **Conflict to settle first:** a search extract of The Daily Star's Ember article [7] gives about 741 g/kWh for 2023 (723 for 2022). If Ember's own page agrees, cite that instead of the 694 seen only on secondary sites; either way the app's 550 stays conservative.
 
 ---
 
@@ -204,6 +216,30 @@ Tests the floor's always-on baseline (about 31 kWh from the two safety-critical 
 
 ---
 
+## 7. AC saving per °C of setpoint raise (SCRUM-76)
+
+Rule 2 raises each running AC from 24 to 26 °C at high carbon, and `EnergyIntegrator::HVAC_REDUCTION_PER_C` counts 6% less AC power per °C.
+
+| Figure | Value | Source | Confidence |
+|---|---|---|---|
+| Saving per 1 °C raise | "about 6 per cent of electricity" per 1 °C increase in room temperature | Ministry of Power, Government of India, press release on BEE's 24 °C default AC setting (June 2018) [49] | Medium (official; seen as a search extract) |
+| Saving from 20 to 24 °C | about 24% | same [49] | Medium |
+| The 6% is a range | an industry expert: about 4-5% per °C in the 24-26 °C range, about 3% from 27 °C | Business Standard, 12 July 2018 [50] | Low (newspaper, one expert) |
+
+**Comparison with the app:** 6% per °C is the official figure, but rule 2 acts exactly in the 24-26 °C range, where the saving is probably 4-5% per °C. So the AC setpoint saving (2.19 kWh on the weekday) may be overstated by up to a third. Either keep 6% and cite [49] with this caveat, or lower the constant to 5% (owner of SCRUM-76 to decide).
+
+## 8. Grid carbon by time of day (savings report)
+
+The savings report counts CO2 at the grid carbon the scenario sets for each hour (PR #81). No hourly or marginal grid carbon figure for Bangladesh was found (web search, 19 Dec 2026). The closest support is NREL [45]: demand peaks from 6 pm to 11 pm, and in its current-grid case oil-fired plants and imports meet the peak, so evening power is likely dirtier than the day's average. The 680 g/kWh evening value therefore stays **illustrative**, and the report should say that the CO2 by hour uses illustrative values.
+
+## Source types (acceptance criterion: 80% official or peer-reviewed)
+
+Of the 50 references: 20 official or peer-reviewed ([1], [5], [6], [8], [9], [30]-[34], [36], [40]-[45], [47]-[49]); 15 manufacturer or government product data used only for device ratings ([14]-[25], [27]-[29]); 7 newspapers ([7], [10]-[13], [46], [50]); 8 secondary or other ([2]-[4], [26], [35], [37]-[39]). Counting product data as allowed for ratings, that is 70%, **below the 80% target**. To pass:
+
+- Replace the tariff news [10]-[13] with the BERC order itself once someone can open berc.portal.gov.bd.
+- Drop the secondary grid-intensity sites [2]-[4] once Ember's own page [1] is checked.
+- Replace [26] (a reseller blog) with Dell's own data [27], and [38] (an article) with VOLTTRON's own project page.
+
 ## What to cite in the report
 
 1. **Grid intensity:** Ember, Bangladesh, 2024, about 694 gCO2e/kWh (lifecycle). Cross-check: Climate Analytics, 588 gCO2/kWh (2022, direct). Say the app's 0.55 kg/kWh is a conservative fixed factor, close to the 2019 IFI combined margin (0.565).
@@ -212,6 +248,8 @@ Tests the floor's always-on baseline (about 31 kWh from the two safety-critical 
 4. **Savings evidence:** LBNL meta-analysis (24% lighting, occupancy sensors); PNNL (8-13% whole building with presence sensors, Miami to Chicago); LBNL field test (Lin et al. 2023).
 5. **Related work:** Desigo CC, VOLTTRON, Home Assistant, OpenEMS.
 6. **Scenario days:** UIU academic calendars 2026 for exam weeks and holidays; NREL (2025) for the 18:00 to 23:00 evening peak (section 6).
+7. **AC setpoint:** Ministry of Power (2018), about 6% per °C, with the 4-5% caveat in the 24-26 °C range (section 7).
+8. **CO2 by hour:** say the hourly carbon values are illustrative; no hourly data for Bangladesh was found (section 8).
 
 ## Could not verify
 
@@ -222,56 +260,110 @@ Tests the floor's always-on baseline (about 31 kWh from the two safety-critical 
 - 1-ton AC rating, server rack contents, typical lab PC draw.
 - Schneider EcoStruxure features.
 - Report dates for the UC Merced (LBNL) report and the RIT thesis.
+- Tk 9.05/kWh for educational institutions (June 2026): not found by web search on 19 Dec 2026.
+- Any hourly or marginal grid carbon figure for Bangladesh.
+- Every link not listed as confirmed in the link check above.
 
 ## References
 
-Items 1 to 39 accessed 2026-12-17; items 40 to 48 accessed 2026-12-19.
+IEEE style. Items [1]-[39] accessed Dec. 17, 2026; [40]-[48] Dec. 19, 2026; [49]-[50] Dec. 19, 2026. "Accessed" here means found by web search; see the link check at the top for what was confirmed.
 
-1. Ember. Bangladesh country profile. https://ember-climate.org/countries-and-regions/countries/bangladesh
-2. MapTheory. Carbon Intensity of Electricity (2024). https://maptheory.org/stats/carbon-intensity-of-electricity
-3. EMIZ. Ember factors. https://www.emiz.com.au/factors/ember
-4. LowCarbonPower. Bangladesh. https://lowcarbonpower.org/region/Bangladesh
-5. Climate Analytics. 1.5°C national pathways: Bangladesh, power sector. https://1p5ndc-pathways.climateanalytics.org/countries/bangladesh/sectors/power
-6. UNFCCC / IFI TWG. Harmonized Grid Emission Factor data set (July 2019). https://unfccc.int/sites/default/files/resource/Harmonized_Grid_Emission_factor_data_set.pdf
-7. The Daily Star (Reuters). Bangladesh power system gets dirtier on rapid coal use growth. https://www.thedailystar.net/business/news/bangladesh-power-system-gets-dirtier-rapid-coal-use-growth-3582036
-8. IEA. Emissions Factors 2023: methodology. https://www.iea.org/files/bf862218-7fd8-4637-aca6-5a347b6ca4f1/IEA_Methodology_Emission_Factors_2023.pdf
-9. IGES. List of Grid Emission Factors. https://www.iges.or.jp/en/pub/list-grid-emission-factor/en
-10. The Financial Express. Electricity prices hiked across the board (June 2026). https://thefinancialexpress.com.bd/economy/electricity-prices-hiked-across-the-board
-11. Dhaka Tribune. How much does electricity tariff increase per... (June 2026). https://www.dhakatribune.com/bangladesh/power-energy/411666/how-much-does-electricity-tariff-increase-per
-12. Bonik Barta. Electricity prices rise 16.68% at consumer level (June 2026). https://en.bonikbarta.com/bangladesh/T3ODBusg0TtWzpST
-13. The Business Standard. Power tariff hiked 16.7% as govt moves to cut subsidy burden (June 2026). https://www.tbsnews.net/bangladesh/energy/retail-power-tariff-hiked-tk152-amid-subsidy-cuts-1453181
-14. Haier Pakistan. HSU-18HPM012SDC 1.5 ton inverter AC specs. https://www.haier.com/pk/air-conditioners/hsu-18hpm012sdc-w--t3.shtml
-15. Panasonic MEA. CS-US18ZKD. https://www.panasonic.com/mea/en/consumer/air-solutions/residential-air-conditioners/wall-type/cs-us18zkd.html
-16. Hitachi India. Fixed-speed split AC spec sheet. https://hitachi.co.in/pdf/resources/consumer-durables/fixed-speed-split-air-conditioners/spe-1456289885.pdf
-17. Panasonic India. CS/CU-XU24YKYF specs. https://www.panasonic.com/in/consumer/air-conditioners/split-ac/cs-cu-xu24ykyf.specs.html
-18. Panasonic MEA. CS-US24ZKD specs. https://panasonic.com/mea/en/consumer/air-solutions/residential-air-conditioners/wall-type/cs-us24zkd.specs.html
-19. Haier Pakistan. HSU-24CFCM/023L specs. https://www.haier.com/pk/air-conditioners/hsu-24cfcm023l-w-.shtml
-20. Signify (Philips). LEDtube 1200 mm 18 W T8 leaflet. https://www.signify.com/api/assets/v1/file/Signify/content/929003662608_EU.en_AA.PROF.FP/Ledtube_DE__1200mm_18W_765_T8_G13.pdf
-21. Epson. BrightLink BL536Wi electrical specifications. https://files.support.epson.com/docid/cpd4/cpd41714/source/specifications/reference/bl536wi/spex_electrical_bl536wi.html
-22. Epson. PL1224/1284 electrical specifications. https://files.support.epson.com/docid/cpd4/cpd42653/source/specifications/reference/pl1224_1284/spex_electrical_pl1224_1284.html
-23. Dell. OptiPlex XE3 product compliance sheet. https://coloradosos.gov/pubs/elections/VotingSystems/DVS-DemocracySuite517/documentation/DellOptiplexXE3Compliance.pdf
-24. ENERGY STAR. Certified computers product finder entry. https://www.energystar.gov/productfinder/product/certified-computers/details/4016194
-25. University of Pennsylvania ISC. Computer power use table. https://www.isc.upenn.edu/node/1441
-26. Enterasource. Dell PowerEdge R750 power consumption (2026). https://enterasource.com/blog/r750-power-consumption
-27. Dell InfoHub. More compute, fewer watts: PowerEdge R770 vs R760. https://www.dell.com/en-us/infohub/articles/more-compute-fewer-watts-the-poweredge-r770-vs-the-r760
-28. Miercom. Cisco Catalyst green switching report. https://www3-realm.cisco.com/en/US/prod/collateral/switches/ps5718/ps6406/miercom_cisco_catalyst_green.pdf
-29. Cisco. Catalyst 2960-X data sheet. https://www.cisco.com/en/US/prod/collateral/switches/ps5718/ps12995/data_sheet_c78-728232.html
-30. Williams A., Atkinson B., Garbesi K., Page E., Rubinstein F. (2012). Lighting Controls in Commercial Buildings. LEUKOS 8(3). DOI 10.1582/LEUKOS.2012.08.03.001. https://eta-publications.lbl.gov/publications/meta-analysis-energy-savings-lighting-controls-commercial-buildings
-31. Zhang J., Lutes R.G., Liu G., Brambley M.R. (2013). Energy Savings of Occupancy-Based Control for VAV Systems. PNNL-22072. https://www.pnnl.gov/main/publications/external/technical_reports/pnnl-22072.pdf
-32. Wang J., Zhang J., Brambley M.R., Futrell B. (2020). Performance Simulation and Analysis of Occupancy-Based Control for Office Buildings with VAV Systems. https://www.pnnl.gov/publications/performance-simulation-and-analysis-occupancy-based-control-office-buildings-variable
-33. Lin G., Casillas A., Sheng M., Granderson J. (2023). Performance Evaluation of an Occupancy-Based HVAC Control System in an Office Building. Energies 16(20) 7088. https://www.mdpi.com/1996-1073/16/20/7088
-34. LBNL. Occupancy-Based Energy Management in Buildings: Final Report to Sponsors. https://eta-publications.lbl.gov/publications/occupancy-based-energy-management
-35. RIT. Classroom HVAC scheduling dissertation. https://repository.rit.edu/theses/10158
-36. PNNL (2023). Adopting occupancy-based HVAC controls in commercial building energy codes: cost analysis. https://www.pnnl.gov/publications/adopting-occupancy-based-hvac-controls-commercial-building-energy-codes-analysis-cost
-37. Siemens. Desigo CC. https://www.siemens.com/global/en/products/buildings/automation/desigo/building-management/desigo-cc.html
-38. Buildings.com. Building management systems to improve energy efficiency (VOLTTRON). https://www.buildings.com/smart-buildings/article/33017859/github.com/VOLTTRON/volttron
-39. VOLTA. Open-source EMS comparison. https://volta-org.be/media/0einnd13/open-source-ems.pdf
-40. UIU. Academic Calendar, Spring 2026 Trimester, Undergraduate Programs (revised). https://www.uiu.ac.bd/wp-content/uploads/2026/02/Revised-Academic-Calendar-UG-261-12.5.26.pdf
-41. UIU. Academic Calendar, Summer 2026 Trimester, Undergraduate Programs. https://www.uiu.ac.bd/wp-content/uploads/2026/06/Academic-Calendar_262_Undergraduate-Programs.pdf
-42. UIU. Academic Calendar, Fall 2026 Trimester, Undergraduate Programs (revised). https://www.uiu.ac.bd/wp-content/uploads/2026/10/Revised-Academic-Calendar_263_26.10.26.pdf
-43. UIU. Academic Calendar, Fall 2025 Trimester, Undergraduate Programs (revised). https://www.uiu.ac.bd/wp-content/uploads/2025/10/Revised-Academic-Calendar-UG-253-3.1.26.pdf
-44. UIU Data Science. Exam Routine Template, Spring 2026. https://datascience.uiu.ac.bd/wp-content/uploads/sites/11/2026/01/Exam-Routine-Template_-Spring-2026.pdf
-45. NREL (January 2025). Modeling the Least-Cost Operation of Bangladesh's Electricity Grid with Higher Levels of Renewable Energy. https://nrel.gov/docs/fy25osti/92309.pdf
-46. The Financial Express (25 August 2022). Govt sees good result soon as electricity peak time shifting to daytime. https://today.thefinancialexpress.com.bd/print/govt-sees-good-result-soon-as-electricity-peak-time-shifting-to-daytime-1661364914
-47. BPDB. Electricity tariff page (effective 1 March 2007). https://bpdb.portal.gov.bd/site/page/518d8598-4038-4283-814c-3e5ffca6a148
-48. Huq A.M.A. (1993). Global Solar Radiation on Horizontal Surface in Dhaka for April 90 to March 91. Journal of Mechanical Engineering Research and Developments 16. https://jmerd.me.buet.ac.bd/archive/volume_16/JMERD_paper_vol_16_page_41-46.pdf
+[1] Ember, "Bangladesh," country profile, Ember. [Online]. Available: https://ember-climate.org/countries-and-regions/countries/bangladesh (accessed Dec. 17, 2026).
+
+[2] MapTheory, "Carbon intensity of electricity (2024)," MapTheory. [Online]. Available: https://maptheory.org/stats/carbon-intensity-of-electricity (accessed Dec. 17, 2026).
+
+[3] EMIZ, "Ember factors," EMIZ. [Online]. Available: https://www.emiz.com.au/factors/ember (accessed Dec. 17, 2026).
+
+[4] LowCarbonPower, "Bangladesh," LowCarbonPower. [Online]. Available: https://lowcarbonpower.org/region/Bangladesh (accessed Dec. 17, 2026).
+
+[5] Climate Analytics, "1.5°C national pathways: Bangladesh, power sector," Climate Analytics. [Online]. Available: https://1p5ndc-pathways.climateanalytics.org/countries/bangladesh/sectors/power (accessed Dec. 17, 2026).
+
+[6] IFI Technical Working Group, "Harmonized grid emission factor data set," UNFCCC, Jul. 2019. [Online]. Available: https://unfccc.int/sites/default/files/resource/Harmonized_Grid_Emission_factor_data_set.pdf (accessed Dec. 17, 2026).
+
+[7] Reuters, "Bangladesh power system gets dirtier on rapid coal use growth," The Daily Star. [Online]. Available: https://www.thedailystar.net/business/news/bangladesh-power-system-gets-dirtier-rapid-coal-use-growth-3582036 (accessed Dec. 17, 2026).
+
+[8] International Energy Agency, "Emissions factors 2023: methodology," IEA, 2023. [Online]. Available: https://www.iea.org/files/bf862218-7fd8-4637-aca6-5a347b6ca4f1/IEA_Methodology_Emission_Factors_2023.pdf (accessed Dec. 17, 2026).
+
+[9] Institute for Global Environmental Strategies, "List of grid emission factors," IGES. [Online]. Available: https://www.iges.or.jp/en/pub/list-grid-emission-factor/en (accessed Dec. 17, 2026).
+
+[10] The Financial Express, "Electricity prices hiked across the board," The Financial Express, Jun. 2026. [Online]. Available: https://thefinancialexpress.com.bd/economy/electricity-prices-hiked-across-the-board (accessed Dec. 17, 2026).
+
+[11] Dhaka Tribune, "How much does electricity tariff increase per...," Dhaka Tribune, Jun. 2026. [Online]. Available: https://www.dhakatribune.com/bangladesh/power-energy/411666/how-much-does-electricity-tariff-increase-per (accessed Dec. 17, 2026).
+
+[12] Bonik Barta, "Electricity prices rise 16.68% at consumer level," Bonik Barta, Jun. 2026. [Online]. Available: https://en.bonikbarta.com/bangladesh/T3ODBusg0TtWzpST (accessed Dec. 17, 2026).
+
+[13] The Business Standard, "Power tariff hiked 16.7% as govt moves to cut subsidy burden," The Business Standard, Jun. 2026. [Online]. Available: https://www.tbsnews.net/bangladesh/energy/retail-power-tariff-hiked-tk152-amid-subsidy-cuts-1453181 (accessed Dec. 17, 2026).
+
+[14] Haier Pakistan, "HSU-18HPM012SDC 1.5 ton inverter AC specifications," Haier. [Online]. Available: https://www.haier.com/pk/air-conditioners/hsu-18hpm012sdc-w--t3.shtml (accessed Dec. 17, 2026).
+
+[15] Panasonic Middle East and Africa, "CS-US18ZKD," Panasonic. [Online]. Available: https://www.panasonic.com/mea/en/consumer/air-solutions/residential-air-conditioners/wall-type/cs-us18zkd.html (accessed Dec. 17, 2026).
+
+[16] Hitachi India, "Fixed-speed split air conditioner specification sheet," Hitachi. [Online]. Available: https://hitachi.co.in/pdf/resources/consumer-durables/fixed-speed-split-air-conditioners/spe-1456289885.pdf (accessed Dec. 17, 2026).
+
+[17] Panasonic India, "CS/CU-XU24YKYF specifications," Panasonic. [Online]. Available: https://www.panasonic.com/in/consumer/air-conditioners/split-ac/cs-cu-xu24ykyf.specs.html (accessed Dec. 17, 2026).
+
+[18] Panasonic Middle East and Africa, "CS-US24ZKD specifications," Panasonic. [Online]. Available: https://panasonic.com/mea/en/consumer/air-solutions/residential-air-conditioners/wall-type/cs-us24zkd.specs.html (accessed Dec. 17, 2026).
+
+[19] Haier Pakistan, "HSU-24CFCM/023L specifications," Haier. [Online]. Available: https://www.haier.com/pk/air-conditioners/hsu-24cfcm023l-w-.shtml (accessed Dec. 17, 2026).
+
+[20] Signify, "Philips LEDtube 1200 mm 18 W T8 leaflet," Signify. [Online]. Available: https://www.signify.com/api/assets/v1/file/Signify/content/929003662608_EU.en_AA.PROF.FP/Ledtube_DE__1200mm_18W_765_T8_G13.pdf (accessed Dec. 17, 2026).
+
+[21] Epson, "BrightLink BL536Wi electrical specifications," Epson. [Online]. Available: https://files.support.epson.com/docid/cpd4/cpd41714/source/specifications/reference/bl536wi/spex_electrical_bl536wi.html (accessed Dec. 17, 2026).
+
+[22] Epson, "PL1224/1284 electrical specifications," Epson. [Online]. Available: https://files.support.epson.com/docid/cpd4/cpd42653/source/specifications/reference/pl1224_1284/spex_electrical_pl1224_1284.html (accessed Dec. 17, 2026).
+
+[23] Dell, "OptiPlex XE3 product compliance sheet," Dell. [Online]. Available: https://coloradosos.gov/pubs/elections/VotingSystems/DVS-DemocracySuite517/documentation/DellOptiplexXE3Compliance.pdf (accessed Dec. 17, 2026).
+
+[24] ENERGY STAR, "Certified computers: product details," U.S. EPA. [Online]. Available: https://www.energystar.gov/productfinder/product/certified-computers/details/4016194 (accessed Dec. 17, 2026).
+
+[25] University of Pennsylvania ISC, "Computer power use," University of Pennsylvania. [Online]. Available: https://www.isc.upenn.edu/node/1441 (accessed Dec. 17, 2026).
+
+[26] Enterasource, "Dell PowerEdge R750 power consumption," Enterasource, 2026. [Online]. Available: https://enterasource.com/blog/r750-power-consumption (accessed Dec. 17, 2026).
+
+[27] Dell Technologies, "More compute, fewer watts: the PowerEdge R770 vs the R760," Dell InfoHub. [Online]. Available: https://www.dell.com/en-us/infohub/articles/more-compute-fewer-watts-the-poweredge-r770-vs-the-r760 (accessed Dec. 17, 2026).
+
+[28] Miercom, "Cisco Catalyst green switching report," Cisco. [Online]. Available: https://www3-realm.cisco.com/en/US/prod/collateral/switches/ps5718/ps6406/miercom_cisco_catalyst_green.pdf (accessed Dec. 17, 2026).
+
+[29] Cisco, "Catalyst 2960-X series switches data sheet," Cisco. [Online]. Available: https://www.cisco.com/en/US/prod/collateral/switches/ps5718/ps12995/data_sheet_c78-728232.html (accessed Dec. 17, 2026).
+
+[30] A. Williams, B. Atkinson, K. Garbesi, E. Page, and F. Rubinstein, "Lighting controls in commercial buildings," LEUKOS, vol. 8, no. 3, 2012, doi: 10.1582/LEUKOS.2012.08.03.001. [Online]. Available: https://eta-publications.lbl.gov/publications/meta-analysis-energy-savings-lighting-controls-commercial-buildings (accessed Dec. 17, 2026).
+
+[31] J. Zhang, R. G. Lutes, G. Liu, and M. R. Brambley, "Energy savings of occupancy-based control for variable-air-volume systems," Pacific Northwest National Laboratory, Rep. PNNL-22072, Jan. 2013. [Online]. Available: https://www.pnnl.gov/main/publications/external/technical_reports/pnnl-22072.pdf (accessed Dec. 17, 2026).
+
+[32] J. Wang, J. Zhang, M. R. Brambley, and B. Futrell, "Performance simulation and analysis of occupancy-based control for office buildings with variable-air-volume systems," Pacific Northwest National Laboratory, 2020. [Online]. Available: https://www.pnnl.gov/publications/performance-simulation-and-analysis-occupancy-based-control-office-buildings-variable (accessed Dec. 17, 2026).
+
+[33] G. Lin, A. Casillas, M. Sheng, and J. Granderson, "Performance evaluation of an occupancy-based HVAC control system in an office building," Energies, vol. 16, no. 20, Art. no. 7088, Oct. 2023. [Online]. Available: https://www.mdpi.com/1996-1073/16/20/7088 (accessed Dec. 17, 2026).
+
+[34] Lawrence Berkeley National Laboratory, "Occupancy-based energy management in buildings: final report to sponsors," LBNL. [Online]. Available: https://eta-publications.lbl.gov/publications/occupancy-based-energy-management (accessed Dec. 17, 2026).
+
+[35] Rochester Institute of Technology, "Classroom HVAC scheduling," Ph.D. dissertation, RIT. [Online]. Available: https://repository.rit.edu/theses/10158 (accessed Dec. 17, 2026).
+
+[36] Pacific Northwest National Laboratory, "Adopting occupancy-based HVAC controls in commercial building energy codes: analysis of cost," PNNL, 2023. [Online]. Available: https://www.pnnl.gov/publications/adopting-occupancy-based-hvac-controls-commercial-building-energy-codes-analysis-cost (accessed Dec. 17, 2026).
+
+[37] Siemens, "Desigo CC," Siemens. [Online]. Available: https://www.siemens.com/global/en/products/buildings/automation/desigo/building-management/desigo-cc.html (accessed Dec. 17, 2026).
+
+[38] Buildings.com, "Building management systems to improve energy efficiency (VOLTTRON)," Buildings. [Online]. Available: https://www.buildings.com/smart-buildings/article/33017859/github.com/VOLTTRON/volttron (accessed Dec. 17, 2026).
+
+[39] VOLTA, "Open-source energy management systems: comparison," VOLTA. [Online]. Available: https://volta-org.be/media/0einnd13/open-source-ems.pdf (accessed Dec. 17, 2026).
+
+[40] United International University, "Academic calendar, Spring 2026 trimester, undergraduate programs (revised)," UIU, 2026. [Online]. Available: https://www.uiu.ac.bd/wp-content/uploads/2026/02/Revised-Academic-Calendar-UG-261-12.5.26.pdf (accessed Dec. 19, 2026).
+
+[41] United International University, "Academic calendar, Summer 2026 trimester, undergraduate programs," UIU, 2026. [Online]. Available: https://www.uiu.ac.bd/wp-content/uploads/2026/06/Academic-Calendar_262_Undergraduate-Programs.pdf (accessed Dec. 19, 2026).
+
+[42] United International University, "Academic calendar, Fall 2026 trimester, undergraduate programs (revised)," UIU, 2026. [Online]. Available: https://www.uiu.ac.bd/wp-content/uploads/2026/10/Revised-Academic-Calendar_263_26.10.26.pdf (accessed Dec. 19, 2026).
+
+[43] United International University, "Academic calendar, Fall 2025 trimester, undergraduate programs (revised)," UIU, 2025. [Online]. Available: https://www.uiu.ac.bd/wp-content/uploads/2025/10/Revised-Academic-Calendar-UG-253-3.1.26.pdf (accessed Dec. 19, 2026).
+
+[44] UIU Department of Data Science, "Exam routine template, Spring 2026," UIU, 2026. [Online]. Available: https://datascience.uiu.ac.bd/wp-content/uploads/sites/11/2026/01/Exam-Routine-Template_-Spring-2026.pdf (accessed Dec. 19, 2026).
+
+[45] National Renewable Energy Laboratory, "Modeling the least-cost operation of Bangladesh's electricity grid with higher levels of renewable energy," NREL, Jan. 2025. [Online]. Available: https://nrel.gov/docs/fy25osti/92309.pdf (accessed Dec. 19, 2026).
+
+[46] The Financial Express, "Govt sees good result soon as electricity peak time shifting to daytime," The Financial Express, Aug. 25, 2022. [Online]. Available: https://today.thefinancialexpress.com.bd/print/govt-sees-good-result-soon-as-electricity-peak-time-shifting-to-daytime-1661364914 (accessed Dec. 19, 2026).
+
+[47] Bangladesh Power Development Board, "Electricity tariff (effective 1 March 2007)," BPDB. [Online]. Available: https://bpdb.portal.gov.bd/site/page/518d8598-4038-4283-814c-3e5ffca6a148 (accessed Dec. 19, 2026).
+
+[48] A. M. A. Huq, "Global solar radiation on horizontal surface in Dhaka for April 90 to March 91," J. Mech. Eng. Res. Dev., vol. 16, pp. 41-46, 1993. [Online]. Available: https://jmerd.me.buet.ac.bd/archive/volume_16/JMERD_paper_vol_16_page_41-46.pdf (accessed Dec. 19, 2026).
+
+[49] Ministry of Power, Government of India, press release on the BEE recommendation of a 24 °C default setting for room air conditioners, Press Information Bureau, Jun. 2018. [Online]. Available: https://pib.gov.in/PressReleasePage.aspx?PRID=1537124 (accessed Dec. 19, 2026).
+
+[50] Business Standard, "AC firms take the sweat out of temp control," Business Standard, Jul. 12, 2018. [Online]. Available: https://www.pressreader.com/india/business-standard/20180712/282256666261521 (accessed Dec. 19, 2026).
