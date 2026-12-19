@@ -21,7 +21,7 @@ final class DeviceRepository
     public function findAll(?int $zoneId = null): array
     {
         if ($zoneId !== null) {
-            $sql = 'SELECT id, zone_id, name, category, rated_watt, priority,
+            $sql = 'SELECT id, zone_id, name, category, rated_watt, watt_source, priority,
                            safety_critical, state, override_until, active_hours,
                            energy_kwh, created_at
                     FROM devices
@@ -30,7 +30,7 @@ final class DeviceRepository
             $stmt = $this->pdo->prepare($sql);
             $stmt->execute([$zoneId]);
         } else {
-            $sql = 'SELECT id, zone_id, name, category, rated_watt, priority,
+            $sql = 'SELECT id, zone_id, name, category, rated_watt, watt_source, priority,
                            safety_critical, state, override_until, active_hours,
                            energy_kwh, created_at
                     FROM devices
@@ -57,7 +57,7 @@ final class DeviceRepository
      */
     public function findById(int $id): ?array
     {
-        $sql = 'SELECT id, zone_id, name, category, rated_watt, priority,
+        $sql = 'SELECT id, zone_id, name, category, rated_watt, watt_source, priority,
                        safety_critical, state, override_until, active_hours,
                        energy_kwh, created_at
                 FROM devices
@@ -95,13 +95,14 @@ final class DeviceRepository
         string $category,
         int $ratedWatt,
         string $priority,
-        int $safetyCritical
+        int $safetyCritical,
+        string $wattSource = 'LABEL'
     ): int {
-        $sql = 'INSERT INTO devices (zone_id, name, category, rated_watt, priority, safety_critical)
-                VALUES (?, ?, ?, ?, ?, ?)';
+        $sql = 'INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, priority, safety_critical)
+                VALUES (?, ?, ?, ?, ?, ?, ?)';
 
         $stmt = $this->pdo->prepare($sql);
-        $stmt->execute([$zoneId, $name, $category, $ratedWatt, $priority, $safetyCritical]);
+        $stmt->execute([$zoneId, $name, $category, $ratedWatt, $wattSource, $priority, $safetyCritical]);
 
         return (int) $this->pdo->lastInsertId();
     }
@@ -113,15 +114,16 @@ final class DeviceRepository
         string $category,
         int $ratedWatt,
         string $priority,
-        int $safetyCritical
+        int $safetyCritical,
+        string $wattSource = 'LABEL'
     ): void {
         $sql = 'UPDATE devices
-                SET zone_id = ?, name = ?, category = ?, rated_watt = ?,
+                SET zone_id = ?, name = ?, category = ?, rated_watt = ?, watt_source = ?,
                     priority = ?, safety_critical = ?
                 WHERE id = ?';
 
         $stmt = $this->pdo->prepare($sql);
-        $stmt->execute([$zoneId, $name, $category, $ratedWatt, $priority, $safetyCritical, $id]);
+        $stmt->execute([$zoneId, $name, $category, $ratedWatt, $wattSource, $priority, $safetyCritical, $id]);
     }
 
     public function delete(int $id): void
