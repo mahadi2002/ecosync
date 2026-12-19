@@ -27,13 +27,16 @@ use DateTimeImmutable;
  * and sim_time. A condition with grace_minutes must have held that long (the empty-zone
  * time comes from occupancy_log at the simulated time).
  *
- * Rule 2 (AC setpoint +2 C) cannot be done: devices have no setpoint, and HVAC cannot be
- * THROTTLED (DeviceStateMachine, chk_devices_ev_states). It changes nothing; the first
- * time it applies to a device a NOT_SUPPORTED decision is reported.
+ * Rule 2 raises an ON air conditioner's setpoint from the normal 24 C to 26 C (SCRUM-76).
+ * The state stays ON; the raise is logged as an ON -> ON RULE row. While carbon stays high
+ * it does nothing more, so the setpoint never climbs past 26 C.
  * "Delayed heavy loads" (rule 4) are devices a rule delayed: PAUSED or THROTTLED ones.
  */
 final class RuleEngine implements RuleRunner
 {
+    public const SETPOINT_NORMAL_C = 24.0;
+    public const SETPOINT_RAISE_C = 2.0;
+
     private readonly DeviceStateMachine $machine;
 
     /**
@@ -185,13 +188,15 @@ final class RuleEngine implements RuleRunner
                 }
                 return $base + ['from' => $device['state'], 'to' => $device['state'], 'outcome' => 'BLOCKED_SAFETY'];
             }
-            $current = isset($device['setpoint_c']) ? (float) $device['setpoint_c'] : 24.0;
-            $maxC = 28.0;
-            if ($current >= $maxC) {
+            if ($device['override_until'] !== null && (string) $device['override_until'] > $now) {
+                return null; // a person set this device by hand; leave it alone
+            }
+            $current = isset($device['setpoint_c']) ? (float) $device['setpoint_c'] : self::SETPOINT_NORMAL_C;
+            $next = self::SETPOINT_NORMAL_C + self::SETPOINT_RAISE_C;
+            if ($device['state'] !== 'ON' || $current >= $next) {
                 return null;
             }
-            $next = min($maxC, $current + 2.0);
-            if (!$this->devices->raiseSetpoint($id, 2.0, $maxC, (int) $rule['id'], $now)) {
+            if (!$this->devices->raiseSetpoint($id, self::SETPOINT_RAISE_C, $next, (int) $rule['id'], $now)) {
                 return null;
             }
             return $base + [

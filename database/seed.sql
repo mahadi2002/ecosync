@@ -17,7 +17,7 @@ INSERT INTO zones (id, name, floor, type, description, qr_token) VALUES
 (2, 'Room 302',       '3', 'CLASSROOM', 'Classroom, follows the class routine', MD5(CONCAT(UUID(), RAND(), NOW(6)))),
 (3, 'Lab 4',          '4', 'LAB',       'Computer lab with 30 PCs and the floor server rack', MD5(CONCAT(UUID(), RAND(), NOW(6)))),
 (4, 'Faculty Office', '4', 'OFFICE',    'Shared faculty office', MD5(CONCAT(UUID(), RAND(), NOW(6)))),
-  (5, 'Parking EV Bay', 0, 'EV_BAY', 'EV charging bay (SCRUM-76)', MD5(CONCAT(UUID(), RAND(), NOW(6))));
+(5, 'Parking EV Bay', '0', 'EV_BAY', 'EV charging bay',  MD5(CONCAT(UUID(), RAND(), NOW(6))));
 
 -- rated_watt is the total for the group (Lights-301 = 12 tubes x 20 W).
 -- energy_kwh = rated_watt x active_hours / 1000.
@@ -34,7 +34,7 @@ INSERT INTO devices (zone_id, name, category, rated_watt, setpoint_c, priority, 
 (4, 'AC-Faculty',         'HVAC',     1200, 24.0, 'LOW',  0, 'OFF', 2.00,  2.400),
 (4, 'Lights-Faculty',     'LIGHTING',  160, NULL, 'LOW',  0, 'ON',  5.00,  0.800),
 (4, 'Network Switch',     'IT_LOAD',   150, NULL, 'HIGH', 1, 'ON', 24.00,  3.600),
-  (5, 'EV-Charger-1', 'EV_CHARGER', 7000, NULL, 'LOW', 0, 'ON', 0.00, 0.000);
+(5, 'EV-Charger-1',       'EV_CHARGER', 7000, NULL, 'LOW',  0, 'ON',  0.00,  0.000);
 
 INSERT INTO settings (setting_key, setting_value, description) VALUES
 ('carbon_factor_kg_per_kwh', '0.55',  'kg CO2 per kWh, used for savings'),
