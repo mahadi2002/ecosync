@@ -119,12 +119,18 @@
               <option value="LIGHTING">Lighting</option>
               <option value="EV_CHARGER">EV charger</option>
               <option value="IT_LOAD">IT load</option>
+              <option value="FAN">Fan</option>
+              <option value="REFRIGERATION">Fridge or freezer</option>
+              <option value="ENTERTAINMENT">TV and entertainment</option>
+              <option value="KITCHEN">Kitchen</option>
+              <option value="WATER_PUMP">Water pump</option>
+              <option value="OTHER">Other</option>
             </select>
           </div>
           <div>
             <label for="device-watt">Rated watts</label>
             <input id="device-watt" name="rated_watt" type="number" min="1" max="20000" step="1" required>
-            <p class="hint">1 to 20000 W</p>
+            <p class="hint">1 to 20000 W, as printed on the label</p>
           </div>
           <div>
             <label for="device-priority">Priority</label>

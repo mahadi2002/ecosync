@@ -5,7 +5,18 @@
 const $ = (id) => document.getElementById(id);
 const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
 const TYPE_NAMES = { CLASSROOM: 'Classroom', LAB: 'Lab', OFFICE: 'Office', HOME_ROOM: 'Home room', EV_BAY: 'EV bay' };
-const CATEGORY_NAMES = { HVAC: 'HVAC', LIGHTING: 'Lighting', EV_CHARGER: 'EV charger', IT_LOAD: 'IT load' };
+const CATEGORY_NAMES = {
+  HVAC: 'HVAC',
+  LIGHTING: 'Lighting',
+  EV_CHARGER: 'EV charger',
+  IT_LOAD: 'IT load',
+  FAN: 'Fan',
+  REFRIGERATION: 'Fridge or freezer',
+  ENTERTAINMENT: 'TV and entertainment',
+  KITCHEN: 'Kitchen',
+  WATER_PUMP: 'Water pump',
+  OTHER: 'Other',
+};
 
 let me = null;
 let zones = [];
