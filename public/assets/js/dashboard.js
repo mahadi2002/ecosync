@@ -5,7 +5,18 @@ const $ = (id) => document.getElementById(id);
 const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
 const LEVEL_NAMES = { LOW: 'Low', MEDIUM: 'Moderate', HIGH: 'High', UNKNOWN: 'Unknown' };
 const STATUS_NAMES = { LIVE: 'live', STALE: 'last known value', NO_DATA: 'no data' };
-const CATEGORY_NAMES = { HVAC: 'HVAC', LIGHTING: 'Lighting', EV_CHARGER: 'EV charger', IT_LOAD: 'IT load' };
+const CATEGORY_NAMES = {
+  HVAC: 'HVAC',
+  LIGHTING: 'Lighting',
+  EV_CHARGER: 'EV charger',
+  IT_LOAD: 'IT load',
+  FAN: 'Fan',
+  REFRIGERATION: 'Fridge or freezer',
+  ENTERTAINMENT: 'TV and entertainment',
+  KITCHEN: 'Kitchen',
+  WATER_PUMP: 'Water pump',
+  OTHER: 'Other',
+};
 
 
 function showMessage(text, isError) {
@@ -71,7 +82,7 @@ function deviceRow(device) {
   const row = el('li', 'device');
   const info = el('div', 'device-info');
   const name = el('span', 'device-name', device.name);
-  info.append(name, el('span', 'muted', `${CATEGORY_NAMES[device.category]}, ${watts(device.rated_watt)}`));
+  info.append(name, el('span', 'muted', `${CATEGORY_NAMES[device.category] ?? device.category}, ${watts(device.rated_watt)}`));
   if (device.safety_critical) info.append(el('span', 'badge safety', 'Safety-critical'));
   // CR-001: a real sensor reported in the last 10 minutes (live mode); the others follow the scenario.
   if (device.source === 'SENSOR') info.append(el('span', 'badge active', 'Sensor'));

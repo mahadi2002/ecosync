@@ -44,7 +44,7 @@ class DashboardRepository
     public function devices(): array
     {
         return $this->pdo->query(
-            'SELECT id, zone_id, name, category, rated_watt, priority, safety_critical, state,
+            'SELECT id, zone_id, name, category, rated_watt, watt_source, priority, safety_critical, state,
                     override_until, active_hours, energy_kwh, sensor_seen_at
              FROM devices ORDER BY zone_id, name, id'
         )->fetchAll();
