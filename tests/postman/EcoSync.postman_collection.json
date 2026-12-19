@@ -6530,6 +6530,344 @@
       ]
     },
     {
+      "name": "14b what-if and scenarios (SCRUM-83, 84)",
+      "item": [
+        {
+          "id": "76091762-3fa8-5de5-bede-cf190ec3b905",
+          "name": "scenarios: list (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/scenarios.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "scenarios.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('The three scenario days', () => {",
+                  "    const files = pm.response.json().data.map((s) => s.file);",
+                  "    pm.expect(files).to.include.members(['uiu-weekday.csv', 'uiu-exam-week.csv', 'uiu-holiday.csv']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "12a2d960-1e7a-5f8f-bda3-e6dddb1b9faa",
+          "name": "scenarios: POST is not allowed (405)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/scenarios.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "scenarios.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 405', () => pm.response.to.have.status(405));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "652bd5bf-d281-50e9-bdec-b74a6b6bfcf4",
+          "name": "whatif: rule 1 on the weekday (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/savings/whatif.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "savings",
+                "whatif.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rule_ids\": [1], \"scenario\": \"uiu-weekday.csv\"}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('The agreed shape, nothing stored', () => {",
+                  "    const d = pm.response.json().data;",
+                  "    pm.expect(Object.keys(d)).to.eql(['baseline_kwh', 'automated_kwh', 'saved_kwh', 'kg', 'bdt', 'by_rule', 'scenario']);",
+                  "    pm.expect(d.scenario.file).to.eql('uiu-weekday.csv');",
+                  "    pm.expect(Number(d.saved_kwh)).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "ba796376-0a7a-5e52-b84f-5faeef36e755",
+          "name": "whatif: no rule saves nothing (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/savings/whatif.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "savings",
+                "whatif.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rule_ids\": [], \"scenario\": \"uiu-holiday.csv\"}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Saved 0', () => pm.expect(Number(pm.response.json().data.saved_kwh)).to.eql(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "06047a9c-dad9-5561-9aa2-18e40d98c707",
+          "name": "whatif: a path as the scenario (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/savings/whatif.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "savings",
+                "whatif.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rule_ids\": [1], \"scenario\": \"../../etc/passwd\"}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "6575bdee-935a-5ab5-a2ce-9cebd82f6457",
+          "name": "whatif: an unknown rule (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/savings/whatif.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "savings",
+                "whatif.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rule_ids\": [99999], \"scenario\": \"uiu-weekday.csv\"}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "6a5177ae-401e-5df5-a03c-0d9ef38c6a4f",
+          "name": "whatif: without CSRF (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/savings/whatif.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "savings",
+                "whatif.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rule_ids\": [1], \"scenario\": \"uiu-weekday.csv\"}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "68000d4b-00af-59c5-8daf-3612919a6232",
+          "name": "whatif: GET is not allowed (405)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/savings/whatif.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "savings",
+                "whatif.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 405', () => pm.response.to.have.status(405));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "2ad5a27e-c6a4-5398-aa90-8774dbdf9cf5",
       "name": "15 public-ecoboard",
       "item": [
@@ -8255,6 +8593,51 @@
                   "    pm.expect(b.ok).to.eql(false);",
                   "    pm.expect(b.error).to.be.a('string').and.not.empty;",
                   "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "52f02431-5ed8-507f-8b89-d523ca913389",
+          "name": "whatif: Admin/Operator may compare (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/savings/whatif.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "savings",
+                "whatif.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rule_ids\": [1, 2], \"scenario\": \"uiu-exam-week.csv\"}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));"
                 ]
               }
             }
