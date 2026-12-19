@@ -14,7 +14,7 @@ not recorded either.
 
 ## Results
 
-26 checks: 24 passed (P2 after its fix in SCRUM-108), 2 left for a person.
+26 checks: 25 passed (P2 after its fix in SCRUM-108, S2 after SCRUM-106 added HSTS), 1 left for a person.
 
 | ID | Check | Command or steps | Expected | Actual | Pass/Fail |
 |---|---|---|---|---|---|
@@ -41,16 +41,16 @@ not recorded either.
 | L3 | A write without the CSRF token | As Super Admin: `PATCH api/rules.php?id=1` with no `X-CSRF-Token`, then with `X-CSRF-Token: 0000`; `POST api/zones.php` with none; `POST api/auth/login.php` with none (fresh jar) | 403 | 403 for all 4, "Your form expired. Reload the page and try again" | Pass |
 | M1 | Live mode: nobody plays the clock | As Super Admin: `POST api/simulation/control.php` `{"action":"play"}` | 409 (README) | 409, "The clock follows real time in live mode..." | Pass |
 | S1 | Showcase site security headers (config) | Read `site/SiteBuilder.php` (`HEADERS`), `site/build.php` and `.github/workflows/site.yml`; built with `php site/build.php --out=<tmp>` and read the generated `_headers` | CSP, nosniff and a referrer policy for every path | `_headers` for `/*`: `Content-Security-Policy: default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`. No `Strict-Transport-Security` or `Permissions-Policy` line | Pass |
-| S2 | Showcase site HTTPS-only behaviour | Same files, plus `site/DEPLOY.md` | HTTP goes to HTTPS; HSTS sent | Nothing in the repo sets it: no HSTS header and no redirect rule. Wrangler deploys `site/dist` to Pages; any HTTP to HTTPS redirect on the custom domain comes from a Cloudflare dashboard setting that cannot be seen from here | Left for a person |
+| S2 | Showcase site HTTPS-only behaviour | `curl -sI http://ecosync.mahadihasantanmay.com/` and `curl -sI https://ecosync.mahadihasantanmay.com/`, after SCRUM-106 added HSTS to `_headers` | HTTP goes to HTTPS; HSTS sent | 19 Dec, after the production deploy: HTTP 301 to `https://ecosync.mahadihasantanmay.com/`; HTTPS 200 with `strict-transport-security: max-age=31536000` | Pass |
 | S3 | Showcase site loads | WebFetch `https://ecosync.mahadihasantanmay.com/` | The home page | Loaded: title "EcoSync: carbon-aware building management", nav Home, How it works, Live demo, FAQ, Docs | Pass |
 | S4 | securityheaders.com grade | Paste `https://ecosync.mahadihasantanmay.com/` into https://securityheaders.com/ (tick "Hide results" and "Follow redirects") | No missing CSP or nosniff | Not run: no browser here | Left for a person |
 
 ## Still to do by a person
 
-- **securityheaders.com run (S4, S2).** Needs a browser. Paste `https://ecosync.mahadihasantanmay.com/` into
-  https://securityheaders.com/ and record the grade and the headers it lists. Also open
-  `http://ecosync.mahadihasantanmay.com/` and note whether it moves to `https://`. Expect it to report a missing HSTS
-  and Permissions-Policy header (not verified), since `_headers` sets neither.
+- **securityheaders.com run (S4).** Needs a browser. Paste `https://ecosync.mahadihasantanmay.com/` into
+  https://securityheaders.com/ and record the grade and the headers it lists. Expect it to report a missing
+  Permissions-Policy header (not verified), since `_headers` does not set one. HSTS and the HTTP to HTTPS redirect
+  are now checked (S2).
 - **Device run on phones (SCRUM-71).** Needs two or more real phones (Android Chrome, iPhone Safari) and the laptop.
   Follow [device-matrix.md](device-matrix.md): the showcase site, the demo and the QR check-in page on each phone, and
   the NFR-02 stopwatch timing on the laptop.
