@@ -40,12 +40,14 @@ const graceText = (minutes) => (minutes > 0 ? `${minutes} ${minutes === 1 ? 'min
 // The rule as one sentence, with its three parts marked so they stand out. Built with nodes, never HTML.
 function sentence(rule) {
   const p = el('p', 'rule-sentence');
-  const term = (text) => el('span', 'term', text);
-  p.append(el('strong', null, 'When '), term(words(CONDITIONS, rule.condition_key)));
-  if (rule.grace_minutes > 0) {
-    p.append(' for at least ', term(graceText(rule.grace_minutes)));
+  // The comma or full stop after a term goes inside its highlight, so no gap opens before it (SCRUM-105).
+  const term = (text, mark) => el('span', 'term', `${text}${mark}`);
+  const grace = rule.grace_minutes > 0;
+  p.append(el('strong', null, 'When '), term(words(CONDITIONS, rule.condition_key), grace ? '' : ','));
+  if (grace) {
+    p.append(' for at least ', term(graceText(rule.grace_minutes), ','));
   }
-  p.append(', ', el('strong', null, 'then '), term(words(ACTIONS, rule.action_key)), '.');
+  p.append(' ', el('strong', null, 'then '), term(words(ACTIONS, rule.action_key), '.'));
   return p;
 }
 
@@ -165,6 +167,8 @@ $('rule-form').addEventListener('submit', async (event) => {
     (id ? $(`rule-${id}`) : null)?.focus(); // keyboard users land on the rule they just saved
   }
 });
+
+$('refresh').addEventListener('click', () => load().catch((error) => showMessage(error.message, true)));
 
 $('logout').addEventListener('click', async () => {
   try {

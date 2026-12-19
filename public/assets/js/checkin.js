@@ -40,6 +40,12 @@ async function send(occupied) {
 }
 
 async function load() {
+  if (token === '') {
+    // Opened without a room code (SCRUM-105): nothing to look up, so say how to get one instead of an error.
+    showMessage('Scan the QR code on the room door to check in.', false);
+    $('loading').hidden = true;
+    return;
+  }
   try {
     const { zone } = await Api.get(`api/occupancy.php?token=${encodeURIComponent(token)}`);
     showRoom(zone);
