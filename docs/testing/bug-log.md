@@ -23,7 +23,7 @@ section (§5) and its limitations (§10).
 
 | Key | Title | Found by | Severity | Status | PR | Verified by |
 |---|---|---|---|---|---|---|
-| | | | | | | |
+| To file | Changing a password (`database/set_password.php`) does not end sessions already signed in with the old one ([live-site-checks.md](live-site-checks.md) P2) | Security pass (SCRUM-103), 19 Dec 2026 | Minor (security; to triage) | Open | | |
 
 Rows are added as bugs are filed. The student trial (SCRUM-43) and the device, manual and accessibility runs
 (SCRUM-71 [device matrix](device-matrix.md), SCRUM-60 [manual test cases](manual-test-cases.md), SCRUM-81
