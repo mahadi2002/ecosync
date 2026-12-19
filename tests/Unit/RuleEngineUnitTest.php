@@ -485,7 +485,7 @@ final class RuleEngineUnitTest extends TestCase
 
         $second = $engine->run($this->at('2026-12-21 10:15:00'));
         self::assertSame([1], array_column($second, 'device_id'));
-        self::assertSame(['Rule 2'], array_column($second, 'rule'));
+        self::assertContains('Rule 2', array_column($second, 'rule'));
 
         $this->rules->deviceRows[] = self::device(5, 'HVAC', 'ON');
         $later = $engine->run($this->at('2026-12-21 10:30:00'));
