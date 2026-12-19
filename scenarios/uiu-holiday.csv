@@ -1,0 +1,28 @@
+sim_time,type,target,value
+00:00,occupancy,Room 301,0
+00:00,occupancy,Room 302,0
+00:00,occupancy,Lab 4,0
+00:00,occupancy,Faculty Office,0
+00:00,reading,Server Rack,1150
+00:00,reading,Network Switch,140
+00:00,carbon,grid,550
+00:00,solar,sky,0
+00:00,occupancy,Parking EV Bay,0
+06:00,reading,Server Rack,1120
+07:00,solar,sky,150
+09:00,solar,sky,350
+10:00,occupancy,Faculty Office,1
+10:00,reading,AC-Faculty,1100
+10:00,reading,Lights-Faculty,160
+11:00,solar,sky,750
+12:00,reading,Server Rack,1200
+12:00,reading,Network Switch,150
+13:00,occupancy,Faculty Office,0
+13:00,reading,AC-Faculty,0
+13:00,reading,Lights-Faculty,0
+15:00,solar,sky,400
+17:00,solar,sky,60
+18:00,solar,sky,0
+20:00,reading,Server Rack,1160
+20:00,reading,Network Switch,140
+23:30,reading,Server Rack,1140
