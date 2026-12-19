@@ -21,6 +21,7 @@
         <a href="dashboard.html" aria-current="page">Dashboard</a>
         <a href="zones.html">Zones</a>
         <a href="reports.html">Reports</a>
+        <a href="planner.html">Planner</a>
         <a href="alerts.html" id="alerts-link">Alerts <span class="badge count" id="alerts-count" hidden></span></a>
         <a href="rules.html">Rules</a>
         <a href="users.html" id="users-link" hidden>Users</a>
@@ -57,6 +58,8 @@
         <p class="muted" id="sim-day"></p>
       </div>
       <div class="sim-controls" id="sim-controls">
+        <label class="sr-only" for="sim-scenario">Kind of day</label>
+        <select id="sim-scenario" class="sim-scenario" title="Kind of day"></select>
         <button type="button" id="sim-play">Play</button>
         <div class="sim-speeds" id="sim-speeds" role="group" aria-label="Speed">
           <button type="button" class="secondary" data-speed="1" aria-pressed="false">1x</button>
@@ -80,6 +83,11 @@
         <h2>Weather and solar</h2>
         <p class="value" id="kpi-weather">-</p>
         <p class="sub" id="kpi-weather-sub"></p>
+      </article>
+      <article class="kpi">
+        <h2>Best time to run heavy loads</h2>
+        <p class="value" id="kpi-window">-</p>
+        <p class="sub" id="kpi-window-sub"></p>
       </article>
       <article class="kpi">
         <h2>Active load</h2>
