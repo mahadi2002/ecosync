@@ -11,12 +11,40 @@ DOMAIN="${1:?usage: setup-server.sh <domain>}"
 APP=/srv/ecosync
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 
+echo "== memory: a 2 GB swap file (the free 1 GB VM.Standard.E2.1.Micro needs it; harmless on bigger ones)"
+if [ ! -f /swapfile ]; then
+  fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+echo 'vm.swappiness=10' > /etc/sysctl.d/99-ecosync.conf && sysctl -q -p /etc/sysctl.d/99-ecosync.conf
+MEM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
+
 echo "== packages"
 apt-get update -q
+echo iptables-persistent iptables-persistent/autosave_v4 boolean true | debconf-set-selections
+echo iptables-persistent iptables-persistent/autosave_v6 boolean true | debconf-set-selections
 DEBIAN_FRONTEND=noninteractive apt-get install -y -q \
   caddy php-fpm php-mysql php-curl php-mbstring mariadb-server mosquitto mosquitto-clients \
-  ufw unattended-upgrades rsync openssl
+  unattended-upgrades rsync openssl iptables-persistent
 dpkg-reconfigure -f noninteractive unattended-upgrades
+
+PHPV=$(ls /etc/php | sort -V | tail -1)
+if [ "$MEM_MB" -lt 2048 ]; then
+  echo "== small server ($MEM_MB MB): lighter MariaDB and PHP settings"
+  cat > /etc/mysql/mariadb.conf.d/99-ecosync-small.cnf <<CNF
+[mysqld]
+innodb_buffer_pool_size = 64M
+innodb_log_buffer_size = 8M
+performance_schema = OFF
+max_connections = 30
+key_buffer_size = 8M
+tmp_table_size = 16M
+max_heap_table_size = 16M
+CNF
+  sed -i -e 's/^pm = .*/pm = ondemand/' -e 's/^pm.max_children = .*/pm.max_children = 4/' \
+    -e 's/^;*pm.process_idle_timeout = .*/pm.process_idle_timeout = 30s/' "/etc/php/$PHPV/fpm/pool.d/www.conf"
+  systemctl restart mariadb "php$PHPV-fpm"
+fi
 
 echo "== app files in $APP (copied from this checkout; .env and logs are kept)"
 id ecosync >/dev/null 2>&1 || useradd --system --home "$APP" --shell /usr/sbin/nologin ecosync
@@ -84,11 +112,18 @@ systemctl daemon-reload
 systemctl enable ecosync-mqtt-bridge && systemctl restart ecosync-mqtt-bridge
 install -m 644 "$APP/deploy/ecosync.cron" /etc/cron.d/ecosync
 
-echo "== firewall: SSH, web, MQTT over TLS"
-ufw allow OpenSSH
-ufw allow 80/tcp
-ufw allow 443/tcp
-ufw allow 8883/tcp
-ufw --force enable
+echo "== firewall: web and MQTT over TLS (Oracle's Ubuntu images allow only SSH by default)"
+# Oracle images keep their rules in iptables (netfilter-persistent): add ours before their final REJECT.
+for port in 80 443 8883; do
+  if ! iptables -C INPUT -p tcp --dport "$port" -m state --state NEW -j ACCEPT 2>/dev/null; then
+    reject=$(iptables -L INPUT -n --line-numbers | awk '$2 == "REJECT" {print $1; exit}')
+    if [ -n "$reject" ]; then
+      iptables -I INPUT "$reject" -p tcp --dport "$port" -m state --state NEW -j ACCEPT
+    else
+      iptables -A INPUT -p tcp --dport "$port" -m state --state NEW -j ACCEPT
+    fi
+  fi
+done
+netfilter-persistent save
 
 echo "Done. Checks: site/SERVER.md, section 'After setup'."
