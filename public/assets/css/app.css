@@ -229,6 +229,7 @@ label.check input { width: auto; }
 .sim-clock .muted { margin: 0; font-size: .875rem; }
 .sim-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
 .sim-controls #sim-play { min-width: 92px; }
+.sim-controls .sim-scenario { width: auto; max-width: 100%; min-height: 40px; } /* SCRUM-84 */
 .sim-speeds { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 3px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); }
 .sim-speeds button { min-height: 34px; padding: 4px 14px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--text-2); font-size: .875rem; }
 .sim-speeds button:hover { background: var(--surface-3); color: var(--text); }
