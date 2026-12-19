@@ -3,7 +3,7 @@
 > SCRUM-45 draft, 2026-12-18. Owner: Mahadi Hasan Tanmay. Nushrat Shormi does evidence, formatting and proofreading (SCRUM-62).
 > Sections marked **TO FILL** wait for work that has not happened yet: the Postman run (SCRUM-42), the manual test cases (SCRUM-60), the student trial (SCRUM-43), the device and accessibility runs (SCRUM-71, SCRUM-81) and the checked references (SCRUM-72). Updated 18 December 2026.
 > If the instructor gives a template, move these sections into it. The content stays the same.
-> Numbers in this draft come from `main` on 18 December 2026. Run them again after SCRUM-76 and SCRUM-77, which change the savings.
+> Savings numbers come from `main` on 19 December 2026, after SCRUM-76. Run them again after SCRUM-77, which changes them.
 
 ## 1. Introduction
 
@@ -99,8 +99,8 @@ How conflicts resolve, in order:
 3. **A manual switch wins** for `override_minutes` (60) of simulated time.
 
 Known limits:
-- Rule 2 reports "not supported", because there is no AC setpoint column. Adding one needs a schema change that has not been approved.
-- The seed has no EV charger, so rule 1 has nothing to act on in the seeded day.
+- Rule 2 raises each running AC from 24 °C to 26 °C once (`devices.setpoint_c`, migration 006). The saving is an estimate: 6 % less AC power per °C above 24 °C.
+- A charger paused by rule 1 stays paused until strong sun (rule 4). Nothing resumes it when carbon falls again; that is SCRUM-90.
 
 ## 3. Design
 
@@ -231,23 +231,25 @@ One savings run on the seeded "UIU weekday" scenario:
 
 | | Value |
 |---|---|
-| Baseline (no automation) | 170.332 kWh |
-| With automation | 155.712 kWh |
-| **Saved** | **14.620 kWh (8.6%)** |
-| CO2 avoided | 8.041 kg (at 0.55 kg/kWh) |
-| Money saved | BDT 116.96 (at 8 BDT/kWh) |
+| Baseline (no automation) | 204.332 kWh |
+| With automation | 157.412 kWh |
+| **Saved** | **46.920 kWh (23.0%)** |
+| CO2 avoided | 25.806 kg (at 0.55 kg/kWh) |
+| Money saved | BDT 375.36 (at 8 BDT/kWh) |
 
 What this means:
-- 14.62 kWh a day for four rooms is roughly 3.7 kWh per room per day.
+- The floor is four rooms and one 7 kW EV charger that charges from 16:00 to 21:00.
 - The research summary (`docs/research-figures.md`, section 4) compares this with published occupancy-control savings.
-- Rules 1 and 2 cannot act in this seed yet: there is no EV charger and no setpoint column (SCRUM-76 adds both).
-- **Saving per rule** (SCRUM-78, Reports page): each device's saving goes to the one rule that changed it, and a device changed by two rules is shown as "Combined effects" instead of being guessed. On the seeded weekday all of it comes from one rule:
+- More than half of the saving (27.2 kWh) is rule 1 pausing the EV charger from 17:00. That moves charging out of the high-carbon evening rather than making it more efficient, and the car ends the day less charged (see the limit in section 2).
+- **Saving per rule** (SCRUM-78, Reports page): each device's saving goes to the one rule that changed it, and a device changed by two rules is shown as "Combined effects" instead of being guessed. On the seeded weekday:
 
 | Rule | Decisions | Saved kWh | CO2 saved kg | BDT saved |
 |---|---|---|---|---|
+| Pause EV chargers at high carbon | 1 | 27.200 | 14.960 | 217.60 |
 | Lights off in empty zones | 4 | 14.620 | 8.041 | 116.96 |
+| Raise AC setpoint at high carbon | 4 | 5.099 | 2.805 | 40.80 |
 
-  Rule 4 (start delayed loads at high solar) had no delayed load to start, so it saved nothing. These numbers change once SCRUM-76 lets rules 1 and 2 act.
+  Rule 4 (start delayed loads at high solar) had no delayed load to start, so it saved nothing.
 
 The Reports page after this run, and the lobby Eco Board in the demo at 09:31 (Room 301 and Lab 4 have been in use for an hour, so they are ranked):
 
@@ -275,15 +277,15 @@ Since 18 December 2026 the site and the app use the Mono Yellow design in light 
 
 | Goal (§1.2) | Evidence | Status |
 |---|---|---|
-| Track zones and devices | Zones and devices pages and API, 12 seeded devices in 4 zones, FR-04 to FR-08 tests | Met |
+| Track zones and devices | Zones and devices pages and API, 13 seeded devices in 5 zones, FR-04 to FR-08 tests | Met |
 | Show live load and grid carbon | Dashboard with carbon banner, live APIs with last-known-value fallback (NFR-05), scenario values in the demo | Met |
-| Run energy-saving rules automatically, never touching safety-critical devices | `RuleEngine` with priority, grace and safety first; 100% line coverage; `BLOCKED_SAFETY` alerts | Met for rules 3 and 4; rules 1 and 2 fire but need the EV charger and AC setpoint (SCRUM-76) |
-| Show the saving in energy, CO2 and money against the same day without automation | Savings replay: 14.62 kWh, 8.04 kg CO2, BDT 116.96 on the recorded weekday, split per rule | Met |
+| Run energy-saving rules automatically, never touching safety-critical devices | `RuleEngine` with priority, grace and safety first; 100% line coverage; `BLOCKED_SAFETY` alerts | Met |
+| Show the saving in energy, CO2 and money against the same day without automation | Savings replay: 46.92 kWh, 25.81 kg CO2, BDT 375.36 on the recorded weekday, split per rule | Met |
 | Make it easy to use | Sentence-style rules, light and dark themes, phone layouts, user trial (SCRUM-43) | Met; trial results to follow |
 
 ## 10. Limitations and future work
 - Real devices are supported but not yet installed: sensors can report over HTTPS or MQTT and plugs can be switched over MQTT, tested with a local broker only. The app is not hosted online: Oracle Always Free had no capacity in our home region, so the live app runs on the lab laptop and the website replays a recorded day. The server kit (`site/SERVER.md`) is ready for anyone who hosts it later.
-- The AC setpoint (rule 2) and the EV charger (rule 1) are being added (SCRUM-76); until then both rules fire but change nothing.
+- Rule 2's saving is estimated from the setpoint (6 % per °C), not measured, and a paused EV charger is not resumed when carbon drops (SCRUM-90).
 - One building, one scenario day. Exam-week and holiday days are being written (SCRUM-82).
 - The scenario's grid carbon and sunshine values are illustrative; their sources are being checked (SCRUM-72).
 - Live carbon data depends on the Electricity Maps free tier. Without a key, fixed sample values are used.
