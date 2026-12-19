@@ -198,13 +198,13 @@ try {
 
   // 4:15 per-rule split, weekly report, Eco Board leaderboard (SCRUM-78, 92, 86).
   seen.split = (await reports.locator('#rule-rows tr').allInnerTexts()).map((s) => s.replace(/\s+/g, ' ').trim());
-  check(seen.split.some((row) => row.startsWith('Lights off in empty zones') && row.includes('14.620')),
+  check(seen.split.some((row) => row.startsWith('Pause EV chargers at high carbon') && row.includes('27.200')) && seen.split.some((row) => row.startsWith('Raise AC setpoint at high carbon') && row.includes('5.099')),
     `per-rule split shows ${JSON.stringify(seen.split)}`);
   const weekly = await sa.context().newPage();
   await weekly.goto(`${BASE}weekly.html`);
   await weekly.locator('#savings-summary').filter({ hasText: /\d/ }).waitFor();
   seen.weekly = await text(weekly, '#savings-summary');
-  check(seen.weekly.includes('14.62 kWh'), `weekly report savings line is "${seen.weekly}"`);
+  check(seen.weekly.includes('46.92 kWh'), `weekly report savings line is "${seen.weekly}"`);
   // The leaderboard ranks rooms in use for at least an hour today: two more steps take the clock to 09:31.
   for (const at of ['09:16', '09:31']) {
     await sa.click('#sim-step');
