@@ -79,6 +79,35 @@ class SimulationRepository
         )->execute([$scenarioId, $simTime, $speed, (int) $running, $lastTickReal]);
     }
 
+    /**
+     * The scenario registered for this file name, or null (SCRUM-83). The scenarios table is the
+     * allowlist: a file name only counts if it is stored there exactly.
+     *
+     * @return array{id: int, name: string, file: string}|null
+     */
+    public function scenarioByFile(string $csvPath): ?array
+    {
+        $stmt = $this->pdo->prepare('SELECT id, name, csv_path FROM scenarios WHERE csv_path = ?');
+        $stmt->execute([$csvPath]);
+        $row = $stmt->fetch();
+        // The column's collation ignores case and trailing spaces; the file name must match exactly.
+        if ($row === false || $row['csv_path'] !== $csvPath) {
+            return null;
+        }
+        return ['id' => (int) $row['id'], 'name' => (string) $row['name'], 'file' => (string) $row['csv_path']];
+    }
+
+    /**
+     * Every registered scenario, for the pickers (SCRUM-84).
+     *
+     * @return list<array{id: int, name: string, file: string}>
+     */
+    public function scenarios(): array
+    {
+        return array_map(static fn (array $r): array => ['id' => (int) $r['id'], 'name' => (string) $r['name'], 'file' => (string) $r['csv_path']],
+            $this->pdo->query('SELECT id, name, csv_path FROM scenarios ORDER BY id')->fetchAll());
+    }
+
     public function scenarioExists(int $id): bool
     {
         $stmt = $this->pdo->prepare('SELECT 1 FROM scenarios WHERE id = ?');

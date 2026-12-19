@@ -204,6 +204,30 @@ final class AlertServiceTest extends DatabaseTestCase
         self::assertEqualsCanonicalizing(['EMPTY_ZONE:INFO', 'AFTER_HOURS:INFO'], $this->kinds());
     }
 
+    public function testSafetyCriticalDeviceGetsNoEmptyRoomOrAfterHoursAlert(): void
+    {
+        // SCRUM-105: the Server Rack is meant to stay ON in an empty Lab 4 at night.
+        $id = $this->on('Server Rack');
+        $this->stateLog($id, 'ON', '15:00:00');
+        $this->occupancy(3, 0, '17:00:00');
+
+        $this->service()->scan(self::DAY . ' 19:00:00');
+
+        self::assertSame([], $this->alerts());
+    }
+
+    public function testSafetyCriticalDeviceStillGetsOverRatedAndLongRuntime(): void
+    {
+        $id = $this->on('Server Rack');
+        $this->stateLog($id, 'ON', '06:00:00');
+        $this->occupancy(3, 0, '06:00:00');
+        $this->reading($id, 1300, '19:00:00');
+
+        $this->service()->scan(self::DAY . ' 19:00:00');
+
+        self::assertEqualsCanonicalizing(['OVER_RATED:CRITICAL', 'LONG_RUNTIME:WARNING'], $this->kinds());
+    }
+
     public function testOffDeviceRaisesNothing(): void
     {
         $this->reading($this->deviceId('AC-301'), 9000, '13:00:00');

@@ -137,6 +137,21 @@ button.icon-btn:hover { background: var(--surface-2); border-color: var(--text-2
 /* The name, role and buttons wrap as one group and stay on the right. */
 .top-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 12px; margin-left: auto; min-width: 0; }
 #who { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* One header on every page (SCRUM-105). Wide screens: the menu's nav and actions sit in the bar itself.
+   Below 760 px they move behind the menu button (menu.js), so the header is one row on a phone. */
+.topbar-menu { display: contents; }
+.menu-toggle { display: none; }
+.updated-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+@media (max-width: 760px) {
+  .topbar { gap: 8px; padding-top: 8px; padding-bottom: 8px; }
+  .topbar .brand { margin-right: auto; }
+  .menu-toggle { display: inline-flex; }
+  .topbar-menu { display: none; order: 5; flex-basis: 100%; flex-direction: column; gap: 12px; padding: 8px 0 4px; border-top: 1px solid var(--border); }
+  .topbar.menu-open .topbar-menu { display: flex; }
+  .topbar-menu .nav { flex-direction: column; gap: 2px; }
+  .topbar-menu .nav a { padding: 10px 14px; }
+  .topbar-menu .top-actions { justify-content: flex-start; margin-left: 0; }
+}
 .page { max-width: 1100px; margin: 0 auto; padding: 28px 24px; }
 
 /* Badges */
@@ -177,8 +192,10 @@ td button { padding: 5px 14px; font-size: .875rem; }
 .kpi .sub { margin: 0; color: var(--text-2); font-size: .875rem; }
 
 .section-title { margin: 32px 0 0; font-size: 1.125rem; }
-.zones { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin-top: 12px; }
-.zone { border: 1px solid var(--border); border-radius: 22px; background: var(--surface); }
+.zones { columns: 320px 3; column-gap: 12px; margin-top: 12px; }
+/* Balanced columns (SCRUM-105): each card keeps its own height and the columns even out,
+   so a short zone leaves no empty block and no zone sits alone in a last row. */
+.zone { width: 100%; margin: 0 0 12px; break-inside: avoid; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); }
 .zone-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
 .zone-head h3 { margin: 0; font-size: 1rem; }
 .zone-load { margin-left: auto; font-weight: 600; font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
@@ -189,6 +206,7 @@ td button { padding: 5px 14px; font-size: .875rem; }
 .device-info { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; font-size: .9375rem; }
 .device-name { font-weight: 600; }
 .badge.safety { background: var(--high-soft); color: var(--high); border-color: transparent; }
+.badge.type-label { margin-bottom: 4px; background: var(--mid-soft); color: var(--mid); border-color: transparent; } /* SCRUM-91 */
 .badge.state-on { background: var(--low-soft); color: var(--low); border-color: transparent; }
 .badge.state-throttled, .badge.state-paused { background: var(--mid-soft); color: var(--mid); border-color: transparent; }
 
@@ -228,6 +246,7 @@ label.check input { width: auto; }
 .sim-clock .muted { margin: 0; font-size: .875rem; }
 .sim-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
 .sim-controls #sim-play { min-width: 92px; }
+.sim-controls .sim-scenario { width: auto; max-width: 100%; min-height: 40px; } /* SCRUM-84 */
 .sim-speeds { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 3px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); }
 .sim-speeds button { min-height: 34px; padding: 4px 14px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--text-2); font-size: .875rem; }
 .sim-speeds button:hover { background: var(--surface-3); color: var(--text); }
@@ -245,10 +264,12 @@ label.check input { width: auto; }
   .kpis > :last-child:nth-child(odd) { grid-column: 1 / -1; } /* no lone card beside a gap */
   .kpi { padding: 12px; }
   .kpi .value { font-size: 1.25rem; }
-  .zones { grid-template-columns: 1fr; }
+  .zones { columns: 1; }
 }
 
 /* QR check-in page (SCRUM-32): one column, big buttons for a phone */
+.checkin h1 { margin: 0 0 16px; color: var(--text-2); font-size: 1rem; font-family: "Inter", system-ui, sans-serif; letter-spacing: 0; }
+.checkin #room-name { margin: 0 0 4px; font-size: 1.5rem; }
 .checkin .room-state { margin: 16px 0 0; font-weight: 600; }
 .checkin-buttons { display: grid; gap: 10px; margin-top: 20px; }
 .checkin-buttons button { width: 100%; padding: 14px 16px; font-size: 1rem; }
@@ -301,6 +322,24 @@ td.num, th.num { text-align: right; font-family: "JetBrains Mono", ui-monospace,
   table.stack td { padding: 3px 0; border: 0; text-align: left; }
   table.stack td:first-child:not([data-label]) { font-weight: 600; }
   table.stack td[data-label]::before { content: attr(data-label) ": "; color: var(--text-2); font-weight: 600; }
+}
+
+/* Zones page devices grouped by zone (SCRUM-105). The Details button only shows on a phone. */
+.zone-group th { padding: 8px 16px; background: var(--surface-2); text-align: left; }
+.group-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; border: 0; border-radius: 0; background: transparent; color: var(--text); font-weight: 700; text-align: left; }
+.group-toggle:hover { background: transparent; color: var(--text); }
+.group-toggle::after { content: "\25B8"; color: var(--text-2); }
+.group-toggle[aria-expanded="true"]::after { content: "\25BE"; }
+td.details-cell { display: none; }
+@media (max-width: 560px) {
+  table.stack tr.zone-group { padding: 0; }
+  table.stack tr.zone-group th { display: block; }
+  table.stack tr.device-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  table.stack tr.device-row > td:first-child { flex-basis: 100%; }
+  table.stack tr.device-row > td.extra { display: none; flex-basis: 100%; }
+  table.stack tr.device-row.open > td.extra { display: block; }
+  table.stack tr.device-row > td.details-cell { display: block; margin-left: auto; }
+  table.stack tr.device-row > td.details-cell button { padding: 4px 12px; font-size: .875rem; }
 }
 
 /* Rules as sentences (SCRUM-79) */
@@ -408,3 +447,21 @@ a:not([href]) { color: inherit; text-decoration: none; cursor: default; }
 }
 
 .nowrap { white-space: nowrap; }
+
+/* What-if planner (SCRUM-84) */
+.planner { display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: 24px; align-items: start; }
+.planner-rules { margin: 0; padding: 0; border: 0; min-width: 0; }
+.planner-rules legend { font-weight: 700; margin-bottom: 8px; }
+.rule-checks { display: grid; gap: 8px; }
+label.check.rule-check { margin-top: 0; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); cursor: pointer; }
+label.check.rule-check input { margin-top: 3px; flex: none; }
+.rule-check-text { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.planner-quick { margin-top: 12px; }
+.planner-run .actions { margin-top: 12px; }
+.planner-wait { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.spinner { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin .8s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+.planner-vs { font-weight: 600; margin: 8px 0 0; }
+#result-title:focus { outline: none; }
+@media (max-width: 760px) { .planner { grid-template-columns: 1fr; } }

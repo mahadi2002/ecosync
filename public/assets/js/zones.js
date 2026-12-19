@@ -11,6 +11,10 @@ let me = null;
 let zones = [];
 let editingZoneId = null;
 let editingDeviceId = null;
+// SCRUM-105: devices are grouped under their zone. On a phone a group starts folded and each device
+// shows its name, watts and state, with the rest behind Details; wider screens start unfolded.
+const PHONE = window.matchMedia('(max-width: 560px)');
+const groupOpen = new Map(); // zone id => unfolded, kept while the page is open
 
 function showMessage(text, isError) {
   $('message').textContent = text;
@@ -79,6 +83,7 @@ function renderZones() {
     actions.append(button('Edit', 'secondary', `Edit ${zone.name}`, () => openZoneForm(zone)));
     actions.append(button('Devices', 'secondary', `Show devices in ${zone.name}`, () => {
       $('zone-filter').value = String(zone.id);
+      groupOpen.set(zone.id, true);
       loadDevices().catch((error) => showMessage(error.message, true));
       $('devices-title').scrollIntoView({ behavior: 'smooth' });
     }));
@@ -185,8 +190,41 @@ function openDeviceForm(device) {
   $('device-name').focus();
 }
 
+function groupRow(zoneId, count, rows) {
+  const open = groupOpen.get(zoneId) ?? !PHONE.matches;
+  const toggle = el('button', 'group-toggle', `${zoneName(zoneId)} (${count} ${count === 1 ? 'device' : 'devices'})`);
+  toggle.type = 'button';
+  toggle.setAttribute('aria-expanded', String(open));
+  rows.forEach((row) => { row.hidden = !open; });
+  toggle.addEventListener('click', () => {
+    const next = toggle.getAttribute('aria-expanded') !== 'true';
+    groupOpen.set(zoneId, next);
+    toggle.setAttribute('aria-expanded', String(next));
+    rows.forEach((row) => { row.hidden = !next; });
+  });
+  const th = el('th');
+  th.scope = 'colgroup';
+  th.colSpan = 8;
+  th.append(toggle);
+  const row = el('tr', 'zone-group');
+  row.append(th);
+  return row;
+}
+
+function detailsCell(row, device) {
+  const toggle = button('Details', 'secondary', `Details of ${device.name}`, () => {
+    const open = !row.classList.contains('open');
+    row.classList.toggle('open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+  });
+  toggle.setAttribute('aria-expanded', 'false');
+  const td = cell(toggle);
+  td.className = 'details-cell';
+  return td;
+}
+
 function renderDevices(devices) {
-  $('device-rows').replaceChildren(...devices.map((device) => {
+  const rows = devices.map((device) => {
     const name = el('span', '', device.name);
     const nameCell = el('div', 'name-cell');
     nameCell.append(name);
@@ -200,18 +238,28 @@ function renderDevices(devices) {
         if (await run(event.target, () => Api.delete(`api/devices.php?id=${device.id}`), `${device.name} was deleted.`)) await reload();
       }));
     }
-    const row = el('tr');
+    const row = el('tr', 'device-row');
+    const extra = (td) => { td.classList.add('extra'); return td; }; // behind Details on a phone
     row.append(
       cell(nameCell),
-      cell(zoneName(device.zone_id), 'Zone'),
-      cell(CATEGORY_NAMES[device.category] ?? device.category, 'Category'),
+      extra(cell(zoneName(device.zone_id), 'Zone')),
+      extra(cell(CATEGORY_NAMES[device.category] ?? device.category, 'Category')),
       cell(`${device.rated_watt} W`, 'Watts'),
       cell(el('span', `badge state-${String(device.state).toLowerCase()}`, device.state), 'State'),
-      cell(Number(device.active_hours ?? 0).toFixed(2), 'Active hours'),
-      cell(Number(device.energy_kwh ?? 0).toFixed(3), 'kWh'),
-      cell(actions),
+      extra(cell(Number(device.active_hours ?? 0).toFixed(2), 'Active hours')),
+      extra(cell(Number(device.energy_kwh ?? 0).toFixed(3), 'kWh')),
+      extra(cell(actions)),
+      detailsCell(row, device),
     );
-    return row;
+    return { zoneId: device.zone_id, row };
+  });
+  // Zones in the order of the zones list; a device whose zone is not listed goes last.
+  const order = [...zones.map((zone) => zone.id), ...rows.map((r) => r.zoneId)];
+  const groups = [...new Set(order)].map((zoneId) => rows.filter((r) => r.zoneId === zoneId).map((r) => r.row))
+    .filter((group) => group.length > 0);
+  $('device-rows').replaceChildren(...groups.flatMap((group) => {
+    const zoneId = rows.find((r) => r.row === group[0]).zoneId;
+    return [groupRow(zoneId, group.length, group), ...group];
   }));
   if (devices.length === 0) {
     const row = el('tr');
@@ -260,6 +308,8 @@ $('device-form').addEventListener('submit', async (event) => {
     await reload(); // device counts change too
   }
 });
+
+$('refresh').addEventListener('click', () => reload());
 
 $('logout').addEventListener('click', async () => {
   try {
