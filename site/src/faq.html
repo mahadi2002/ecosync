@@ -76,7 +76,7 @@
 
     <details>
       <summary>How are savings calculated?</summary>
-      <p>A savings run replays the same recorded day twice: once with no automation (the baseline) and once with the rules on. A device uses its recorded power only while it is on, and the day is stepped through 15 minutes at a time. Saved kWh is the baseline minus the automated energy. CO2 saved is saved kWh times 0.55 kg per kWh. Money saved is saved kWh times 8 BDT per kWh. On the recorded weekday that saves 46.92 kWh, 25.81 kg of CO2 and BDT 375.36. The report also splits the saving per rule: a device's saving goes to the one rule that changed it.</p>
+      <p>A savings run replays the same recorded day twice: once with no automation (the baseline) and once with the rules on. A device uses its recorded power only while it is on, and the day is stepped through 15 minutes at a time. Saved kWh is the baseline minus the automated energy. CO2 saved counts each saved kWh at the grid carbon of its hour, so a kWh saved in the high-carbon evening (680 g) counts for more than one saved at noon (550 g). Money saved is saved kWh times 8 BDT per kWh. On the recorded weekday that saves 30.99 kWh, 20.34 kg of CO2 and BDT 247.92. The report also splits the saving per rule: a device's saving goes to the one rule that changed it.</p>
     </details>
 
     <details>

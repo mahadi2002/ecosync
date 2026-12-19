@@ -28,6 +28,6 @@ $throttle = new LoginThrottle(new LoginAttemptRepository(Database::connection())
 $throttle->attempt($email, $ip);
 $user = (new AuthService(new UserRepository(Database::connection())))->login($email, $password);
 $throttle->clear($email, $ip);
-Session::logIn($user->id);
+Session::logIn($user->id, $user->passwordHash);
 
 Response::ok(['user' => $user->toArray(), 'csrf_token' => Session::csrfToken()]);
