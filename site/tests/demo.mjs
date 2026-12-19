@@ -58,6 +58,8 @@ try {
   await dash.locator('#sim-clock').waitFor();
   check((await dash.locator('#who').textContent()) === 'Demo visitor', 'demo visitor is signed in');
   check((await dash.locator('#role').textContent()) === 'Admin/Operator', 'demo visitor is an Admin/Operator');
+  await dash.locator('#sim-scenario option').first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
+  check((await dash.locator('#sim-scenario option:checked').textContent()) === 'UIU weekday', 'the scenario picker shows the recorded day (SCRUM-84)');
   check((await clockSeconds(dash)) === 0, 'clock starts at 00:00:00');
   check(await dash.locator('#sim-speeds [data-speed="60"]').getAttribute('aria-pressed') === 'true', 'speed starts at 60x');
   await dash.locator('#sim-play').click();

@@ -262,6 +262,8 @@ Rules run after every tick in `priority` order, lowest number first. The first r
 - **Savings split.** A comfort rule's effect is netted into the saving rule that changed the same device (`StateTrackingRunner`).
 - **Seeding.** New installs get the rules from `seed.sql`; existing databases from migrations `008_rule5_lights_on.sql` and `010_comfort_rules.sql`.
 
+**Scenario picker (SCRUM-84).** For the Super Admin, the simulation panel has a "Kind of day" dropdown (the scenarios from `GET /api/scenarios.php`). Picking another day asks to confirm, then sends `reset` with its `scenario_id`: the clock goes back to 00:00, pauses, and the day replays that scenario. With one scenario the dropdown is shown but disabled.
+
 ## QR check-in (SCRUM-32)
 
 Each room's QR code holds `checkin.html?token=<qr_token>` (the 32-character `zones.qr_token`, made on import). The page works on a phone with no login.
