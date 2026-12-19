@@ -7,12 +7,111 @@
       "temperature_2m": 24.0,
       "cloud_cover": 20,
       "shortwave_radiation": 450
-    }
+    },
+    "forecast": [
+      {
+        "hour": "00:00",
+        "solar_w_m2": 0
+      },
+      {
+        "hour": "01:00",
+        "solar_w_m2": 0
+      },
+      {
+        "hour": "02:00",
+        "solar_w_m2": 0
+      },
+      {
+        "hour": "03:00",
+        "solar_w_m2": 0
+      },
+      {
+        "hour": "04:00",
+        "solar_w_m2": 0
+      },
+      {
+        "hour": "05:00",
+        "solar_w_m2": 0
+      },
+      {
+        "hour": "06:00",
+        "solar_w_m2": 0
+      },
+      {
+        "hour": "07:00",
+        "solar_w_m2": 40
+      },
+      {
+        "hour": "08:00",
+        "solar_w_m2": 180
+      },
+      {
+        "hour": "09:00",
+        "solar_w_m2": 330
+      },
+      {
+        "hour": "10:00",
+        "solar_w_m2": 450
+      },
+      {
+        "hour": "11:00",
+        "solar_w_m2": 530
+      },
+      {
+        "hour": "12:00",
+        "solar_w_m2": 560
+      },
+      {
+        "hour": "13:00",
+        "solar_w_m2": 520
+      },
+      {
+        "hour": "14:00",
+        "solar_w_m2": 430
+      },
+      {
+        "hour": "15:00",
+        "solar_w_m2": 300
+      },
+      {
+        "hour": "16:00",
+        "solar_w_m2": 150
+      },
+      {
+        "hour": "17:00",
+        "solar_w_m2": 30
+      },
+      {
+        "hour": "18:00",
+        "solar_w_m2": 0
+      },
+      {
+        "hour": "19:00",
+        "solar_w_m2": 0
+      },
+      {
+        "hour": "20:00",
+        "solar_w_m2": 0
+      },
+      {
+        "hour": "21:00",
+        "solar_w_m2": 0
+      },
+      {
+        "hour": "22:00",
+        "solar_w_m2": 0
+      },
+      {
+        "hour": "23:00",
+        "solar_w_m2": 0
+      }
+    ]
   },
   "CARBON": {
     "zone": null,
     "carbonIntensity": 550,
     "datetime": "2026-12-17T06:00:00.000Z",
     "isEstimated": true
-  }
+  },
+  "forecast_note": "WEATHER.forecast is an illustrative clear-sky December curve for Dhaka (W/m2, hourly), shaped like Open-Meteo answers; not a measurement. Source check: SCRUM-72."
 }
