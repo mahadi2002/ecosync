@@ -261,6 +261,11 @@ Every page was checked with Playwright at 390x844 (phone) and 1920x1080 (lobby s
 ### 5.5 API tests (Postman)
 [`tests/postman/EcoSync.postman_collection.json`](../tests/postman/README.md) has one folder per API and covers every file under `public/api/`: 184 requests and 427 checks, each endpoint with a success check and error checks for 400, 401, 403 (wrong role and missing CSRF token), 404, 405, 409, 413 and 429. Run with Newman 6.2.3 on a fresh `schema.sql` + `seed.sql` database on 19 December 2026, on the final code (8 rules, what-if, anomaly alerts, three scenario days): 427 of 427 checks passed.
 
+### 5.5a Security and live-mode checks
+[`docs/testing/live-site-checks.md`](testing/live-site-checks.md) (SCRUM-103): the app in live mode on the laptop (there is no live server) and the showcase site, on a fresh install on 19 December 2026. It covers the demo account's limits, the readings API (401 for a missing, wrong, revoked or other device's key, 413 over 2 KB, 429 over 60 a minute), the seeded password change, the login lockout, 401 without a session, 403 without the CSRF token, and the site's security headers.
+
+26 checks, 23 passed, 1 failed, 2 left for a person. The failure: changing a password does not end sessions already signed in with the old one (bug log). The two left need a browser: securityheaders.com and the HTTP to HTTPS redirect on the site's domain.
+
 ### 5.6 Manual test cases
 [`docs/testing/manual-test-cases.md`](testing/manual-test-cases.md): 42 cases covering FR-01 to FR-18 and NFR-01 to NFR-07, 12 of them negative. 35 were run through the API on a fresh install on 19 December 2026: all 35 passed. TC-11 (a zone name sent as a list) failed at first with a server error; it was logged as SCRUM-107, fixed (PR #71) and passed when run again. The 7 that need a browser, a phone, a stopwatch (NFR-02) or a lab laptop are still to run. **TO FILL** after the UI pass: final pass/fail and bug keys.
 
