@@ -45,6 +45,8 @@ final class Recorder
     private const CATEGORIES = ['HVAC', 'LIGHTING', 'EV_CHARGER', 'IT_LOAD'];
     /** Keys of an entry that are compared with the last saved value. */
     private const TRACKED = ['occupancy', 'events', 'rule_decisions', 'dashboard', 'zones', 'devices'];
+    /** Device fields the demo pages do not read (SCRUM-111); left out so timeline.json stays in its size budget. */
+    private const UNUSED_DEVICE_FIELDS = ['watt_source', 'energy_basis'];
 
     public function __construct(
         private readonly string $dbName,
@@ -162,9 +164,9 @@ final class Recorder
         $state = $engine->state();
         while (true) {
             $answers = [
-                'dashboard' => self::withoutGeneratedAt($dashboard->build(new DateTimeImmutable($state['sim_time']))),
+                'dashboard' => self::withoutUnusedDeviceFields(self::withoutGeneratedAt($dashboard->build(new DateTimeImmutable($state['sim_time'])))),
                 'zones' => $zones->findAllWithDeviceCount(),
-                'devices' => $devices->list(),
+                'devices' => array_map(self::withoutUnusedFields(...), $devices->list()),
             ];
             $now = [
                 'occupancy' => $state['occupancy'],
@@ -327,6 +329,27 @@ final class Recorder
     {
         unset($answer['generated_at']);
         return $answer;
+    }
+
+    /**
+     * @param array<string, mixed> $dashboard
+     * @return array<string, mixed>
+     */
+    private static function withoutUnusedDeviceFields(array $dashboard): array
+    {
+        foreach ($dashboard['zones'] as $z => $zone) {
+            $dashboard['zones'][$z]['devices'] = array_map(self::withoutUnusedFields(...), $zone['devices']);
+        }
+        return $dashboard;
+    }
+
+    /**
+     * @param array<string, mixed> $device
+     * @return array<string, mixed>
+     */
+    private static function withoutUnusedFields(array $device): array
+    {
+        return array_diff_key($device, array_flip(self::UNUSED_DEVICE_FIELDS));
     }
 
     private static function encode(mixed $data): string
