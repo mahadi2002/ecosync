@@ -58,9 +58,16 @@ def visible_message(driver):
 
 
 def log_in(driver, base_url, email, password):
-    """Logs in through the form and waits for the dashboard to show who is logged in."""
+    """Logs in through the form and waits for the dashboard to show who is logged in.
+
+    SCRUM-112: the first login of an account with no place of its own opens the set-up
+    wizard (setup.html); this helper presses "Skip for now" there to reach the dashboard.
+    """
     open_login(driver, base_url)
     submit_login(driver, email, password)
+    wait(driver).until(lambda d: "dashboard.html" in d.current_url or "setup.html" in d.current_url)
+    if "setup.html" in driver.current_url:
+        wait(driver).until(EC.element_to_be_clickable((By.ID, "skip"))).click()
     wait_for_dashboard(driver)
 
 
