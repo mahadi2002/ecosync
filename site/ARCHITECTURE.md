@@ -98,6 +98,7 @@ Visitor changes last until reset, reload or the next recorded change to the same
    - CSP `default-src 'self'; img-src 'self' data:; frame-ancestors 'none'`
    - `X-Content-Type-Options: nosniff`
    - `Referrer-Policy: no-referrer`
+   - `Strict-Transport-Security: max-age=31536000` (SCRUM-106: HSTS from the site itself, no dashboard setting needed)
 
    Cloudflare Pages reads `_headers` (⚠ to confirm on the first preview deploy); if it's missing, the fallback is a `<meta>` CSP.
 
