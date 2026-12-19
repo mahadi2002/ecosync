@@ -156,7 +156,7 @@ final class RuleEngineTest extends DatabaseTestCase
         self::assertCount(1, $log);
         self::assertSame(13, (int) $log[0]['device_id']);
         self::assertSame('PAUSED', $log[0]['to_state']);
-        self::assertCount(1, $engine->run($this->at('10:15:00')));
+        self::assertCount(3, $engine->run($this->at('10:15:00')));
     }
 
     public function testLightsGoOffOnlyAfterTheZoneWasEmptyForThirtyMinutes(): void
