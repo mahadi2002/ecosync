@@ -89,7 +89,7 @@ try {
     await row.getByLabel('Hours a day').fill('8');
     check((await row.locator('.row-kwh').textContent()).trim() === '0.6 kWh a day', `${theme}: a 75 W fan for 8 hours is not 0.6 kWh a day`);
     await row.getByLabel(/My label shows amps/).check();
-    await row.getByLabel('Amps (A)').fill('0.5');
+    await row.getByLabel('Amps (A)', { exact: true }).fill('0.5');
     check((await row.textContent()).includes('About 110 W (estimated from amps)'), `${theme}: amps are not turned into watts`);
     await row.getByLabel(/My label shows amps/).uncheck();
     await noSidewaysScroll(page, `${theme} step 4`);

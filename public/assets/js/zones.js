@@ -75,9 +75,19 @@ async function run(trigger, action, successText) {
   }
 }
 
+// SCRUM-81: closing a form puts keyboard focus back on the button that opened it, or on the
+// form's Add button when that one was redrawn, instead of dropping it at the top of the page.
+const openers = {};
+function closeForm(formId, fallbackId) {
+  $(formId).hidden = true;
+  const back = openers[formId]?.isConnected ? openers[formId] : $(fallbackId);
+  back?.focus();
+}
+
 /* Zones */
 
 function openZoneForm(zone) {
+  openers['zone-form'] = document.activeElement;
   editingZoneId = zone ? zone.id : null;
   $('zone-form-title').textContent = zone ? `Edit ${zone.name}` : 'Add zone';
   $('zone-name').value = zone?.name ?? '';
@@ -157,7 +167,7 @@ async function loadZones() {
 }
 
 $('zone-add').addEventListener('click', () => openZoneForm(null));
-$('zone-cancel').addEventListener('click', () => { $('zone-form').hidden = true; });
+$('zone-cancel').addEventListener('click', () => closeForm('zone-form', 'zone-add'));
 
 $('zone-form').addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -176,8 +186,8 @@ $('zone-form').addEventListener('submit', async (event) => {
     ? Api.post('api/zones.php', body)
     : Api.put(`api/zones.php?id=${id}`, body)), `${body.name} was saved.`);
   if (saved) {
-    $('zone-form').hidden = true;
     await reload();
+    closeForm('zone-form', 'zone-add');
   }
 });
 
@@ -189,6 +199,7 @@ function openDeviceForm(device) {
     return;
   }
   editingDeviceId = device ? device.id : null;
+  openers['device-form'] = document.activeElement;
   $('device-form-title').textContent = device ? `Edit ${device.name}` : 'Add device';
   $('device-zone').value = String(device?.zone_id ?? ($('zone-filter').value || zones[0].id));
   $('device-name').value = device?.name ?? '';
@@ -215,7 +226,7 @@ function groupRow(zoneId, count, rows) {
   });
   const th = el('th');
   th.scope = 'colgroup';
-  th.colSpan = 8;
+  th.colSpan = 9;
   th.append(toggle);
   const row = el('tr', 'zone-group');
   row.append(th);
@@ -275,7 +286,7 @@ function renderDevices(devices) {
   if (devices.length === 0) {
     const row = el('tr');
     const td = cell('No devices here yet.');
-    td.colSpan = 8;
+    td.colSpan = 9;
     row.append(td);
     $('device-rows').append(row);
   }
@@ -288,7 +299,7 @@ async function loadDevices() {
 
 $('zone-filter').addEventListener('change', () => loadDevices().catch((error) => showMessage(error.message, true)));
 $('device-add').addEventListener('click', () => openDeviceForm(null));
-$('device-cancel').addEventListener('click', () => { $('device-form').hidden = true; });
+$('device-cancel').addEventListener('click', () => closeForm('device-form', 'device-add'));
 
 $('device-form').addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -315,8 +326,8 @@ $('device-form').addEventListener('submit', async (event) => {
     ? Api.post('api/devices.php', body)
     : Api.put(`api/devices.php?id=${id}`, body)), `${body.name} was saved.`);
   if (saved) {
-    $('device-form').hidden = true;
     await reload(); // device counts change too
+    closeForm('device-form', 'device-add');
   }
 });
 
