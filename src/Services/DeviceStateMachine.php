@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Devices\DeviceCategories;
 use App\Exceptions\ConflictException;
 
 /**
@@ -14,7 +15,6 @@ final class DeviceStateMachine
 {
     private const STATES = ['ON', 'OFF', 'THROTTLED', 'PAUSED'];
     private const SOURCES = ['MANUAL', 'RULE', 'SCENARIO'];
-    private const CATEGORIES = ['HVAC', 'LIGHTING', 'EV_CHARGER', 'IT_LOAD'];
 
     /** Allowed transitions: "from>to" => sources that may make them. */
     private const TRANSITIONS = [
@@ -46,7 +46,7 @@ final class DeviceStateMachine
         if (!in_array($source, self::SOURCES, true)) {
             return "Unknown change source $source";
         }
-        if (!in_array($category, self::CATEGORIES, true)) {
+        if (!DeviceCategories::isKnown($category)) {
             return "Unknown device category $category";
         }
         $limited = ['THROTTLED', 'PAUSED'];

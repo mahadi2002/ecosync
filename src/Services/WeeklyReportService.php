@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Database;
+use App\Devices\EnergyBasis;
 use App\Exceptions\ValidationException;
 use App\Repositories\SettingsRepository;
 use App\Repositories\SimulationRepository;
@@ -70,22 +71,60 @@ final class WeeklyReportService
     {
         $week ??= self::weekOf($this->simulation->scenarioAndTime()['sim_time'] ?? null, new DateTimeImmutable('now', new DateTimeZone('Asia/Dhaka')));
         $range = self::parseWeek($week);
-        $from = $range['start']->format('Y-m-d H:i:s');
-        $to = $range['end']->format('Y-m-d H:i:s');
+        $period = $this->period($range['start'], $range['end']);
+
+        $days = [];
+        $busiest = null;
+        foreach ($period['days'] as $i => $day) {
+            $days[] = ['date' => $day['date'], 'weekday' => self::WEEKDAYS[$i], 'kwh' => $day['kwh']];
+            if ($day['kwh'] > 0 && ($busiest === null || $day['kwh'] > $busiest['kwh'])) {
+                $busiest = ['date' => $day['date'], 'weekday' => self::WEEKDAYS[$i], 'kwh' => $day['kwh']];
+            }
+        }
+
+        return [
+            'week' => $week,
+            'start' => $period['start'],
+            'end' => $period['end'],
+            'has_data' => $period['has_data'],
+            'carbon_factor_kg_per_kwh' => $period['carbon_factor_kg_per_kwh'],
+            'tariff_bdt_per_kwh' => $period['tariff_bdt_per_kwh'],
+            'totals' => $period['totals'],
+            'days' => $days,
+            'busiest_day' => $busiest,
+            'savings' => $period['savings'],
+            'alerts' => $period['alerts'],
+            // SCRUM-111: added fields only
+            'energy_basis' => $period['energy_basis'],
+            'by_device' => $period['by_device'],
+        ];
+    }
+
+    /**
+     * The figures every report shares, for the days from $start to $end (simulated time): totals,
+     * kWh per day (every day, 0 when there are no readings), the latest savings run, alerts by type,
+     * and kWh per device marked measured or estimated (SCRUM-111). The weekly and monthly reports
+     * are both built on this, so their numbers always agree.
+     *
+     * @return array{start: string, end: string, has_data: bool, carbon_factor_kg_per_kwh: float, tariff_bdt_per_kwh: float,
+     *     totals: array{kwh: float, co2_kg: float, bdt: float}, days: list<array{date: string, kwh: float}>,
+     *     savings: array{latest: array<string, mixed>|null}, alerts: array{total: int, by_type: array<string, int>},
+     *     energy_basis: array{measured_kwh: float, estimated_kwh: float}, by_device: list<array<string, mixed>>}
+     */
+    public function period(DateTimeImmutable $start, DateTimeImmutable $end): array
+    {
+        $from = $start->setTime(0, 0, 0)->format('Y-m-d H:i:s');
+        $to = $end->setTime(23, 59, 59)->format('Y-m-d H:i:s');
         [$factor, $tariff] = $this->factors();
 
         $perDay = $this->reports->kwhByDay($from, $to);
         $days = [];
         $total = 0.0;
-        $busiest = null;
-        foreach (self::WEEKDAYS as $i => $name) {
-            $date = $range['start']->modify("+$i days")->format('Y-m-d');
+        for ($day = $start->setTime(0, 0, 0); $day <= $end; $day = $day->modify('+1 day')) {
+            $date = $day->format('Y-m-d');
             $kwh = $perDay[$date] ?? 0.0;
             $total += $kwh;
-            $days[] = ['date' => $date, 'weekday' => $name, 'kwh' => round($kwh, 3)];
-            if ($kwh > 0 && ($busiest === null || $kwh > $busiest['kwh'])) {
-                $busiest = ['date' => $date, 'weekday' => $name, 'kwh' => round($kwh, 3)];
-            }
+            $days[] = ['date' => $date, 'kwh' => round($kwh, 3)];
         }
 
         $run = $this->reports->latestSavingsRun();
@@ -95,10 +134,25 @@ final class WeeklyReportService
             $byType[$type] = $counts[$type] ?? 0;
         }
 
+        $byDevice = [];
+        $basis = [EnergyBasis::MEASURED => 0.0, EnergyBasis::ESTIMATED => 0.0];
+        foreach ($this->reports->kwhByDevice($from, $to) as $row) {
+            $kind = EnergyBasis::forPeriod($row['sensor_seen_at'], $from, $to);
+            $basis[$kind] += $row['kwh'];
+            $byDevice[] = [
+                'device_id' => $row['device_id'],
+                'name' => $row['name'],
+                'category' => $row['category'],
+                'rated_watt' => $row['rated_watt'],
+                'watt_source' => $row['watt_source'],
+                'kwh' => round($row['kwh'], 3),
+                'energy_basis' => $kind,
+            ];
+        }
+
         return [
-            'week' => $week,
-            'start' => $range['start']->format('Y-m-d'),
-            'end' => $range['end']->format('Y-m-d'),
+            'start' => $start->format('Y-m-d'),
+            'end' => $end->format('Y-m-d'),
             'has_data' => $total > 0,
             'carbon_factor_kg_per_kwh' => $factor,
             'tariff_bdt_per_kwh' => $tariff,
@@ -108,11 +162,15 @@ final class WeeklyReportService
                 'bdt' => round($total * $tariff, 2),
             ],
             'days' => $days,
-            'busiest_day' => $busiest,
-            'savings' => [ // the latest comparison overall: runs are stamped with the real clock, the week is simulated
+            'savings' => [ // the latest comparison overall: runs are stamped with the real clock, the period is simulated
                 'latest' => $run === null ? null : SavingsCalculator::runRow($run),
             ],
             'alerts' => ['total' => array_sum($byType), 'by_type' => $byType],
+            'energy_basis' => [
+                'measured_kwh' => round($basis[EnergyBasis::MEASURED], 3),
+                'estimated_kwh' => round($basis[EnergyBasis::ESTIMATED], 3),
+            ],
+            'by_device' => $byDevice,
         ];
     }
 
