@@ -1,6 +1,6 @@
 [
   {"id": "dashboard", "name": "Live dashboard", "status": "live", "wide": true, "text": "See grid carbon, power in use and every room and device on one screen.", "link": "demo/dashboard.html", "link_text": "Open the dashboard"},
-  {"id": "rules", "name": "Rules written as sentences", "status": "live", "text": "Four rules run in priority order, and none can switch off a safety device.", "link": "demo/rules.html", "link_text": "See the rules"},
+  {"id": "rules", "name": "Rules written as sentences", "status": "live", "text": "Five rules run in priority order, and none can switch off a safety device.", "link": "demo/rules.html", "link_text": "See the rules"},
   {"id": "reports", "name": "Savings report", "status": "live", "text": "Energy, CO2 and money saved, split per rule.", "link": "demo/reports.html", "link_text": "Open the report"},
   {"id": "alerts", "name": "Alerts and activity feed", "status": "live", "text": "Every rule decision and manual change, with its time.", "link": "demo/alerts.html", "link_text": "See the alerts"},
   {"id": "checkin", "name": "QR check-in", "status": "live", "text": "Students mark a room in use from their phone, with no login and nothing personal stored.", "link": "demo/checkin.html?token=demo0000000000000000000000000001", "link_text": "Try a check-in"},
@@ -10,7 +10,7 @@
   {"id": "live-app", "name": "Live mode, sensor keys and a demo account", "status": "local", "wide": true, "text": "The app can run on the real clock and take readings from real meters and plugs; it runs on the team laptop, since there is no live server.", "link": "docs.html#api", "link_text": "Sensor API reference"},
   {"id": "real-devices", "name": "Real devices over MQTT", "status": "in_progress", "text": "Smart plugs switched through an MQTT broker, tested with a local broker but not yet with real plugs."},
   {"id": "ev-ac", "name": "EV charger and AC setpoint", "status": "live", "text": "At high carbon, rule 1 pauses the EV charger and rule 2 raises each running AC from 24 to 26 °C."},
-  {"id": "lights-back", "name": "Lights back on when a room fills", "status": "in_progress", "text": "Lights that rule 3 switched off will come back on when someone checks in."},
+  {"id": "lights-back", "name": "Lights back on when a room fills", "status": "live", "text": "Lights that rule 3 switched off come back on when the room is in use again; a light someone switched off stays off."},
   {"id": "best-time", "name": "Best time to run", "status": "soon", "text": "A solar forecast will suggest the best time to run heavy loads."},
   {"id": "planner", "name": "What-if planner", "status": "soon", "text": "Try a rule change and see its effect before you save it."}
 ]

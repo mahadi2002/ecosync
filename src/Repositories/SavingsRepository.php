@@ -129,7 +129,7 @@ class SavingsRepository
         $this->pdo->prepare(
             'INSERT INTO savings_runs (scenario_id, baseline_kwh, automated_kwh, co2_saved_kg, bdt_saved, by_rule) VALUES (?, ?, ?, ?, ?, ?)'
         )->execute([$scenarioId, $baselineKwh, $automatedKwh, $co2SavedKg, $bdtSaved,
-            $byRule === null ? null : json_encode($byRule, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)]);
+            $byRule === null ? null : json_encode($byRule, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION)]);
         return (int) $this->pdo->lastInsertId();
     }
 
