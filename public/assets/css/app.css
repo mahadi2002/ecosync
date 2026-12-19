@@ -409,3 +409,21 @@ a:not([href]) { color: inherit; text-decoration: none; cursor: default; }
 }
 
 .nowrap { white-space: nowrap; }
+
+/* What-if planner (SCRUM-84) */
+.planner { display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: 24px; align-items: start; }
+.planner-rules { margin: 0; padding: 0; border: 0; min-width: 0; }
+.planner-rules legend { font-weight: 700; margin-bottom: 8px; }
+.rule-checks { display: grid; gap: 8px; }
+label.check.rule-check { margin-top: 0; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); cursor: pointer; }
+label.check.rule-check input { margin-top: 3px; flex: none; }
+.rule-check-text { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.planner-quick { margin-top: 12px; }
+.planner-run .actions { margin-top: 12px; }
+.planner-wait { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.spinner { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin .8s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+.planner-vs { font-weight: 600; margin: 8px 0 0; }
+#result-title:focus { outline: none; }
+@media (max-width: 760px) { .planner { grid-template-columns: 1fr; } }

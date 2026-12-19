@@ -130,6 +130,11 @@ Fallbacks:
    back is already netted into the saving rule they undo. Say: "The charger restarts at 20:00 when the grid is cleaner."
    Say: "Each device's saving goes to the rule that changed it, so we know which rule pays off."
    Back on the dashboard (F5), the Carbon saved card shows **17.02 kg CO2**.
+4. **What-if planner** (Masud, 30 s, SCRUM-84). Window 1, **Planner** in the menu. Untick "Pause EV chargers at high
+   carbon" and click **Compare** (about 2 seconds). Audience sees about **10.6 kWh** saved and
+   "Compared with the rules that are on now: **−20.40 kWh**". Say: "Before turning a rule on or off, the facility
+   manager sees what it is worth on that kind of day. Nothing changes until the Super Admin clicks Turn these rules on."
+   Do not click it in the demo.
 
 Fallback: "409" or "while the simulation plays": the clock is running. Click **Pause** on the dashboard first.
 
