@@ -23,6 +23,7 @@ final class ZoneServiceTest extends DatabaseTestCase
     {
         $pdo = $this->pdo();
         $pdo->exec('DELETE FROM occupancy_log');
+        $pdo->exec('DELETE FROM devices WHERE zone_id > ' . self::SEED_ZONE_COUNT);
         $pdo->exec('DELETE FROM zones WHERE id > ' . self::SEED_ZONE_COUNT);
         $pdo->exec('DELETE FROM sim_state');
         $pdo->exec(
