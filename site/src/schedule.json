@@ -1,0 +1,13 @@
+{
+  "sprints": [
+    {"name": "Sprints 1 and 2", "start": "2026-12-16T14:59:00Z", "end": "2026-12-17T17:25:00Z", "goal": "Foundation: accounts, dashboard, zones, devices and live data"},
+    {"name": "Sprint 3", "start": "2026-12-17T12:00:00Z", "end": "2026-12-18T03:58:00Z", "goal": "Rules, alerts, the savings report and this site"},
+    {"name": "Sprint 4", "start": "2026-12-18T05:00:00Z", "end": "2027-01-01T17:00:00Z", "goal": "Every rule acts in the demo, savings per rule, and the test evidence"},
+    {"name": "Sprint 5", "start": "2027-01-02T03:00:00Z", "end": "2027-01-09T17:00:00Z", "goal": "User trial, final report and presentation"},
+    {"name": "Sprint 6 (stretch)", "start": "2027-01-10T03:00:00Z", "end": "2027-01-16T17:00:00Z", "goal": "Stretch work after submission"}
+  ],
+  "key_dates": [
+    {"date": "2027-01-05", "label": "User trial with students"},
+    {"date": "2027-01-09", "label": "Final report, slides and demo video due"}
+  ]
+}

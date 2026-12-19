@@ -27,6 +27,8 @@ final class DemoBuildTest extends TestCase
         }
         $this->put('docs/diagrams/use-case.png', 'png1');
         $this->put('docs/diagrams/class-diagram.png', 'png2');
+        $this->put('docs/diagrams/er-diagram.png', 'png3');
+        $this->put('docs/diagrams/device-state.png', 'png4');
     }
 
     protected function tearDown(): void
@@ -48,6 +50,42 @@ final class DemoBuildTest extends TestCase
     public function testRealPagesBuildWithoutErrors(): void
     {
         $this->assertSame([], $this->build());
+    }
+
+    public function testEveryPageHasOneDescriptionIconsAndASocialPreview(): void
+    {
+        $this->assertSame([], $this->build());
+        $pages = ['index.html', 'how-it-works.html', 'faq.html', 'docs.html', 'progress.html', '404.html', 'demo/index.html'];
+        foreach (['dashboard', 'zones', 'checkin', 'reports', 'alerts', 'rules'] as $page) {
+            $pages[] = "demo/$page.html";
+        }
+        foreach ($pages as $page) {
+            $html = $this->out($page);
+            $this->assertSame(1, preg_match_all('~<meta\s+name="description"~', $html), "$page: one description");
+            $this->assertSame(1, substr_count($html, 'rel="icon" href="') - substr_count($html, 'favicon-32.png'), "$page: one SVG icon");
+            $this->assertSame(1, substr_count($html, 'property="og:title"'), "$page: social preview");
+            $this->assertStringContainsString('og-image.png', $html, $page);
+        }
+        foreach (['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'og-image.png', 'site.webmanifest', 'sitemap.xml', 'robots.txt'] as $file) {
+            $this->assertFileExists($this->out . '/' . $file);
+        }
+        [$w, $h] = (array) getimagesize($this->out . '/og-image.png');
+        $this->assertSame([1200, 630], [$w, $h]);
+        $manifest = json_decode($this->out('site.webmanifest'), true, 512, JSON_THROW_ON_ERROR);
+        foreach ($manifest['icons'] as $icon) {
+            $this->assertFileExists($this->out . $icon['src']);
+        }
+    }
+
+    public function testDocsAreTheUserGuideNotTheRehearsalScript(): void
+    {
+        $this->assertSame([], $this->build());
+        $docs = $this->out('docs.html');
+        $this->assertStringContainsString('id="api"', $docs);
+        $this->assertStringContainsString('api/readings.php', $docs);
+        foreach (['phpMyAdmin', 'login_attempts', 'XAMPP Control', 'Swap names'] as $internal) {
+            $this->assertStringNotContainsString($internal, $docs);
+        }
     }
 
     public function testDemoPagesUseDemoApiNotApi(): void

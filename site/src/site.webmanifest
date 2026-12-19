@@ -1,0 +1,15 @@
+{
+  "name": "EcoSync",
+  "short_name": "EcoSync",
+  "description": "Carbon-aware building management for a UIU campus floor, with a demo on a recorded day.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "browser",
+  "background_color": "#FAFAFA",
+  "theme_color": "#FACC15",
+  "icons": [
+    {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml"}
+  ]
+}
