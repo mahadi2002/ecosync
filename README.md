@@ -327,7 +327,7 @@ Keys: the Super Admin creates them on the Zones page (**Sensor keys**) or with `
 
 ### MQTT bridge and the live server
 
-`bin/mqtt-bridge.php` stores readings that sensors publish to `ecosync/<device>/watts` and `ecosync/<zone>/occupied` (docs/real-devices.md). The live server is set up with `deploy/setup-server.sh` and run by `site/SERVER.md`: Caddy (HTTPS and headers), PHP-FPM, MariaDB, Mosquitto, the cron jobs and the bridge under systemd.
+`bin/mqtt-bridge.php` stores readings that sensors publish to `ecosync/<device>/watts` and `ecosync/<zone>/occupied` (docs/real-devices.md). A live server can be set up with `deploy/setup-server.sh` and run by `site/SERVER.md` (not deployed: no free Oracle capacity, see CR-001): Caddy (HTTPS and headers), PHP-FPM, MariaDB, Mosquitto, the cron jobs and the bridge under systemd.
 
 ### Demo account
 
