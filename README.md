@@ -323,6 +323,15 @@ What a chosen set of rules would save on a chosen scenario day, before anyone tu
 - It is Super Admin only, like the savings run: for a second or two the replays use the shared simulation.
 - It takes about a second on the seeded weekday.
 
+## Anomaly alerts (SCRUM-91)
+
+Besides the fixed-threshold alerts, `AlertService::scan()` raises **ANOMALY** (WARNING) when a device behaves unlike its own normal use. There is at most one per device per simulated day, read or not. Safety-critical devices never raise one.
+
+- **Overnight:** ON and drawing power between 23:00 and 06:00 while its zone has been empty for an hour or more, for example "Projector-301 has been on overnight in an empty room (Room 301)". EV chargers are left out, since charging overnight is normal, and so is a device at 0 W.
+- **Spike:** its last 3 readings are all above 1.5 times its usual watts for this hour, for example "AC-Lab4 is drawing 2.2 kW, usually 1.4 kW at this hour". The usual value is the median of each day's average for that hour over the 7 days before. With no earlier day (a single simulated day) there is no spike check.
+- **Cost:** two queries for all devices per scan (`AlertRepository::hourlyBaseline()` and `latestReadings()`).
+- **Where it shows:** migration `011_anomaly_alert.sql` adds the type, and the Alerts page labels it "Unusual use".
+
 ## Weekly report (SCRUM-92)
 
 A one-page summary of one ISO week, for the facility manager to print or save as PDF. `src/Services/WeeklyReportService.php` builds it; the SQL is in `src/Repositories/WeeklyReportRepository.php`. The page is `weekly.html` (linked from Reports as "Weekly summary") with a week picker and a **Print or save as PDF** button; the print styles in `app.css` hide the menu and buttons and fit the report on one A4 page.

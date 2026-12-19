@@ -425,7 +425,7 @@ Status is **Met** when the code is on `main` and a test or check shows it, **Par
 | FR-11 Super Admin edits, enables and disables rules | `RuleServiceTest`; `DemoAccountApiTest` (the demo account gets 403 on a rule change) | Met |
 | FR-12 Simulation controls | `SimulationEngineTest` (speeds 1, 10 and 60 only, step limits, reset), `SimulationControlApiTest` (an Admin/Operator sees the clock but cannot control it) | Met |
 | FR-13 Occupancy from the scenario and QR check-ins | `OccupancyServiceTest`, `ZoneOccupancyTest`, `SimulationEngineTest::testResetKeepsQrCheckIns` | Met |
-| FR-14 Alerts with read and unread | `AlertServiceTest` (25 tests: the six alert types, no duplicates while unread, mark read) | Met |
+| FR-14 Alerts with read and unread | `AlertServiceTest` (25 tests: the six alert types, no duplicates while unread, mark read); `AnomalyAlertTest` (SCRUM-91: overnight and spike anomalies, one per device per day, safety-critical devices left out, two queries for all devices) | Met |
 | FR-15 Live activity feed | `ActivityFeedTest` (newest first, `since`, no email or password hash in the output) | Met |
 | FR-16 Savings report in kWh, kg CO2 and BDT | `SavingsCalculatorTest`, `SavingsSplitTest`, `SavingsMathTest`; Reports page | Met |
 | FR-17 Energy readings per device per simulated minute | `EnergyReadingsTest::testATickWritesOneReadingPerOnDevicePerMinute` | Met |
@@ -459,7 +459,7 @@ In total, 16 of the 18 functional requirements are met and 2 are partly met (FR-
 - One building, one scenario day. Exam-week and holiday days are being written (SCRUM-82).
 - The scenario's grid carbon and sunshine values are illustrative; their sources are being checked (SCRUM-72).
 - Live grid carbon needs an Electricity Maps API key, and the team has none: SCRUM-19 and SCRUM-20 record that the API is now paid-only. Without a key the app uses the sample value in `scenarios/fallback-external.json` (550 gCO2/kWh, marked as estimated and not live). Weather from Open-Meteo stays live.
-- Planned next: the what-if planner page (SCRUM-84; its API, SCRUM-83, is done), a "best time to run" suggestion from the solar forecast (SCRUM-85), and anomaly alerts (SCRUM-91).
+- Planned next: the what-if planner page (SCRUM-84; its API, SCRUM-83, is done). Done since the first draft: the "best time to run" card (SCRUM-85), comfort rules (SCRUM-90) and anomaly alerts (SCRUM-91). The spike check needs readings from earlier days, so it only works once the app has run for more than one day.
 
 ## 11. References
 See `docs/research-figures.md`, section "References". **TO FILL:** Nushrat verifies those links (SCRUM-72) before they are copied here.

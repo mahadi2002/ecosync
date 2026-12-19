@@ -145,7 +145,7 @@ try {
   const alerts = await open();
   await alerts.goto(`${base}demo/alerts.html`, { waitUntil: 'networkidle' });
   const alertRows = await alerts.locator('#alert-list li').count();
-  check(alertRows === 25, `alerts page lists the 25 recorded alerts (saw ${alertRows})`);
+  check(alertRows === 30, `alerts page lists the 30 recorded alerts (saw ${alertRows})`);
   const unread = () => alerts.locator('#alert-list li:not(.read)').count();
   const unreadBefore = await unread();
   await alerts.locator('#alert-list li button').first().click();
