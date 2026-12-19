@@ -92,6 +92,7 @@ const SimPanel = (() => {
     } finally {
       acting = false;
       enableButtons(last);
+      if (last && last.scenario) $('sim-scenario').value = String(last.scenario.id); // a refused switch shows the day that runs
     }
   }
 

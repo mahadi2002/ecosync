@@ -34,7 +34,9 @@ the `mysql` imports.
      C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\006_setpoint_and_ev.sql
      C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\007_sensors.sql
      C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\008_rule5_lights_on.sql
+     C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\009_scenario_days.sql
      C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\010_comfort_rules.sql
+     C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\011_anomaly_alert.sql
      ```
      In phpMyAdmin: select `ecosync`, **Import**, one file at a time in that order.
 5. **`.env`.** `C:\xampp\htdocs\ecosync\.env` exists (copy of `.env.example`) with

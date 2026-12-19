@@ -167,12 +167,17 @@ final class WhatIfTest extends DatabaseTestCase
         $all = array_map('intval', $this->pdo()->query('SELECT id FROM rules')->fetchAll(\PDO::FETCH_COLUMN));
         $saved = [];
         foreach ($files as $file) {
-            $saved[$file] = $this->whatIf($all, $file)['saved_kwh'];
-            self::assertGreaterThan(0.0, $saved[$file], $file);
+            $answer = $this->whatIf($all, $file);
+            $saved[$file] = $answer['saved_kwh'];
+            self::assertGreaterThan(0.0, $answer['baseline_kwh'], $file);
+            self::assertGreaterThanOrEqual(0.0, $saved[$file], $file);
         }
         if (!isset($saved['uiu-holiday.csv'], $saved['uiu-exam-week.csv'])) {
             self::markTestIncomplete('The exam-week and holiday days come with SCRUM-82');
         }
+        // On the holiday only the always-on rack and switch draw power, so the rules have nothing to save.
+        self::assertGreaterThan(0.0, $saved['uiu-weekday.csv']);
+        self::assertGreaterThan(0.0, $saved['uiu-exam-week.csv']);
         self::assertLessThan($saved['uiu-exam-week.csv'], $saved['uiu-holiday.csv']);
     }
 }

@@ -299,6 +299,16 @@ What this means:
 
   Rule 4 (start delayed loads at high solar) had no delayed load to start, so it saved nothing.
 
+**Other kinds of day** (SCRUM-82, with all eight rules; what-if planner, SCRUM-84):
+
+| Scenario | Energy without rules | Saved | CO2 avoided |
+|---|---|---|---|
+| UIU weekday | 204.33 kWh | 30.99 kWh (15.2%) | 17.05 kg |
+| UIU exam week | 228.79 kWh | 25.23 kWh (11.0%) | 13.88 kg |
+| UIU holiday | 35.07 kWh | 0.00 kWh | 0.00 kg |
+
+On the holiday only the always-on server rack and network switch draw power, so the rules have nothing to save. That is the expected result, and the tests check that a holiday saves less than an exam week.
+
 **How the saving changed during the project** (the same recorded weekday, one day):
 
 | Stage | What changed | Energy without rules | Saved | CO2 avoided | Money |
@@ -456,7 +466,7 @@ In total, 16 of the 18 functional requirements are met and 2 are partly met (FR-
 - Real devices are supported but not yet installed: sensors can report over HTTPS or MQTT and plugs can be switched over MQTT, tested with a local broker only. The app is not hosted online: Oracle Always Free had no capacity in our home region, so the live app runs on the lab laptop and the website replays a recorded day. The server kit (`site/SERVER.md`) is ready for anyone who hosts it later.
 - Rule 2's saving is estimated from the setpoint (6 % per °C), not measured. Rule 1's saving is mostly charging moved out of the evening: the car leaves with less charge.
 - Rooms are sensed for occupancy and devices for power only: room temperature, humidity, light level and indoor CO2 are not read (section 3.5).
-- One building, one scenario day. Exam-week and holiday days are being written (SCRUM-82).
+- One building, and three scenario days (weekday, exam week, holiday; SCRUM-82). Their occupancy and loads are modelled from the UIU calendar and routine, not measured (`docs/research-figures.md`).
 - The scenario's grid carbon and sunshine values are illustrative; their sources are being checked (SCRUM-72).
 - Live grid carbon needs an Electricity Maps API key, and the team has none: SCRUM-19 and SCRUM-20 record that the API is now paid-only. Without a key the app uses the sample value in `scenarios/fallback-external.json` (550 gCO2/kWh, marked as estimated and not live). Weather from Open-Meteo stays live.
 - Planned next: the what-if planner page (SCRUM-84; its API, SCRUM-83, is done). Done since the first draft: the "best time to run" card (SCRUM-85), comfort rules (SCRUM-90) and anomaly alerts (SCRUM-91). The spike check needs readings from earlier days, so it only works once the app has run for more than one day.

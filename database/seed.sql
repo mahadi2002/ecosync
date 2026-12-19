@@ -1,6 +1,6 @@
 -- EcoSync demo data (SCRUM-7). Run after schema.sql, on an empty database.
 -- Contents: 1 Super Admin, 4 UIU zones and an EV bay, 13 devices, 5 settings, 8 rules,
--- 1 scenario and the simulation clock.
+-- 3 scenarios and the simulation clock.
 
 SET NAMES utf8mb4;
 START TRANSACTION;
@@ -59,7 +59,12 @@ FROM (
     UNION ALL SELECT 'AC on when an occupied room is hot', 'ZONE_OCCUPIED_AND_HOT', 'AC_ON_OCCUPIED', 8, 0
 ) AS r;
 
-INSERT INTO scenarios (name, csv_path) VALUES ('UIU weekday', 'uiu-weekday.csv');
+-- UIU weekday comes first so it keeps id 1. Exam week and holiday: SCRUM-82, picked with
+-- POST /api/simulation/control.php {"action":"reset","scenario_id":N}.
+INSERT INTO scenarios (name, csv_path) VALUES
+('UIU weekday',   'uiu-weekday.csv'),
+('UIU exam week', 'uiu-exam-week.csv'),
+('UIU holiday',   'uiu-holiday.csv');
 
 -- The simulated clock starts paused at midnight of a fixed demo day, at 1x.
 INSERT INTO sim_state (id, scenario_id, sim_time, speed, running, last_tick_real)
