@@ -95,6 +95,21 @@ class RuleEngineRepository
     }
 
     /**
+     * Who made the device's latest setpoint change (an ON -> ON or OFF -> OFF row), or null when
+     * none is logged (SCRUM-90). A person's setpoint change must log a MANUAL row to be kept.
+     */
+    public function lastSetpointSource(int $deviceId): ?string
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT source FROM device_state_log WHERE device_id = ? AND from_state = to_state
+             ORDER BY id DESC LIMIT 1'
+        );
+        $stmt->execute([$deviceId]);
+        $source = $stmt->fetchColumn();
+        return $source === false ? null : (string) $source;
+    }
+
+    /**
      * Since when the zone has been empty at $simTime, or null when it is occupied or has no
      * occupancy rows yet. The latest row at or before $simTime decides; the empty spell
      * starts at the first "empty" row after the last "occupied" row.

@@ -203,13 +203,13 @@ try {
   check(seen.feed.some((row) => row.includes('changed AC-302: OFF to ON') && row.endsWith('08:15')),
     `the manual switch is not at the simulated 08:15: ${JSON.stringify(seen.feed)}`);
   seen.split = (await reports.locator('#rule-rows tr').allInnerTexts()).map((s) => s.replace(/\s+/g, ' ').trim());
-  check(seen.split.some((row) => row.startsWith('Pause EV chargers at high carbon') && row.includes('27.200')) && seen.split.some((row) => row.startsWith('Raise AC setpoint at high carbon') && row.includes('5.099')),
+  check(seen.split.some((row) => row.startsWith('Pause EV chargers at high carbon') && row.includes('20.400')) && seen.split.some((row) => row.startsWith('Raise AC setpoint at high carbon') && row.includes('2.191')),
     `per-rule split shows ${JSON.stringify(seen.split)}`);
   const weekly = await sa.context().newPage();
   await weekly.goto(`${BASE}weekly.html`);
   await weekly.locator('#savings-summary').filter({ hasText: /\d/ }).waitFor();
   seen.weekly = await text(weekly, '#savings-summary');
-  check(seen.weekly.includes('40.66 kWh'), `weekly report savings line is "${seen.weekly}"`);
+  check(seen.weekly.includes('30.95 kWh'), `weekly report savings line is "${seen.weekly}"`);
   // The leaderboard ranks rooms in use for at least an hour today: two more steps take the clock to 09:31.
   for (const at of ['09:16', '09:31']) {
     await sa.click('#sim-step');
