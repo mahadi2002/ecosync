@@ -39,13 +39,14 @@ As a visitor, I want to try room check-in so that I see occupancy coming from a 
 
 ### US-5 See progress (Progress)
 As a faculty member, I want to see what is done so that I can follow the project between reviews.
-- Given I open `/progress.html`, then I see "Work merged so far": each SCRUM ticket named in a merged PR title on `main`, with its titles and latest merge date, newest first, and the date the site was built.
+- Given I open `/progress.html`, then I see a summary (done, in progress, next, key dates), then "Work merged so far": each merged PR on `main` that names a SCRUM ticket, as one plain line, grouped by sprint, newest first, with its ticket keys linked to Jira, and the date the site was built.
 - Given merged PRs with no `SCRUM-xx` in the title, then only their number is shown ("+N other merges"), not their titles.
-- The page shows no links into the private repo and no token.
+- The page shows no links into the private repo and no token. (Jira links added by SCRUM-106.)
 
 ### US-6 Read the docs (Docs)
-As a team member, I want the demo script on the site so that I can read it on my phone before presenting.
-- Given I open `/docs.html`, then I see `docs/demo-script.md` from `main` rendered as HTML. The README is not published (it holds the demo admin password and private links).
+As a user, I want a short guide and the sensor API so that I can use EcoSync or connect a sensor without asking the team.
+- Given I open `/docs.html`, then I see a guide for staff, the Super Admin and students checking in, and the reference for `POST api/readings.php` (key, payload, answers), taken from the app's code.
+- The team's rehearsal script (`docs/demo-script.md`) is not published, and neither is the README (it holds the demo admin password and private links). (SCRUM-106)
 
 ### US-7 Stay current
 As the team, we want the site rebuilt on every merge to `main` so that the demo and progress are never stale.
