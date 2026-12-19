@@ -119,13 +119,16 @@ final class SavingsCalculatorTest extends DatabaseTestCase
             self::assertGreaterThan(0, $row['decisions'], "{$row['name']} is listed only because it acted");
         }
         $byName = array_column($split['rules'], null, 'name');
-        self::assertGreaterThan(0.0, $byName['Pause EV chargers at high carbon']['kwh']);
+        // SCRUM-90: a comfort rule (5, 6, 7) gives back part of a saving rule's saving, so its effect is
+        // netted into that saving rule: the EV restarts at 20:00, the ACs go back to 24 C, lights come on.
+        self::assertEqualsWithDelta(20.4, $byName['Pause EV chargers at high carbon']['kwh'], 0.001, '17:00-20:00 at 6800 W');
+        self::assertEqualsWithDelta(8.4, $byName['Lights off in empty zones']['kwh'], 0.001);
         self::assertGreaterThan(0.0, $byName['Raise AC setpoint at high carbon']['kwh']);
-        // Rules 3 and 5 both switch the lights (off when empty, back on when the room fills),
-        // so the lights' saving is shown as combined, not guessed for one rule (SCRUM-77).
-        self::assertSame(0.0, (float) $byName['Lights off in empty zones']['kwh']);
-        self::assertGreaterThan(0, $byName['Lights on when a zone fills']['decisions']);
-        self::assertGreaterThan(0.0, $split['combined']['kwh'] ?? 0.0);
+        foreach (['Lights on when a zone fills', 'Resume EV chargers when carbon is normal', 'Restore AC setpoint when carbon is normal'] as $comfort) {
+            self::assertGreaterThan(0, $byName[$comfort]['decisions'], $comfort);
+            self::assertSame(0.0, (float) $byName[$comfort]['kwh'], $comfort);
+        }
+        self::assertNull($split['combined'], 'every device has one saving rule');
 
         $parts = array_sum(array_column($split['rules'], 'kwh')) + ($split['combined']['kwh'] ?? 0.0);
         self::assertEqualsWithDelta($result['saved_kwh'], $parts, 0.01, 'the rows add up to the total');

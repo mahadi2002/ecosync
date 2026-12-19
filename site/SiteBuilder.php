@@ -40,7 +40,7 @@ final class SiteBuilder
         '~github_pat_[A-Za-z0-9_]{20,}~',
     ];
     /** App pages copied into dist/demo/ (a page that does not exist yet is skipped). */
-    private const DEMO_PAGES = ['dashboard.html', 'zones.html', 'checkin.html', 'reports.html', 'alerts.html', 'rules.html'];
+    private const DEMO_PAGES = ['dashboard.html', 'zones.html', 'checkin.html', 'reports.html', 'planner.html', 'alerts.html', 'rules.html'];
     /** The demo copies of the app pages get these descriptions; the app's own pages are not changed. */
     private const DEMO_DESCRIPTIONS = [
         'dashboard.html' => 'The EcoSync dashboard on a recorded UIU weekday: grid carbon, power in use, rooms and devices. Press Play to run the day.',
@@ -48,7 +48,8 @@ final class SiteBuilder
         'checkin.html' => 'Check in to a room the way a student does with the QR code on the door. Demo only: nothing leaves your browser.',
         'reports.html' => 'The savings report for the recorded day: energy, CO2 and money saved with automation on, and the split per rule.',
         'alerts.html' => 'The alerts and activity feed for the recorded day: every rule decision and manual change with its time.',
-        'rules.html' => 'The four EcoSync energy rules in priority order, each written as one sentence.',
+        'planner.html' => 'The EcoSync what-if planner: tick rules, pick a kind of day, and see what they would save before turning them on.',
+        'rules.html' => 'The eight EcoSync rules in priority order, each written as one sentence.',
     ];
     /** The live site's address, for canonical links, social previews and the sitemap. */
     public const SITE_URL = 'https://ecosync.mahadihasantanmay.com';
@@ -64,8 +65,20 @@ final class SiteBuilder
     private const DEMO_LIBS = [
         'assets/vendor/chartjs/chart.umd.js' => ['assets/lib/chart.umd.js', 'assets/vendor/chartjs/LICENSE.md', 'assets/lib/chart.LICENSE.md'],
     ];
-    private const DEMO_BANNER = '<div class="demo-banner" role="region" aria-label="Demo notice"><strong>Demo on a recorded day.</strong> '
-        . 'Changes stay in your browser and reset when you reload. <a href="../index.html">Back to the EcoSync site</a></div>';
+    /** One line on a phone (SCRUM-105): the note about local changes only shows on wider screens (demo.css). */
+    private const DEMO_BANNER = '<div class="demo-banner" role="region" aria-label="Demo notice"><strong>Demo on a recorded day</strong>'
+        . '<span class="demo-banner-note"> · Changes stay in your browser and reset when you reload</span>'
+        . ' · <a href="../index.html">Back to site</a></div>';
+    /**
+     * Empty-state words of the app pages, reworded for the replayed day (SCRUM-105): element id => text.
+     * An id that is a data-empty holder gets its attribute replaced; the others get their text replaced.
+     */
+    private const DEMO_TEXTS = [
+        'feed-empty' => 'Press Play to start the day. Rule decisions appear here.',
+        'kpi-saved-sub' => 'Shown when the day has played to 23:59. Press Play to start it.',
+    ];
+    /** Elements of the app pages the demo drops: the weekly report is not part of the demo. */
+    private const DEMO_DROP_IDS = ['weekly-note'];
     private const HEADERS = <<<'TXT'
 /*
   Content-Security-Policy: default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
@@ -740,6 +753,10 @@ TXT;
                 '<a class="button secondary" id="logout" href="../">Leave demo</a>',
                 $html
             );
+            $html = $this->demoWording($html);
+            if ($page === 'checkin.html') {
+                $html = $this->demoRoomList($html);
+            }
             $html = (string) preg_replace('~(<body\b[^>]*>)~', '$1' . "\n  " . self::DEMO_BANNER, $html, 1);
             $this->makeDir($this->out . '/demo');
             file_put_contents($this->out . "/demo/$page", $html);
@@ -848,6 +865,52 @@ TXT;
             $this->out . '/sitemap.xml',
             '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n" . $urls . "</urlset>\n"
         );
+    }
+
+    /** Rewords the empty states for the replayed day and drops what the demo does not hold (SCRUM-105). */
+    private function demoWording(string $html): string
+    {
+        foreach (self::DEMO_TEXTS as $id => $text) {
+            $safe = htmlspecialchars($text, ENT_QUOTES | ENT_HTML5);
+            $html = (string) preg_replace_callback(
+                '~(<[a-z0-9]+\b[^>]*\bid="' . preg_quote($id, '~') . '"[^>]*>)([^<]*)(</[a-z0-9]+>)~',
+                static function (array $m) use ($safe): string {
+                    if (str_contains($m[1], 'data-empty="')) {
+                        return (string) preg_replace('~data-empty="[^"]*"~', 'data-empty="' . $safe . '"', $m[1]) . $m[2] . $m[3];
+                    }
+                    return $m[1] . $safe . $m[3];
+                },
+                $html
+            );
+        }
+        foreach (self::DEMO_DROP_IDS as $id) {
+            $html = (string) preg_replace('~\n?[ \t]*<p\b[^>]*\bid="' . preg_quote($id, '~') . '"[^>]*>.*?</p>~s', '', $html);
+        }
+        return $html;
+    }
+
+    /**
+     * The demo check-in page lists the rooms of the recording as links (SCRUM-105), so it is useful
+     * opened without a room code and a visitor can switch rooms. Built from checkin.json, escaped.
+     */
+    private function demoRoomList(string $html): string
+    {
+        $data = json_decode((string) @file_get_contents($this->root . '/site/demo-data/checkin.json'), true);
+        $tokens = is_array($data) && is_array($data['tokens'] ?? null) ? $data['tokens'] : [];
+        $items = '';
+        foreach ($tokens as $token => $name) {
+            if (!is_string($token) || preg_match('~^[A-Za-z0-9]{1,64}$~', $token) !== 1 || !is_string($name)) {
+                $this->errors[] = 'site/demo-data/checkin.json: a room token must be letters and digits with a name';
+                continue;
+            }
+            $items .= '<li><a href="checkin.html?token=' . $token . '">' . htmlspecialchars($name, ENT_QUOTES | ENT_HTML5) . '</a></li>';
+        }
+        if ($items === '') {
+            return $html;
+        }
+        $list = '<nav class="demo-rooms" aria-labelledby="demo-rooms-title"><h2 id="demo-rooms-title">Rooms in the demo</h2>'
+            . '<ul>' . $items . '</ul></nav>';
+        return (string) preg_replace('~(\s*</main>)~', "\n    " . $list . '$1', $html, 1);
     }
 
     /** Copies the allowed vendored libraries a demo page loads and points its script tags at the copies. */

@@ -8,6 +8,8 @@ let ruleChart = null;
 let canRun = true; // false while automation is unavailable (no new runs possible)
 let lastRuns = null; // kept so the charts can be redrawn in the other theme (SCRUM-95)
 let lastLatest = null;
+let lastRules = []; // every rule, so the split also shows the ones that saved nothing (SCRUM-105)
+const NOTHING_YET = 'nothing to act on yet';
 
 // Chart colours come from the theme tokens, so the charts follow light and dark (SCRUM-95).
 function cssVar(name) {
@@ -81,6 +83,11 @@ function renderSplit(run) {
   if (split.combined) {
     rows.push({ name: 'Combined effects', decisions: '-', ...split.combined });
   }
+  // A rule that did not act still gets a row and a zero bar, so all of them are on the chart.
+  const acted = new Set(split.rules.map((r) => r.rule_id));
+  lastRules.filter((rule) => !acted.has(rule.id)).forEach((rule) => {
+    rows.push({ name: rule.name, decisions: '0', kwh: 0, kg: 0, bdt: 0, note: rule.enabled ? NOTHING_YET : 'switched off' });
+  });
   $('rule-rows').replaceChildren(...rows.map((r) => {
     const row = el('tr');
     const td = (className, text, label) => {
@@ -88,8 +95,10 @@ function renderSplit(run) {
       if (label) cell.dataset.label = label;
       return cell;
     };
+    const name = el('td', '', r.name);
+    if (r.note) name.append(' ', el('span', 'muted', `(${r.note})`));
     row.append(
-      el('td', '', r.name),
+      name,
       td('num', r.decisions, 'Decisions'),
       td('num', fmt(r.kwh, 3), 'Saved kWh'),
       td('num', fmt(r.kg, 3), 'CO2 saved kg'),
@@ -102,7 +111,7 @@ function renderSplit(run) {
     : 'Each device saving belongs to the one rule that changed it.';
 
   const data = {
-    labels: rows.map((r) => r.name),
+    labels: rows.map((r) => (r.note ? [r.name, r.note] : r.name)),
     datasets: [{ label: 'Saved kWh', data: rows.map((r) => r.kwh), backgroundColor: cssVar('--primary') }],
   };
   if (ruleChart) {
@@ -154,8 +163,22 @@ function renderChart(runs) {
   });
 }
 
+// The simulated clock, so "Updated at" reads like the dashboard; the device clock if it cannot be read.
+async function clockText() {
+  try {
+    return (await Api.get('api/simulation/control.php')).sim_time.slice(11, 16);
+  } catch {
+    return new Date().toTimeString().slice(0, 5);
+  }
+}
+
 async function refresh() {
-  const data = await Api.get('api/savings.php');
+  const [data, rules, clock] = await Promise.all([
+    Api.get('api/savings.php'),
+    Api.get('api/rules.php').catch(() => []), // the split still shows without them
+    clockText(),
+  ]);
+  lastRules = Array.isArray(rules) ? rules : [];
   const note = $('note');
   note.hidden = data.automation_available;
   canRun = data.automation_available;
@@ -174,7 +197,7 @@ async function refresh() {
     renderChart(data.runs);
     renderTable(data.runs);
   }
-  $('updated').textContent = `Updated at ${new Date().toTimeString().slice(0, 5)}`;
+  $('updated').textContent = `Updated at ${clock}`;
 }
 
 // Redraw the charts with the other theme's colours (theme.js dispatches 'themechange').

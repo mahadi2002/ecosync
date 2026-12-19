@@ -24,7 +24,7 @@ the `mysql` imports.
      C:\xampp\mysql\bin\mysql -u root ecosync < database\schema.sql
      C:\xampp\mysql\bin\mysql -u root ecosync < database\seed.sql
      ```
-   - **Keep the data.** Import the migrations in order. All nine are safe to run again.
+   - **Keep the data.** Import the migrations in order. All of them are safe to run again.
      ```
      C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\001_login_attempts.sql
      C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\002_external_cache_attempts.sql
@@ -35,6 +35,8 @@ the `mysql` imports.
      C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\007_sensors.sql
      C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\008_rule5_lights_on.sql
      C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\009_scenario_days.sql
+     C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\010_comfort_rules.sql
+     C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\011_anomaly_alert.sql
      ```
      In phpMyAdmin: select `ecosync`, **Import**, one file at a time in that order.
 5. **`.env`.** `C:\xampp\htdocs\ecosync\.env` exists (copy of `.env.example`) with

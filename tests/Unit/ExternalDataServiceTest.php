@@ -6,6 +6,7 @@ namespace Tests\Unit;
 use App\External\ExternalFetchException;
 use App\External\JsonClient;
 use App\Repositories\ExternalCacheRepository;
+use App\Services\DashboardService;
 use App\Services\ExternalDataService;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
@@ -47,6 +48,26 @@ final class ExternalDataServiceTest extends TestCase
         $this->assertSame(10.0, $out['current']['cloud_cover']);
         $this->assertSame(310.0, $out['current']['shortwave_radiation']);
         $this->assertArrayNotHasKey('latitude', $out);
+    }
+
+    public function testWeatherKeepsTodaysHourlySolarAsTheForecast(): void
+    {
+        $out = ExternalDataService::normalizeWeather([
+            'current' => ['time' => '2026-12-17T15:00', 'temperature_2m' => 25.1],
+            'hourly' => [
+                'time' => ['2026-12-17T00:00', '2026-12-17T11:00', 'bad', '2026-12-17T12:00'],
+                'shortwave_radiation' => [0, 610.5, 500, 'x'],
+            ],
+        ]);
+        $this->assertSame([['hour' => '00:00', 'solar_w_m2' => 0.0], ['hour' => '11:00', 'solar_w_m2' => 610.5]], $out['forecast']);
+    }
+
+    public function testWeatherWithoutHourlyHasAnEmptyForecast(): void
+    {
+        foreach ([[], ['hourly' => 'x'], ['hourly' => ['time' => ['2026-12-17T11:00']]]] as $extra) {
+            $out = ExternalDataService::normalizeWeather(['current' => ['temperature_2m' => 25.1]] + $extra);
+            $this->assertSame([], $out['forecast']);
+        }
     }
 
     public function testFreshCacheIsNotDue(): void
@@ -153,6 +174,10 @@ final class ExternalDataServiceTest extends TestCase
         $this->assertIsArray($json);
         ExternalDataService::normalizeWeather($json['WEATHER']);
         ExternalDataService::normalizeCarbon($json['CARBON']);
+        // SCRUM-85: offline, the best-window card still has a forecast to use
+        $this->assertCount(24, $json['WEATHER']['forecast']);
+        $this->assertSame(['from' => '11:00', 'to' => '13:00', 'avg_w_m2' => 545, 'reason' => 'most sun'],
+            DashboardService::bestWindow($json['WEATHER']['forecast'], '09:00'));
         $this->assertNotFalse(DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $json['recorded_at']));
     }
 
