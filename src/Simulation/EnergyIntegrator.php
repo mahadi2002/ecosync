@@ -90,7 +90,7 @@ final class EnergyIntegrator
                 'order' => $order++,
                 'state' => $c['state'],
                 'category' => $c['category'] ?? null,
-                'setpoint_c' => isset($c['setpoint_c']) && $c['setpoint_c'] !== null ? (float) $c['setpoint_c'] : null,
+                'setpoint_c' => isset($c['setpoint_c']) ? (float) $c['setpoint_c'] : null,
             ];
         }
         foreach ($events as &$list) {

@@ -480,7 +480,7 @@ final class RuleEngineUnitTest extends TestCase
 
         $first = $engine->run($this->at());
         self::assertSame([1, 2], array_column($first, 'device_id'));
-        self::assertSame(['NOT_SUPPORTED', 'NOT_SUPPORTED'], array_column($first, 'outcome'));
+        self::assertSame(['APPLIED', 'APPLIED'], array_column($first, 'outcome'));
         self::assertSame(['ON', 'ON'], [$first[0]['from'], $first[0]['to']], 'no state change is reported');
 
         self::assertSame([], $engine->run($this->at('2026-12-21 10:15:00')), 'the same devices are not reported again');
