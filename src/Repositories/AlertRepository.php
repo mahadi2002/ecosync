@@ -40,7 +40,8 @@ class AlertRepository
                               WHERE l.device_id = d.id AND l.sim_time IS NOT NULL AND l.sim_time <= ?
                               ORDER BY l.sim_time DESC, l.id DESC LIMIT 1), ?) AS on_since
              FROM devices d JOIN zones z ON z.id = d.zone_id
-             WHERE d.state = 'ON'"
+             WHERE d.state = 'ON'
+             ORDER BY d.id"
         );
         $stmt->execute([$simTime, $simTime, $simTime, $simTime, $simTime, $simTime, $dayStart]);
         $rows = [];

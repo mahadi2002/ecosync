@@ -436,6 +436,8 @@ const Api = (() => {
         return structuredClone(data.extras.scenarios ?? []);
       case 'POST api/savings/whatif.php':
         return whatIf(data, body ?? {});
+      case 'GET api/setup.php': // SCRUM-112: the wizard saves places, so the online demo leaves its link hidden
+        throw fail(404, 'Not in the online demo');
       case 'GET api/sensor-keys.php': // CR-001: the demo visitor is an Operator, like the app answers it
         throw fail(403, 'Only the Super Admin manages sensor keys');
       default:

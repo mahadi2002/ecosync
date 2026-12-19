@@ -3,7 +3,8 @@
 -- Re-running this file DROPS every table and all data. Run seed.sql afterwards.
 --
 -- An existing database keeps its data with the files in migrations/ instead:
--- 001 login_attempts, 002 external_cache.last_attempt_at, 003 Sprint 3 tables, 004 savings_runs.by_rule.
+-- 001 login_attempts, 002 external_cache.last_attempt_at, 003 Sprint 3 tables, 004 savings_runs.by_rule,
+-- and so on up to 012 sites, floors and units (SCRUM-110).
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
@@ -20,6 +21,9 @@ DROP TABLE IF EXISTS rules;
 DROP TABLE IF EXISTS device_state_log;
 DROP TABLE IF EXISTS devices;
 DROP TABLE IF EXISTS zones;
+DROP TABLE IF EXISTS units;
+DROP TABLE IF EXISTS floors;
+DROP TABLE IF EXISTS sites;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS external_cache;
 DROP TABLE IF EXISTS settings;
@@ -54,11 +58,61 @@ CREATE TABLE users (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
+-- sites, floors and units (SCRUM-110): the places above rooms. A site (a home, a flat,
+-- an office building, a campus) has floors, a floor has units (an office, a flat, a shop),
+-- and every zone belongs to one unit. created_by is the user who made the site; that user
+-- and the Super Admin manage it. Deleting a parent that still has children is refused.
+-- floors and units also store their site id, so the composite foreign keys below (and the
+-- one on zones) tie every row to its parent's site: zones.site_id can never drift.
+-- The first site (lowest id) is the default one: UIU campus, whose zones the scenarios name.
+-- ---------------------------------------------------------------------------
+CREATE TABLE sites (
+    id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name       VARCHAR(100) NOT NULL,
+    type       ENUM('HOME', 'FLAT', 'OFFICE_BUILDING', 'OFFICE_FLOOR', 'SOCIETY', 'CAMPUS') NOT NULL,
+    created_by INT UNSIGNED NULL DEFAULT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_sites_created_by (created_by),
+    CONSTRAINT fk_sites_created_by FOREIGN KEY (created_by) REFERENCES users (id)
+        ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE floors (
+    id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    site_id    INT UNSIGNED NOT NULL,
+    label      VARCHAR(50) NOT NULL,
+    sort_order SMALLINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_floors_site_label (site_id, label),
+    UNIQUE KEY uk_floors_id_site (id, site_id),
+    CONSTRAINT fk_floors_site FOREIGN KEY (site_id) REFERENCES sites (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE units (
+    id       INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    floor_id INT UNSIGNED NOT NULL,
+    site_id  INT UNSIGNED NOT NULL,
+    name     VARCHAR(100) NOT NULL,
+    type     ENUM('OFFICE', 'FLAT', 'SHOP', 'LAB', 'COMMON_AREA', 'OTHER') NOT NULL DEFAULT 'OTHER',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_units_floor_name (floor_id, name),
+    UNIQUE KEY uk_units_id_site (id, site_id),
+    KEY idx_units_floor_site (floor_id, site_id),
+    CONSTRAINT fk_units_floor FOREIGN KEY (floor_id, site_id) REFERENCES floors (id, site_id)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
 -- zones (FR-04, FR-13)
 -- qr_token is a random 32-character secret printed in the room's QR code.
+-- Names are unique per site (SCRUM-110), so two sites can each have a "Room 1".
 -- ---------------------------------------------------------------------------
 CREATE TABLE zones (
     id               INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    site_id          INT UNSIGNED NOT NULL COMMENT 'SCRUM-110: kept in step with unit_id by fk_zones_unit_site',
+    unit_id          INT UNSIGNED NULL DEFAULT NULL,
     name             VARCHAR(100) NOT NULL,
     floor            VARCHAR(20)  NOT NULL,
     type             ENUM('CLASSROOM', 'LAB', 'OFFICE', 'HOME_ROOM', 'EV_BAY') NOT NULL,
@@ -69,8 +123,13 @@ CREATE TABLE zones (
     sensor_seen_at   DATETIME NULL DEFAULT NULL COMMENT 'CR-001: last occupancy reading from a real sensor',
     created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    UNIQUE KEY uk_zones_name (name),
-    UNIQUE KEY uk_zones_qr_token (qr_token)
+    UNIQUE KEY uk_zones_site_name (site_id, name),
+    UNIQUE KEY uk_zones_qr_token (qr_token),
+    KEY idx_zones_unit_site (unit_id, site_id),
+    CONSTRAINT fk_zones_site FOREIGN KEY (site_id) REFERENCES sites (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_zones_unit_site FOREIGN KEY (unit_id, site_id) REFERENCES units (id, site_id)
+        ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
@@ -83,8 +142,10 @@ CREATE TABLE devices (
     id              INT UNSIGNED NOT NULL AUTO_INCREMENT,
     zone_id         INT UNSIGNED NOT NULL,
     name            VARCHAR(100) NOT NULL,
-    category        ENUM('HVAC', 'LIGHTING', 'EV_CHARGER', 'IT_LOAD') NOT NULL,
+    category        ENUM('HVAC', 'LIGHTING', 'EV_CHARGER', 'IT_LOAD', 'FAN', 'REFRIGERATION',
+                         'ENTERTAINMENT', 'KITCHEN', 'WATER_PUMP', 'OTHER') NOT NULL,
     rated_watt      INT UNSIGNED NOT NULL,
+    watt_source     ENUM('LABEL', 'AMPS_ESTIMATE', 'TYPICAL') NOT NULL DEFAULT 'LABEL' COMMENT 'SCRUM-111: rated_watt from the label in W, estimated as 220 x A, or the catalogue typical value',
     setpoint_c DECIMAL(4,1) NULL DEFAULT NULL,
     priority        ENUM('HIGH', 'LOW') NOT NULL DEFAULT 'LOW',
     safety_critical TINYINT(1) NOT NULL DEFAULT 0,
