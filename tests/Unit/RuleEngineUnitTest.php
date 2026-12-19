@@ -555,6 +555,16 @@ final class FakeRules extends RuleEngineRepository
 /** Records each write; $results is consumed first, then every write succeeds. */
 final class FakeStates extends DeviceStateRepository
 {
+    public function raiseSetpoint(
+        int $deviceId,
+        float $delta,
+        float $maxC,
+        int $ruleId,
+        string $simTime,
+    ): bool {
+        return true;
+    }
+
     /** @var list<array{0: int, 1: string, 2: string, 3: string, 4: ?int, 5: ?int, 6: bool, 7: ?int, 8: ?string}> */
     public array $writes = [];
     /** @var list<bool> */
