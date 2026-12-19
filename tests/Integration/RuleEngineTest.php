@@ -149,7 +149,7 @@ final class RuleEngineTest extends DatabaseTestCase
         $engine = $this->engine();
         $first = $engine->run($this->at('10:00:00'));
         $outcomes = array_column($first, 'outcome');
-        self::assertContains('NOT_SUPPORTED', $outcomes);
+        self::assertContains('APPLIED', $outcomes);
         self::assertSame('ON', $this->state('AC-301'));
         self::assertSame([], $this->log());
         self::assertSame([], $engine->run($this->at('10:15:00')));

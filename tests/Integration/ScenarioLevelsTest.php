@@ -93,7 +93,7 @@ final class ScenarioLevelsTest extends DatabaseTestCase
         $decisions = $this->runTo(18);
 
         // Rule 2 (setpoint) is the high-carbon rule with something to act on in this seed: AC is ON.
-        // Until SCRUM-76 adds the setpoint column it reports NOT_SUPPORTED; that still proves the
+        // SCRUM-76 applies the setpoint change directly; that still proves the
         // condition fired at 17:00 although the live cache says MEDIUM all day.
         $carbonRule = array_values(array_filter($decisions, static fn (array $d): bool => $d['rule'] === 'Raise AC setpoint at high carbon'));
         self::assertNotEmpty($carbonRule);

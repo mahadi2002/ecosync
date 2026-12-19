@@ -35,8 +35,6 @@ use DateTimeImmutable;
 final class RuleEngine implements RuleRunner
 {
     private readonly DeviceStateMachine $machine;
-    /** @var array<int, true> devices already reported as NOT_SUPPORTED */
-    private array $unsupportedReported = [];
 
     /**
      * @param (Closure(int, string, DateTimeImmutable): void)|null $onSafetyBlocked deviceId, ruleName, simTime
@@ -187,7 +185,7 @@ final class RuleEngine implements RuleRunner
                 }
                 return $base + ['from' => $device['state'], 'to' => $device['state'], 'outcome' => 'BLOCKED_SAFETY'];
             }
-            $current = isset($device['setpoint_c']) && $device['setpoint_c'] !== null ? (float) $device['setpoint_c'] : 24.0;
+            $current = isset($device['setpoint_c']) ? (float) $device['setpoint_c'] : 24.0;
             $maxC = 28.0;
             if ($current >= $maxC) {
                 return null;
