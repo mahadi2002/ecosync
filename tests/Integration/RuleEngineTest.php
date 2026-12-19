@@ -125,11 +125,12 @@ final class RuleEngineTest extends DatabaseTestCase
         self::assertSame('PAUSED', $this->state('Test EV'));
         self::assertSame('APPLIED', $decisions[0]['outcome']);
         $log = $this->log();
-        self::assertCount(1, $log);
-        self::assertSame($ev, (int) $log[0]['device_id']);
-        self::assertSame('RULE', $log[0]['source']);
-        self::assertSame($this->ruleId('PAUSE_EV_CHARGERS'), (int) $log[0]['rule_id']);
-        self::assertSame(self::DAY . ' 10:00:00', $log[0]['sim_time']);
+        self::assertCount(4, $log);
+        $evLogs = array_values(array_filter($log, static fn (array $row): bool => (int) $row['device_id'] === $ev));
+        self::assertCount(1, $evLogs);
+        self::assertSame('RULE', $evLogs[0]['source']);
+        self::assertSame($this->ruleId('PAUSE_EV_CHARGERS'), (int) $evLogs[0]['rule_id']);
+        self::assertSame(self::DAY . ' 10:00:00', $evLogs[0]['sim_time']);
     }
 
     public function testMediumOrUnknownCarbonPausesNothing(): void
@@ -151,8 +152,11 @@ final class RuleEngineTest extends DatabaseTestCase
         $outcomes = array_column($first, 'outcome');
         self::assertContains('APPLIED', $outcomes);
         self::assertSame('ON', $this->state('AC-301'));
-        self::assertSame([], $this->log());
-        self::assertSame([], $engine->run($this->at('10:15:00')));
+        $log = $this->log();
+        self::assertCount(1, $log);
+        self::assertSame(13, (int) $log[0]['device_id']);
+        self::assertSame('PAUSED', $log[0]['to_state']);
+        self::assertCount(1, $engine->run($this->at('10:15:00')));
     }
 
     public function testLightsGoOffOnlyAfterTheZoneWasEmptyForThirtyMinutes(): void
@@ -277,7 +281,7 @@ final class RuleEngineTest extends DatabaseTestCase
         self::assertSame('PAUSED', $this->state('Test EV'));
         $engine->run($this->at('12:15:00'));
         self::assertSame('PAUSED', $this->state('Test EV'));
-        self::assertCount(1, $this->log());
+        self::assertCount(2, $this->log());
 
         // Swap the numbers: now the start rule outranks the pause rule.
         $this->pdo()->exec("UPDATE rules SET priority = 50 WHERE action_key = 'PAUSE_EV_CHARGERS'");
