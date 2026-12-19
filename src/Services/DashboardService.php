@@ -284,6 +284,11 @@ final class DashboardService
         ];
     }
 
+    private static function idOrNull(mixed $id): ?int
+    {
+        return $id === null ? null : (int) $id;
+    }
+
     /**
      * @param list<array<string, mixed>> $zones
      * @param list<array<string, mixed>> $devices
@@ -305,6 +310,13 @@ final class DashboardService
                 'occupied' => (bool) $zone['occupied'],
                 'load_watts' => self::activeLoadWatts($zoneDevices),
                 'devices' => $zoneDevices,
+                // SCRUM-110: where the zone sits, for the floor and unit headings.
+                'site_id' => self::idOrNull($zone['site_id'] ?? null),
+                'site_name' => $zone['site_name'] ?? null,
+                'floor_id' => self::idOrNull($zone['floor_id'] ?? null),
+                'floor_name' => $zone['floor_name'] ?? null,
+                'unit_id' => self::idOrNull($zone['unit_id'] ?? null),
+                'unit_name' => $zone['unit_name'] ?? null,
             ];
         }, $zones);
     }
