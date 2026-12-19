@@ -1,7 +1,12 @@
-%% SCRUM-45 ER diagram, from database/schema.sql and migrations 001-003. Source of er-diagram.png.
+%% SCRUM-45 ER diagram, from database/schema.sql and migrations 001-003, plus sites, floors and units (SCRUM-110, migration 012). Source of er-diagram.png.
 erDiagram
   users ||--o{ device_state_log : "switches (user_id)"
   users ||--o{ rules : "creates (created_by)"
+  users |o--o{ sites : "creates (created_by)"
+  sites ||--o{ floors : has
+  floors ||--o{ units : has
+  units |o--o{ zones : contains
+  sites ||--o{ zones : "names unique per site"
   zones ||--o{ devices : contains
   zones ||--o{ occupancy_log : "occupancy over time"
   devices ||--o{ device_state_log : "state changes"
@@ -17,8 +22,29 @@ erDiagram
     string role
     string status
   }
+  sites {
+    int id PK
+    string name
+    string type
+    int created_by FK
+  }
+  floors {
+    int id PK
+    int site_id FK
+    string label
+    int sort_order
+  }
+  units {
+    int id PK
+    int floor_id FK
+    int site_id FK
+    string name
+    string type
+  }
   zones {
     int id PK
+    int site_id FK
+    int unit_id FK
     string name
     int floor
     string type
