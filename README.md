@@ -40,7 +40,7 @@ Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS +
 
 Re-running `schema.sql` drops and recreates all tables, so it also wipes the data. Run `seed.sql` again after it.
 
-**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, the savings split per rule needs `004_savings_by_rule.sql`, real devices over MQTT (SCRUM-93) need `005_device_driver.sql`, and the exam-week and holiday scenarios (SCRUM-82) need `009_scenario_days.sql`. Import them in number order.
+**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, the savings split per rule needs `004_savings_by_rule.sql`, real devices over MQTT (SCRUM-93) need `005_device_driver.sql`, the exam-week and holiday scenarios (SCRUM-82) need `009_scenario_days.sql`, and sites, floors and units above rooms (SCRUM-110) need `012_sites_floors_units.sql`, which puts every existing room under the site "UIU campus". Import them in number order.
 
 ### Demo login
 
@@ -206,7 +206,8 @@ await Api.post('api/zones.php', { name: 'Room 303', floor: '3', type: 'CLASSROOM
           active_load: {watts, devices_on, devices_total},                             // sum of rated_watt of ON devices
           today_carbon: {kwh, kg},
           carbon_saved: {kg, run_at} },                                                        // kg null before the first savings run
-  zones: [ { id, name, floor, type, occupied, load_watts, devices: [ {id, name, category, rated_watt, safety_critical, state, override_until, ...} ] } ],
+  zones: [ { id, name, floor, type, occupied, load_watts, devices: [ {id, name, category, rated_watt, safety_critical, state, override_until, ...} ],
+             site_id, site_name, floor_id, floor_name, unit_id, unit_name } ],                 // SCRUM-110
   best_window: { from, to, avg_w_m2, reason, source } | null }                         // SCRUM-85
 ```
 
@@ -267,6 +268,29 @@ Rules run after every tick in `priority` order, lowest number first. The first r
 - **Seeding.** New installs get the rules from `seed.sql`; existing databases from migrations `008_rule5_lights_on.sql` and `010_comfort_rules.sql`.
 
 **Scenario picker (SCRUM-84).** For the Super Admin, the simulation panel has a "Kind of day" dropdown (the scenarios from `GET /api/scenarios.php`). Picking another day asks to confirm, then sends `reset` with its `scenario_id`: the clock goes back to 00:00, pauses, and the day replays that scenario. With one scenario the dropdown is shown but disabled.
+
+## Sites, floors and units (SCRUM-110)
+
+Rooms (zones) sit in places above them: a **site** (type `HOME`, `FLAT`, `OFFICE_BUILDING`, `OFFICE_FLOOR`, `SOCIETY` or `CAMPUS`) has **floors**, a floor has **units** (`OFFICE`, `FLAT`, `SHOP`, `LAB`, `COMMON_AREA` or `OTHER`), and every room belongs to one unit. The UIU floor is the first site, "UIU campus", with the floors "Floor 0", "Floor 3" and "Floor 4" and one unit per floor named like the floor. The dashboard shows the rooms under their floor and unit headings.
+
+| Call | Body | Who |
+|---|---|---|
+| `GET /api/sites.php` | | Anyone logged in: every site with its `floors` and their `units`, plus `is_default` and `can_manage` |
+| `POST /api/sites.php` | `{name, type}` | Any active user; that user becomes the site's creator (`created_by`) |
+| `PUT /api/sites.php?id=N` | `{name, type?}` | The site's creator or the Super Admin |
+| `DELETE /api/sites.php?id=N` | | Same; only a site with no floors and no rooms (409 otherwise). The default site is never deleted |
+| `POST /api/floors.php` | `{site_id, label, sort_order?}` | Same; `sort_order` defaults to one above the top floor |
+| `PUT` / `DELETE /api/floors.php?id=N` | `{label?, sort_order?}` | Same; delete only without units |
+| `POST /api/units.php` | `{floor_id, name, type?}` | Same; `type` defaults to `OTHER` |
+| `PUT` / `DELETE /api/units.php?id=N` | `{name?, type?}` | Same; delete only without rooms |
+
+Everyone else gets 403, every write needs the CSRF token, and the demo account changes nothing. A floor label is unique in its site and a unit name in its floor (409).
+
+**Rooms.** `POST /api/zones.php` also takes `unit_id`; the floor number is then optional and defaults to the floor's `sort_order`. Rooms of another site are added, changed and deleted by that site's creator and the Super Admin. Rooms of the default site keep their old rules: any admin adds and edits them, the Super Admin deletes them, and a room sent with only a floor number goes to the unit "Floor N" (made if missing). Room names are unique **per site**, so two sites can each have a "Room 1"; the same name twice in one site is a 409. `GET /api/zones.php` and the dashboard add `site_id`, `site_name`, `floor_id`, `floor_name`, `unit_id` and `unit_name` to every room and keep all the old fields.
+
+**How the database keeps it right.** MySQL cannot put a unique key across a join, so `zones` stores `site_id` next to `unit_id` with `UNIQUE (site_id, name)`. `floors` and `units` store the site id too, and composite foreign keys (`units (floor_id, site_id)` to `floors`, `zones (unit_id, site_id)` to `units`) refuse a room whose site differs from its unit's.
+
+**The simulation.** The scenario files name rooms and devices of the default site (the lowest site id, "UIU campus"), so the simulation looks names up only inside that site (`SiteRepository::DEFAULT_SITE_SQL`). A room called "Room 301" in another site gets no scenario rows. Limiting what each tenant can see is not built yet.
 
 ## QR check-in (SCRUM-32)
 
