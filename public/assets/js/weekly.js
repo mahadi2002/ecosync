@@ -11,6 +11,7 @@ const ALERT_NAMES = {
   SAFETY_BLOCKED: 'Safety device kept on',
   API_DOWN: 'External data down',
 };
+const BASIS_NAMES = { measured: 'Measured by a sensor', estimated: 'Estimated from rated watts' };
 let chart = null;
 let lastReport = null; // kept so the chart can be redrawn in the other theme or for print
 
@@ -82,6 +83,21 @@ function renderDays(report) {
     : '';
 }
 
+// SCRUM-111: a label's watts are a maximum, so energy without a sensor is an estimate.
+// Older answers have no by_device; the section then stays empty.
+function renderDevices(report) {
+  const basis = report.energy_basis;
+  $('basis-summary').textContent = !basis ? ''
+    : basis.measured_kwh > 0
+      ? `${fmt(basis.measured_kwh, 2)} kWh measured by sensors, ${fmt(basis.estimated_kwh, 2)} kWh estimated from rated watts.`
+      : 'No sensor reported this week, so every figure is estimated from rated watts.';
+  $('device-rows').replaceChildren(...(report.by_device || []).map((d) => {
+    const row = el('tr');
+    row.append(el('td', '', d.name), cell('num', fmt(d.kwh, 3), 'kWh'), cell('', BASIS_NAMES[d.energy_basis] || d.energy_basis, 'Basis'));
+    return row;
+  }));
+}
+
 function renderSavings(savings) {
   const latest = savings.latest;
   $('split').hidden = true;
@@ -143,6 +159,7 @@ function render(report) {
     $('kpi-bdt').textContent = `BDT ${fmt(report.totals.bdt, 2)}`;
     $('kpi-bdt-sub').textContent = `At BDT ${fmt(report.tariff_bdt_per_kwh, 2)} per kWh`;
     renderDays(report);
+    renderDevices(report);
   } else if (chart) {
     chart.destroy();
     chart = null;
