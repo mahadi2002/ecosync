@@ -163,7 +163,7 @@ As Super Admin, the manual safety refusal never fires (`DeviceToggleService.php:
 2. **Recording drift:** a new page or API call that demo-api doesn't know fails the build (by design).
 3. **Missing diagrams:** the build fails until PR #19 merges.
 
-## Plan critique (fresh Opus reviewer, 2026-12-17)
+## Plan critique (independent review, 2026-12-17)
 Applied:
 1. No rules yet (`NoRules`): US-3 reworded, recording simplified.
 2. Copied pages link to `./`, `users.html` and `login.html`: links rewritten at build, demo index page added.
