@@ -287,7 +287,36 @@ final class Recorder
         $history['runs'] = array_map($fix, $history['runs']);
         $history['latest'] = $history['latest'] === null ? null : $fix($history['latest']);
 
-        return self::encode(['rules' => $rules, 'alerts' => $alerts, 'activity' => $activity, 'savings' => $history]);
+        return self::encode([
+            'rules' => $rules, 'alerts' => $alerts, 'activity' => $activity, 'savings' => $history,
+            ...$this->recordWhatIfs($pdo, array_map(static fn (array $r): int => (int) $r['id'], $rules)),
+        ]);
+    }
+
+    /**
+     * The Planner page (SCRUM-84) in the online demo: the scenarios, and one what-if answer per
+     * scenario for every rule, no rule, and each rule alone. Any other set of ticked rules gets the
+     * demo's "not recorded" message: every subset would be 256 replays per scenario.
+     *
+     * @param list<int> $ruleIds
+     * @return array{scenarios: list<array{id: int, name: string, file: string}>, whatif: list<array{scenario: string, rule_ids: list<int>, answer: array<string, mixed>}>}
+     */
+    private function recordWhatIfs(PDO $pdo, array $ruleIds): array
+    {
+        sort($ruleIds);
+        $scenarios = (new \App\Repositories\SimulationRepository($pdo))->scenarios();
+        $sets = [$ruleIds, [], ...array_map(static fn (int $id): array => [$id], $ruleIds)];
+        $whatIf = [];
+        foreach ($scenarios as $scenario) {
+            foreach ($sets as $set) {
+                $whatIf[] = [
+                    'scenario' => $scenario['file'],
+                    'rule_ids' => $set,
+                    'answer' => SavingsCalculatorFactory::whatIf($pdo, $set)->whatIf($scenario['file']),
+                ];
+            }
+        }
+        return ['scenarios' => $scenarios, 'whatif' => $whatIf];
     }
 
     /**

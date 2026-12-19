@@ -97,6 +97,17 @@ class SimulationRepository
         return ['id' => (int) $row['id'], 'name' => (string) $row['name'], 'file' => (string) $row['csv_path']];
     }
 
+    /**
+     * Every registered scenario, for the pickers (SCRUM-84).
+     *
+     * @return list<array{id: int, name: string, file: string}>
+     */
+    public function scenarios(): array
+    {
+        return array_map(static fn (array $r): array => ['id' => (int) $r['id'], 'name' => (string) $r['name'], 'file' => (string) $r['csv_path']],
+            $this->pdo->query('SELECT id, name, csv_path FROM scenarios ORDER BY id')->fetchAll());
+    }
+
     public function scenarioExists(int $id): bool
     {
         $stmt = $this->pdo->prepare('SELECT 1 FROM scenarios WHERE id = ?');
