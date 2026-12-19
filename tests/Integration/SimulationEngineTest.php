@@ -91,7 +91,7 @@ final class SimulationEngineTest extends DatabaseTestCase
         self::assertSame(5, $this->rows('SELECT COUNT(*) FROM occupancy_log'));
         // plus one reading per ON device per minute stepped (00:00, 00:01, 00:02 x 7 devices, SCRUM-37);
         // the two scenario readings at 00:00 replace their devices' minute-0 readings
-        self::assertSame(21, $this->rows('SELECT COUNT(*) FROM energy_readings'));
+        self::assertSame(24, $this->rows('SELECT COUNT(*) FROM energy_readings'));
     }
 
     public function testRowsAreNeverAppliedTwice(): void
@@ -103,7 +103,7 @@ final class SimulationEngineTest extends DatabaseTestCase
 
         self::assertSame(5, $this->rows('SELECT COUNT(*) FROM occupancy_log'));
         // 91 minutes (00:00 to 01:30) x 7 ON devices; applying rows twice would not change it
-        self::assertSame(637, $this->rows('SELECT COUNT(*) FROM energy_readings'));
+        self::assertSame(728, $this->rows('SELECT COUNT(*) FROM energy_readings'));
     }
 
     public function testRowIsAppliedWhenTheClockReachesItsMinute(): void

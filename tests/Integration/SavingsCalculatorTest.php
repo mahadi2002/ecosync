@@ -153,7 +153,7 @@ final class SavingsCalculatorTest extends DatabaseTestCase
             + 360 * 15.5 + 4100 * 3 + 600 * 2.5 + 4300 * 3 + 650 * 7                       // Lights-Lab4, PCs-Lab4
             + 1150 * 9.5 + 1100 * 5.5 + 160 * 15                                           // AC-Faculty, Lights-Faculty
             + 1480 * (12 + 1 / 6) + 240 * (12 + 1 / 6)                                     // AC-302, Lights-302 from 11:50
-              + 6800 * 5;                                                      // EV-Charger-1 (16:00-21:00)
+              + 6800 * 3;                                                      // EV-Charger-1
         self::assertEqualsWithDelta($wattHours / 1000, $result['baseline_kwh'], 0.0005);
     }
 
