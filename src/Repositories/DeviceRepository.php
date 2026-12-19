@@ -21,7 +21,7 @@ final class DeviceRepository
     public function findAll(?int $zoneId = null): array
     {
         if ($zoneId !== null) {
-            $sql = 'SELECT id, zone_id, name, category, rated_watt, priority,
+            $sql = 'SELECT id, zone_id, name, category, rated_watt, watt_source, priority,
                            safety_critical, state, override_until, active_hours,
                            energy_kwh, created_at
                     FROM devices
@@ -30,7 +30,7 @@ final class DeviceRepository
             $stmt = $this->pdo->prepare($sql);
             $stmt->execute([$zoneId]);
         } else {
-            $sql = 'SELECT id, zone_id, name, category, rated_watt, priority,
+            $sql = 'SELECT id, zone_id, name, category, rated_watt, watt_source, priority,
                            safety_critical, state, override_until, active_hours,
                            energy_kwh, created_at
                     FROM devices
@@ -57,7 +57,7 @@ final class DeviceRepository
      */
     public function findById(int $id): ?array
     {
-        $sql = 'SELECT id, zone_id, name, category, rated_watt, priority,
+        $sql = 'SELECT id, zone_id, name, category, rated_watt, watt_source, priority,
                        safety_critical, state, override_until, active_hours,
                        energy_kwh, created_at
                 FROM devices
@@ -89,19 +89,44 @@ final class DeviceRepository
         return $stmt->fetchColumn() !== false;
     }
 
+    /**
+     * The site a zone belongs to and who created it (SCRUM-112), for the device permission check.
+     *
+     * @return array{site_id: int, created_by: ?int, is_default: bool}|null null when the zone does not exist
+     */
+    public function zoneAccess(int $zoneId): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT z.site_id, st.created_by, z.site_id = ' . SiteRepository::DEFAULT_SITE_SQL . ' AS is_default
+             FROM zones z JOIN sites st ON st.id = z.site_id WHERE z.id = ?'
+        );
+        $stmt->execute([$zoneId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($row === false) {
+            return null;
+        }
+
+        return [
+            'site_id' => (int) $row['site_id'],
+            'created_by' => $row['created_by'] === null ? null : (int) $row['created_by'],
+            'is_default' => (int) $row['is_default'] === 1,
+        ];
+    }
+
     public function create(
         int $zoneId,
         string $name,
         string $category,
         int $ratedWatt,
         string $priority,
-        int $safetyCritical
+        int $safetyCritical,
+        string $wattSource = 'LABEL'
     ): int {
-        $sql = 'INSERT INTO devices (zone_id, name, category, rated_watt, priority, safety_critical)
-                VALUES (?, ?, ?, ?, ?, ?)';
+        $sql = 'INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, priority, safety_critical)
+                VALUES (?, ?, ?, ?, ?, ?, ?)';
 
         $stmt = $this->pdo->prepare($sql);
-        $stmt->execute([$zoneId, $name, $category, $ratedWatt, $priority, $safetyCritical]);
+        $stmt->execute([$zoneId, $name, $category, $ratedWatt, $wattSource, $priority, $safetyCritical]);
 
         return (int) $this->pdo->lastInsertId();
     }
@@ -113,15 +138,16 @@ final class DeviceRepository
         string $category,
         int $ratedWatt,
         string $priority,
-        int $safetyCritical
+        int $safetyCritical,
+        string $wattSource = 'LABEL'
     ): void {
         $sql = 'UPDATE devices
-                SET zone_id = ?, name = ?, category = ?, rated_watt = ?,
+                SET zone_id = ?, name = ?, category = ?, rated_watt = ?, watt_source = ?,
                     priority = ?, safety_critical = ?
                 WHERE id = ?';
 
         $stmt = $this->pdo->prepare($sql);
-        $stmt->execute([$zoneId, $name, $category, $ratedWatt, $priority, $safetyCritical, $id]);
+        $stmt->execute([$zoneId, $name, $category, $ratedWatt, $wattSource, $priority, $safetyCritical, $id]);
     }
 
     public function delete(int $id): void

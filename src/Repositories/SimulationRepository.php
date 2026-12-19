@@ -9,6 +9,8 @@ use PDO;
 class SimulationRepository
 {
     private const INSERT_CHUNK = 500;
+    /** The site the scenario files describe: the default one, UIU campus (SCRUM-110). */
+    private const SITE = SiteRepository::DEFAULT_SITE_SQL;
 
     public function __construct(private readonly PDO $pdo)
     {
@@ -116,29 +118,38 @@ class SimulationRepository
     }
 
     /**
-     * Devices and zones whose real sensor reported at or after $since (CR-001, live mode).
+     * Devices and zones of the default site whose real sensor reported at or after $since (CR-001,
+     * live mode). Scenario rows name targets of that site only (SCRUM-110).
      *
      * @return array{devices: array<string, true>, zones: array<string, true>} names as keys
      */
     public function sensored(string $since): array
     {
+        $queries = [
+            'devices' => 'SELECT d.name FROM devices d JOIN zones z ON z.id = d.zone_id
+                          WHERE d.sensor_seen_at >= ? AND z.site_id = ' . self::SITE,
+            'zones' => 'SELECT name FROM zones WHERE sensor_seen_at >= ? AND site_id = ' . self::SITE,
+        ];
         $out = ['devices' => [], 'zones' => []];
-        foreach (['devices', 'zones'] as $table) {
-            $stmt = $this->pdo->prepare("SELECT name FROM $table WHERE sensor_seen_at >= ?");
+        foreach ($queries as $key => $sql) {
+            $stmt = $this->pdo->prepare($sql);
             $stmt->execute([$since]);
             foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $name) {
-                $out[$table][(string) $name] = true;
+                $out[$key][(string) $name] = true;
             }
         }
         return $out;
     }
 
-    /** True if a zone with that name exists and the row was written. */
+    /**
+     * True if a zone with that name exists in the default site and the row was written. Zone
+     * names are unique per site (SCRUM-110), and the scenario files describe the default site.
+     */
     public function logOccupancy(string $zoneName, bool $occupied, string $simTime): bool
     {
         $stmt = $this->pdo->prepare(
             "INSERT INTO occupancy_log (zone_id, occupied, source, sim_time)
-             SELECT id, ?, 'SCENARIO', ? FROM zones WHERE name = ?"
+             SELECT id, ?, 'SCENARIO', ? FROM zones WHERE name = ? AND site_id = " . self::SITE
         );
         $stmt->execute([(int) $occupied, $simTime, $zoneName]);
         return $stmt->rowCount() === 1;
@@ -146,13 +157,15 @@ class SimulationRepository
 
     /**
      * Records the reading only while the device is ON: a device the rules or a
-     * person switched off draws nothing. True if a row was written.
+     * person switched off draws nothing. Only devices of the default site (SCRUM-110).
+     * True if a row was written.
      */
     public function logReadingIfOn(string $deviceName, float $watts, string $simTime): bool
     {
         $stmt = $this->pdo->prepare(
             "INSERT INTO energy_readings (device_id, watts, sim_time)
-             SELECT id, ?, ? FROM devices WHERE name = ? AND state = 'ON'"
+             SELECT d.id, ?, ? FROM devices d JOIN zones z ON z.id = d.zone_id
+             WHERE d.name = ? AND d.state = 'ON' AND z.site_id = " . self::SITE
         );
         $stmt->execute([$watts, $simTime, $deviceName]);
         return $stmt->rowCount() === 1;
@@ -263,7 +276,12 @@ class SimulationRepository
             ->execute([$dayStart, $dayEnd]);
     }
 
-    /** @return array<string, bool> zone name => occupied, from the latest log row at or before $simTime */
+    /**
+     * Zone name => occupied for the default site's zones (the names the scenario uses), from the
+     * latest log row at or before $simTime.
+     *
+     * @return array<string, bool>
+     */
     public function occupancyAt(string $simTime): array
     {
         $stmt = $this->pdo->prepare(
@@ -271,7 +289,7 @@ class SimulationRepository
                     (SELECT o.occupied FROM occupancy_log o
                      WHERE o.zone_id = z.id AND o.sim_time <= ?
                      ORDER BY o.sim_time DESC, o.id DESC LIMIT 1) AS occupied
-             FROM zones z ORDER BY z.id'
+             FROM zones z WHERE z.site_id = ' . self::SITE . ' ORDER BY z.id'
         );
         $stmt->execute([$simTime]);
         $out = [];

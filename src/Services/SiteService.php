@@ -1,0 +1,262 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Exceptions\ConflictException;
+use App\Exceptions\ForbiddenException;
+use App\Exceptions\NotFoundException;
+use App\Exceptions\ValidationException;
+use App\Http\TextInput;
+use App\Models\User;
+use App\Repositories\SiteRepository;
+
+/**
+ * Sites, floors and units (SCRUM-110). Anyone logged in may read them. Any ACTIVE user may
+ * create a site; the user who created it and the Super Admin manage it (rename, delete, its
+ * floors, units and rooms). Everyone else gets 403. Limiting what each tenant can see is a
+ * later ticket.
+ */
+final class SiteService
+{
+    public const SITE_TYPES = ['HOME', 'FLAT', 'OFFICE_BUILDING', 'OFFICE_FLOOR', 'SOCIETY', 'CAMPUS'];
+    public const UNIT_TYPES = ['OFFICE', 'FLAT', 'SHOP', 'LAB', 'COMMON_AREA', 'OTHER'];
+    private const MIN_SORT_ORDER = -20;
+    private const MAX_SORT_ORDER = 300;
+
+    private SiteRepository $sites;
+
+    public function __construct(?SiteRepository $sites = null)
+    {
+        $this->sites = $sites ?? new SiteRepository();
+    }
+
+    /** True if the user may change the site, its floors, units and rooms. */
+    public static function canManage(User $user, ?int $siteCreatedBy): bool
+    {
+        return $user->isSuperAdmin() || ($siteCreatedBy !== null && $siteCreatedBy === $user->id);
+    }
+
+    /**
+     * Every site with its floors and their units, for the wizard and the dashboard headings.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function tree(User $viewer): array
+    {
+        $unitsByFloor = [];
+        foreach ($this->sites->units() as $unit) {
+            $unitsByFloor[$unit['floor_id']][] = $unit;
+        }
+        $floorsBySite = [];
+        foreach ($this->sites->floors() as $floor) {
+            $floorsBySite[$floor['site_id']][] = $floor + ['units' => $unitsByFloor[$floor['id']] ?? []];
+        }
+        $defaultId = $this->sites->defaultSiteId();
+        return array_map(static fn (array $site): array => $site + [
+            'is_default' => $site['id'] === $defaultId,
+            'can_manage' => self::canManage($viewer, $site['created_by']),
+            'floors' => $floorsBySite[$site['id']] ?? [],
+        ], $this->sites->sites());
+    }
+
+    /**
+     * @param array<string, mixed> $input {name, type}
+     * @return array<string, mixed>
+     */
+    public function createSite(array $input, User $actor): array
+    {
+        if (!$actor->isActive()) {
+            throw new ForbiddenException();
+        }
+        $name = self::name($input, 'name', 'Site name', 100);
+        $type = self::choice($input, 'type', self::SITE_TYPES, 'site type');
+        $id = $this->sites->createSite($name, $type, $actor->id);
+        return $this->sites->findSite($id) ?? [];
+    }
+
+    /**
+     * Rename, and change the type if one is sent.
+     *
+     * @param array<string, mixed> $input {name, type?}
+     * @return array<string, mixed>
+     */
+    public function updateSite(int $id, array $input, User $actor): array
+    {
+        $site = $this->managedSite($id, $actor);
+        $name = self::name($input, 'name', 'Site name', 100);
+        $type = array_key_exists('type', $input) ? self::choice($input, 'type', self::SITE_TYPES, 'site type') : $site['type'];
+        $this->sites->updateSite($id, $name, $type);
+        return $this->sites->findSite($id) ?? [];
+    }
+
+    public function deleteSite(int $id, User $actor): void
+    {
+        $this->managedSite($id, $actor);
+        if ($id === $this->sites->defaultSiteId()) {
+            throw new ConflictException('The default site runs the scenarios, so it cannot be deleted.');
+        }
+        $floors = $this->sites->countFloors($id);
+        $zones = $this->sites->countZonesInSite($id);
+        if ($floors > 0 || $zones > 0) {
+            throw new ConflictException("Cannot delete the site because it still has $floors floor(s) and $zones room(s).");
+        }
+        $this->sites->deleteSite($id);
+    }
+
+    /**
+     * @param array<string, mixed> $input {site_id, label, sort_order?}
+     * @return array<string, mixed>
+     */
+    public function createFloor(array $input, User $actor): array
+    {
+        $siteId = self::id($input, 'site_id');
+        $this->managedSite($siteId, $actor, 'Site not found.', true);
+        $label = self::name($input, 'label', 'Floor label', 50);
+        $sortOrder = array_key_exists('sort_order', $input) && $input['sort_order'] !== null && $input['sort_order'] !== ''
+            ? self::sortOrder($input['sort_order'])
+            : $this->sites->nextSortOrder($siteId);
+        if ($this->sites->floorLabelTaken($siteId, $label)) {
+            throw new ConflictException("A floor called \"$label\" already exists on this site.");
+        }
+        $id = $this->sites->createFloor($siteId, $label, $sortOrder);
+        return $this->sites->findFloor($id) ?? [];
+    }
+
+    /**
+     * @param array<string, mixed> $input {label?, sort_order?}
+     * @return array<string, mixed>
+     */
+    public function updateFloor(int $id, array $input, User $actor): array
+    {
+        $floor = $this->sites->findFloor($id) ?? throw new NotFoundException('Floor not found.');
+        $this->managedSite($floor['site_id'], $actor);
+        $label = array_key_exists('label', $input) ? self::name($input, 'label', 'Floor label', 50) : $floor['label'];
+        $sortOrder = array_key_exists('sort_order', $input) ? self::sortOrder($input['sort_order']) : $floor['sort_order'];
+        if ($this->sites->floorLabelTaken($floor['site_id'], $label, $id)) {
+            throw new ConflictException("A floor called \"$label\" already exists on this site.");
+        }
+        $this->sites->updateFloor($id, $label, $sortOrder);
+        return $this->sites->findFloor($id) ?? [];
+    }
+
+    public function deleteFloor(int $id, User $actor): void
+    {
+        $floor = $this->sites->findFloor($id) ?? throw new NotFoundException('Floor not found.');
+        $this->managedSite($floor['site_id'], $actor);
+        $units = $this->sites->countUnits($id);
+        if ($units > 0) {
+            throw new ConflictException("Cannot delete the floor because it still has $units unit(s).");
+        }
+        $this->sites->deleteFloor($id);
+    }
+
+    /**
+     * @param array<string, mixed> $input {floor_id, name, type?}
+     * @return array<string, mixed>
+     */
+    public function createUnit(array $input, User $actor): array
+    {
+        $floorId = self::id($input, 'floor_id');
+        $floor = $this->sites->findFloor($floorId) ?? throw new ValidationException('Floor not found.');
+        $this->managedSite($floor['site_id'], $actor);
+        $name = self::name($input, 'name', 'Unit name', 100);
+        $type = array_key_exists('type', $input) ? self::choice($input, 'type', self::UNIT_TYPES, 'unit type') : 'OTHER';
+        if ($this->sites->unitNameTaken($floorId, $name)) {
+            throw new ConflictException("A unit called \"$name\" already exists on this floor.");
+        }
+        $id = $this->sites->createUnit($floorId, $name, $type);
+        return $this->sites->findUnit($id) ?? [];
+    }
+
+    /**
+     * @param array<string, mixed> $input {name?, type?}
+     * @return array<string, mixed>
+     */
+    public function updateUnit(int $id, array $input, User $actor): array
+    {
+        $unit = $this->sites->findUnit($id) ?? throw new NotFoundException('Unit not found.');
+        $this->managedSite($unit['site_id'], $actor);
+        $name = array_key_exists('name', $input) ? self::name($input, 'name', 'Unit name', 100) : $unit['name'];
+        $type = array_key_exists('type', $input) ? self::choice($input, 'type', self::UNIT_TYPES, 'unit type') : $unit['type'];
+        if ($this->sites->unitNameTaken($unit['floor_id'], $name, $id)) {
+            throw new ConflictException("A unit called \"$name\" already exists on this floor.");
+        }
+        $this->sites->updateUnit($id, $name, $type);
+        return $this->sites->findUnit($id) ?? [];
+    }
+
+    public function deleteUnit(int $id, User $actor): void
+    {
+        $unit = $this->sites->findUnit($id) ?? throw new NotFoundException('Unit not found.');
+        $this->managedSite($unit['site_id'], $actor);
+        if ($unit['zone_count'] > 0) {
+            throw new ConflictException("Cannot delete the unit because it still has {$unit['zone_count']} room(s).");
+        }
+        $this->sites->deleteUnit($id);
+    }
+
+    /**
+     * The site, if it exists and the actor may manage it. A site id sent in the body that does
+     * not exist is a 400 ($asInput), one in the query string a 404.
+     *
+     * @return array{id: int, name: string, type: string, created_by: ?int, created_at: string}
+     */
+    private function managedSite(int $id, User $actor, string $missing = 'Site not found.', bool $asInput = false): array
+    {
+        $site = $this->sites->findSite($id);
+        if ($site === null) {
+            throw $asInput ? new ValidationException($missing) : new NotFoundException($missing);
+        }
+        if (!self::canManage($actor, $site['created_by'])) {
+            throw new ForbiddenException('Only the Super Admin and the user who created this site can change it.');
+        }
+        return $site;
+    }
+
+    /** @param array<string, mixed> $input */
+    private static function name(array $input, string $key, string $label, int $max): string
+    {
+        $value = trim(TextInput::get($input, $key));
+        if ($value === '') {
+            throw new ValidationException("$label is required.");
+        }
+        if (mb_strlen($value) > $max) {
+            throw new ValidationException("$label must be $max characters or fewer.");
+        }
+        return $value;
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     * @param list<string> $allowed
+     */
+    private static function choice(array $input, string $key, array $allowed, string $label): string
+    {
+        $value = strtoupper(trim(TextInput::get($input, $key)));
+        if (!in_array($value, $allowed, true)) {
+            throw new ValidationException("Invalid $label. Allowed: " . implode(', ', $allowed) . '.');
+        }
+        return $value;
+    }
+
+    /** @param array<string, mixed> $input */
+    private static function id(array $input, string $key): int
+    {
+        $raw = $input[$key] ?? null;
+        $id = is_int($raw) || is_string($raw) ? filter_var($raw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
+        if ($id === false) {
+            throw new ValidationException("$key must be a positive number.");
+        }
+        return $id;
+    }
+
+    private static function sortOrder(mixed $raw): int
+    {
+        $value = is_int($raw) || is_string($raw) ? filter_var($raw, FILTER_VALIDATE_INT) : false;
+        if ($value === false || $value < self::MIN_SORT_ORDER || $value > self::MAX_SORT_ORDER) {
+            throw new ValidationException('sort_order must be a whole number from ' . self::MIN_SORT_ORDER . ' to ' . self::MAX_SORT_ORDER . '.');
+        }
+        return $value;
+    }
+}

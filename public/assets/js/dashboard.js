@@ -5,7 +5,18 @@ const $ = (id) => document.getElementById(id);
 const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
 const LEVEL_NAMES = { LOW: 'Low', MEDIUM: 'Moderate', HIGH: 'High', UNKNOWN: 'Unknown' };
 const STATUS_NAMES = { LIVE: 'live', STALE: 'last known value', NO_DATA: 'no data' };
-const CATEGORY_NAMES = { HVAC: 'HVAC', LIGHTING: 'Lighting', EV_CHARGER: 'EV charger', IT_LOAD: 'IT load' };
+const CATEGORY_NAMES = {
+  HVAC: 'HVAC',
+  LIGHTING: 'Lighting',
+  EV_CHARGER: 'EV charger',
+  IT_LOAD: 'IT load',
+  FAN: 'Fan',
+  REFRIGERATION: 'Fridge or freezer',
+  ENTERTAINMENT: 'TV and entertainment',
+  KITCHEN: 'Kitchen',
+  WATER_PUMP: 'Water pump',
+  OTHER: 'Other',
+};
 
 
 function showMessage(text, isError) {
@@ -71,7 +82,7 @@ function deviceRow(device) {
   const row = el('li', 'device');
   const info = el('div', 'device-info');
   const name = el('span', 'device-name', device.name);
-  info.append(name, el('span', 'muted', `${CATEGORY_NAMES[device.category]}, ${watts(device.rated_watt)}`));
+  info.append(name, el('span', 'muted', `${CATEGORY_NAMES[device.category] ?? device.category}, ${watts(device.rated_watt)}`));
   if (device.safety_critical) info.append(el('span', 'badge safety', 'Safety-critical'));
   // CR-001: a real sensor reported in the last 10 minutes (live mode); the others follow the scenario.
   if (device.source === 'SENSOR') info.append(el('span', 'badge active', 'Sensor'));
@@ -105,32 +116,78 @@ function renderBestWindow(best) {
     : 'No good solar window left today';
 }
 
+function zoneCard(zone, showFloor) {
+  const card = el('article', 'zone');
+  const head = el('header', 'zone-head');
+  const title = el('h4', '', zone.name);
+  const { occupied } = zone;
+  head.append(title);
+  if (showFloor) head.append(el('span', 'muted', `Floor ${zone.floor}`));
+  head.append(
+    el('span', `badge ${occupied ? 'active' : ''}`, occupied ? 'Occupied' : 'Empty'),
+    el('span', 'zone-load', watts(zone.load_watts)),
+  );
+  const list = el('ul', 'devices');
+  if (zone.devices.length === 0) list.append(el('li', 'muted', 'No devices in this zone yet.'));
+  else list.append(...zone.devices.map(deviceRow));
+  card.append(head, list);
+  return card;
+}
+
+// SCRUM-110: rooms under their floor and unit, and under their site when there is more than one.
+// The server sends the zones in order (site, floor, unit, name). A unit named like its floor (the
+// UIU floors) gets no heading of its own. Older answers without floor_name keep the flat list.
+function groupZones(zones) {
+  const groups = [];
+  let last = null;
+  zones.forEach((zone) => {
+    const key = `${zone.site_id}|${zone.floor_id}|${zone.unit_id}`;
+    if (!last || last.key !== key) {
+      last = { key, site: zone.site_name, siteId: zone.site_id, floor: zone.floor_name, floorId: zone.floor_id, unit: zone.unit_name, zones: [] };
+      groups.push(last);
+    }
+    last.zones.push(zone);
+  });
+  return groups;
+}
+
 // SCRUM-81: the device a keyboard user just switched; renderZones puts focus back on its new switch.
 let refocusDevice = null;
 
 function renderZones(zones) {
   const active = document.activeElement?.dataset?.deviceId ?? refocusDevice;
-  $('zones').replaceChildren(...zones.map((zone) => {
-    const card = el('article', 'zone');
-    const head = el('header', 'zone-head');
-    const title = el('h3', '', zone.name);
-    const { occupied } = zone;
-    head.append(
-      title,
-      el('span', 'muted', `Floor ${zone.floor}`),
-      el('span', `badge ${occupied ? 'active' : ''}`, occupied ? 'Occupied' : 'Empty'),
-      el('span', 'zone-load', watts(zone.load_watts)),
-    );
-    const list = el('ul', 'devices');
-    if (zone.devices.length === 0) list.append(el('li', 'muted', 'No devices in this zone yet.'));
-    else list.append(...zone.devices.map(deviceRow));
-    card.append(head, list);
-    return card;
-  }));
+  drawZones(zones);
   if (active !== null && active !== undefined) {
     document.querySelector(`#zones input[data-device-id="${active}"]`)?.focus();
     refocusDevice = null;
   }
+}
+
+function drawZones(zones) {
+  if (!zones.some((zone) => zone.floor_name)) {
+    const grid = el('div', 'zones');
+    grid.append(...zones.map((zone) => zoneCard(zone, true)));
+    $('zones').replaceChildren(grid);
+    return;
+  }
+  const manySites = new Set(zones.map((zone) => zone.site_id)).size > 1;
+  const nodes = [];
+  let site = null;
+  let floor = null;
+  groupZones(zones).forEach((group) => {
+    if (manySites && group.siteId !== site) {
+      nodes.push(el('h3', 'site-title', group.site ?? 'Unplaced rooms'));
+      floor = null;
+    }
+    site = group.siteId;
+    if (group.floorId !== floor) nodes.push(el(manySites ? 'h4' : 'h3', 'floor-title', group.floor ?? 'No floor'));
+    floor = group.floorId;
+    if (group.unit && group.unit !== group.floor) nodes.push(el('p', 'unit-title', group.unit));
+    const grid = el('div', 'zones');
+    grid.append(...group.zones.map((zone) => zoneCard(zone, false)));
+    nodes.push(grid);
+  });
+  $('zones').replaceChildren(...nodes);
 }
 
 // FR-06: the server decides. On a refusal (403 safety-critical, 409 changed) the switch flips back.
@@ -216,6 +273,8 @@ $('logout').addEventListener('click', async () => {
   $('who').textContent = me.full_name;
   $('role').textContent = ROLE_NAMES[me.role];
   $('users-link').hidden = me.role !== 'SUPER_ADMIN';
+  // SCRUM-112: add another place later. Stays hidden where the set-up API is not there.
+  Api.get('api/setup.php').then(() => { $('setup-link').hidden = false; }).catch(() => {});
   await refresh();
   ActivityFeed.start();
   await SimPanel.start({
