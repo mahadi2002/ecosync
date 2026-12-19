@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Devices\ApplianceCatalogue;
+use App\Devices\DeviceCategories;
+use App\Devices\RatedWatts;
 use App\Http\TextInput;
 use App\Exceptions\ConflictException;
 use App\Exceptions\ForbiddenException;
@@ -13,15 +16,16 @@ use App\Repositories\DeviceRepository;
 
 final class DeviceService
 {
-    private const ALLOWED_CATEGORIES = ['HVAC', 'LIGHTING', 'EV_CHARGER', 'IT_LOAD'];
     private const ALLOWED_PRIORITIES = ['HIGH', 'LOW'];
     private const EV_RESTRICTED_STATES = ['THROTTLED', 'PAUSED'];
 
     private DeviceRepository $devices;
+    private ?ApplianceCatalogue $catalogue;
 
-    public function __construct(?DeviceRepository $devices = null)
+    public function __construct(?DeviceRepository $devices = null, ?ApplianceCatalogue $catalogue = null)
     {
         $this->devices = $devices ?? new DeviceRepository();
+        $this->catalogue = $catalogue;
     }
 
     /**
@@ -37,26 +41,37 @@ final class DeviceService
     }
 
     /**
+     * SCRUM-111: appliance_key picks an entry of the appliance catalogue, which fills in the name,
+     * category and typical watts that the request leaves out. An entry that is not safe to switch
+     * off (a fridge, a medical device) makes the device safety-critical unless the Super Admin
+     * says otherwise. Watts come from rated_watt (the label), or from amps as 220 x A.
+     *
      * @param array<string, mixed> $input
      * @return array<string, mixed>
      */
     public function create(array $input, User $actor): array
     {
         $isSuperAdmin = $actor->isSuperAdmin();
+        $appliance = $this->appliance($input);
+        // Safer by default: a device whose catalogue entry may not be switched off starts safety-critical.
+        $safeByDefault = $appliance !== null && !$appliance['auto_off_safe'] ? 1 : 0;
 
-        if (!$isSuperAdmin && array_key_exists('safety_critical', $input) && (bool) $input['safety_critical']) {
+        if (!$isSuperAdmin && array_key_exists('safety_critical', $input) && (bool) $input['safety_critical'] && $safeByDefault === 0) {
             throw new ForbiddenException('Only Super Admin can set safety_critical.');
         }
 
-        [$zoneId, $name, $category, $ratedWatt, $priority] = $this->validateInput($input);
+        [$zoneId, $name, $category, $ratedWatt, $priority, $wattSource] = $this->validateInput($input, $appliance);
 
         if (!$this->devices->zoneExists($zoneId)) {
             throw new NotFoundException('Selected zone does not exist.');
         }
 
-        $safetyCritical = $isSuperAdmin ? (int) (bool) ($input['safety_critical'] ?? false) : 0;
+        // Only the Super Admin can lower the default; anyone else gets the safer value.
+        $safetyCritical = $isSuperAdmin && array_key_exists('safety_critical', $input)
+            ? (int) (bool) $input['safety_critical']
+            : $safeByDefault;
 
-        $id = $this->devices->create($zoneId, $name, $category, $ratedWatt, $priority, $safetyCritical);
+        $id = $this->devices->create($zoneId, $name, $category, $ratedWatt, $priority, $safetyCritical, $wattSource);
 
         return $this->devices->findById($id) ?? [];
     }
@@ -74,7 +89,7 @@ final class DeviceService
 
         $isSuperAdmin = $actor->isSuperAdmin();
 
-        [$zoneId, $name, $category, $ratedWatt, $priority] = $this->validateInput($input);
+        [$zoneId, $name, $category, $ratedWatt, $priority, $wattSource] = $this->validateInput($input, null);
 
         if (!$this->devices->zoneExists($zoneId)) {
             throw new NotFoundException('Selected zone does not exist.');
@@ -103,7 +118,7 @@ final class DeviceService
             $safetyCritical = (int) (bool) ($existing['safety_critical'] ?? false);
         }
 
-        $this->devices->update($id, $zoneId, $name, $category, $ratedWatt, $priority, $safetyCritical);
+        $this->devices->update($id, $zoneId, $name, $category, $ratedWatt, $priority, $safetyCritical, $wattSource);
 
         return $this->devices->findById($id) ?? [];
     }
@@ -119,10 +134,27 @@ final class DeviceService
     }
 
     /**
+     * The catalogue entry named by appliance_key, or null when the request names none.
+     *
      * @param array<string, mixed> $input
-     * @return array{0: int, 1: string, 2: string, 3: int, 4: string}
+     * @return array{key: string, name: string, category: string, typical_watts: int, label_hint: string, auto_off_safe: bool}|null
      */
-    private function validateInput(array $input): array
+    private function appliance(array $input): ?array
+    {
+        $key = trim(TextInput::get($input, 'appliance_key'));
+        if ($key === '') {
+            return null;
+        }
+        $this->catalogue ??= new ApplianceCatalogue();
+        return $this->catalogue->find($key) ?? throw new ValidationException('Unknown appliance_key.');
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     * @param array{name: string, category: string, typical_watts: int}|null $appliance fills in what the request leaves out
+     * @return array{0: int, 1: string, 2: string, 3: int, 4: string, 5: string} zone, name, category, watts, priority, watt source
+     */
+    private function validateInput(array $input, ?array $appliance): array
     {
         $rawZoneId = $input['zone_id'] ?? null;
         if (!is_int($rawZoneId) && !(is_string($rawZoneId) && ctype_digit($rawZoneId))) {
@@ -134,6 +166,9 @@ final class DeviceService
         }
 
         $name = trim(TextInput::get($input, 'name'));
+        if ($name === '' && $appliance !== null) {
+            $name = $appliance['name'];
+        }
         if ($name === '') {
             throw new ValidationException('Device name is required.');
         }
@@ -142,10 +177,56 @@ final class DeviceService
         }
 
         $category = strtoupper(trim(TextInput::get($input, 'category')));
-        if (!in_array($category, self::ALLOWED_CATEGORIES, true)) {
+        if ($category === '' && $appliance !== null) {
+            $category = $appliance['category'];
+        }
+        if (!DeviceCategories::isKnown($category)) {
             throw new ValidationException(
-                'Invalid category. Allowed: ' . implode(', ', self::ALLOWED_CATEGORIES) . '.'
+                'Invalid category. Allowed: ' . implode(', ', DeviceCategories::ALL) . '.'
             );
+        }
+
+        [$ratedWatt, $wattSource] = self::ratedWatt($input, $appliance);
+
+        $priority = strtoupper(trim(TextInput::get($input, 'priority', 'LOW')));
+        if (!in_array($priority, self::ALLOWED_PRIORITIES, true)) {
+            throw new ValidationException('Invalid priority. Allowed: HIGH, LOW.');
+        }
+
+        return [$zoneId, $name, $category, $ratedWatt, $priority, $wattSource];
+    }
+
+    /**
+     * rated_watt as printed on the label, or amps for a label that shows only A (220 x A, an
+     * estimate), or else the catalogue entry's typical watts. Not both rated_watt and amps.
+     *
+     * @param array<string, mixed> $input
+     * @param array{typical_watts: int}|null $appliance
+     * @return array{0: int, 1: string} watts and watt_source
+     */
+    private static function ratedWatt(array $input, ?array $appliance): array
+    {
+        $given = static fn (string $key): bool => array_key_exists($key, $input) && $input[$key] !== null && $input[$key] !== '';
+        if ($given('rated_watt') && $given('amps')) {
+            throw new ValidationException('Give rated_watt or amps, not both.');
+        }
+
+        if ($given('amps')) {
+            $rawAmps = $input['amps'];
+            $amps = match (true) {
+                is_int($rawAmps), is_float($rawAmps) => (float) $rawAmps,
+                is_string($rawAmps) && preg_match('/^\d{1,3}(\.\d{1,3})?\z/', $rawAmps) === 1 => (float) $rawAmps,
+                default => null,
+            };
+            $watts = $amps === null || !is_finite($amps) ? 0 : RatedWatts::fromAmps($amps);
+            if ($watts < RatedWatts::MIN || $watts > RatedWatts::MAX) {
+                throw new ValidationException('amps must be a number that gives 1 to 20000 W at 220 V (about 0.01 to 90.9 A).');
+            }
+            return [$watts, RatedWatts::AMPS_ESTIMATE];
+        }
+
+        if (!$given('rated_watt') && $appliance !== null) {
+            return [$appliance['typical_watts'], RatedWatts::TYPICAL];
         }
 
         $rawWatt = $input['rated_watt'] ?? null;
@@ -153,15 +234,9 @@ final class DeviceService
             throw new ValidationException('rated_watt must be a whole number from 1 to 20000.');
         }
         $ratedWatt = (int) $rawWatt;
-        if ($ratedWatt < 1 || $ratedWatt > 20000) {
+        if ($ratedWatt < RatedWatts::MIN || $ratedWatt > RatedWatts::MAX) {
             throw new ValidationException('rated_watt must be a whole number from 1 to 20000.');
         }
-
-        $priority = strtoupper(trim(TextInput::get($input, 'priority', 'LOW')));
-        if (!in_array($priority, self::ALLOWED_PRIORITIES, true)) {
-            throw new ValidationException('Invalid priority. Allowed: HIGH, LOW.');
-        }
-
-        return [$zoneId, $name, $category, $ratedWatt, $priority];
+        return [$ratedWatt, RatedWatts::LABEL];
     }
 }
