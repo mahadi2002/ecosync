@@ -119,6 +119,9 @@ final class RuleEngine implements RuleRunner
                     }
                 }
                 return $zones === [] ? null : $zones;
+            case 'ZONE_OCCUPIED':
+                $zones = $this->rules->occupiedZoneIds($context['now']);
+                return $zones === [] ? null : $zones;
             default:
                 return null;
         }
@@ -160,6 +163,10 @@ final class RuleEngine implements RuleRunner
             $want = match ($action) {
                 'PAUSE_EV_CHARGERS' => $d['category'] === 'EV_CHARGER' ? 'PAUSED' : null,
                 'LIGHTS_OFF' => $d['category'] === 'LIGHTING' && is_array($zones) && in_array((int) $d['zone_id'], $zones, true) ? 'OFF' : null,
+                // SCRUM-77: only lights a rule switched off; a person's OFF is never undone
+                'LIGHTS_ON_OCCUPIED' => $d['category'] === 'LIGHTING' && $d['state'] === 'OFF'
+                    && is_array($zones) && in_array((int) $d['zone_id'], $zones, true)
+                    && $this->rules->lastChangeSource($id) === 'RULE' ? 'ON' : null,
                 'START_DEFERRED_LOADS' => in_array($d['state'], ['PAUSED', 'THROTTLED'], true) ? 'ON' : null,
                 'RAISE_AC_SETPOINT_2C' => $d['category'] === 'HVAC' && $d['state'] === 'ON' ? 'SETPOINT' : null,
                 default => null,

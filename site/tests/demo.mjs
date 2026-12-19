@@ -150,7 +150,7 @@ try {
   const reports = await open();
   await reports.goto(`${base}demo/reports.html`, { waitUntil: 'networkidle' });
   await reports.locator('#kpi-kwh').filter({ hasText: 'kWh' }).waitFor();
-  check((await reports.locator('#kpi-kwh').textContent()).trim() === '46.92 kWh', 'reports show the recorded 46.92 kWh saved');
+  check((await reports.locator('#kpi-kwh').textContent()).trim() === '40.70 kWh', 'reports show the recorded 40.70 kWh saved');
   check((await reports.locator('#rule-rows tr').count()) === extras.rules.length, 'the split lists every rule, also those that saved nothing');
   check((await reports.locator('#updated').textContent()) === 'Updated at 00:00', 'reports "Updated at" is the simulated clock');
   check((await reports.getByText('Need it on paper').count()) === 0, 'the demo reports page has no weekly report line');
@@ -161,7 +161,7 @@ try {
   // Rules list the recorded rules; alerts list the recorded day and mark read in memory.
   const rules = await open();
   await rules.goto(`${base}demo/rules.html`, { waitUntil: 'networkidle' });
-  check((await rules.locator('#rule-rows > li').count()) === 4, 'rules page lists the 4 recorded rules');
+  check((await rules.locator('#rule-rows > li').count()) === 5, 'rules page lists the 5 recorded rules');
   const sentences = await rules.locator('.rule-sentence').allTextContents();
   check(sentences.every((t) => !/\s[.,]/.test(t)), 'no space opens before a comma or full stop in a rule sentence');
   await shot(rules, 'rules-1280');

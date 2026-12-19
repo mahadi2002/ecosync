@@ -279,6 +279,59 @@ final class RuleEngineTest extends DatabaseTestCase
         $pdo->exec("UPDATE sim_state SET sim_time = '" . self::DAY . " 00:00:00' WHERE id = 1");
     }
 
+    public function testRule5SwitchesBackOnTheLightsRule3SwitchedOffWhenTheRoomFills(): void
+    {
+        $this->occupancy(1, 0, '10:00:00');
+        $engine = $this->engine();
+        $engine->run($this->at('10:30:00'));
+        self::assertSame('OFF', $this->state('Lights-301'), 'rule 3 after 30 empty minutes');
+
+        $this->occupancy(1, 1, '11:00:00');
+        $decisions = $engine->run($this->at('11:00:00'));
+
+        self::assertSame('ON', $this->state('Lights-301'));
+        $lights = array_values(array_filter($decisions, fn (array $d): bool => $d['device_id'] === $this->id('Lights-301')));
+        self::assertCount(1, $lights, 'rule 3 does not also act on the now occupied zone in the same tick');
+        self::assertSame(['Lights on when a zone fills', 'OFF', 'ON', 'APPLIED'], [$lights[0]['rule'], $lights[0]['from'], $lights[0]['to'], $lights[0]['outcome']]);
+        $last = $this->log()[count($this->log()) - 1];
+        self::assertSame(['RULE', $this->ruleId('LIGHTS_ON_OCCUPIED'), self::DAY . ' 11:00:00'], [$last['source'], (int) $last['rule_id'], $last['sim_time']]);
+
+        self::assertSame([], $engine->run($this->at('11:15:00')), 'rules 3 and 5 do not fight while the room is in use');
+        self::assertSame('ON', $this->state('Lights-301'));
+    }
+
+    public function testRule5NeverUndoesAPersonsOffAndLeavesLightsNoRuleTouched(): void
+    {
+        $pdo = $this->pdo();
+        $pdo->exec("UPDATE sim_state SET sim_time = '" . self::DAY . " 09:00:00' WHERE id = 1");
+        $admin = new User(1, 'Super', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-01-01 00:00:00');
+        (new DeviceToggleService(new DeviceStateRepository($pdo), new SettingsRepository($pdo)))
+            ->toggle($admin, $this->id('Lights-301'), 'OFF'); // a person switches it off; override until 10:00
+
+        $this->occupancy(1, 1, '11:00:00'); // Room 301 fills after the override is over
+        $this->occupancy(2, 1, '11:00:00'); // Room 302: Lights-302 is OFF in the seed and was never switched
+        $decisions = $this->engine()->run($this->at('11:00:00'));
+
+        self::assertSame('OFF', $this->state('Lights-301'), 'a manual OFF stays off');
+        self::assertSame('OFF', $this->state('Lights-302'), 'only lights a rule switched off come back');
+        self::assertSame([], array_values(array_filter($decisions, static fn (array $d): bool => str_starts_with((string) $d['device'], 'Lights'))));
+        $pdo->exec("UPDATE sim_state SET sim_time = '" . self::DAY . " 00:00:00' WHERE id = 1");
+    }
+
+    public function testAManualSwitchIsLoggedAtTheSimulatedTime(): void
+    {
+        $pdo = $this->pdo();
+        $pdo->exec("UPDATE sim_state SET sim_time = '" . self::DAY . " 08:30:00' WHERE id = 1");
+        $admin = new User(1, 'Super', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-01-01 00:00:00');
+
+        (new DeviceToggleService(new DeviceStateRepository($pdo), new SettingsRepository($pdo)))
+            ->toggle($admin, $this->id('AC-302'), 'ON');
+
+        $last = $this->log()[count($this->log()) - 1];
+        self::assertSame(['MANUAL', self::DAY . ' 08:30:00'], [$last['source'], $last['sim_time']]);
+        $pdo->exec("UPDATE sim_state SET sim_time = '" . self::DAY . " 00:00:00' WHERE id = 1");
+    }
+
     public function testTheLowerPriorityNumberWinsWhenTwoRulesWantTheSameDevice(): void
     {
         // Carbon high pauses (priority 1), solar high would start (priority 4): the pause stays.
