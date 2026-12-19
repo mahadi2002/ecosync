@@ -53,7 +53,7 @@ if ($method === 'PUT') {
 }
 
 if ($method === 'DELETE') {
-    Guard::requireRole($user, 'SUPER_ADMIN');
-    $service->delete($id);
+    // Default site: Super Admin only, as before. Another site: also its creator (SCRUM-112).
+    $service->delete($id, $user);
     Response::ok(['deleted' => true, 'id' => $id]);
 }
