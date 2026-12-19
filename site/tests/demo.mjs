@@ -58,6 +58,8 @@ try {
   await dash.locator('#sim-clock').waitFor();
   check((await dash.locator('#who').textContent()) === 'Demo visitor', 'demo visitor is signed in');
   check((await dash.locator('#role').textContent()) === 'Admin/Operator', 'demo visitor is an Admin/Operator');
+  await dash.locator('#sim-scenario option').first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
+  check((await dash.locator('#sim-scenario option:checked').textContent()) === 'UIU weekday', 'the scenario picker shows the recorded day (SCRUM-84)');
   check((await clockSeconds(dash)) === 0, 'clock starts at 00:00:00');
   check(await dash.locator('#sim-speeds [data-speed="60"]').getAttribute('aria-pressed') === 'true', 'speed starts at 60x');
   await dash.locator('#sim-play').click();
@@ -150,7 +152,8 @@ try {
   const reports = await open();
   await reports.goto(`${base}demo/reports.html`, { waitUntil: 'networkidle' });
   await reports.locator('#kpi-kwh').filter({ hasText: 'kWh' }).waitFor();
-  check((await reports.locator('#kpi-kwh').textContent()).trim() === '40.70 kWh', 'reports show the recorded 40.70 kWh saved');
+  check((await reports.locator('#kpi-kwh').textContent()).trim() === '30.99 kWh', 'reports show the recorded 30.99 kWh saved');
+  const extras = await (await reports.request.get(`${base}demo/data/extras.json`)).json();
   check((await reports.locator('#rule-rows tr').count()) === extras.rules.length, 'the split lists every rule, also those that saved nothing');
   check((await reports.locator('#updated').textContent()) === 'Updated at 00:00', 'reports "Updated at" is the simulated clock');
   check((await reports.getByText('Need it on paper').count()) === 0, 'the demo reports page has no weekly report line');
@@ -158,10 +161,34 @@ try {
   check(await reports.evaluate(() => typeof window.Chart === 'function'), 'Chart.js loads from assets/lib');
   await shot(reports, 'reports-1280');
 
+  // Planner (SCRUM-84): all rules give the recorded run's saving; one rule alone gives its own,
+  // with a line comparing it to the rules that are on; an unrecorded set gets the demo's message.
+  const planner = await open();
+  await planner.goto(`${base}demo/planner.html`, { waitUntil: 'networkidle' });
+  await planner.locator('#rule-list input').first().waitFor();
+  check((await planner.locator('#rule-list input').count()) === 8, 'planner lists the 8 rules to tick');
+  check(await planner.locator('#apply-row').isHidden(), 'no "Turn these rules on" for the demo Operator');
+  await planner.click('#compare');
+  await planner.locator('#kpi-kwh').filter({ hasText: 'kWh' }).waitFor();
+  check((await planner.locator('#kpi-kwh').textContent()).trim() === '30.99 kWh', 'planner: all rules save what the savings run says');
+  check((await planner.locator('#vs').textContent()).includes('rules that are on now'), 'planner says these are the current rules');
+  await planner.locator('#rule-list input').evaluateAll((boxes) => boxes.forEach((b, i) => { b.checked = i === 0; }));
+  await planner.click('#compare');
+  await planner.locator('#kpi-kwh', { hasText: '27.20 kWh' }).waitFor({ timeout: 5000 }).catch(() => {});
+  check((await planner.locator('#kpi-kwh').textContent()).trim() === '27.20 kWh', 'planner: rule 1 alone');
+  check((await planner.locator('#vs').textContent()).includes('−3.79 kWh'), `planner compares with the current rules: "${await planner.locator('#vs').textContent()}"`);
+  check((await planner.locator('#rule-rows tr').count()) === 1, 'planner chart and table show the one ticked rule');
+  await planner.locator('#rule-list input').evaluateAll((boxes) => boxes.forEach((b, i) => { b.checked = i < 2; }));
+  await planner.click('#compare');
+  await planner.locator('#message.error').waitFor({ timeout: 5000 }).catch(() => {});
+  check((await planner.locator('#message').textContent()).includes('online demo has recorded answers'), 'planner: an unrecorded set says why');
+  check(await planner.locator('#wait').isHidden(), 'planner: the spinner stops after an error');
+  await shot(planner, 'planner-1280');
+
   // Rules list the recorded rules; alerts list the recorded day and mark read in memory.
   const rules = await open();
   await rules.goto(`${base}demo/rules.html`, { waitUntil: 'networkidle' });
-  check((await rules.locator('#rule-rows > li').count()) === 5, 'rules page lists the 5 recorded rules');
+  check((await rules.locator('#rule-rows > li').count()) === 8, 'rules page lists the 8 recorded rules');
   const sentences = await rules.locator('.rule-sentence').allTextContents();
   check(sentences.every((t) => !/\s[.,]/.test(t)), 'no space opens before a comma or full stop in a rule sentence');
   await shot(rules, 'rules-1280');
@@ -171,7 +198,6 @@ try {
   await alerts.goto(`${base}demo/alerts.html`, { waitUntil: 'networkidle' });
   check((await alerts.locator('#alert-list li').count()) === 0, 'alerts page shows no alert at 00:00');
   // At the end of the day: every recorded alert except API warnings and waste alerts for safety-critical devices.
-  const extras = await (await alerts.request.get(`${base}demo/data/extras.json`)).json();
   const safety = new Set(devices.filter((d) => d.safety_critical).map((d) => d.id));
   const expected = extras.alerts.filter((a) => a.type !== 'API_DOWN'
     && !(safety.has(a.device_id) && ['EMPTY_ZONE', 'AFTER_HOURS'].includes(a.type))).length;
@@ -188,7 +214,7 @@ try {
   await shot(alerts, 'alerts-1280');
 
   // No sideways scroll at phone width, no console errors anywhere above.
-  for (const page of ['dashboard', 'zones', 'checkin', 'reports', 'alerts', 'rules']) {
+  for (const page of ['dashboard', 'zones', 'checkin', 'reports', 'planner', 'alerts', 'rules']) {
     const p = await open();
     await p.setViewportSize({ width: 390, height: 844 });
     await p.goto(`${base}demo/${page}.html${page === 'checkin' ? `?token=${TOKEN_301}` : ''}`, { waitUntil: 'networkidle' });

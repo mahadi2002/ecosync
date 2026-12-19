@@ -378,6 +378,18 @@ const Api = (() => {
     return { items: structuredClone(items), next_since: next };
   }
 
+  // Planner (SCRUM-84): the recorded answers for all rules, none, or one rule alone, per scenario.
+  function whatIf(data, body) {
+    const ids = Array.isArray(body.rule_ids) ? [...body.rule_ids].sort((a, b) => a - b) : null;
+    const found = ids === null ? null : (data.extras.whatif ?? []).find((w) => w.scenario === body.scenario
+      && w.rule_ids.length === ids.length && w.rule_ids.every((id, i) => id === ids[i]));
+    if (!found) {
+      throw fail(400, 'The online demo has recorded answers for all rules, no rule, or one rule alone. '
+        + 'Tick one of those sets, or run EcoSync on a laptop to compare any set.');
+    }
+    return structuredClone(found.answer);
+  }
+
   async function send(method, url, body) {
     const [path, search = ''] = String(url).split('?');
     const query = new URLSearchParams(search);
@@ -414,6 +426,10 @@ const Api = (() => {
         return structuredClone(data.extras.rules);
       case 'GET api/savings.php':
         return structuredClone(data.extras.savings);
+      case 'GET api/scenarios.php':
+        return structuredClone(data.extras.scenarios ?? []);
+      case 'POST api/savings/whatif.php':
+        return whatIf(data, body ?? {});
       case 'GET api/sensor-keys.php': // CR-001: the demo visitor is an Operator, like the app answers it
         throw fail(403, 'Only the Super Admin manages sensor keys');
       default:

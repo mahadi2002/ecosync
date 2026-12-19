@@ -8,6 +8,7 @@ use App\Exceptions\ForbiddenException;
 use App\Http\Guard;
 use App\Http\Request;
 use App\Http\Response;
+use App\Http\TextInput;
 use App\Services\DemoAccountService;
 use App\Services\DeviceService;
 
@@ -20,7 +21,7 @@ $method = Request::method();
 if ($method === 'GET') {
     $zoneId = null;
     if (isset($_GET['zone_id']) && $_GET['zone_id'] !== '') {
-        $rawZoneId = (string) $_GET['zone_id'];
+        $rawZoneId = TextInput::get($_GET, 'zone_id');
         if (!ctype_digit($rawZoneId) || (int) $rawZoneId <= 0) {
             throw new ValidationException('A valid zone_id filter is required.');
         }
