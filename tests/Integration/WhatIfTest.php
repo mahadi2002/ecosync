@@ -59,13 +59,16 @@ final class WhatIfTest extends DatabaseTestCase
         $full = SavingsCalculatorFactory::create($this->pdo())->run();
         $share = array_column($full['by_rule']['rules'], 'kwh', 'rule_id');
 
-        foreach (['PAUSE_EV_CHARGERS', 'RAISE_AC_SETPOINT_2C'] as $action) {
+        // a saving rule with the comfort rule that undoes it (SCRUM-90) saves its share of the full run
+        foreach (['PAUSE_EV_CHARGERS' => 'RESUME_EV_CHARGERS', 'RAISE_AC_SETPOINT_2C' => 'RESTORE_AC_SETPOINT'] as $action => $comfort) {
             $id = $this->ruleId($action);
-            $alone = $this->whatIf([$id]);
-            self::assertEqualsWithDelta($share[$id], $alone['saved_kwh'], 0.05, $action);
-            self::assertSame($full['baseline_kwh'], $alone['baseline_kwh'], 'the same baseline');
-            self::assertSame([$id], array_column($alone['by_rule']['rules'], 'rule_id'), 'only the chosen rule ran');
+            $pair = $this->whatIf([$id, $this->ruleId($comfort)]);
+            self::assertEqualsWithDelta($share[$id], $pair['saved_kwh'], 0.05, $action);
+            self::assertSame($full['baseline_kwh'], $pair['baseline_kwh'], 'the same baseline');
+            self::assertSame([$id, $this->ruleId($comfort)], array_column($pair['by_rule']['rules'], 'rule_id'), 'only the chosen rules ran');
         }
+        self::assertGreaterThan($share[$this->ruleId('PAUSE_EV_CHARGERS')], $this->whatIf([$this->ruleId('PAUSE_EV_CHARGERS')])['saved_kwh'],
+            'without the resume the charger stays paused all evening');
     }
 
     public function testTheAnswerHasTheAgreedShapeAndAllRulesMatchTheFullRun(): void

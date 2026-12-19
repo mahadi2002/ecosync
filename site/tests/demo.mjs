@@ -131,7 +131,7 @@ try {
   const reports = await open();
   await reports.goto(`${base}demo/reports.html`, { waitUntil: 'networkidle' });
   await reports.locator('#kpi-kwh').filter({ hasText: 'kWh' }).waitFor();
-  check((await reports.locator('#kpi-kwh').textContent()).trim() === '40.70 kWh', 'reports show the recorded 40.70 kWh saved');
+  check((await reports.locator('#kpi-kwh').textContent()).trim() === '30.99 kWh', 'reports show the recorded 30.99 kWh saved');
   check((await reports.locator('#rows tr').count()) >= 1, 'reports list the recorded run');
   check(await reports.evaluate(() => typeof window.Chart === 'function'), 'Chart.js loads from assets/lib');
   await shot(reports, 'reports-1280');
@@ -139,7 +139,7 @@ try {
   // Rules list the recorded rules; alerts list the recorded day and mark read in memory.
   const rules = await open();
   await rules.goto(`${base}demo/rules.html`, { waitUntil: 'networkidle' });
-  check((await rules.locator('#rule-rows > li').count()) === 5, 'rules page lists the 5 recorded rules');
+  check((await rules.locator('#rule-rows > li').count()) === 8, 'rules page lists the 8 recorded rules');
   await shot(rules, 'rules-1280');
 
   const alerts = await open();
