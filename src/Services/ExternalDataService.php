@@ -108,13 +108,16 @@ final class ExternalDataService
         }
     }
 
-    /** @return array<mixed> Open-Meteo answer with its "current" block */
+    /** @return array<mixed> Open-Meteo answer with its "current" block and today's hourly solar (SCRUM-85) */
     private function fetchWeather(): array
     {
         $url = self::WEATHER_URL . '?' . http_build_query([
             'latitude' => $this->latitude,
             'longitude' => $this->longitude,
             'current' => 'temperature_2m,cloud_cover,shortwave_radiation',
+            // the same single call also returns today's hourly solar forecast (SCRUM-85)
+            'hourly' => 'shortwave_radiation',
+            'forecast_days' => 1,
             'timezone' => 'Asia/Dhaka',
         ]);
         $data = $this->client->get($url, [], self::TIMEOUT_SECONDS);
@@ -136,7 +139,11 @@ final class ExternalDataService
      * Keeps only what the dashboard reads, and checks it is there.
      *
      * @param array<mixed> $data
-     * @return array{current: array{time: mixed, temperature_2m: float, cloud_cover: float|null, shortwave_radiation: float|null}}
+     * The hourly block becomes forecast: [{hour: "11:00", solar_w_m2: 610}, ...] (SCRUM-85); an answer
+     * without a usable hourly block gives an empty forecast, not an error.
+     *
+     * @return array{current: array{time: mixed, temperature_2m: float, cloud_cover: float|null, shortwave_radiation: float|null},
+     *               forecast: list<array{hour: string, solar_w_m2: float}>}
      */
     public static function normalizeWeather(array $data): array
     {
@@ -150,7 +157,30 @@ final class ExternalDataService
             'temperature_2m' => (float) $current['temperature_2m'],
             'cloud_cover' => $number($current['cloud_cover'] ?? null),
             'shortwave_radiation' => $number($current['shortwave_radiation'] ?? null),
-        ]];
+        ], 'forecast' => self::hourlySolar($data['hourly'] ?? null)];
+    }
+
+    /**
+     * Open-Meteo's hourly block ({time: ["2026-12-19T00:00", ...], shortwave_radiation: [0, ...]}) as a
+     * list of hours. Pairs with a bad time or value are skipped; at most 24 hours are kept.
+     *
+     * @return list<array{hour: string, solar_w_m2: float}>
+     */
+    private static function hourlySolar(mixed $hourly): array
+    {
+        $times = is_array($hourly) ? ($hourly['time'] ?? null) : null;
+        $values = is_array($hourly) ? ($hourly['shortwave_radiation'] ?? null) : null;
+        if (!is_array($times) || !is_array($values)) {
+            return [];
+        }
+        $out = [];
+        foreach (array_values($times) as $i => $time) {
+            $value = array_values($values)[$i] ?? null;
+            if (is_string($time) && preg_match('/T(\d{2}):00$/', $time, $m) === 1 && self::isNumber($value)) {
+                $out[] = ['hour' => $m[1] . ':00', 'solar_w_m2' => (float) $value];
+            }
+        }
+        return array_slice($out, 0, 24);
     }
 
     /**

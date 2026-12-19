@@ -105,6 +105,42 @@ final class ScenarioLevelsTest extends DatabaseTestCase
         self::assertSame(['17:00', 'ON', 'PAUSED'], [$evPause[0]['time'], $evPause[0]['from'], $evPause[0]['to']]);
     }
 
+    /** @return array<string, mixed>|null the dashboard's best_window (SCRUM-85) */
+    private function bestWindow(?string $now = null): ?array
+    {
+        $service = new DashboardService(
+            new DashboardRepository($this->pdo()),
+            new SettingsRepository($this->pdo()),
+            SimulationEngineFactory::levels($this->pdo()),
+        );
+        return $service->build(new DateTimeImmutable($now ?? 'now'))['best_window'];
+    }
+
+    public function testTheBestWindowFollowsTheScenarioSolarCurve(): void
+    {
+        $this->runTo(9);
+        // uiu-weekday.csv: 420 W/m2 from 10:00, 620 from 11:00 to 14:00
+        self::assertSame(['from' => '11:00', 'to' => '13:00', 'avg_w_m2' => 620, 'reason' => 'most sun', 'source' => 'scenario'], $this->bestWindow());
+
+        $this->runTo(9); // 18:00
+        self::assertNull($this->bestWindow(), 'no window left after 18:00');
+    }
+
+    public function testWithoutScenarioSunTheBestWindowComesFromTheApiForecast(): void
+    {
+        $forecast = array_map(static fn (int $h): array => ['hour' => sprintf('%02d:00', $h), 'solar_w_m2' => $h === 14 || $h === 15 ? 500 : 100], range(0, 23));
+        $this->pdo()->prepare("UPDATE external_cache SET payload = ? WHERE source = 'WEATHER'")
+            ->execute([json_encode(['current' => ['temperature_2m' => 24, 'shortwave_radiation' => 100], 'forecast' => $forecast])]);
+        $this->pdo()->exec('UPDATE sim_state SET scenario_id = NULL');
+        try {
+            self::assertSame(['from' => '14:00', 'to' => '16:00', 'avg_w_m2' => 500, 'reason' => 'most sun', 'source' => 'api'],
+                $this->bestWindow('2026-12-21 09:00:00'));
+            self::assertNull($this->bestWindow('2026-12-21 17:30:00'));
+        } finally {
+            $this->pdo()->exec("UPDATE sim_state SET scenario_id = (SELECT id FROM scenarios WHERE csv_path = 'uiu-weekday.csv')");
+        }
+    }
+
     public function testResetGoesBackToTheMidnightLevels(): void
     {
         $this->runTo(18);

@@ -94,6 +94,14 @@ function deviceRow(device) {
 let simOccupancy = {};
 
 // zone.occupied comes from the server at the simulated time (scenario and QR check-ins).
+// SCRUM-85: the 2-hour block with the most sun left today, from the solar forecast.
+function renderBestWindow(best) {
+  $('kpi-window').textContent = best ? `${best.from}–${best.to}` : 'None left today';
+  $('kpi-window-sub').textContent = best
+    ? `Most sun, about ${best.avg_w_m2} W/m²${best.source === 'scenario' ? ' (scenario)' : ''}`
+    : 'No good solar window left today';
+}
+
 function renderZones(zones) {
   $('zones').replaceChildren(...zones.map((zone) => {
     const card = el('article', 'zone');
@@ -167,6 +175,7 @@ async function refresh() {
   renderStatus(data.api_status);
   renderBanner(data.banner, data.api_status, data.kpis.grid_carbon);
   renderKpis(data.kpis, data.api_status);
+  renderBestWindow(data.best_window ?? null);
   renderZones(data.zones);
   simOccupancy = Object.fromEntries(data.zones.map((zone) => [zone.name, zone.occupied]));
   $('updated').textContent = `Updated at ${time(data.generated_at)}`;
