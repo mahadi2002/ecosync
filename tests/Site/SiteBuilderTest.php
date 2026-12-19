@@ -21,7 +21,7 @@ final class SiteBuilderTest extends TestCase
         $this->root = $this->tmp . '/root';
         $this->out = $this->tmp . '/out';
         $this->put('site/src/index.html', '<!doctype html><a href="docs.html">docs</a><img src="img/use-case.png">');
-        $this->put('site/src/docs.html', '<!doctype html><main><!-- DOCS:demo-script --></main>');
+        $this->put('site/src/docs.html', '<!doctype html><main><h1>Docs</h1></main>');
         $this->put('site/src/progress.html', '<!doctype html><main><!-- PROGRESS:body --></main>');
         $this->put('docs/diagrams/use-case.png', 'png1');
         $this->put('docs/diagrams/class-diagram.png', 'png2');
@@ -89,17 +89,6 @@ final class SiteBuilderTest extends TestCase
         $this->assertFileDoesNotExist($this->out . '/stale.txt');
     }
 
-    public function testDocsRenderedWithTableAndSanitized(): void
-    {
-        $this->put('docs/demo-script.md', "| a | b |\n|---|---|\n| 1 | 2 |\n\n<script>alert(1)</script>\n\n[x](javascript:alert(1))\n");
-        $this->assertSame([], $this->build());
-        $html = file_get_contents($this->out . '/docs.html');
-        $this->assertStringContainsString('<table>', $html);
-        $this->assertStringNotContainsString('<script', $html);
-        $this->assertStringNotContainsString('javascript:', $html);
-        $this->assertStringNotContainsString('DOCS:demo-script', $html);
-    }
-
     public function testMissingDiagramFails(): void
     {
         unlink($this->root . '/docs/diagrams/class-diagram.png');
@@ -107,18 +96,6 @@ final class SiteBuilderTest extends TestCase
             'docs/diagrams/class-diagram.png is missing: merge PR #19 (SCRUM-14) first',
             $this->build()
         );
-    }
-
-    public function testMissingMarkerFails(): void
-    {
-        $this->put('site/src/docs.html', '<!doctype html>none');
-        $this->assertNotSame([], $this->build());
-    }
-
-    public function testDuplicateMarkerFails(): void
-    {
-        $this->put('site/src/docs.html', '<!-- DOCS:demo-script --><!-- DOCS:demo-script -->');
-        $this->assertNotSame([], $this->build());
     }
 
     /** @return array<string, array{string, string}> */
@@ -190,14 +167,81 @@ final class SiteBuilderTest extends TestCase
         $this->assertNotSame([], $this->build());
     }
 
-    public function testDemoLoginInDocsIsReplacedNotPublished(): void
+    public function testTheRehearsalScriptIsNeverPublished(): void
     {
-        $this->put('docs/demo-script.md', "Demo login: `superadmin@ecosync.local` / `EcoSync@2026`.\n");
+        $this->put('docs/demo-script.md', "# Rehearsal\n\nDELETE FROM login_attempts; restart XAMPP. Swap names here.\n");
         $this->assertSame([], $this->build());
-        $html = (string) file_get_contents($this->out . '/docs.html');
-        $this->assertStringNotContainsStringIgnoringCase('superadmin@', $html);
-        $this->assertStringNotContainsString('EcoSync@2026', $html);
-        $this->assertStringContainsString('the demo Super Admin email', $html);
+        $files = [];
+        $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->out, \FilesystemIterator::SKIP_DOTS));
+        foreach ($it as $file) {
+            $body = (string) file_get_contents((string) $file);
+            $this->assertStringNotContainsString('login_attempts', $body, (string) $file);
+            $this->assertStringNotContainsString('Swap names', $body, (string) $file);
+            $files[] = $file;
+        }
+        $this->assertNotSame([], $files);
+        $this->assertStringContainsString('<h1>Docs</h1>', (string) file_get_contents($this->out . '/docs.html'), 'docs.html is published as written');
+    }
+
+    public function testPagesGetCanonicalAndSocialTagsAndIcons(): void
+    {
+        $this->put('site/src/index.html', '<!doctype html><html><head><title>EcoSync &amp; more</title><meta name="description" content="A &quot;short&quot; line."></head><body><a href="docs.html">d</a></body></html>');
+        $this->put('site/src/faq.html', '<!doctype html><html><head><title>FAQ</title><meta name="description" content="Answers."></head><body></body></html>');
+        $this->put('site/src/404.html', '<!doctype html><html><head><title>Not found</title><meta name="description" content="None."><meta name="robots" content="noindex"></head><body></body></html>');
+        $this->put('site/src/demo/index.html', '<!doctype html><html><head><title>Demo</title><meta name="description" content="Demo."></head><body></body></html>');
+        foreach (['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png', 'site.webmanifest', 'og-image.png'] as $f) {
+            $this->put("site/src/$f", 'x');
+        }
+        $this->assertSame([], $this->build());
+        $index = (string) file_get_contents($this->out . '/index.html');
+        $this->assertStringContainsString('<link rel="canonical" href="https://ecosync.mahadihasantanmay.com/">', $index);
+        $this->assertStringContainsString('<meta property="og:title" content="EcoSync &amp; more">', $index);
+        $this->assertStringContainsString('<meta property="og:description" content="A &quot;short&quot; line.">', $index);
+        $this->assertStringContainsString('<meta property="og:image" content="https://ecosync.mahadihasantanmay.com/og-image.png">', $index);
+        $this->assertStringContainsString('<meta name="twitter:card" content="summary_large_image">', $index);
+        $this->assertStringContainsString('<link rel="icon" href="favicon.svg" type="image/svg+xml">', $index);
+        $this->assertStringContainsString('<link rel="manifest" href="site.webmanifest">', $index);
+        $this->assertStringContainsString('<link rel="canonical" href="https://ecosync.mahadihasantanmay.com/faq">', (string) file_get_contents($this->out . '/faq.html'));
+        $demo = (string) file_get_contents($this->out . '/demo/index.html');
+        $this->assertStringContainsString('<link rel="canonical" href="https://ecosync.mahadihasantanmay.com/demo/">', $demo);
+        $this->assertStringContainsString('<link rel="icon" href="../favicon.svg"', $demo);
+        $notFound = (string) file_get_contents($this->out . '/404.html');
+        $this->assertStringNotContainsString('rel="canonical"', $notFound, 'a page that is not indexed has no canonical link');
+        $this->assertStringNotContainsString('og:url', $notFound);
+        $this->assertStringContainsString('<link rel="icon" href="/favicon.svg"', $notFound, 'the 404 page links from the site root');
+        $this->build();
+        $this->assertSame(1, substr_count((string) file_get_contents($this->out . '/index.html'), 'og:title'), 'tags are added once');
+    }
+
+    public function testSitemapListsTheSitePagesThatExist(): void
+    {
+        $this->put('site/src/faq.html', '<p>faq</p>');
+        $this->assertSame([], $this->build());
+        $map = (string) file_get_contents($this->out . '/sitemap.xml');
+        $this->assertStringContainsString('<loc>https://ecosync.mahadihasantanmay.com/</loc>', $map);
+        $this->assertStringContainsString('<loc>https://ecosync.mahadihasantanmay.com/faq</loc>', $map);
+        $this->assertStringContainsString('<loc>https://ecosync.mahadihasantanmay.com/progress</loc>', $map);
+        $this->assertStringNotContainsString('how-it-works', $map, 'a page that is not in the build is not listed');
+        $this->assertNotFalse(simplexml_load_string($map));
+    }
+
+    /** @return array<string, array{string}> */
+    public static function badCanonicals(): array
+    {
+        return [
+            'other host' => ['https://evil.example/'],
+            'look-alike host' => ['https://ecosync.mahadihasantanmay.com.evil.example/'],
+            'missing page' => ['https://ecosync.mahadihasantanmay.com/nope'],
+            'dot dot' => ['https://ecosync.mahadihasantanmay.com/../x'],
+            'relative' => ['docs.html'],
+        ];
+    }
+
+    #[DataProvider('badCanonicals')]
+    public function testACanonicalLinkMustNameAPageOfThisSite(string $href): void
+    {
+        $this->put('site/src/index.html', '<!doctype html><html><head><link rel="canonical" href="' . $href . '"></head><body></body></html>');
+        $this->assertNotSame([], $this->build());
     }
 
     public function testRefusesAnOutputFolderThatHoldsTheSource(): void
@@ -208,28 +252,6 @@ final class SiteBuilderTest extends TestCase
         $errors = (new \SiteBuilder($this->root, $this->root . '/site'))->build();
         $this->assertNotSame([], $errors);
         $this->assertFileExists($this->root . '/site/src/index.html');
-    }
-
-    public function testPresenterOnlyNotesAreLeftOutOfThePublicDocs(): void
-    {
-        $this->put('docs/demo-script.md', "## Steps\n\nShow the dashboard.\n\n## Things not to claim\n\n- Secret caveat.\n\n## Fallback\n\nUse the sample.\n");
-
-        $this->assertSame([], $this->build());
-        $html = (string) file_get_contents($this->out . '/docs.html');
-        $this->assertStringContainsString('Show the dashboard.', $html);
-        $this->assertStringContainsString('Use the sample.', $html, 'the section after it is kept');
-        $this->assertStringNotContainsString('Secret caveat', $html);
-        $this->assertStringNotContainsString('Things not to claim', $html);
-    }
-
-    public function testDocsHeadingsSitBelowThePageHeadings(): void
-    {
-        $this->put('docs/demo-script.md', "# Title\n\n## Part\n");
-        $this->assertSame([], $this->build());
-        $html = (string) file_get_contents($this->out . '/docs.html');
-        $this->assertStringContainsString('<h3>Title</h3>', $html);
-        $this->assertStringContainsString('<h4>Part</h4>', $html);
-        $this->assertStringNotContainsString('<h1>', $html);
     }
 
     /** @return array<string, array{string}> */
@@ -286,24 +308,6 @@ final class SiteBuilderTest extends TestCase
         }
     }
 
-    public function testAllDocsHeadingLevelsKeepTheirOrder(): void
-    {
-        $this->put('docs/demo-script.md', "### Three\n\n##### Five\n");
-        $this->assertSame([], $this->build());
-        $html = (string) file_get_contents($this->out . '/docs.html');
-        $this->assertStringContainsString('<h5>Three</h5>', $html);
-        $this->assertStringContainsString('<h6>Five</h6>', $html);
-    }
-
-    public function testOperatorLoginInDocsIsReplaced(): void
-    {
-        $this->put('docs/demo-script.md', "`operator@ecosync.local` / `Operator@2026`\n");
-        $this->assertSame([], $this->build());
-        $html = (string) file_get_contents($this->out . '/docs.html');
-        $this->assertStringNotContainsString('Operator@2026', $html);
-        $this->assertStringNotContainsString('operator@ecosync.local', $html);
-    }
-
     public function testEveryDiagramIsCopied(): void
     {
         $this->put('docs/diagrams/device-state.png', 'png3');
@@ -336,10 +340,9 @@ final class SiteBuilderTest extends TestCase
 
     public function testOrdinaryAtSignsAreNotRedactedOrRefused(): void
     {
-        $this->put('docs/demo-script.md', "Contact a@2026.org or Summit@2026.\n");
         $this->put('site/src/index.html', '<p>Join us at Summit@2026 or mail team@2026.events.org</p>');
         $this->assertSame([], $this->build());
-        $this->assertStringContainsString('a@2026.org', (string) file_get_contents($this->out . '/docs.html'));
+        $this->assertStringContainsString('team@2026.events.org', (string) file_get_contents($this->out . '/index.html'));
     }
 
     public function testDataUrlInSrcsetFailsWithItsOwnMessage(): void
