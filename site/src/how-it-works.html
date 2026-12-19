@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How it works: EcoSync</title>
-<meta name="description" content="How EcoSync checks the grid, the rooms and the devices, and how its rules decide what to switch.">
+<meta name="description" content="How EcoSync checks the grid, the rooms and the devices, how its rules decide what to switch, and its architecture, class, database and state diagrams.">
 <script src="site.js"></script>
 <link rel="stylesheet" href="site.css">
 </head>
@@ -33,79 +33,178 @@
 </header>
 
 <main id="main">
-  <div class="page-head">
-    <div class="wrap narrow">
+  <div class="page-head aurora">
+    <div class="wrap">
       <p class="eyebrow">Method</p>
       <h1>How it works</h1>
-      <p>EcoSync checks the grid, the rooms and the devices, then runs four rules in priority order after each step of the simulated day.</p>
+      <p>EcoSync checks the grid, the rooms and the devices, then runs four rules in priority order, every minute of the day.</p>
     </div>
   </div>
 
-  <div class="wrap prose">
-    <h2>In five steps</h2>
-    <ol>
-      <li><strong>Check the grid.</strong> EcoSync gets the grid's carbon level and the weather from public APIs. If an API is down, it keeps the last good value and shows its time.</li>
-      <li><strong>Check the rooms.</strong> A room is occupied when someone checks in with its QR code, or when the simulated day says so.</li>
-      <li><strong>Check the devices.</strong> Each device is on or off. While it is on, its power use is recorded.</li>
-      <li><strong>Show the result.</strong> The dashboard shows the carbon level, the power in use and the rooms in use.</li>
-      <li><strong>Act.</strong> After every step of the simulated day the rules run in priority order and switch devices by themselves. Staff can still switch devices by hand.</li>
-    </ol>
-    <p>Carbon is Low below 400, Moderate from 400 to 599 and High from 600 g CO2/kWh. Solar is High from 500 W/m².</p>
+  <div class="wrap doc-layout">
+    <nav class="toc" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <ol>
+          <li><a href="#loop">The loop</a></li>
+          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="#rules">Rules</a></li>
+          <li><a href="#conflicts">When rules conflict</a></li>
+          <li><a href="#roles">Who can do what</a></li>
+          <li><a href="#use-cases">Use cases</a></li>
+          <li><a href="#classes">Classes</a></li>
+          <li><a href="#database">Database</a></li>
+          <li><a href="#states">Device states</a></li>
+      </ol>
+    </nav>
 
-    <h2>Architecture</h2>
-    <p>EcoSync is plain PHP 8 in layers: API files, then services, then repositories, then MySQL. The pages use vanilla JavaScript and talk to a JSON REST API.</p>
-    <p>In the lab it runs on one laptop with XAMPP, on a simulated day. The same code is being set up on the project's server, where the rules run every minute on the real clock and real sensors can report to it. When the dashboard loads, the backend refreshes weather and carbon data if the saved copy is more than 5 minutes old. If an API fails, the last good value is shown.</p>
+    <div class="doc-body">
+      <section id="loop" class="doc-sec" aria-labelledby="loop-title">
+        <p class="eyebrow">The loop</p>
+        <h2 id="loop-title">In five steps</h2>
+        <ol class="steps steps-5">
+          <li class="card"><span class="step-num">01</span><h3>Check the grid</h3><p>Grid carbon and weather come from public APIs. If one is down, the last good value is kept and its time shown.</p></li>
+          <li class="card"><span class="step-num">02</span><h3>Check the rooms</h3><p>A room is in use when someone checks in with its QR code, a room sensor says so, or the simulated day says so.</p></li>
+          <li class="card"><span class="step-num">03</span><h3>Check the devices</h3><p>Each device is on or off; while it is on, its power use is recorded.</p></li>
+          <li class="card card-band"><span class="step-num">04</span><h3>Act</h3><p>The rules run in priority order and switch devices. Staff can still switch by hand.</p></li>
+          <li class="card"><span class="step-num">05</span><h3>Show</h3><p>The dashboard shows the carbon level, the power in use and the rooms in use.</p></li>
+        </ol>
+        <p class="small muted">Carbon is Low below 400, Moderate from 400 to 599 and High from 600 g CO2/kWh. Solar is High from 500 W/m².</p>
+      </section>
 
-    <h2>Use cases</h2>
-    <figure>
-      <img src="img/use-case.png" alt="Use case diagram: Super Admin, Admin Operator and phone user, and the features each one uses" loading="lazy">
-      <figcaption><a href="img/use-case.png">Open full size</a></figcaption>
-    </figure>
+      <section id="architecture" class="doc-sec" aria-labelledby="architecture-title">
+        <p class="eyebrow">Architecture</p>
+        <h2 id="architecture-title">From grid signal to switch</h2>
+        <p>EcoSync is plain PHP 8 in layers: API files, then services, then repositories, then MariaDB. The pages use vanilla JavaScript and talk to a JSON REST API.</p>
+        <div class="flow-cols">
+          <div class="card">
+            <h3>Inputs</h3>
+            <ul class="flow-list">
+              <li><strong>Electricity Maps</strong>Grid carbon</li>
+              <li><strong>Open-Meteo</strong>Weather and solar</li>
+              <li><strong>Room QR codes</strong>Check-ins from a phone</li>
+              <li><strong>Sensors</strong>Meters, smart plugs, room sensors</li>
+            </ul>
+          </div>
+          <svg class="arrow i-stroke" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <div class="card server">
+            <h3>EcoSync app</h3>
+            <ul class="flow-list">
+              <li>PHP 8 REST API</li>
+              <li>Rule engine: priority order, grace time, safety first</li>
+              <li>Clock: the real one, or a simulated day</li>
+              <li>Sensor readings: a key per sensor, or MQTT</li>
+              <li>Savings: automation off vs on</li>
+              <li>Alerts and an activity feed</li>
+              <li>MariaDB</li>
+            </ul>
+          </div>
+          <svg class="arrow i-stroke" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <div class="card">
+            <h3>Screens</h3>
+            <ul class="flow-list">
+              <li><strong>Staff dashboard</strong>Rules, devices, savings</li>
+              <li><strong>Eco Board</strong>Lobby screen</li>
+              <li><strong>Phone check-in</strong>Room QR code</li>
+            </ul>
+          </div>
+        </div>
+        <div class="card callout">
+          <h3>Where it runs</h3>
+          <p>There is no live server. The app runs on the team laptop with XAMPP (PHP 8 and MariaDB), on the real clock or on a simulated weekday at United International University (UIU). The online demo on this site replays a day recorded from the same code, in your browser. When the dashboard loads, weather and carbon are fetched again if the saved copy is more than 5 minutes old.</p>
+        </div>
+      </section>
 
-    <h2>Classes</h2>
-    <figure>
-      <img src="img/class-diagram.png" alt="Class diagram: models, services, simulation, external data and repositories" loading="lazy">
-      <figcaption><a href="img/class-diagram.png">Open full size</a></figcaption>
-    </figure>
+      <section id="rules" class="doc-sec" aria-labelledby="rules-title">
+        <p class="eyebrow">Rules</p>
+        <h2 id="rules-title">The rules, in priority order</h2>
+        <div class="tbl-wrap" tabindex="0" role="region" aria-label="The rules">
+          <table class="tbl stack">
+            <thead>
+              <tr><th scope="col">#</th><th scope="col">Rule</th><th scope="col">When</th><th scope="col">Then</th><th scope="col">Grace</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Rule 1</td><td data-label="Rule">Pause EV chargers at high carbon</td><td data-label="When">Grid carbon is 600 g CO2/kWh or more</td><td data-label="Then">Pause the EV chargers</td><td data-label="Grace">0 min</td></tr>
+              <tr><td>Rule 2</td><td data-label="Rule">Raise the AC setpoint at high carbon</td><td data-label="When">Grid carbon is 600 g CO2/kWh or more</td><td data-label="Then">Raise the AC setpoint by 2 °C</td><td data-label="Grace">0 min</td></tr>
+              <tr><td>Rule 3</td><td data-label="Rule">Lights off in empty zones</td><td data-label="When">A zone has been empty for 30 minutes</td><td data-label="Then">Switch the lights off</td><td data-label="Grace">30 min</td></tr>
+              <tr><td>Rule 4</td><td data-label="Rule">Start delayed heavy loads at high solar</td><td data-label="When">Solar is 500 W/m² or more</td><td data-label="Then">Start delayed heavy loads</td><td data-label="Grace">0 min</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small muted">Safety-critical devices, such as the server rack and the network switch, are never paused or switched off by a rule.</p>
+      </section>
 
-    <h2>Device states</h2>
-    <div class="tbl-wrap" tabindex="0" role="region" aria-label="Allowed device state changes">
-      <table class="tbl">
-        <caption>Allowed device state changes</caption>
-        <thead>
-          <tr>
-            <th scope="col">Change</th>
-            <th scope="col">Who</th>
-            <th scope="col">Condition</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>OFF → ON</td><td>Manual or rule</td><td>None</td></tr>
-          <tr><td>ON → OFF</td><td>Manual or rule</td><td>None</td></tr>
-          <tr><td>ON → THROTTLED</td><td>Rule (EV chargers only)</td><td>Carbon is High</td></tr>
-          <tr><td>ON → PAUSED</td><td>Rule (EV chargers only)</td><td>Carbon is High</td></tr>
-          <tr><td>THROTTLED → ON</td><td>Rule (EV chargers only)</td><td>Carbon is Low or solar is High</td></tr>
-          <tr><td>PAUSED → ON</td><td>Rule (EV chargers only)</td><td>Carbon is Low or solar is High</td></tr>
-          <tr><td>THROTTLED → OFF</td><td>Manual</td><td>None</td></tr>
-          <tr><td>PAUSED → OFF</td><td>Manual</td><td>None</td></tr>
-        </tbody>
-      </table>
+      <section id="conflicts" class="doc-sec" aria-labelledby="conflicts-title">
+        <p class="eyebrow">Conflicts</p>
+        <h2 id="conflicts-title">When rules conflict</h2>
+        <ol class="steps">
+          <li class="card card-band"><span class="step-num">01</span><h3>Safety first</h3><p>A rule never switches off a safety-critical device.</p></li>
+          <li class="card"><span class="step-num">02</span><h3>Manual wins</h3><p>A manual change less than 1 hour old is left alone.</p></li>
+          <li class="card"><span class="step-num">03</span><h3>Priority</h3><p>Otherwise the rule with the higher priority wins.</p></li>
+        </ol>
+      </section>
+
+      <section id="roles" class="doc-sec" aria-labelledby="roles-title">
+        <p class="eyebrow">Roles</p>
+        <h2 id="roles-title">Who can do what</h2>
+        <div class="grid-3">
+          <div class="card"><h3>Super Admin</h3><p>Exactly one account. Approves new staff and is the only role that can switch a safety-critical device off by hand.</p></div>
+          <div class="card"><h3>Admin Operator</h3><p>Building staff. Uses the dashboard and simulation and switches devices. A new account waits for approval.</p></div>
+          <div class="card"><h3>Anyone in the room</h3><p>No login. Marks the room in use or empty with its QR code. Nothing personal is stored.</p></div>
+        </div>
+      </section>
+
+      <section id="use-cases" class="doc-sec" aria-labelledby="use-cases-title">
+        <p class="eyebrow">Diagrams</p>
+        <h2 id="use-cases-title">Use cases</h2>
+        <figure class="diagram">
+          <a class="zoom" href="img/use-case.png" target="_blank" rel="noopener"><img src="img/use-case.png" width="3656" height="5518" alt="Use case diagram: Super Admin, Admin Operator and phone user, and the features each one uses" loading="lazy"></a>
+          <figcaption>What the Super Admin, an Admin Operator and a phone user can each do. <a class="zoom-link" href="img/use-case.png" target="_blank" rel="noopener">Open full size</a></figcaption>
+        </figure>
+      </section>
+
+      <section id="classes" class="doc-sec" aria-labelledby="classes-title">
+        <h2 id="classes-title">Classes</h2>
+        <figure class="diagram">
+          <a class="zoom" href="img/class-diagram.png" target="_blank" rel="noopener"><img src="img/class-diagram.png" width="7712" height="4958" alt="Class diagram: models, services, simulation, external data and repositories" loading="lazy"></a>
+          <figcaption>Models, services, the simulation, external data and the repositories. Open it full size to read the labels. <a class="zoom-link" href="img/class-diagram.png" target="_blank" rel="noopener">Open full size</a></figcaption>
+        </figure>
+      </section>
+
+      <section id="database" class="doc-sec" aria-labelledby="database-title">
+        <h2 id="database-title">Database</h2>
+        <figure class="diagram">
+          <a class="zoom" href="img/er-diagram.png" target="_blank" rel="noopener"><img src="img/er-diagram.png" width="2384" height="1045" alt="Entity relationship diagram: users, zones, devices, rules, alerts, readings, state log, occupancy log, scenarios and savings runs" loading="lazy"></a>
+          <figcaption>The MariaDB tables and how they link: zones hold devices, and every state change, reading and alert points back to its device. <a class="zoom-link" href="img/er-diagram.png" target="_blank" rel="noopener">Open full size</a></figcaption>
+        </figure>
+      </section>
+
+      <section id="states" class="doc-sec" aria-labelledby="states-title">
+        <h2 id="states-title">Device states</h2>
+        <figure class="diagram">
+          <a class="zoom" href="img/device-state.png" target="_blank" rel="noopener"><img src="img/device-state.png" width="704" height="348" alt="Device state diagram: OFF, ON, THROTTLED and PAUSED, and which changes a rule or a person may make" loading="lazy"></a>
+          <figcaption>Every device starts OFF. Only a rule may throttle or pause an EV charger, and only a person may switch a throttled or paused one off. <a class="zoom-link" href="img/device-state.png" target="_blank" rel="noopener">Open full size</a></figcaption>
+        </figure>
+        <div class="tbl-wrap" tabindex="0" role="region" aria-label="Allowed device state changes">
+          <table class="tbl">
+            <caption>Allowed device state changes</caption>
+            <thead>
+              <tr><th scope="col">Change</th><th scope="col">Who</th><th scope="col">Condition</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>OFF → ON</td><td>Manual or rule</td><td>None</td></tr>
+              <tr><td>ON → OFF</td><td>Manual or rule</td><td>None</td></tr>
+              <tr><td>ON → THROTTLED</td><td>Rule (EV chargers only)</td><td>Carbon is High</td></tr>
+              <tr><td>ON → PAUSED</td><td>Rule (EV chargers only)</td><td>Carbon is High</td></tr>
+              <tr><td>THROTTLED → ON</td><td>Rule (EV chargers only)</td><td>Carbon is Low or solar is High</td></tr>
+              <tr><td>PAUSED → ON</td><td>Rule (EV chargers only)</td><td>Carbon is Low or solar is High</td></tr>
+              <tr><td>THROTTLED → OFF</td><td>Manual</td><td>None</td></tr>
+              <tr><td>PAUSED → OFF</td><td>Manual</td><td>None</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small muted">Any other change is refused.</p>
+      </section>
     </div>
-    <p>Any other change is refused.</p>
-
-    <h2>When rules conflict</h2>
-    <ol>
-      <li><strong>Safety first:</strong> a rule never switches off a safety-critical device.</li>
-      <li>A manual change less than 1 hour old wins.</li>
-      <li>Otherwise the rule with the higher priority wins.</li>
-    </ol>
-
-    <h2>Who can do what</h2>
-    <ul>
-      <li><strong>Super Admin</strong> (exactly one): approves new accounts and can switch off any device, including safety-critical ones.</li>
-      <li><strong>Admin Operator</strong>: uses the dashboard and simulation, and switches devices on and off. Only the Super Admin can switch off a safety-critical device.</li>
-      <li><strong>Anyone with a room's QR code</strong>: marks the room as in use or empty, with no login.</li>
-    </ul>
   </div>
 </main>
 

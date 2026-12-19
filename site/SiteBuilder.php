@@ -2,23 +2,28 @@
 
 declare(strict_types=1);
 
-use League\CommonMark\Environment\Environment;
-use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
-use League\CommonMark\Extension\GithubFlavoredMarkdownExtension;
-use League\CommonMark\MarkdownConverter;
-
 /** Builds the static showcase site into a directory and checks it. Failures are returned, never thrown. */
 final class SiteBuilder
 {
-    private const MARKER = '<!-- DOCS:demo-script -->';
     private const PROGRESS_MARKER = '<!-- PROGRESS:body -->';
     private const FEATURES_MARKER = '<!-- FEATURES:list -->';
     private const FEATURE_STATUS = [
         'live' => ['b-live', 'Live'],
         'in_progress' => ['b-prog', 'In progress'],
         'soon' => ['b-soon', 'Coming soon'],
+        'local' => ['b-local', 'Runs locally'],
     ];
+    /** Statuses listed under "On the way"; the others are working today (live, or on the team laptop). */
+    private const FEATURE_NEXT = ['in_progress', 'soon'];
+    /** Columns of the feature grid on a wide screen; spans are worked out so no row is left with a gap. */
+    private const FEATURE_COLUMNS = 3;
     private const TICKET_KEY = '~^SCRUM-\d+$~';
+    /** Each SCRUM key on the progress page links to its Jira issue. */
+    private const JIRA_BROWSE = 'https://ecosync-se262.atlassian.net/browse/';
+    /** Dates on the progress page are shown in the team's time zone. */
+    private const TIME_ZONE = 'Asia/Dhaka';
+    /** Conventional-commit prefixes ("feat(site):", "docs+fix:"), and "SCRUM-68:" or "P4:", left off a change's line. */
+    private const TITLE_PREFIX = '~^(?:(?:feat|fix|docs|test|tests|ci|chore|refactor|perf|style|build|revert)(?:\+(?:feat|fix|docs|test|tests|ci|chore|refactor|perf|style|build|revert))*(?:\([^)]*\))?!?|SCRUM-\d+|P\d+)\s*:\s*~i';
     private const DATE_PREFIX = '~^\d{4}-\d{2}-\d{2}~';
     private const REQUIRED_DIAGRAMS = ['use-case.png', 'class-diagram.png'];
     /** Not searched for leaked text: images only. Every other file is. */
@@ -34,14 +39,22 @@ final class SiteBuilder
         '~ghs_[A-Za-z0-9]{20,}~',
         '~github_pat_[A-Za-z0-9_]{20,}~',
     ];
-    /** The demo script names the demo logins for presenters; the public site gets placeholders. */
-    private const REDACT = [
-        '~superadmin@[A-Za-z0-9.-]+~i' => 'the demo Super Admin email',
-        '~[A-Za-z0-9.+-]+@ecosync\.local~i' => 'the demo account email',
-        '~\b(EcoSync|Operator)@2026\b~i' => 'the demo password',
-    ];
     /** App pages copied into dist/demo/ (a page that does not exist yet is skipped). */
     private const DEMO_PAGES = ['dashboard.html', 'zones.html', 'checkin.html', 'reports.html', 'alerts.html', 'rules.html'];
+    /** The demo copies of the app pages get these descriptions; the app's own pages are not changed. */
+    private const DEMO_DESCRIPTIONS = [
+        'dashboard.html' => 'The EcoSync dashboard on a recorded UIU weekday: grid carbon, power in use, rooms and devices. Press Play to run the day.',
+        'zones.html' => 'The zones and devices on the recorded EcoSync floor, with each device\'s rated power and state.',
+        'checkin.html' => 'Check in to a room the way a student does with the QR code on the door. Demo only: nothing leaves your browser.',
+        'reports.html' => 'The savings report for the recorded day: energy, CO2 and money saved with automation on, and the split per rule.',
+        'alerts.html' => 'The alerts and activity feed for the recorded day: every rule decision and manual change with its time.',
+        'rules.html' => 'The four EcoSync energy rules in priority order, each written as one sentence.',
+    ];
+    /** The live site's address, for canonical links, social previews and the sitemap. */
+    public const SITE_URL = 'https://ecosync.mahadihasantanmay.com';
+    /** Pages listed in sitemap.xml when they exist (the 404 page and the demo copies of app pages are left out). */
+    private const SITEMAP_PAGES = ['index.html', 'how-it-works.html', 'demo/index.html', 'faq.html', 'docs.html', 'progress.html'];
+    private const SOCIAL_IMAGE = 'og-image.png';
     private const DEMO_DATA = ['timeline.json', 'refusals.json', 'checkin.json', 'extras.json'];
     /**
      * Vendored browser libraries a demo page may load, and where they go in dist/demo/.
@@ -112,10 +125,11 @@ TXT;
         }
         $this->copyTree($src, $this->out);
         $this->copyDiagrams();
-        $this->renderDocs();
         $this->renderProgress();
         $this->renderFeatures();
         $this->buildDemo();
+        $this->addHeadTags();
+        $this->writeSitemap();
         $this->check();
         file_put_contents($this->out . '/_headers', self::HEADERS);
 
@@ -205,52 +219,6 @@ TXT;
         }
     }
 
-    private function renderDocs(): void
-    {
-        $md = $this->root . '/docs/demo-script.md';
-        $page = $this->out . '/docs.html';
-        if (!is_file($md)) {
-            $this->errors[] = 'docs/demo-script.md is missing';
-            return;
-        }
-        if (!is_file($page)) {
-            $this->errors[] = 'docs.html is missing from site/src';
-            return;
-        }
-        $html = (string) file_get_contents($page);
-        $count = substr_count($html, self::MARKER);
-        if ($count !== 1) {
-            $this->errors[] = "docs.html must contain " . self::MARKER . " exactly once, found $count";
-            return;
-        }
-        $env = new Environment(['html_input' => 'strip', 'allow_unsafe_links' => false]);
-        $env->addExtension(new CommonMarkCoreExtension());
-        $env->addExtension(new GithubFlavoredMarkdownExtension());
-        $markdown = (string) preg_replace(array_keys(self::REDACT), array_values(self::REDACT), (string) file_get_contents($md));
-        // Presenter-only notes stay in the repo: a "## Things not to claim" section is left out up to the next "## " heading.
-        $markdown = (string) preg_replace('~^## Things not to claim\b.*?(?=^## |\z)~ms', '', $markdown);
-        $rendered = (new MarkdownConverter($env))->convert($markdown)->getContent();
-        // The page already has its h1 and h2, so the script's headings start at h3 (h6 at most).
-        $rendered = (string) preg_replace_callback(
-            '~<(/?)h([1-6])\b~',
-            static fn (array $m): string => '<' . $m[1] . 'h' . min((int) $m[2] + 2, 6),
-            $rendered
-        );
-        // Wide tables scroll in their own box, and every scroll box can be reached and scrolled by keyboard.
-        $table = 0;
-        $rendered = (string) preg_replace_callback(
-            '~<table>~',
-            static function () use (&$table): string {
-                $table++;
-                return '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Table ' . $table . '">' . "\n<table>";
-            },
-            $rendered
-        );
-        $rendered = str_replace('</table>', "</table>\n</div>", $rendered);
-        $rendered = str_replace('<pre>', '<pre tabindex="0">', $rendered);
-        file_put_contents($page, str_replace(self::MARKER, $rendered, $html));
-    }
-
     /**
      * Fills progress.html from progress.json at the repo root (written by site/recorder/progress.php).
      * A missing file is not an error: the page says progress is not available yet. A malformed one fails the build.
@@ -278,7 +246,11 @@ TXT;
                 $this->errors[] = "progress.json is not valid: $problem";
                 return;
             }
-            $body = self::progressHtml($data, gmdate('Y-m-d'));
+            $schedule = $this->readSchedule();
+            if ($schedule === false) {
+                return;
+            }
+            $body = self::progressHtml($data, gmdate('Y-m-d'), $schedule, $this->readFeatures());
         }
         file_put_contents($page, str_replace(self::PROGRESS_MARKER, $body, $html));
     }
@@ -337,7 +309,7 @@ TXT;
                 }
             }
             if (!is_string($f['status'] ?? null) || !isset(self::FEATURE_STATUS[$f['status']])) {
-                return "{$f['id']} status must be live, in_progress or soon";
+                return "{$f['id']} status must be live, local, in_progress or soon";
             }
             if (array_key_exists('link', $f)) {
                 if (!is_string($f['link']) || $f['link'] === ''
@@ -363,20 +335,53 @@ TXT;
         $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $badge = static fn (string $status): string => '<span class="badge ' . self::FEATURE_STATUS[$status][0]
             . '"><i aria-hidden="true"></i>' . self::FEATURE_STATUS[$status][1] . '</span>';
-        $card = static function (array $f) use ($e, $badge): string {
-            $classes = 'card feature' . (($f['wide'] ?? false) === true ? ' wide' : '') . ($f['status'] === 'live' ? '' : ' soon');
+        $card = static function (array $f, int $span) use ($e, $badge): string {
+            $classes = 'card feature span-' . $span . (in_array($f['status'], self::FEATURE_NEXT, true) ? ' soon' : '');
             $link = isset($f['link'])
                 ? '<a href="' . $e($f['link']) . '">' . $e($f['link_text'] ?? 'Learn more') . '</a>'
                 : '';
             return '<article class="' . $classes . '"><div class="feature-head"><h3>' . $e($f['name']) . '</h3>'
                 . $badge($f['status']) . '</div><p>' . $e($f['text']) . '</p>' . $link . '</article>';
         };
-        $live = array_filter($features, static fn (array $f): bool => $f['status'] === 'live');
-        $next = array_filter($features, static fn (array $f): bool => $f['status'] !== 'live');
-        return '<div class="legend">' . $badge('live') . $badge('in_progress') . $badge('soon') . '</div>' . "\n"
-            . '<div class="features">' . implode('', array_map($card, $live)) . '</div>' . "\n"
-            . '<h3 class="subhead">On the way</h3>' . "\n"
-            . '<div class="features">' . implode('', array_map($card, $next)) . '</div>';
+        $grid = static function (array $list) use ($card): string {
+            $html = '';
+            foreach (self::featureSpans(array_values($list)) as $i => $span) {
+                $html .= $card(array_values($list)[$i], $span);
+            }
+            return '<div class="features">' . $html . '</div>';
+        };
+        $now = array_filter($features, static fn (array $f): bool => !in_array($f['status'], self::FEATURE_NEXT, true));
+        $next = array_filter($features, static fn (array $f): bool => in_array($f['status'], self::FEATURE_NEXT, true));
+        $used = array_values(array_unique(array_column($features, 'status')));
+        $legend = array_values(array_filter(array_keys(self::FEATURE_STATUS), static fn (string $s): bool => in_array($s, $used, true)));
+        return '<div class="legend">' . implode('', array_map($badge, $legend)) . '</div>' . "\n"
+            . $grid($now) . "\n"
+            . ($next === [] ? '' : '<h3 class="subhead">On the way</h3>' . "\n" . $grid($next));
+    }
+
+    /**
+     * Column span of each card in a grid of FEATURE_COLUMNS columns, placed in order: a wide card takes two
+     * columns, and the last card of a row that would end with a gap grows to fill it, the last row included.
+     * @param list<array<string, mixed>> $features
+     * @return list<int>
+     */
+    public static function featureSpans(array $features): array
+    {
+        $spans = [];
+        $col = 0; // columns already used in the current row
+        foreach ($features as $i => $f) {
+            $want = ($f['wide'] ?? false) === true ? min(2, self::FEATURE_COLUMNS) : 1;
+            if ($col + $want > self::FEATURE_COLUMNS) {
+                $spans[$i - 1] += self::FEATURE_COLUMNS - $col; // the row before had a gap: its last card fills it
+                $col = 0;
+            }
+            $spans[$i] = $want;
+            $col = ($col + $want) % self::FEATURE_COLUMNS;
+        }
+        if ($col !== 0 && $spans !== []) {
+            $spans[count($spans) - 1] += self::FEATURE_COLUMNS - $col;
+        }
+        return $spans;
     }
 
     /** Shape check for progress.json; returns what is wrong, or null when it is fine. */
@@ -438,28 +443,130 @@ TXT;
         return null;
     }
 
-    /** @param array{tickets: list<array{key: string, last_merged: string, titles: list<string>}>, other_count: int} $data */
-    private static function progressHtml(array $data, string $builtOn): string
+    /**
+     * site/src/schedule.json: the sprints (to group merges by) and the key dates. Optional: null when there is
+     * none, false (with an error added) when it is not valid.
+     * @return array{sprints: list<array{name: string, start: string, end: string, goal: string}>, key_dates: list<array{date: string, label: string}>}|null|false
+     */
+    private function readSchedule(): array|null|false
+    {
+        $file = $this->root . '/site/src/schedule.json';
+        if (!is_file($file)) {
+            return null;
+        }
+        $data = json_decode((string) file_get_contents($file), true);
+        $problem = self::scheduleProblem($data);
+        if ($problem !== null) {
+            $this->errors[] = "schedule.json is not valid: $problem";
+            return false;
+        }
+        usort($data['sprints'], static fn (array $a, array $b): int => strtotime($a['start']) <=> strtotime($b['start']));
+        return $data;
+    }
+
+    /** features.json when it is valid (renderFeatures reports it otherwise), else null. @return list<array<string, mixed>>|null */
+    private function readFeatures(): ?array
+    {
+        $file = $this->root . '/site/src/features.json';
+        if (!is_file($file)) {
+            return null;
+        }
+        $data = json_decode((string) file_get_contents($file), true);
+        return self::featuresProblem($data) === null ? $data : null;
+    }
+
+    /** Shape check for schedule.json; returns what is wrong, or null when it is fine. */
+    private static function scheduleProblem(mixed $data): ?string
+    {
+        if (!is_array($data) || !is_array($data['sprints'] ?? null) || !array_is_list($data['sprints'])
+            || !is_array($data['key_dates'] ?? null) || !array_is_list($data['key_dates'])) {
+            return 'expected an object with a list of sprints and a list of key_dates';
+        }
+        foreach ($data['sprints'] as $i => $sp) {
+            $n = $i + 1;
+            if (!is_array($sp) || !is_string($sp['name'] ?? null) || trim($sp['name']) === '' || !is_string($sp['goal'] ?? null)) {
+                return "sprint $n needs a name and a goal";
+            }
+            foreach (['start', 'end'] as $field) {
+                if (!is_string($sp[$field] ?? null) || preg_match(self::DATE_PREFIX, $sp[$field]) !== 1 || strtotime($sp[$field]) === false) {
+                    return "sprint $n needs a $field date";
+                }
+            }
+            if (strtotime($sp['end']) < strtotime($sp['start'])) {
+                return "sprint $n ends before it starts";
+            }
+        }
+        foreach ($data['key_dates'] as $i => $d) {
+            if (!is_array($d) || !is_string($d['date'] ?? null) || preg_match('~^\d{4}-\d{2}-\d{2}$~', $d['date']) !== 1
+                || !is_string($d['label'] ?? null) || trim($d['label']) === '') {
+                return 'key date ' . ($i + 1) . ' needs a date (YYYY-MM-DD) and a label';
+            }
+        }
+        return null;
+    }
+
+    /**
+     * A merged pull request's title as one plain line: no conventional-commit prefix and no "(SCRUM-...)"
+     * note, since the keys are shown as links beside it. Falls back to the title as it is.
+     */
+    public static function plainTitle(string $title): string
+    {
+        $plain = (string) preg_replace(self::TITLE_PREFIX, '', $title);
+        $plain = (string) preg_replace('~\s*\([^()]*\bSCRUM-\d+[^()]*\)~', '', $plain);
+        $plain = trim((string) preg_replace('~\s+~', ' ', $plain));
+        return $plain === '' ? $title : ucfirst($plain);
+    }
+
+    private static function day(string $iso, string $format): string
+    {
+        return (new DateTimeImmutable($iso))->setTimezone(new DateTimeZone(self::TIME_ZONE))->format($format);
+    }
+
+    /**
+     * @param array{tickets: list<array{key: string, last_merged: string, titles: list<string>}>, other_count: int, merges?: list<array{number: int, merged_at: string, title: string, keys: list<string>}>} $data
+     * @param array{sprints: list<array{name: string, start: string, end: string, goal: string}>, key_dates: list<array{date: string, label: string}>}|null $schedule
+     * @param list<array<string, mixed>>|null $features
+     */
+    private static function progressHtml(array $data, string $builtOn, ?array $schedule = null, ?array $features = null): string
     {
         $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $html = '<h2>Work merged so far</h2>' . "\n"
-            . '<p>Site built <time datetime="' . $e($builtOn) . '">' . $e($builtOn) . '</time>. Only merged pull requests count.</p>' . "\n";
+        $keyLinks = static function (array $keys) use ($e): string {
+            $html = '';
+            foreach ($keys as $key) {
+                $html .= '<a class="chip" href="' . $e(self::JIRA_BROWSE . $key) . '">' . $e($key) . '</a>';
+            }
+            return $html;
+        };
         $merges = $data['merges'] ?? null;
+        $html = self::progressSummary($merges === null ? null : count($merges) + $data['other_count'], $builtOn, $schedule, $features, $e);
+        $html .= '<h2 id="merged">Work merged so far</h2>' . "\n"
+            . '<p class="muted">Site built <time datetime="' . $e($builtOn) . '">' . $e($builtOn) . '</time>. '
+            . 'Only merged pull requests count. Each ticket key opens the issue in the team\'s Jira.</p>' . "\n";
         if (($merges ?? $data['tickets']) === []) {
             $html .= '<p>No SCRUM ticket is named in a merged pull request yet.</p>' . "\n";
         }
         if ($merges !== null && $merges !== []) {
-            // One entry per merged pull request, already newest first (site/recorder/ProgressRecorder.php).
-            $html .= '<ol class="timeline">';
-            foreach ($merges as $m) {
-                $day = substr($m['merged_at'], 0, 10);
-                $html .= '<li><time datetime="' . $e($day) . '">' . $e($day) . '</time>' . $e($m['title']) . '<div class="keys">';
-                foreach ($m['keys'] as $key) {
-                    $html .= '<span class="chip">' . $e($key) . '</span>';
+            // Merges are already newest first (site/recorder/ProgressRecorder.php); each goes to the sprint it was merged in.
+            $groups = self::bySprint($merges, $schedule['sprints'] ?? []);
+            foreach ($groups as $group) {
+                $sprint = $group['sprint'];
+                $list = '<ol class="changes">';
+                foreach ($group['merges'] as $m) {
+                    $list .= '<li><time datetime="' . $e(self::day($m['merged_at'], 'Y-m-d')) . '">' . $e(self::day($m['merged_at'], 'j M'))
+                        . '</time><span class="what">' . $e(self::plainTitle($m['title'])) . '</span><span class="keys">'
+                        . $keyLinks($m['keys']) . '</span></li>';
                 }
-                $html .= '</div></li>';
+                $list .= '</ol>';
+                if ($sprint === null) {
+                    $html .= $list . "\n";
+                    continue;
+                }
+                [$badgeClass, $badgeText] = self::sprintState($sprint, $builtOn);
+                $html .= '<section class="card sprint"><div class="sprint-head"><h3>' . $e($sprint['name']) . '</h3>'
+                    . '<span class="badge ' . $badgeClass . '"><i aria-hidden="true"></i>' . $badgeText . '</span></div>'
+                    . '<p class="muted small">' . $e(self::day($sprint['start'], 'j M Y')) . ' to ' . $e(self::day($sprint['end'], 'j M Y'))
+                    . ($sprint['goal'] !== '' ? ' · ' . $e($sprint['goal']) : '') . '</p>' . $list . '</section>' . "\n";
             }
-            $html .= '</ol>' . "\n";
         } elseif ($merges === null) {
             // Older progress.json without per-merge data: one block per ticket.
             foreach ($data['tickets'] as $t) {
@@ -467,15 +574,113 @@ TXT;
                 $html .= '<section><h3>' . $e($t['key']) . '</h3>'
                     . '<p>Last merged <time datetime="' . $e($day) . '">' . $e($day) . '</time></p><ul>';
                 foreach ($t['titles'] as $title) {
-                    $html .= '<li>' . $e($title) . '</li>';
+                    $html .= '<li>' . $e(self::plainTitle($title)) . '</li>';
                 }
                 $html .= '</ul></section>' . "\n";
             }
         }
         if ($data['other_count'] > 0) {
-            $html .= '<p>+' . $data['other_count'] . ' other merges</p>' . "\n";
+            $html .= '<p class="muted">+' . $data['other_count'] . ' other merges</p>' . "\n";
         }
         return $html;
+    }
+
+    /**
+     * Merges in sprint groups, newest sprint first: a merge belongs to the last sprint that started before it
+     * (merges before the first sprint go to the first). Without sprints, one group with no sprint.
+     * @param list<array{number: int, merged_at: string, title: string, keys: list<string>}> $merges
+     * @param list<array{name: string, start: string, end: string, goal: string}> $sprints sorted by start
+     * @return list<array{sprint: array{name: string, start: string, end: string, goal: string}|null, merges: list<array{number: int, merged_at: string, title: string, keys: list<string>}>}>
+     */
+    private static function bySprint(array $merges, array $sprints): array
+    {
+        if ($sprints === []) {
+            return [['sprint' => null, 'merges' => $merges]];
+        }
+        $groups = [];
+        foreach ($merges as $m) {
+            $at = strtotime($m['merged_at']);
+            $index = 0;
+            foreach ($sprints as $i => $sp) {
+                if (strtotime($sp['start']) <= $at) {
+                    $index = $i;
+                }
+            }
+            $groups[$index][] = $m;
+        }
+        krsort($groups);
+        $out = [];
+        foreach ($groups as $index => $list) {
+            $out[] = ['sprint' => $sprints[$index], 'merges' => $list];
+        }
+        return $out;
+    }
+
+    /** @param array{start: string, end: string} $sprint @return array{string, string} badge class and text */
+    private static function sprintState(array $sprint, string $builtOn): array
+    {
+        if (self::day($sprint['end'], 'Y-m-d') < $builtOn) {
+            return ['b-live', 'Done'];
+        }
+        if (self::day($sprint['start'], 'Y-m-d') > $builtOn) {
+            return ['b-soon', 'Next'];
+        }
+        return ['b-prog', 'In progress'];
+    }
+
+    /**
+     * The summary cards on top of the progress page: done, in progress, next and key dates.
+     * Feature names come from features.json, dates from schedule.json; a card with nothing to say is left out.
+     * @param int|null $merged pull requests merged, with or without a ticket key
+     * @param array{sprints: list<array{name: string, start: string, end: string, goal: string}>, key_dates: list<array{date: string, label: string}>}|null $schedule
+     * @param list<array<string, mixed>>|null $features
+     */
+    private static function progressSummary(?int $merged, string $builtOn, ?array $schedule, ?array $features, callable $e): string
+    {
+        $names = static function (array $list) use ($e): string {
+            return '<ul>' . implode('', array_map(static fn (array $f): string => '<li>' . $e($f['name']) . '</li>', $list)) . '</ul>';
+        };
+        $cards = [];
+        $working = $features === null ? [] : array_filter($features, static fn (array $f): bool => !in_array($f['status'], self::FEATURE_NEXT, true));
+        if ($merged !== null || $working !== []) {
+            $body = '';
+            if ($merged !== null) {
+                $body .= '<span class="num">' . $merged . '</span>pull requests merged';
+            }
+            if ($working !== []) {
+                $body .= '<p>' . count($working) . ' features work in the app today.</p>';
+            }
+            $cards[] = ['Done', $body];
+        }
+        foreach (['in_progress' => 'In progress', 'soon' => 'Next'] as $status => $label) {
+            $list = $features === null ? [] : array_values(array_filter($features, static fn (array $f): bool => $f['status'] === $status));
+            if ($list !== []) {
+                $cards[] = [$label, $names($list)];
+            }
+        }
+        $dates = $schedule['key_dates'] ?? [];
+        foreach ($schedule['sprints'] ?? [] as $sp) {
+            if (self::day($sp['start'], 'Y-m-d') <= $builtOn && self::day($sp['end'], 'Y-m-d') >= $builtOn) {
+                $dates[] = ['date' => self::day($sp['end'], 'Y-m-d'), 'label' => $sp['name'] . ' ends'];
+            }
+        }
+        if ($dates !== []) {
+            usort($dates, static fn (array $a, array $b): int => strcmp($a['date'], $b['date']));
+            $list = '<ul class="dates">';
+            foreach ($dates as $d) {
+                $list .= '<li><time datetime="' . $e($d['date']) . '">' . $e((new DateTimeImmutable($d['date']))->format('j M Y'))
+                    . '</time> ' . $e($d['label']) . '</li>';
+            }
+            $cards[] = ['Key dates', $list . '</ul>'];
+        }
+        if ($cards === []) {
+            return '';
+        }
+        $html = '<h2 class="sr-only">Summary</h2><div class="summary-grid">';
+        foreach ($cards as $i => [$title, $body]) {
+            $html .= '<div class="card' . ($i === 0 ? ' card-band' : '') . '"><p class="eyebrow">' . $e($title) . '</p>' . $body . '</div>';
+        }
+        return $html . '</div>' . "\n";
     }
 
     /** The recorded demo: the app's own pages and JS, with demo-api.js in place of api.js (SCRUM-68). */
@@ -548,6 +753,101 @@ TXT;
                 }
             }
         }
+    }
+
+    /**
+     * Every page gets the icon links, and every page with a title and a description gets the social preview tags;
+     * pages that search engines may index also get a canonical link. Demo copies of app pages get a description.
+     * A tag the page already has is not added twice. Links are relative (from the 404 page: from the site root).
+     */
+    private function addHeadTags(): void
+    {
+        $files = [];
+        $this->walk($this->out, '', $files);
+        $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        foreach ($files as $rel) {
+            if (!str_ends_with($rel, '.html')) {
+                continue;
+            }
+            $path = $this->out . '/' . $rel;
+            $html = (string) file_get_contents($path);
+            if (!str_contains($html, '</head>')) {
+                continue;
+            }
+            $up = $rel === '404.html' ? '/' : str_repeat('../', substr_count($rel, '/'));
+            $tags = [];
+            $page = substr($rel, 5);
+            if (str_starts_with($rel, 'demo/') && isset(self::DEMO_DESCRIPTIONS[$page])
+                && preg_match('~<meta\s+name="description"~', $html) !== 1) {
+                $tags[] = '<meta name="description" content="' . $e(self::DEMO_DESCRIPTIONS[$page]) . '">';
+                $html = str_replace('</head>', implode("\n", $tags) . "\n</head>", $html);
+                $tags = [];
+            }
+            if (is_file($this->out . '/favicon.svg') && !str_contains($html, 'rel="icon"')) {
+                $tags[] = '<link rel="icon" href="' . $up . 'favicon.svg" type="image/svg+xml">';
+                foreach (['favicon-32.png' => '<link rel="icon" href="%sfavicon-32.png" sizes="32x32" type="image/png">',
+                    'apple-touch-icon.png' => '<link rel="apple-touch-icon" href="%sapple-touch-icon.png">',
+                    'site.webmanifest' => '<link rel="manifest" href="%ssite.webmanifest">'] as $file => $tag) {
+                    if (is_file($this->out . '/' . $file)) {
+                        $tags[] = sprintf($tag, $up);
+                    }
+                }
+                $tags[] = '<meta name="theme-color" content="#FACC15">';
+            }
+            $indexable = !preg_match('~<meta\s+name="robots"\s+content="[^"]*noindex~i', $html);
+            if ($indexable && !str_contains($html, 'rel="canonical"')) {
+                $tags[] = '<link rel="canonical" href="' . $e(self::canonicalUrl($rel)) . '">';
+            }
+            $title = preg_match('~<title>(.*?)</title>~s', $html, $t) === 1 ? html_entity_decode(trim($t[1]), ENT_QUOTES | ENT_HTML5) : '';
+            $description = preg_match('~<meta\s+name="description"\s+content="([^"]*)"~', $html, $d) === 1
+                ? html_entity_decode($d[1], ENT_QUOTES | ENT_HTML5) : '';
+            if ($title !== '' && $description !== '' && !str_contains($html, 'property="og:title"')) {
+                $tags[] = '<meta property="og:type" content="website">';
+                $tags[] = '<meta property="og:site_name" content="EcoSync">';
+                $tags[] = '<meta property="og:title" content="' . $e($title) . '">';
+                $tags[] = '<meta property="og:description" content="' . $e($description) . '">';
+                if ($indexable) {
+                    $tags[] = '<meta property="og:url" content="' . $e(self::canonicalUrl($rel)) . '">';
+                }
+                if (is_file($this->out . '/' . self::SOCIAL_IMAGE)) {
+                    $tags[] = '<meta property="og:image" content="' . self::SITE_URL . '/' . self::SOCIAL_IMAGE . '">';
+                    $tags[] = '<meta property="og:image:width" content="1200">';
+                    $tags[] = '<meta property="og:image:height" content="630">';
+                    $tags[] = '<meta property="og:image:alt" content="EcoSync: use less energy, and use it when the grid is cleaner">';
+                    $tags[] = '<meta name="twitter:card" content="summary_large_image">';
+                } else {
+                    $tags[] = '<meta name="twitter:card" content="summary">';
+                }
+            }
+            if ($tags !== []) {
+                $html = str_replace('</head>', implode("\n", $tags) . "\n</head>", $html);
+            }
+            file_put_contents($path, $html);
+        }
+    }
+
+    /** The address a page is known by: Cloudflare Pages serves "x.html" as "/x" and "dir/index.html" as "/dir/". */
+    public static function canonicalUrl(string $rel): string
+    {
+        if ($rel === 'index.html' || str_ends_with($rel, '/index.html')) {
+            return self::SITE_URL . '/' . substr($rel, 0, -strlen('index.html'));
+        }
+        return self::SITE_URL . '/' . (string) preg_replace('~\.html$~', '', $rel);
+    }
+
+    /** sitemap.xml lists the site's own pages that exist, by their canonical address. */
+    private function writeSitemap(): void
+    {
+        $urls = '';
+        foreach (self::SITEMAP_PAGES as $rel) {
+            if (is_file($this->out . '/' . $rel)) {
+                $urls .= '  <url><loc>' . htmlspecialchars(self::canonicalUrl($rel), ENT_XML1) . "</loc></url>\n";
+            }
+        }
+        file_put_contents(
+            $this->out . '/sitemap.xml',
+            '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n" . $urls . "</urlset>\n"
+        );
     }
 
     /** Copies the allowed vendored libraries a demo page loads and points its script tags at the copies. */
@@ -686,11 +986,34 @@ TXT;
                     }
                 }
             }
+            if (strtolower($el->tagName) === 'link' && strtolower($el->getAttribute('rel')) === 'canonical') {
+                $this->checkCanonical($rel, trim($el->getAttribute('href')), $patterns);
+                continue;
+            }
             foreach (['href', 'src'] as $attr) {
                 if ($el->hasAttribute($attr)) {
                     $this->checkUrl($rel, $attr, trim($el->getAttribute($attr)), $isAnchor && $attr === 'href', $patterns);
                 }
             }
+        }
+    }
+
+    /**
+     * A canonical link is the one absolute address allowed outside an anchor: it must be this site's own,
+     * and the page it names must be in the build.
+     * @param array<string, string> $patterns
+     */
+    private function checkCanonical(string $rel, string $url, array $patterns): void
+    {
+        $this->scan("$rel (canonical $url)", $url, $patterns);
+        if (!str_starts_with($url, self::SITE_URL . '/') || preg_match('~[?#\\\\]|\.\.~', $url) === 1) {
+            $this->errors[] = "$rel: canonical link must be on " . self::SITE_URL . ": $url";
+            return;
+        }
+        $path = substr($url, strlen(self::SITE_URL . '/'));
+        $target = $path === '' || str_ends_with($path, '/') ? $path . 'index.html' : $path . '.html';
+        if (!is_file($this->out . '/' . $target)) {
+            $this->errors[] = "$rel: canonical link to a missing page: $url";
         }
     }
 

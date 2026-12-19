@@ -33,33 +33,45 @@
 </header>
 
 <main id="main">
-  <div class="page-head">
-    <div class="wrap narrow">
+  <div class="page-head aurora">
+    <div class="wrap">
       <p class="eyebrow">Questions</p>
       <h1>FAQ</h1>
       <p>Answers about the data, the devices, the savings, personal data, testing and open work.</p>
     </div>
   </div>
 
-  <div class="wrap prose">
+  <div class="wrap faq-layout">
+    <aside class="faq-aside">
+      <div class="card card-band">
+        <p class="eyebrow">Still have a question?</p>
+        <p>Ask any of the four team members listed on the <a href="index.html#team">home page</a>, or read the <a href="docs.html">user guide</a> and <a href="how-it-works.html">how it works</a>.</p>
+      </div>
+    </aside>
+    <div class="faq-list">
     <details open>
       <summary>Is this real hardware?</summary>
-      <p>Not yet. Each device is a record in the database, with a name, a rated power and an on/off state, and by default the power it draws comes from a recorded UIU weekday in a scenario file. The app can already take real data: a meter, smart plug or room sensor sends readings with its own key, or publishes them over MQTT, and that device then follows its sensor instead of the scenario. Smart plugs can also be switched over MQTT. All of this is tested with a local broker; no real plugs are installed yet, and this site's demo replays the recorded day.</p>
+      <p>Not yet. Each device is a record in the database, with a name, a rated power and an on/off state, and by default the power it draws comes from a recorded United International University (UIU) weekday in a scenario file. The app can already take real data: a meter, smart plug or room sensor sends readings with its own key, or publishes them over MQTT, and that device then follows its sensor instead of the scenario. Smart plugs can also be switched over MQTT. All of this is tested with a local broker; no real plugs are installed yet, and this site's demo replays the recorded day.</p>
+    </details>
+
+    <details>
+      <summary>Is EcoSync online?</summary>
+      <p>Not as a live server. The app runs on the team laptop with XAMPP (PHP 8 and MariaDB). This site is static: its <a href="demo/index.html">online demo</a> replays a day recorded from the same code, and every change you make stays in your browser.</p>
     </details>
 
     <details>
       <summary>Where does the carbon data come from?</summary>
-      <p>Grid carbon, in grams of CO2 per kWh, comes from the Electricity Maps API. Weather comes from Open-Meteo, which needs no key. Carbon is live only when the server has an Electricity Maps key. Without one, the app shows a sample value from <code>scenarios/fallback-external.json</code> and marks it as not live. Carbon is Low below 400 g/kWh, Moderate from 400 and High from 600.</p>
+      <p>Grid carbon, in grams of CO2 per kWh, comes from the Electricity Maps API. Weather comes from Open-Meteo, which needs no key. Carbon is live only when the app has an Electricity Maps key. Without one, the app shows a sample value from <code>scenarios/fallback-external.json</code> and marks it as not live. Carbon is Low below 400 g/kWh, Moderate from 400 and High from 600.</p>
     </details>
 
     <details>
       <summary>What happens when the internet API is down?</summary>
-      <p>The server keeps the last good value and shows the time it was fetched. A value counts as live only while it is at most 10 minutes old. A failed API is retried once a minute. If nothing was ever fetched and there is no network, the sample file is used. The dashboard still loads.</p>
+      <p>The app keeps the last good value and shows the time it was fetched. A value counts as live only while it is at most 10 minutes old. A failed API is retried once a minute. If nothing was ever fetched and there is no network, the sample file is used. The dashboard still loads.</p>
     </details>
 
     <details>
       <summary>Who can switch devices?</summary>
-      <p>The Super Admin and an Admin Operator can switch a device on or off from the dashboard. An Admin Operator cannot switch off a safety-critical device. The server refuses it, and only the Super Admin can do it. A manual change is kept for 60 minutes by default, so the rules will leave it alone. Anyone with a room's QR code can mark that room as in use or empty, but cannot change devices.</p>
+      <p>The Super Admin and an Admin Operator can switch a device on or off from the dashboard. An Admin Operator cannot switch off a safety-critical device. The app refuses it, and only the Super Admin can do it. A manual change is kept for 60 minutes by default, so the rules will leave it alone. Anyone with a room's QR code can mark that room as in use or empty, but cannot change devices.</p>
     </details>
 
     <details>
@@ -75,7 +87,7 @@
     <details>
       <summary>How was it tested?</summary>
       <ul>
-        <li>910 PHPUnit unit and integration tests, about 91% of the code's lines, and static analysis with PHPStan. Integration tests use their own test database, never the live one.</li>
+        <li>910 PHPUnit unit and integration tests, about 90% of the code's lines, and static analysis with PHPStan. Integration tests use their own test database, never the live one.</li>
         <li>Selenium browser tests for login and the on/off switch.</li>
         <li>GitHub Actions runs the tests on every pull request.</li>
         <li>For this site, the build checks every file and blocks PHP, SQL, environment and secret files. A browser smoke test opens every page at phone and desktop sizes and fails on console errors or sideways scrolling.</li>
@@ -85,12 +97,13 @@
     <details>
       <summary>What is left to do?</summary>
       <ul>
-        <li>Rules 1 and 2 (pause EV chargers, raise the AC setpoint) run but have nothing to act on yet: the recorded floor has no EV charger and no setpoint. Both are being added.</li>
+        <li>Rules 1 and 2 (pause EV chargers, raise the AC setpoint) now act in the app; the online demo's recorded day does not have an EV charger or setpoint yet.</li>
         <li>Lights that come back on when a room fills, a what-if planner that shows a rule set's saving before it is turned on, and a "best time to run" suggestion from the solar forecast.</li>
         <li>A user trial with students, the Postman API collection, the manual test cases and a user manual.</li>
       </ul>
-      <p>The final report is due on 9 January 2027.</p>
+      <p>The final report is due on 9 January 2027. See <a href="progress.html">project status</a> for what is done and what is next.</p>
     </details>
+    </div>
   </div>
 </main>
 
