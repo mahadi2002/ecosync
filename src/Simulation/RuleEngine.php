@@ -27,16 +27,17 @@ use DateTimeImmutable;
  * and sim_time. A condition with grace_minutes must have held that long (the empty-zone
  * time comes from occupancy_log at the simulated time).
  *
- * Rule 2 (AC setpoint +2 C) cannot be done: devices have no setpoint, and HVAC cannot be
- * THROTTLED (DeviceStateMachine, chk_devices_ev_states). It changes nothing; the first
- * time it applies to a device a NOT_SUPPORTED decision is reported.
+ * Rule 2 raises an ON air conditioner's setpoint from the normal 24 C to 26 C (SCRUM-76).
+ * The state stays ON; the raise is logged as an ON -> ON RULE row. While carbon stays high
+ * it does nothing more, so the setpoint never climbs past 26 C.
  * "Delayed heavy loads" (rule 4) are devices a rule delayed: PAUSED or THROTTLED ones.
  */
 final class RuleEngine implements RuleRunner
 {
+    public const SETPOINT_NORMAL_C = 24.0;
+    public const SETPOINT_RAISE_C = 2.0;
+
     private readonly DeviceStateMachine $machine;
-    /** @var array<int, true> devices already reported as NOT_SUPPORTED */
-    private array $unsupportedReported = [];
 
     /**
      * @param (Closure(int, string, DateTimeImmutable): void)|null $onSafetyBlocked deviceId, ruleName, simTime
@@ -181,11 +182,30 @@ final class RuleEngine implements RuleRunner
         $base = ['rule_id' => $rule['id'], 'rule' => $rule['name'], 'device_id' => $id, 'device' => $device['name'], 'time' => $simTime->format('H:i')];
 
         if ($to === 'SETPOINT') {
-            if (isset($this->unsupportedReported[$id])) {
+            if ((bool) $device['safety_critical']) {
+                if ($this->onSafetyBlocked !== null) {
+                    ($this->onSafetyBlocked)($id, $rule['name'], $simTime);
+                }
+                return $base + ['from' => $device['state'], 'to' => $device['state'], 'outcome' => 'BLOCKED_SAFETY'];
+            }
+            if ($device['override_until'] !== null && (string) $device['override_until'] > $now) {
+                return null; // a person set this device by hand; leave it alone
+            }
+            $current = isset($device['setpoint_c']) ? (float) $device['setpoint_c'] : self::SETPOINT_NORMAL_C;
+            $next = self::SETPOINT_NORMAL_C + self::SETPOINT_RAISE_C;
+            if ($device['state'] !== 'ON' || $current >= $next) {
                 return null;
             }
-            $this->unsupportedReported[$id] = true;
-            return $base + ['from' => $device['state'], 'to' => $device['state'], 'outcome' => 'NOT_SUPPORTED'];
+            if (!$this->devices->raiseSetpoint($id, self::SETPOINT_RAISE_C, $next, (int) $rule['id'], $now)) {
+                return null;
+            }
+            return $base + [
+                'from' => $device['state'],
+                'to' => $device['state'],
+                'setpoint_from' => $current,
+                'setpoint_to' => $next,
+                'outcome' => 'APPLIED',
+            ];
         }
         $from = (string) $device['state'];
         if ($from === $to) {

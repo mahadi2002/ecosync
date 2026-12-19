@@ -85,6 +85,7 @@ CREATE TABLE devices (
     name            VARCHAR(100) NOT NULL,
     category        ENUM('HVAC', 'LIGHTING', 'EV_CHARGER', 'IT_LOAD') NOT NULL,
     rated_watt      INT UNSIGNED NOT NULL,
+    setpoint_c DECIMAL(4,1) NULL DEFAULT NULL,
     priority        ENUM('HIGH', 'LOW') NOT NULL DEFAULT 'LOW',
     safety_critical TINYINT(1) NOT NULL DEFAULT 0,
     state           ENUM('ON', 'OFF', 'THROTTLED', 'PAUSED') NOT NULL DEFAULT 'OFF',
