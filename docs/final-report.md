@@ -218,7 +218,7 @@ Not measured: room temperature, humidity, light level and indoor CO2. Each would
 ## 5. Testing
 
 ### 5.1 Automated tests (PHPUnit)
-- 872 tests, 2451 assertions. All pass on `main` (18 December 2026).
+- 1,087 tests, 3,506 assertions, 10 skipped. All pass on `main` (19 December 2026, GitHub Actions CI run 50530338582 on commit 489ab19).
 - They run in CI on every pull request, on PHP 8.1 and 8.2 with MariaDB.
 - Every new feature is merged with a regression proof: the new test was shown to fail with the change removed.
 
@@ -227,18 +227,18 @@ TEST_DB_USER=... TEST_DB_PASS=... TEST_DB_REQUIRED=1 vendor/bin/phpunit
 ```
 
 ### 5.2 Coverage (NFR-06)
-Measured with PCOV on `main` (872 tests):
+Measured with PCOV on `main` (1,087 tests, the same CI run):
 
 | Scope | Lines |
 |---|---|
-| Whole codebase | 90.84% (1885 / 2075) |
-| `RuleEngine` | 100% (87 / 87) |
+| Whole codebase | 93.12% (3250 / 3490) |
+| `RuleEngine` | 100% (144 / 144) |
 | `DeviceStateMachine` | 100% (31 / 31) |
-| `AlertService` | 96.15% (75 / 78) |
+| `AlertService` | 97.35% (110 / 113) |
 | `RuleService` | 97.78% (44 / 45) |
-| `SavingsCalculator` | 95.83% (115 / 120) |
+| `SavingsCalculator` | 97.51% (196 / 201) |
 
-Measured on 18 December 2026. CI fails a pull request when line coverage drops below 85%, or when `RuleEngine` or `DeviceStateMachine` loses a covered line (`bin/coverage-gate.php`, SCRUM-80). CI also runs PHPStan at level 6 on `src/` and `public/api/`, with no baseline.
+Measured on 19 December 2026. CI fails a pull request when line coverage drops below 85%, or when `RuleEngine` or `DeviceStateMachine` loses a covered line (`bin/coverage-gate.php`, SCRUM-80). CI also runs PHPStan at level 6 on `src/` and `public/api/`, with no baseline.
 
 NFR-06 is met: the rule engine and state machine are well above 80%.
 
