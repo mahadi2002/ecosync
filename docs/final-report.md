@@ -1,7 +1,7 @@
 # EcoSync: final report (draft)
 
 > SCRUM-45 draft, 2026-12-18. Owner: Mahadi Hasan Tanmay. Nushrat Shormi does evidence, formatting and proofreading (SCRUM-62).
-> Sections marked **TO FILL** wait for work that has not happened yet: the Postman run (SCRUM-42), the manual test cases (SCRUM-60), the student trial (SCRUM-43), the device and accessibility runs (SCRUM-71, SCRUM-81) and the checked references (SCRUM-72). Updated 18 December 2026.
+> Sections marked **TO FILL** wait for work that has not happened yet: the Postman run (SCRUM-42), the manual test cases (SCRUM-60), the student trial (SCRUM-43), the device and accessibility runs (SCRUM-71, SCRUM-81) and the checked references (SCRUM-72). Updated 19 December 2026: design decisions as ADRs (§3.3), the process with counts from GitHub (§8) and the evaluation against every requirement (§9).
 > If the instructor gives a template, move these sections into it. The content stays the same.
 > Numbers in this draft come from `main` on 18 December 2026. Run them again after SCRUM-76 and SCRUM-77, which change the savings.
 
@@ -76,7 +76,7 @@ Roles confirmed by the team lead on 18 December 2026.
 
 | ID | Requirement | How it is met | Evidence |
 |---|---|---|---|
-| NFR-01 | Security: every API checks login, role and CSRF. Passwords use bcrypt. SQL uses prepared statements only. | `Guard`, repositories | Integration tests for 401/403/419; code review |
+| NFR-01 | Security: every API checks login, role and CSRF. Passwords use bcrypt. SQL uses prepared statements only. | `Guard`, repositories | HTTP tests for 401 (not logged in) and 403 (wrong role, missing CSRF token); code review (§9.3) |
 | NFR-02 | The dashboard updates within 1 second of a simulation tick. | Polling and a reload on change | **TO FILL:** stopwatch measurement during SCRUM-71 |
 | NFR-03 | Safety: rules never switch off or pause a safety-critical device. | `DeviceStateMachine`, `RuleEngine` | 100% line coverage on both classes; `BLOCKED_SAFETY` tests |
 | NFR-04 | Every refused state change is logged and counted. | `DeviceStateMachine` error log line | Unit tests |
@@ -116,7 +116,7 @@ src/Repositories      the only place with SQL, prepared statements only
 MariaDB               schema.sql + seed.sql + migrations/
 ```
 
-CI (GitHub Actions) runs PHPUnit on PHP 8.1 and 8.2 with MariaDB for every pull request, plus a coverage job.
+CI (GitHub Actions) runs PHPUnit on PHP 8.1 and 8.2 with MariaDB for every pull request, plus a coverage job and PHPStan (§8.5).
 
 ### 3.2 Diagrams
 All diagrams are in `docs/diagrams/`. The `.mmd` Mermaid sources sit next to the PNGs.
@@ -140,16 +140,38 @@ Device state rules, which the diagram cannot show:
 - A SCENARIO source never changes a device state.
 
 ### 3.3 Design decisions
-Each entry is a short architecture decision record: the context, the decision, and what follows from it.
+Each entry is a short architecture decision record (ADR): the context, the decision, and what follows from it. The source line names the files the entry is based on.
 
-| # | Decision | Context | Consequences |
-|---|---|---|---|
-| ADR-1 | Plain PHP 8, no framework | The course lab runs XAMPP; the team knew PHP; a framework would add setup and magic the team must explain in the viva. | Every request path is readable top to bottom (`Guard` → service → repository). Routing, validation and escaping are written by hand, so the code review checks them on every PR. |
-| ADR-2 | Layered design with SQL only in repositories | Many people edit the same code; SQL scattered in pages is hard to test and easy to get wrong. | Services are unit-testable with small fakes; repositories use prepared statements only, which rules out SQL injection by construction (NFR-01). |
-| ADR-3 | Simulation instead of real hardware | No budget for smart plugs; a demo must be repeatable. | A scenario CSV plays one working day, including grid carbon and sunshine (SCRUM-89), so every rule fires at a known time with or without internet. The savings replay can compare the same day with and without rules. Real switching is future work (SCRUM-93). |
-| ADR-4 | A state machine for every device change | Rules, people and the scenario all change devices; a safety-critical device must never be switched off by a rule. | `DeviceStateMachine` is the single gate for every change, logged with its source; the safety rule lives in one place and is covered 100% by tests (NFR-03). |
-| ADR-5 | A static showcase site with a recorded demo | The app runs on one laptop, so examiners and visitors cannot reach it; hosting PHP and MySQL would cost money. | The site (Cloudflare Pages, free) replays a recorded day in the browser using the app's own pages. A strict CSP (`default-src 'self'`) and a build that refuses secrets, PHP and external URLs keep it safe; every release is checked on a preview first. |
-| ADR-6 | The website becomes the live app on an Oracle Always Free VM (CR-001, approved 18 December 2026; **not deployed**, amended 19 December 2026) | Visitors should use the real app, and real sensors should feed it; the static site could only replay a recording. Render's free tier sleeps and has no free scheduled jobs; free PHP hosts block API calls from sensors. | The app side was built and tested: live mode runs the rules on the real clock, sensors post readings with a key each or over MQTT, anything without a sensor follows the simulated day, and a demo account is limited and reset nightly. The server itself was dropped: Oracle had no free capacity in the Mumbai home region for either free shape, and the team chose not to pay. The website stays the static Pages site (ADR-5), and the live app runs on the lab laptop. The server kit (`deploy/`, `site/SERVER.md`) is kept for later. |
+#### ADR-1: Plain PHP 8 with no framework
+- **Context.** The app has to run on one laptop with XAMPP and no paid service (NFR-07). The lab and the team's laptops use XAMPP (README, "Setup on XAMPP"). A new Composer or JS dependency needs the team lead's approval, and everything stays free (CONTRIBUTING §4). In the viva each member explains two of their own files without notes (`docs/presentation/who-built-what.md`).
+- **Decision.** Plain PHP 8.1 or newer with PDO, no framework. At run time the app needs only PHP, `ext-pdo` and `ext-json`; PHPUnit, PHPStan and `league/commonmark` are development tools only (`composer.json`).
+- **Consequences.** Installing means copying the folder into `htdocs` and importing `schema.sql` and `seed.sql`. Every request can be read top to bottom: `Guard`, then a service, then a repository. The cost is that routing, input checks, CSRF and output escaping are written by hand (`src/Http/`), so the review checklist covers them (CONTRIBUTING §6) and CI runs PHPStan at level 6 on `src/` and `public/api/` (`phpstan.neon`).
+- **Source.** `README.md` (Stack), `composer.json`, `CONTRIBUTING.md` §4 and §6.
+
+#### ADR-2: A layered design: pages, API, services, repositories
+- **Context.** Four people changed the same code in parallel: 63 pull requests were merged into `main` between 16 and 19 December 2026 (§8.6). SQL spread across pages is hard to test and easy to get wrong.
+- **Decision.** Four layers, each with one rule (CONTRIBUTING §4). An endpoint in `public/api/` only calls `Guard` (login, role, CSRF), reads the input, calls one service and returns JSON. Services in `src/Services` and `src/Simulation` hold the business rules and throw typed exceptions that become 400, 403, 404 or 409. Repositories in `src/Repositories` are the only place with SQL, and use prepared statements with `?` only. Pages put data on screen with `textContent` and call the API through `api.js`, which adds the CSRF header.
+- **Consequences.** Services can be tested against a test database without a web server, and the safety and savings logic sits in a few classes that the coverage gate watches (§5.2). Reviewers check the layer rules first (CONTRIBUTING §6, items 2 to 4). The cost is more files per feature (endpoint, service, repository, page, script), even for a simple read.
+- **Source.** `CONTRIBUTING.md` §4 and §6, §3.1 of this report.
+
+#### ADR-3: Simulation instead of real hardware
+- **Context.** The project has no budget for meters or smart plugs (free tiers only, `site/PLAYBOOK.md`; CONTRIBUTING §4). The demo has to give the same result every time and work without internet: the rehearsal script blocks every outside host (§5.4a).
+- **Decision.** A scenario CSV (`scenarios/uiu-weekday.csv`) plays one working day minute by minute on a simulated clock (`SimulationEngine`). Everything time-based reads `sim_state.sim_time`, never the real clock (CONTRIBUTING §4, "Time"). During a run, grid carbon and sunshine also come from the scenario (SCRUM-89). Real devices came later as an option: sensor readings over HTTPS or MQTT and an MQTT plug driver (SCRUM-93, SCRUM-99, SCRUM-100; `docs/real-devices.md`).
+- **Consequences.** Every rule fires at a known minute. The savings replay runs the same day twice, without and with rules, in a throwaway copy (§4). Tests and CI need no hardware. The costs: the results describe a scenario day, not measured use, and the scenario's carbon and sunshine values are illustrative until their sources are checked (§10, SCRUM-72). Mixing the two clocks caused a real bug (manual overrides used `NOW()`); it was fixed with a regression test (§4, `docs/testing/bug-log.md`).
+- **Source.** `README.md`, §1.3 and §4 of this report, `CONTRIBUTING.md` §4.
+
+#### ADR-4: A state machine for every device change
+- **Context.** Three sources change devices: a person (`MANUAL`), a rule (`RULE`) and the scenario (`SCENARIO`), as in the `device_state_log.source` column of `database/schema.sql`. A rule must never switch off a safety-critical device (NFR-03), and every refused change must be logged (NFR-04).
+- **Decision.** Every state change goes through `DeviceStateMachine` (CONTRIBUTING §4). It checks the from and to states, the category, the safety-critical flag and the source. A refused change throws and writes one log line. An allowed change is then written to `device_state_log` with its source (FR-06).
+- **Consequences.** The safety rule lives in one class with 100% line coverage, and CI fails if `RuleEngine` or `DeviceStateMachine` loses a covered line (`bin/coverage-gate.php`). The rule engine records a refused safety action as `BLOCKED_SAFETY`, and the alert service raises `SAFETY_BLOCKED`. States that apply to one category only (THROTTLED and PAUSED for EV chargers) are added in one place. The cost is that every write path has to pass through it. The MQTT plug driver adds a second check of its own and never sends OFF to a safety-critical plug (`src/Devices/MqttDriver.php`).
+- **Source.** `src/Services/DeviceStateMachine.php`, `tests/Unit/DeviceStateMachineTest.php`, `.github/workflows/ci.yml`.
+
+#### ADR-5: A static showcase site with a recorded day, and no live server
+- **Context.** The app runs on one laptop, so examiners and visitors cannot reach it. Free PHP and MySQL hosting sleeps when idle, asks for card checks or needs database changes (hosting research of 17 December 2026, `site/ARCHITECTURE.md` ADR-1). The domain's DNS is already on Cloudflare (ADR-2 there).
+- **Decision.** Each site build records the real engine's output for one day on a throwaway database, and the visitor's browser replays it (`site/recorder/record.php`, `demo-api.js`). The site is deployed to Cloudflare Pages from GitHub Actions. A push to `main` updates a preview; the live site changes only when the Site workflow is run by hand with `target=production` (`.github/workflows/site.yml`).
+- **Consequences.** Nothing runs on a server and nothing costs money. The build fails if `dist/` holds PHP, SQL, `.env`, the demo password, a token pattern or a link to the private repository, and the site sends a strict CSP (`default-src 'self'`). The costs: a visitor's changes stay in their own browser, anything not recorded cannot be shown, and the recording must be rebuilt whenever the app's behaviour changes (for example after PR #64).
+- **History.** Change request CR-001, approved on 18 December 2026, proposed replacing this site with the live app on an Oracle Always Free VM. The app-side work was merged: live mode, the sensor readings API, the MQTT bridge and the demo account (PRs #61 and #62). On 19 December 2026 the server was dropped: Oracle had no free capacity in the Mumbai home region for either free shape (A1.Flex and E2.1.Micro), and the team chose not to pay. This ADR stands. The server kit (`deploy/`, `site/SERVER.md`) is kept for anyone who hosts the app later.
+- **Source.** `site/ARCHITECTURE.md`, `site/CR-001-live-app.md` (amendment of 19 December 2026), `.github/workflows/site.yml`.
 
 ### 3.4 User interface
 - Design: "Mono Yellow" by Masud (`docs/design/`): zinc greys with one yellow accent, light and dark themes, used by both the app and the showcase site (SCRUM-95).
@@ -224,7 +246,10 @@ Every page was checked with Playwright at 390x844 (phone) and 1920x1080 (lobby s
 **TO FILL** from SCRUM-60: one row per FR/NFR, with steps, expected, actual and pass/fail.
 
 ### 5.7 User trial
-**TO FILL** from SCRUM-43 (5+ students): the tasks given, completion, problems found, and what was fixed (SCRUM-44).
+**TO FILL** from SCRUM-43 (5+ students): the tasks given, completion, problems found, and what was fixed (SCRUM-44, [bug log](testing/bug-log.md)).
+
+### 5.8 Bug log
+Every problem found by testing, the trial or a review is logged in [`docs/testing/bug-log.md`](testing/bug-log.md) (SCRUM-44), with its severity, status, fix and who verified it. Blocker and Major bugs are fixed; Minor bugs are fixed if time allows or listed in §10. The rows found before the formal test runs are already there; the trial and the test runs add the rest.
 
 ## 6. Results: savings
 One savings run on the seeded "UIU weekday" scenario:
@@ -265,28 +290,136 @@ Live at **https://ecosync.mahadihasantanmay.com** since 18 December 2026, served
 Since 18 December 2026 the site and the app use the Mono Yellow design in light and dark (SCRUM-95). The landing page explains how EcoSync decides, with a "Try it" widget that follows the real rule engine, and lists every feature with its status from one `features.json`. The project-status page lists each merged pull request once, with its own date.
 
 ## 8. Development process
-- **Sprints in Jira:** Sprints 1-2 (foundation), Sprint 3 (rules, alerts, showcase site), Sprint 4 (every rule live, test evidence, redesign), Sprint 5 (trial, report, presentation), Sprint 6 (stretch, after submission). Each sprint has a goal, and every member has work in it.
-- **Tickets in one industry format:** user story, context, step-by-step tasks, files to touch, numbered Given/When/Then acceptance criteria, tests, out of scope, branch and PR name.
-- **Definition of Done and a PR template** (`CONTRIBUTING.md`, `.github/pull_request_template.md`): tests pass locally and in CI, UI checked at 390 and 1280 px, docs updated, every acceptance criterion ticked with proof.
-- **Pull requests:** 62 pull requests by 18 December 2026 (60 merged), each with CI on PHP 8.1 and 8.2. Larger changes were also reviewed by an automated code review; its findings were fixed with tests before merging.
-- **Releases:** a merge to `main` deploys a preview of the site; production is a manual step after the preview passes its checks (seven releases by 18 December 2026, each recorded on SCRUM-74).
+The counts in this section were read from the GitHub API on 19 December 2026 at 05:43 UTC (11:43 in Dhaka) and include every pull request up to #66. Dates are Dhaka time (UTC+6).
+
+### 8.1 Sprints
+Work was planned in Jira sprints. Each sprint has a goal, and every member has work in it. Jira holds the official start and end dates; the repository does not. The last column below gives the first and last merge of the pull requests that the repository ties to each sprint (by a sprint name in a title, commit or branch, or by a repository document that places the ticket in the sprint).
+
+| Sprint | Goal | Work the repository ties to it | Merged |
+|---|---|---|---|
+| 1-2 | Foundation | PRs #1 to #10: database, security core, sign-up and login, user approval, dashboard and zones pages, live data, PHPUnit and CI. PR #1's schema commit names "Sprint 2 tables" (SCRUM-6). | 16-17 Dec |
+| 3 | Rules, alerts, showcase site | PR #11 ("Sprint 3 tables", SCRUM-25, 30) and #12, which was built on it; the 15 PRs integrated through the `integration/sprint3` branch (#17, #18, #20, #21, #22, #26, #27, #29, #30, #31, #32, #33, #34, #35, #36): state machine, rule engine, rules API and page, alerts, activity feed, energy readings, reports, Eco Board, research figures and the site workflow | 17-18 Dec |
+| 4 | Every rule live, test evidence, redesign | SCRUM-42, 60, 71 and 81 (test evidence, placed in Sprint 4 by `docs/presentation/who-built-what.md`; not merged yet). Work matching the goal: the Mono Yellow redesign, SCRUM-95 (PRs #50, #51, #52), and rules 1 and 2 acting, SCRUM-76 (PR #64) | 18-19 Dec |
+| 5 | Trial, report, presentation | SCRUM-43, 61, 62 and 63 (trial, manual, evidence, video; placed in Sprint 5 by `who-built-what.md`; not merged yet). PR #59 ("Sprint 5 presentation, viva, demo and report work"). The CR-001 tickets, proposed for Sprint 5 in `site/CR-001-live-app.md`: PRs #60, #61, #62 and #65 | 18-19 Dec, so far |
+| 6 | Stretch, after submission | Nothing merged | |
+
+Pull requests not listed are not tied to a sprint in the repository; Jira holds their sprint. **TO FILL:** the Jira start and end date of each sprint (from the sprint report), and the board and burndown screenshots in the appendix.
+
+Dates ahead, as the repository records them: the viva on 5 January 2027 (`who-built-what.md`), Blocker and Major bugs fixed by 6 January 2027 (`docs/testing/bug-log.md`) and the final demo about 9 January 2027 (`site/CR-001-live-app.md`).
+
+### 8.2 Tickets
+Every ticket uses one format: user story, context, step-by-step tasks, files to touch, numbered Given/When/Then acceptance criteria, tests, out of scope, and the branch and PR name. A ticket is ready to start when it has a user story, numbered acceptance criteria and the files to touch, and every ticket it depends on is merged ([CONTRIBUTING §2](../CONTRIBUTING.md#2-definition-of-ready-before-you-start)).
+
+### 8.3 Definition of Done
+A ticket is Done when ([CONTRIBUTING §7](../CONTRIBUTING.md#7-definition-of-done)):
+1. every acceptance criterion is met, with proof (a test, a screenshot or a document);
+2. new or changed behaviour has tests, and `vendor/bin/phpunit` passes locally and in CI;
+3. pages work at 390 px and 1280 px wide with no console errors;
+4. the documents that describe the change are updated in the same pull request;
+5. the pull request is merged into `main`, and the ticket has a comment with its link.
+
+### 8.4 Pull request flow
+The flow is set out in [CONTRIBUTING §1 and §6](../CONTRIBUTING.md#1-the-flow-of-one-ticket):
+1. Move the ticket to In Progress and branch from the latest `main`, with a prefix (`feat/`, `fix/`, `test/`, `docs/`) and the ticket key in the branch name.
+2. Commit in small steps, in Conventional Commits style with the ticket key at the end.
+3. Run the checks for what changed: PHPUnit always; PHPStan and coverage for PHP; 390 and 1280 px for pages; the site build, smoke and demo tests for `site/`; two migration runs for a schema change (CONTRIBUTING §5).
+4. Open one pull request per ticket against `main`, ideally under 400 changed lines, and fill in the template (`.github/pull_request_template.md`): what changed, how it was tested, each acceptance criterion ticked, and screenshots at 390 and 1280 px for any UI change. Move the ticket to In Review.
+5. The team lead reviews. Review comments are answered within 24 hours, with new commits and no force-push.
+6. The team lead merges, and the ticket moves to Done.
+
+A pull request with red CI is not reviewed. The template and the written flow were added on 18 December 2026 (PR #46), so they apply from PR #47 on. Most pull requests were opened from the team lead's account, because he integrated and merged each member's branch, so the PR author is not always the feature owner (`who-built-what.md`).
+
+### 8.5 Continuous integration
+Two GitHub Actions workflows run the checks.
+
+| Workflow | Job | Runs on | What it does |
+|---|---|---|---|
+| CI (`ci.yml`) | PHPUnit (PHP 8.1) and PHPUnit (PHP 8.2) | every pull request, every push to `main` | `composer install`, then `vendor/bin/phpunit` against a MariaDB 10.11 service with `TEST_DB_REQUIRED=1`, so a missing database fails the run |
+| | Coverage (PHP 8.2, PCOV) | same | `composer coverage`; `bin/coverage-gate.php` fails below 85% of lines, or when `RuleEngine` or `DeviceStateMachine` loses a covered line; uploads the HTML and Clover report |
+| | PHPStan | same | `composer analyse`: level 6 on `src/` and `public/api/` (`phpstan.neon`), no baseline |
+| Site (`site.yml`) | Build and test | pull requests and pushes to `main` that touch `site/`, `public/`, `docs/demo-script.md`, `docs/diagrams/`, `composer.json` or the workflow; manual runs | records the progress page from merged PRs, builds the site, runs the Playwright smoke and demo tests, uploads `site/dist` |
+| | Deploy to Cloudflare Pages | `main` only, never a pull request | a push updates the preview; a manual run with `target=production` updates the live site |
+
+### 8.6 Numbers from GitHub
+Read from the GitHub REST API (`pulls`, `pulls/{n}/reviews`, `pulls/{n}/comments`, `issues/{n}/comments`, `actions/workflows/{file}/runs`) on 19 December 2026, 05:43 UTC.
+
+| Measure | Count |
+|---|---|
+| Pull requests opened | 66 (#1 to #66) |
+| Merged | 64: 63 into `main`, and #8 into the `feat/dashboard-page` branch, which reached `main` through #7 |
+| Closed without merging | 2 (#13, #42) |
+| Merged into `main` per day | 16 Dec: 5; 17 Dec: 9; 18 Dec: 42; 19 Dec: 7 (up to 11:39) |
+| Pull requests by GitHub account | `mahadi2002` 59, `masudsarrowar` 5, `rohana-1` 2 |
+| Formal GitHub reviews | 3, on 2 pull requests: #6 (approved) and #64 (changes requested, then approved) |
+| Review comments | 0 inline comments; 2 conversation comments on 2 pull requests |
+| CI workflow runs | 147: 139 passed, 8 failed |
+| Manual Site workflow runs on `main` | 13, all passed (the API does not show which were preview and which production) |
+
+GitHub's review feature was used on 2 of the 64 merged pull requests; any other review is not recorded in GitHub. Seven production releases were recorded on SCRUM-74 by 18 December 2026; each was checked on a preview first (§7).
 
 ## 9. Evaluation against the goals
+Status is **Met** when the code is on `main` and a test or check shows it, **Partly met** when part of the requirement is missing or depends on something outside the repository, **Not met** when it was dropped, and **Not yet evaluated** when the measurement belongs to a test run that has not happened. Test files are in `tests/`; a name after `::` is one test.
 
-| Goal (§1.2) | Evidence | Status |
+### 9.1 Goals (§1.2)
+
+| Goal | Evidence | Status |
 |---|---|---|
-| Track zones and devices | Zones and devices pages and API, 12 seeded devices in 4 zones, FR-04 to FR-08 tests | Met |
-| Show live load and grid carbon | Dashboard with carbon banner, live APIs with last-known-value fallback (NFR-05), scenario values in the demo | Met |
-| Run energy-saving rules automatically, never touching safety-critical devices | `RuleEngine` with priority, grace and safety first; 100% line coverage; `BLOCKED_SAFETY` alerts | Met for rules 3 and 4; rules 1 and 2 fire but need the EV charger and AC setpoint (SCRUM-76) |
-| Show the saving in energy, CO2 and money against the same day without automation | Savings replay: 14.62 kWh, 8.04 kg CO2, BDT 116.96 on the recorded weekday, split per rule | Met |
-| Make it easy to use | Sentence-style rules, light and dark themes, phone layouts, user trial (SCRUM-43) | Met; trial results to follow |
+| Track zones and devices | Zones and devices pages and API, 12 seeded devices in 4 zones, FR-04 to FR-08 below | Met |
+| Show live load and grid carbon | Dashboard with the carbon banner and last-known-value fallback (NFR-05); scenario values in the demo | Partly met: load and weather are live, but carbon uses an estimated sample value because the team has no Electricity Maps key (FR-09) |
+| Run energy-saving rules automatically, never touching safety-critical devices | `RuleEngine` with priority, grace and safety first; 100% line coverage; `BLOCKED_SAFETY` decisions and `SAFETY_BLOCKED` alerts | Met: all four rules act since PR #64 (SCRUM-76) |
+| Show the saving in energy, CO2 and money against the same day without automation | Savings replay: 14.62 kWh, 8.04 kg CO2 and BDT 116.96 on the recorded weekday, split per rule (§6) | Met. The §6 figures were measured before PR #64 let rules 1 and 2 act, and are rerun with the other numbers |
+| Make it easy to use | Sentence-style rules, light and dark themes, layouts checked at 390 px (§5.4) | Partly met: the user trial (SCRUM-43) has not run yet |
+
+### 9.2 Functional requirements (§2.2)
+
+| ID | Evidence | Status |
+|---|---|---|
+| FR-01 Sign-up waits for approval | `AuthServiceTest::testSignupCreatesAPendingAdminWithALowercaseEmail`, `::testPendingAccountIsForbiddenEvenWithTheRightPassword` | Met |
+| FR-02 Login, logout, attempt limits | `AuthServiceTest` login tests; `LoginThrottleTest` (the 6th attempt for one email and the 31st from one address are refused); Selenium `test_login.py` (§5.3) | Met |
+| FR-03 Super Admin approves or rejects accounts | `AuthServiceTest::testApproveMovesAPendingAccountToActive`; `api/users.php` accepts `approve`, `deactivate` and `reactivate` | Partly met: there is no reject action. A pending account can only be approved, then deactivated |
+| FR-04 Zones CRUD | `ZoneServiceTest` (create, update, delete, name conflicts, delete refused while devices remain) | Met |
+| FR-05 Devices CRUD | `DeviceServiceTest` (category, priority, safety-critical only by the Super Admin, delete) | Met |
+| FR-06 Manual switch, every change logged | `DeviceToggleServiceTest`; `device_state_log` with its `source` column; Selenium `test_device_toggle.py` | Met |
+| FR-07 Dashboard per zone | `DashboardOccupancyTest`, `DashboardServiceTest::testActiveLoadCountsOnlyDevicesThatAreOn` | Met |
+| FR-08 Dashboard KPIs | `DashboardServiceTest` (active load, carbon level boundaries), `EnergyReadingsTest` (today's carbon from readings) | Met |
+| FR-09 Live weather and grid carbon, 5-minute cache, fallback | `ExternalDataService::CACHE_MINUTES = 5`; `ExternalCacheRepositoryTest`; `ExternalDataServiceTest` | Partly met: weather is live (Open-Meteo needs no key). Live carbon needs an Electricity Maps key, which the team does not have; SCRUM-19 and SCRUM-20 record that the API is now paid-only. Without a key the app shows the sample value in `scenarios/fallback-external.json` (550 gCO2/kWh, marked `isEstimated`), labelled as not live |
+| FR-10 Rules run in priority order | `RuleEngineTest`, `RuleEngineUnitTest`; PR #35, and PR #64 for rules 1 and 2 | Met |
+| FR-11 Super Admin edits, enables and disables rules | `RuleServiceTest`; `DemoAccountApiTest` (the demo account gets 403 on a rule change) | Met |
+| FR-12 Simulation controls | `SimulationEngineTest` (speeds 1, 10 and 60 only, step limits, reset), `SimulationControlApiTest` (an Admin/Operator sees the clock but cannot control it) | Met |
+| FR-13 Occupancy from the scenario and QR check-ins | `OccupancyServiceTest`, `ZoneOccupancyTest`, `SimulationEngineTest::testResetKeepsQrCheckIns` | Met |
+| FR-14 Alerts with read and unread | `AlertServiceTest` (25 tests: the six alert types, no duplicates while unread, mark read) | Met |
+| FR-15 Live activity feed | `ActivityFeedTest` (newest first, `since`, no email or password hash in the output) | Met |
+| FR-16 Savings report in kWh, kg CO2 and BDT | `SavingsCalculatorTest`, `SavingsSplitTest`, `SavingsMathTest`; Reports page | Met (see the note on §6 in 9.1) |
+| FR-17 Energy readings per device per simulated minute | `EnergyReadingsTest::testATickWritesOneReadingPerOnDevicePerMinute` | Met |
+| FR-18 Public Eco Board, totals only | `EcoBoardServiceTest::testNothingSensitiveInTheJson`, `::testShapeHasExactlyTheAllowedKeys`; `EcoBoardApiTest` (405 and 400) | Met |
+
+### 9.3 Non-functional requirements (§2.3)
+
+| ID | Evidence | Status |
+|---|---|---|
+| NFR-01 Login, role and CSRF on every API; bcrypt; prepared statements | `WeeklyReportApiTest::testLoggedOutIs401`; `SimulationControlApiTest` and `DemoAccountApiTest` (403 for the wrong role); `DemoAccountApiTest::testTheButtonNeedsTheCsrfToken` (403 without the token); `AuthServiceTest::testSignupStoresAHashNotThePassword`; SQL only in repositories (CONTRIBUTING §4) | Met |
+| NFR-02 Dashboard updates within 1 s of a tick | Not measured yet | Not yet evaluated: **TO FILL** with the stopwatch run (SCRUM-71) |
+| NFR-03 Rules never switch off or pause a safety-critical device | `DeviceStateMachineTest::testRuleCannotSwitchOffSafetyCriticalDevice`; 100% line coverage of `DeviceStateMachine` and `RuleEngine` (§5.2); the CI coverage gate | Met |
+| NFR-04 Every refused change is logged and counted | `DeviceStateMachineTest::testRefusalIsLoggedOnceAndThrown`; rule refusals are kept as `BLOCKED_SAFETY` decisions and raise `SAFETY_BLOCKED` alerts | Partly met: every refusal is logged, but the code has no counter for all refusals; a refused manual switch is written only to the PHP error log |
+| NFR-05 Works with last known values when an API is down | `ExternalCacheRepositoryTest::testMarkFailedKeepsTheLastGoodAnswerAndItsTime`; `DashboardServiceTest::testOldOrFailedCacheIsStaleAndMissingCacheIsNoData`; the offline rehearsal (§5.4a) | Met |
+| NFR-06 At least 80% coverage of the rule engine and state machine | 100% on both (§5.2); CI fails if either loses a covered line | Met |
+| NFR-07 Runs on one laptop with XAMPP, no paid service | `composer.json` needs only PHP, PDO and JSON at run time; `docs/install-checklist.md`; the offline rehearsal | Met. Live carbon is optional; without it the sample value is used (FR-09) |
+
+### 9.4 Other commitments
+
+| Commitment | Evidence | Status |
+|---|---|---|
+| CR-001: the website becomes the live app on a free server | App-side work merged (PRs #61, #62); server dropped on 19 December 2026 (`site/CR-001-live-app.md`) | Not met: no free Oracle capacity, and the team chose not to pay. The website stays the static showcase (ADR-5) |
+| Showcase website online | `https://ecosync.mahadihasantanmay.com` since 18 December 2026 (§7) | Met |
+
+In total, 16 of the 18 functional requirements are met and 2 are partly met (FR-03, FR-09). Of the 7 non-functional requirements, 5 are met, 1 is partly met (NFR-04) and 1 is not yet evaluated (NFR-02).
 
 ## 10. Limitations and future work
 - Real devices are supported but not yet installed: sensors can report over HTTPS or MQTT and plugs can be switched over MQTT, tested with a local broker only. The app is not hosted online: Oracle Always Free had no capacity in our home region, so the live app runs on the lab laptop and the website replays a recorded day. The server kit (`site/SERVER.md`) is ready for anyone who hosts it later.
 - The AC setpoint (rule 2) and the EV charger (rule 1) are being added (SCRUM-76); until then both rules fire but change nothing.
 - One building, one scenario day. Exam-week and holiday days are being written (SCRUM-82).
 - The scenario's grid carbon and sunshine values are illustrative; their sources are being checked (SCRUM-72).
-- Live carbon data depends on the Electricity Maps free tier. Without a key, fixed sample values are used.
+- Live grid carbon needs an Electricity Maps API key, and the team has none: SCRUM-19 and SCRUM-20 record that the API is now paid-only. Without a key the app uses the sample value in `scenarios/fallback-external.json` (550 gCO2/kWh, marked as estimated and not live). Weather from Open-Meteo stays live.
 - Planned next: a what-if planner (SCRUM-83, 84), a "best time to run" suggestion from the solar forecast (SCRUM-85), and comfort and anomaly rules (SCRUM-90, 91).
 
 ## 11. References
