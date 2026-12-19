@@ -52,6 +52,10 @@ Found before the formal test runs, by code review, the automated checks or the s
 | 19 Dec 2026 | Rules | Lights did not come back on when a room filled | Rehearsal | Minor | Rule 5 (SCRUM-77) |
 | 19 Dec 2026 | API (zones, devices, rules) | A list sent where text belongs gave a 500 instead of a validation message | Manual test TC-11 (SCRUM-60) | Minor | SCRUM-107, PR #71: 400 "<field> must be text"; TC-11 rerun and passed |
 | 19 Dec 2026 | API (every signed-in call) | Changing a password (`database/set_password.php`) did not end sessions opened with the old one ([live-site-checks.md](live-site-checks.md) P2) | Security pass (SCRUM-103) | Minor (security) | SCRUM-108: each session keeps a digest of the password hash it logged in with; a changed password gives 401 on the next call. Test `PasswordChangeSessionTest`; P2 rerun and passed |
+| 19 Dec 2026 | Dashboard | Switching a device or pressing a simulation button dropped keyboard focus to the top of the page | Accessibility audit (SCRUM-81) | Minor | SCRUM-116: focus goes back to the same switch or button |
+| 19 Dec 2026 | Zones, Rules | Closing the zone, device or rule form dropped keyboard focus to the top of the page | Accessibility audit (SCRUM-81) | Minor | SCRUM-117: focus goes back to the button that opened the form |
+| 19 Dec 2026 | Zones | The phone-only Details cell in the devices table had no column header | Accessibility audit (SCRUM-81), Lighthouse | Minor | SCRUM-118: a screen-reader-only "Details" header |
+| 19 Dec 2026 | Alerts | Read alerts were faded to 70%, so their grey text failed 4.5:1 contrast | Accessibility audit (SCRUM-81), Lighthouse and axe | Minor | SCRUM-119: read alerts keep full contrast; unread ones are bold and labelled |
 | 19 Dec 2026 | Rules | A charger paused at high carbon was never restarted, and a raised setpoint was never put back | Report review | Minor | Comfort rules 6 to 8 (SCRUM-90) |
 
 ## Accepted (known limitations)
