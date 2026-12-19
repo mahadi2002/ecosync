@@ -2,6 +2,20 @@
 .demo-banner { padding: 8px 16px; background: var(--primary-soft); border-bottom: 1px solid var(--border-strong); color: var(--text); font-size: .875rem; text-align: center; }
 .demo-banner a { display: inline-block; padding: 4px 0; color: var(--text); text-decoration: underline; text-decoration-color: var(--primary); text-decoration-thickness: 2px; }
 a.button#logout { display: inline-block; text-decoration: none; }
-/* Check-in page (a centred card): the notice sits at the top, clear of the theme button, and the card is centred below it. */
+/* One line on a phone (SCRUM-105): the note about local changes shows on wider screens only. */
+@media (max-width: 760px) {
+  .demo-banner { padding: 4px 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .demo-banner-note { display: none; }
+}
+/* The demo never calls the weather or carbon API, so the API status badge has nothing to say (SCRUM-105). */
+#api-status { display: none; }
+/* Check-in page (a centred card): the banner is a bar at the top that also holds the theme button, and the card sits below it. */
 body.auth { grid-template-rows: auto 1fr; }
-body.auth > .demo-banner { align-self: start; justify-self: stretch; margin: 52px -16px 0; border-radius: 0; }
+body.auth > .demo-banner { align-self: start; justify-self: stretch; min-height: 60px; margin: -24px -16px 0; padding: 16px 68px 16px 16px; border-radius: 0; }
+body.auth .theme-corner { top: 8px; }
+/* Check-in page: the demo's rooms as links, under the card's buttons */
+.demo-rooms { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
+.demo-rooms h2 { margin: 0 0 8px; font-size: 1rem; }
+.demo-rooms ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.demo-rooms a { display: inline-block; padding: 6px 14px; border: 1px solid var(--border-strong); border-radius: 999px; text-decoration: none; font-weight: 600; }
+.demo-rooms a:hover { background: var(--surface-2); }

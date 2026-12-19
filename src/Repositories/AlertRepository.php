@@ -18,12 +18,12 @@ class AlertRepository
      * same rule the dashboard uses; no row means empty) and when it last switched, from the
      * newest device_state_log row that has a sim_time (or $dayStart if there is none).
      *
-     * @return list<array{id: int, name: string, rated_watt: int, zone_name: string, occupied: int, watts: ?float, on_since: string}>
+     * @return list<array{id: int, name: string, rated_watt: int, safety_critical: bool, zone_name: string, occupied: int, watts: ?float, on_since: string}>
      */
     public function devicesOn(string $simTime, string $dayStart): array
     {
         $stmt = $this->pdo->prepare(
-            "SELECT d.id, d.name, d.rated_watt, z.name AS zone_name,
+            "SELECT d.id, d.name, d.rated_watt, d.safety_critical, z.name AS zone_name,
                     COALESCE((SELECT o.occupied FROM occupancy_log o
                               WHERE o.zone_id = d.zone_id AND o.sim_time <= ?
                               ORDER BY o.sim_time DESC, o.id DESC LIMIT 1), 0) AS occupied,
@@ -43,6 +43,7 @@ class AlertRepository
                 'id' => (int) $r['id'],
                 'name' => (string) $r['name'],
                 'rated_watt' => (int) $r['rated_watt'],
+                'safety_critical' => (bool) $r['safety_critical'],
                 'zone_name' => (string) $r['zone_name'],
                 'occupied' => (int) $r['occupied'],
                 'watts' => $r['watts'] === null ? null : (float) $r['watts'],
