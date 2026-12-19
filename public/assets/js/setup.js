@@ -1,0 +1,656 @@
+'use strict';
+
+// Set-up wizard (SCRUM-112): type of place, name and floors, units and rooms, appliances, summary.
+// Nothing is saved until "Save my place", which sends the whole place to POST api/setup.php in one
+// request (one transaction on the server). Names go into the page with textContent only.
+const $ = (id) => document.getElementById(id);
+const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
+const LAST_STEP = 5;
+const SINGLE = ['HOME', 'FLAT'];
+const PLACE_NAMES = { HOME: 'home', FLAT: 'flat', OFFICE_FLOOR: 'office floor', OFFICE_BUILDING: 'office building', SOCIETY: 'society' };
+const ROOM_TYPES = { HOME_ROOM: 'Home room', OFFICE: 'Office', CLASSROOM: 'Classroom', LAB: 'Lab', EV_BAY: 'EV bay' };
+const UNIT_TYPES = { FLAT: 'Flat', OFFICE: 'Office', SHOP: 'Shop', LAB: 'Lab', COMMON_AREA: 'Common area', OTHER: 'Other' };
+const HOME_ROOMS = [['Bedroom', 'HOME_ROOM'], ['Living room', 'HOME_ROOM'], ['Kitchen', 'HOME_ROOM'], ['Dining room', 'HOME_ROOM'], ['Bathroom', 'HOME_ROOM']];
+const OFFICE_ROOMS = [['Office room', 'OFFICE'], ['Meeting room', 'OFFICE'], ['Reception', 'OFFICE'], ['Server room', 'OFFICE']];
+// A starting guess for hours a day; the user changes it.
+const HOURS_BY_KEY = { refrigerator: 24, deep_freezer: 24, wifi_router: 24, cctv_dvr: 24, medical_equipment: 24, microwave: 0.5, electric_kettle: 0.5, clothes_iron: 0.5, rice_cooker: 1, geyser: 1, washing_machine: 1, water_pump: 1 };
+const HOURS_BY_CATEGORY = { FAN: 8, LIGHTING: 6, HVAC: 6, ENTERTAINMENT: 4, IT_LOAD: 8, REFRIGERATION: 24, KITCHEN: 1, WATER_PUMP: 1, EV_CHARGER: 3, OTHER: 2 };
+const LIMITS = { count: 50, hours: 24, minWatts: 1, maxWatts: 20000 };
+
+let me = null;
+let options = { needs_setup: false, can_save: true, tariff_bdt_per_kwh: 8, days_per_month: 30 };
+let catalogue = [];
+let state = freshState();
+let nextId = 0;
+
+function freshState() {
+  return { step: 1, type: null, name: '', floors: [] };
+}
+
+const uid = (prefix) => `${prefix}-${++nextId}`;
+const byKey = (key) => catalogue.find((a) => a.key === key) || null;
+const isSingle = () => SINGLE.includes(state.type);
+const fmt = (value, places) => String(Estimate.round(value, places));
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text; // never innerHTML: names come from users
+  return node;
+}
+
+function showMessage(text, isError) {
+  $('message').textContent = text;
+  $('message').classList.toggle('error', Boolean(isError));
+  $('message').setAttribute('role', isError ? 'alert' : 'status');
+  $('message').hidden = text === '';
+}
+
+// ---------- The place's shape ----------
+
+function newAppliance(key) {
+  const entry = byKey(key) || catalogue[0];
+  return {
+    key: entry.key,
+    name: entry.name,
+    count: 1,
+    watts: entry.typical_watts,
+    useAmps: false,
+    amps: '',
+    hours: HOURS_BY_KEY[entry.key] ?? HOURS_BY_CATEGORY[entry.category] ?? 2,
+  };
+}
+
+const newUnit = (name, type) => ({ name, type, rooms: [] });
+
+function defaultFloors(type) {
+  if (type === 'OFFICE_FLOOR') return [{ label: 'Floor 1', units: [newUnit('Office 1', 'OFFICE')] }];
+  if (type === 'OFFICE_BUILDING') return [{ label: 'Ground floor', units: [newUnit('Office 1', 'OFFICE')] }];
+  if (type === 'SOCIETY') return [{ label: 'Block A, floor 1', units: [newUnit('Flat A1', 'FLAT')] }];
+  return [{ label: 'Main floor', units: [newUnit('', type === 'FLAT' ? 'FLAT' : 'OTHER')] }];
+}
+
+// Keeps what the user typed when the type changes: a home or flat keeps every room in one unit,
+// an office floor keeps its first floor.
+function setType(type) {
+  const rooms = state.floors.flatMap((f) => f.units.flatMap((u) => u.rooms));
+  state.type = type;
+  if (SINGLE.includes(type)) {
+    state.floors = defaultFloors(type);
+    state.floors[0].units[0].rooms = rooms;
+  } else if (state.floors.length === 0 || (state.floors.length === 1 && state.floors[0].label === 'Main floor')) {
+    state.floors = defaultFloors(type);
+    state.floors[0].units[0].rooms = rooms;
+  } else if (type === 'OFFICE_FLOOR') {
+    state.floors = state.floors.slice(0, 1);
+  }
+}
+
+function roomPresets() {
+  return ['OFFICE_FLOOR', 'OFFICE_BUILDING'].includes(state.type) ? OFFICE_ROOMS : HOME_ROOMS;
+}
+
+// "Bedroom", then "Bedroom 2", "Bedroom 3" in the same unit.
+function freeName(base, taken) {
+  const used = new Set(taken.map((n) => n.trim().toLowerCase()));
+  if (!used.has(base.toLowerCase())) return base;
+  let i = 2;
+  while (used.has(`${base} ${i}`.toLowerCase())) i++;
+  return `${base} ${i}`;
+}
+
+function loadSample() {
+  const fan = (n, hours) => ({ ...newAppliance('ceiling_fan'), count: n, hours });
+  const bulb = (n, hours) => ({ ...newAppliance('led_bulb'), count: n, hours });
+  state = freshState();
+  state.type = 'FLAT';
+  state.name = 'Sample flat';
+  state.floors = defaultFloors('FLAT');
+  state.floors[0].units[0].rooms = [
+    { name: 'Bedroom', type: 'HOME_ROOM', appliances: [fan(1, 8), bulb(2, 5)] },
+    { name: 'Living room', type: 'HOME_ROOM', appliances: [fan(2, 10), { ...newAppliance('led_tube'), count: 1, hours: 6 }, { ...newAppliance('tv_led_32'), hours: 4 }, { ...newAppliance('refrigerator') }] },
+  ];
+  document.querySelector('input[name="type"][value="FLAT"]').checked = true;
+  goTo(2);
+  showMessage('Sample flat loaded. Press Next to walk through it and change anything you like. It is saved only if you press Save my place at the end.', false);
+}
+
+// ---------- Steps ----------
+
+function goTo(step, focus = true) {
+  state.step = step;
+  for (let i = 1; i <= LAST_STEP; i++) $(`step-${i}`).hidden = i !== step;
+  document.querySelectorAll('#steps li').forEach((li) => {
+    const n = Number(li.dataset.step);
+    li.classList.toggle('done', n < step);
+    if (n === step) li.setAttribute('aria-current', 'step');
+    else li.removeAttribute('aria-current');
+  });
+  $('back').hidden = step === 1;
+  $('next').hidden = step === LAST_STEP;
+  $('save').hidden = step !== LAST_STEP;
+  showMessage('', false);
+  ({ 2: renderNameStep, 3: renderUnits, 4: renderAppliances, 5: renderSummary }[step] || (() => {}))();
+  if (focus) $(`step-${step}-title`).focus();
+}
+
+function fail(text, field) {
+  showMessage(text, true);
+  if (field) {
+    field.setAttribute('aria-invalid', 'true');
+    field.focus();
+    field.addEventListener('input', () => field.removeAttribute('aria-invalid'), { once: true });
+  }
+  return false;
+}
+
+function checkStep(step) {
+  if (step === 1) {
+    return state.type ? true : fail('Choose the type of place.', document.querySelector('input[name="type"]'));
+  }
+  if (step === 2) {
+    state.name = $('place-name').value.trim();
+    if (state.name === '') return fail('Give the place a name.', $('place-name'));
+    if (isSingle()) return true;
+    const seen = new Set();
+    for (const [i, floor] of state.floors.entries()) {
+      const input = $(`floor-${i}`);
+      const label = floor.label.trim();
+      if (label === '') return fail('Give every floor a label.', input);
+      if (seen.has(label.toLowerCase())) return fail(`Two floors are called "${label}".`, input);
+      seen.add(label.toLowerCase());
+    }
+    return state.floors.length > 0 || fail('Add at least one floor.', $('floor-add'));
+  }
+  if (step === 3) {
+    for (const floor of state.floors) {
+      const unitNames = new Set();
+      for (const unit of floor.units) {
+        if (!isSingle()) {
+          const name = unit.name.trim();
+          if (name === '') return fail(`Give every unit on ${floor.label} a name.`, $(unit.inputId));
+          if (unitNames.has(name.toLowerCase())) return fail(`${floor.label} has two units called "${name}".`, $(unit.inputId));
+          unitNames.add(name.toLowerCase());
+        }
+        if (unit.rooms.length === 0) return fail(isSingle() ? 'Add at least one room.' : `Add at least one room to ${unit.name}.`, $(unit.addId));
+        const roomNames = new Set();
+        for (const room of unit.rooms) {
+          const name = room.name.trim();
+          if (name === '') return fail('Give every room a name.', $(room.inputId));
+          if (roomNames.has(name.toLowerCase())) return fail(`Two rooms are called "${name}". Give each room its own name.`, $(room.inputId));
+          roomNames.add(name.toLowerCase());
+        }
+      }
+    }
+    return true;
+  }
+  if (step === 4) {
+    for (const room of allRooms()) {
+      for (const a of room.appliances) {
+        const where = `${room.name}, ${a.name || 'appliance'}`;
+        if (!Number.isInteger(a.count) || a.count < 1 || a.count > LIMITS.count) return fail(`${where}: how many must be from 1 to ${LIMITS.count}.`, $(a.countId));
+        if (!Number.isFinite(a.hours) || a.hours < 0 || a.hours > LIMITS.hours) return fail(`${where}: hours a day must be from 0 to 24.`, $(a.hoursId));
+        const w = wattsOf(a);
+        if (!Number.isInteger(w) || w < LIMITS.minWatts || w > LIMITS.maxWatts) {
+          return fail(a.useAmps ? `${where}: amps must give 1 to 20000 W (about 0.01 to 90.9 A).` : `${where}: watts must be a whole number from 1 to 20000.`, $(a.useAmps ? a.ampsId : a.wattsId));
+        }
+        if (a.name.trim().length > 90) return fail(`${where}: the name must be 90 characters or fewer.`, $(a.nameId));
+      }
+    }
+    return true;
+  }
+  return true;
+}
+
+function allRooms() {
+  return state.floors.flatMap((f) => f.units.flatMap((u) => u.rooms.map((r) => Object.assign(r, { floorLabel: f.label, unitName: u.name }))));
+}
+
+function wattsOf(a) {
+  if (a.useAmps) {
+    const amps = Number(a.amps);
+    return a.amps === '' || !Number.isFinite(amps) ? NaN : Estimate.wattsFromAmps(amps);
+  }
+  return a.watts;
+}
+
+// ---------- Step 2: name and floors ----------
+
+function renderNameStep() {
+  $('place-name').value = state.name;
+  $('name-hint').textContent = `For example "${state.type === 'FLAT' ? 'Flat 4B' : state.type === 'HOME' ? 'Our home' : state.type === 'SOCIETY' ? 'Green Society' : 'Lake Tower'}".`;
+  $('single-note').hidden = !isSingle();
+  $('floors-block').hidden = isSingle();
+  if (isSingle()) return;
+  $('floors-hint').textContent = state.type === 'OFFICE_FLOOR'
+    ? 'An office floor has one floor. Give it the label people use, for example "Level 7".'
+    : state.type === 'SOCIETY'
+      ? 'Add one entry for each floor you manage. With several buildings, put the building in the label, for example "Block A, floor 2".'
+      : 'Add one entry for each floor, for example "Ground floor", "Level 1".';
+  $('floor-add').hidden = state.type === 'OFFICE_FLOOR';
+  const list = $('floor-list');
+  list.replaceChildren();
+  state.floors.forEach((floor, i) => {
+    const li = el('li', 'edit-row');
+    const label = el('label', 'sr-only', `Floor ${i + 1} label`);
+    label.htmlFor = `floor-${i}`;
+    const input = el('input');
+    input.id = `floor-${i}`;
+    input.maxLength = 50;
+    input.value = floor.label;
+    input.addEventListener('input', () => { floor.label = input.value; });
+    li.append(label, input);
+    if (state.floors.length > 1) {
+      const remove = el('button', 'secondary small', 'Remove');
+      remove.type = 'button';
+      remove.setAttribute('aria-label', `Remove floor ${floor.label || i + 1}`);
+      remove.addEventListener('click', () => {
+        state.floors.splice(i, 1);
+        renderNameStep();
+        $('floor-add').focus();
+      });
+      li.append(remove);
+    }
+    list.append(li);
+  });
+}
+
+$('floor-add').addEventListener('click', () => {
+  if (state.floors.length >= 50) {
+    showMessage('A set-up can have up to 50 floors.', true);
+    return;
+  }
+  const label = freeName(`Floor ${state.floors.length + 1}`, state.floors.map((f) => f.label));
+  state.floors.push({ label, units: [newUnit(state.type === 'SOCIETY' ? 'Flat 1' : 'Office 1', state.type === 'SOCIETY' ? 'FLAT' : 'OFFICE')] });
+  renderNameStep();
+  $(`floor-${state.floors.length - 1}`).focus();
+});
+
+// ---------- Step 3: units and rooms ----------
+
+function select(id, choices, value, onChange) {
+  const node = el('select');
+  node.id = id;
+  for (const [key, text] of Object.entries(choices)) {
+    const option = el('option', '', text);
+    option.value = key;
+    node.append(option);
+  }
+  node.value = value;
+  node.addEventListener('change', () => onChange(node.value));
+  return node;
+}
+
+function field(labelText, control, className) {
+  const wrap = el('div', className || 'field');
+  const label = el('label', '', labelText);
+  label.htmlFor = control.id;
+  wrap.append(label, control);
+  return wrap;
+}
+
+function textInput(id, value, max, onInput) {
+  const input = el('input');
+  input.id = id;
+  input.maxLength = max;
+  input.value = value;
+  input.autocomplete = 'off';
+  input.addEventListener('input', () => onInput(input.value));
+  return input;
+}
+
+function renderUnits() {
+  $('rooms-hint').textContent = isSingle()
+    ? 'Add the rooms you want to manage. Tap a name to add it, or add another room and type its name.'
+    : 'Each floor has units (an office, a shop, a flat), and each unit has rooms.';
+  const area = $('units-area');
+  area.replaceChildren();
+  state.floors.forEach((floor) => {
+    const floorBox = el('section', 'floor-box');
+    if (!isSingle()) floorBox.append(el('h3', 'sub-title', floor.label));
+    floor.units.forEach((unit, u) => floorBox.append(unitCard(floor, unit, u)));
+    if (!isSingle()) {
+      const addUnit = el('button', 'secondary', `Add a unit on ${floor.label}`);
+      addUnit.type = 'button';
+      addUnit.addEventListener('click', () => {
+        if (floor.units.length >= 50) {
+          showMessage('A floor can have up to 50 units.', true);
+          return;
+        }
+        const base = state.type === 'SOCIETY' ? 'Flat' : 'Office';
+        const unitType = state.type === 'SOCIETY' ? 'FLAT' : 'OFFICE';
+        floor.units.push(newUnit(freeName(`${base} ${floor.units.length + 1}`, floor.units.map((x) => x.name)), unitType));
+        renderUnits();
+        $(floor.units[floor.units.length - 1].inputId).focus();
+      });
+      floorBox.append(addUnit);
+    }
+    area.append(floorBox);
+  });
+}
+
+function unitCard(floor, unit, u) {
+  const card = el('div', 'unit-card');
+  if (!isSingle()) {
+    const head = el('div', 'form-grid unit-head');
+    unit.inputId = uid('unit-name');
+    head.append(field('Unit name', textInput(unit.inputId, unit.name, 100, (v) => { unit.name = v; })));
+    head.append(field('Unit type', select(uid('unit-type'), UNIT_TYPES, unit.type, (v) => { unit.type = v; })));
+    card.append(head);
+    if (floor.units.length > 1) {
+      const remove = el('button', 'secondary small', 'Remove unit');
+      remove.type = 'button';
+      remove.setAttribute('aria-label', `Remove unit ${unit.name}`);
+      remove.addEventListener('click', () => {
+        floor.units.splice(u, 1);
+        renderUnits();
+      });
+      card.append(remove);
+    }
+  }
+
+  const list = el('ul', 'room-list');
+  list.setAttribute('aria-label', isSingle() ? 'Rooms' : `Rooms in ${unit.name}`);
+  unit.rooms.forEach((room, r) => {
+    const li = el('li', 'room-row');
+    room.inputId = uid('room-name');
+    li.append(field('Room name', textInput(room.inputId, room.name, 100, (v) => { room.name = v; })));
+    li.append(field('Room type', select(uid('room-type'), ROOM_TYPES, room.type, (v) => { room.type = v; })));
+    const remove = el('button', 'secondary small', 'Remove');
+    remove.type = 'button';
+    remove.setAttribute('aria-label', `Remove room ${room.name}`);
+    remove.addEventListener('click', () => {
+      unit.rooms.splice(r, 1);
+      renderUnits();
+      $(unit.addId).focus();
+    });
+    li.append(remove);
+    list.append(li);
+  });
+  if (unit.rooms.length === 0) list.append(el('li', 'muted empty-row', 'No rooms yet.'));
+  card.append(list);
+
+  const chips = el('div', 'chips');
+  chips.setAttribute('role', 'group');
+  chips.setAttribute('aria-label', isSingle() ? 'Add a room' : `Add a room to ${unit.name}`);
+  const addRoom = (name, type) => {
+    if (unit.rooms.length >= 30) {
+      showMessage('A unit can have up to 30 rooms.', true);
+      return;
+    }
+    unit.rooms.push({ name: freeName(name, unit.rooms.map((x) => x.name)), type, appliances: [] });
+    renderUnits();
+    $(unit.rooms[unit.rooms.length - 1].inputId).focus();
+  };
+  roomPresets().forEach(([name, type], i) => {
+    const chip = el('button', 'secondary chip', `+ ${name}`);
+    chip.type = 'button';
+    if (i === 0) unit.addId = chip.id = uid('room-add');
+    chip.addEventListener('click', () => addRoom(name, type));
+    chips.append(chip);
+  });
+  const other = el('button', 'secondary chip', '+ Another room');
+  other.type = 'button';
+  other.addEventListener('click', () => addRoom('Room', roomPresets()[0][1]));
+  chips.append(other);
+  card.append(chips);
+  return card;
+}
+
+// ---------- Step 4: appliances ----------
+
+function renderAppliances() {
+  const area = $('appliances-area');
+  area.replaceChildren();
+  for (const room of allRooms()) {
+    const card = el('section', 'room-card');
+    const title = el('h3', 'sub-title', room.name);
+    card.append(title);
+    if (!isSingle()) card.append(el('p', 'muted room-path', `${room.floorLabel}, ${room.unitName}`));
+    const list = el('div', 'appliance-list');
+    room.appliances.forEach((a, i) => list.append(applianceRow(room, a, i)));
+    if (room.appliances.length === 0) list.append(el('p', 'muted empty-row', 'No appliances yet.'));
+    card.append(list);
+    const add = el('button', 'secondary', `Add an appliance to ${room.name}`);
+    add.type = 'button';
+    room.addApplianceId = add.id = uid('appliance-add');
+    add.addEventListener('click', () => {
+      if (room.appliances.length >= 30) {
+        showMessage('A room can have up to 30 appliance rows.', true);
+        return;
+      }
+      room.appliances.push(newAppliance('ceiling_fan'));
+      renderAppliances();
+      $(room.appliances[room.appliances.length - 1].keyId).focus();
+    });
+    card.append(add);
+    area.append(card);
+  }
+}
+
+function numberInput(id, value, attrs, onInput) {
+  const input = el('input');
+  input.id = id;
+  input.type = 'number';
+  input.inputMode = attrs.step === '1' ? 'numeric' : 'decimal';
+  Object.assign(input, { min: attrs.min, max: attrs.max, step: attrs.step });
+  input.value = value;
+  input.addEventListener('input', () => onInput(input.value));
+  return input;
+}
+
+function applianceRow(room, a, i) {
+  const row = el('fieldset', 'appliance-row');
+  const legend = el('legend', 'sr-only', `${room.name}, appliance ${i + 1}`);
+  row.append(legend);
+  const grid = el('div', 'appliance-grid');
+
+  a.keyId = uid('appliance');
+  const choices = Object.fromEntries(catalogue.map((c) => [c.key, c.name]));
+  const hint = el('p', 'hint label-hint', (byKey(a.key) || {}).label_hint || '');
+  const kwh = el('p', 'row-kwh');
+  const ampsNote = el('p', 'hint');
+  const update = () => {
+    const w = wattsOf(a);
+    ampsNote.textContent = a.useAmps ? (Number.isInteger(w) && w > 0 ? `About ${w} W (estimated from amps)` : 'Type the amps from the label') : '';
+    kwh.textContent = Number.isFinite(w) && Number.isFinite(a.hours) && Number.isInteger(a.count)
+      ? `${fmt(Estimate.kwhPerDay(w, a.hours, a.count), 2)} kWh a day`
+      : '';
+  };
+
+  const keySelect = select(a.keyId, choices, a.key, (key) => {
+    const fresh = newAppliance(key);
+    Object.assign(a, { key, name: fresh.name, watts: fresh.watts, hours: fresh.hours });
+    renderAppliances();
+    $(a.keyId).focus();
+  });
+  grid.append(field('Appliance', keySelect, 'field wide'));
+  a.nameId = uid('appliance-name');
+  grid.append(field('Name', textInput(a.nameId, a.name, 90, (v) => { a.name = v; }), 'field wide'));
+  a.countId = uid('count');
+  grid.append(field('How many', numberInput(a.countId, a.count, { min: 1, max: LIMITS.count, step: '1' }, (v) => { a.count = Number(v); update(); })));
+  a.wattsId = uid('watts');
+  a.ampsId = uid('amps');
+  const watts = field('Watts (W)', numberInput(a.wattsId, a.watts, { min: 1, max: LIMITS.maxWatts, step: '1' }, (v) => { a.watts = Number(v); update(); }));
+  const amps = field('Amps (A)', numberInput(a.ampsId, a.amps, { min: 0.01, max: 90.9, step: '0.01' }, (v) => { a.amps = v; update(); }));
+  watts.hidden = a.useAmps;
+  amps.hidden = !a.useAmps;
+  grid.append(watts, amps);
+  a.hoursId = uid('hours');
+  grid.append(field('Hours a day', numberInput(a.hoursId, a.hours, { min: 0, max: 24, step: '0.5' }, (v) => { a.hours = v === '' ? NaN : Number(v); update(); })));
+  row.append(grid);
+
+  const ampsBox = el('label', 'check inline-check');
+  const ampsCheck = el('input');
+  ampsCheck.type = 'checkbox';
+  ampsCheck.checked = a.useAmps;
+  ampsCheck.addEventListener('change', () => {
+    a.useAmps = ampsCheck.checked;
+    watts.hidden = a.useAmps;
+    amps.hidden = !a.useAmps;
+    update();
+    $(a.useAmps ? a.ampsId : a.wattsId).focus();
+  });
+  ampsBox.append(ampsCheck, document.createTextNode(' My label shows amps (A), not watts'));
+  row.append(ampsBox, ampsNote, hint);
+
+  const foot = el('div', 'row-foot');
+  const remove = el('button', 'secondary small', 'Remove');
+  remove.type = 'button';
+  remove.setAttribute('aria-label', `Remove ${a.name} from ${room.name}`);
+  remove.addEventListener('click', () => {
+    room.appliances.splice(i, 1);
+    renderAppliances();
+    $(room.addApplianceId).focus();
+  });
+  foot.append(kwh, remove);
+  row.append(foot);
+  update();
+  return row;
+}
+
+// ---------- Step 5: summary and save ----------
+
+function renderSummary() {
+  const rows = $('summary-rows');
+  rows.replaceChildren();
+  let daily = 0;
+  let devices = 0;
+  const rooms = allRooms();
+  for (const room of rooms) {
+    if (room.appliances.length === 0) {
+      const tr = el('tr');
+      tr.append(cell(room.name, 'Room'), cell('No appliances', 'Appliance'), cell('-', 'Count', 'num'), cell('-', 'Watts', 'num'), cell('-', 'Hours a day', 'num'), cell('0', 'kWh a day', 'num'));
+      rows.append(tr);
+    }
+    for (const a of room.appliances) {
+      const w = wattsOf(a);
+      const kwh = Estimate.kwhPerDay(w, a.hours, a.count);
+      daily += kwh;
+      devices += a.count;
+      const tr = el('tr');
+      tr.append(
+        cell(room.name, 'Room'),
+        cell(a.name, 'Appliance'),
+        cell(String(a.count), 'Count', 'num'),
+        cell(a.useAmps ? `${w} (est.)` : String(w), 'Watts', 'num'),
+        cell(String(a.hours), 'Hours a day', 'num'),
+        cell(fmt(kwh, 2), 'kWh a day', 'num'),
+      );
+      rows.append(tr);
+    }
+  }
+  const monthly = Estimate.monthlyKwh(daily);
+  const tariff = Number(options.tariff_bdt_per_kwh);
+  $('summary-line').textContent = `${state.name}, a ${PLACE_NAMES[state.type]} with ${rooms.length} room${rooms.length === 1 ? '' : 's'} and ${devices} appliance${devices === 1 ? '' : 's'}.`;
+  $('sum-daily').textContent = fmt(daily, 2);
+  $('sum-monthly').textContent = fmt(monthly, 1);
+  $('sum-monthly-sub').textContent = `kWh over ${Estimate.DAYS_PER_MONTH} days`;
+  $('sum-bill').textContent = `${Math.round(monthly * tariff).toLocaleString('en-US')} BDT`;
+  $('sum-tariff').textContent = `at ${tariff} BDT per kWh`;
+  $('save-note').hidden = options.can_save;
+  $('save-note').textContent = options.can_save ? '' : 'The demo account cannot save places. Sign up for your own account to save yours.';
+  $('save').disabled = !options.can_save;
+}
+
+function cell(text, label, className) {
+  const td = el('td', className, text);
+  td.dataset.label = label;
+  return td;
+}
+
+function payload() {
+  const rooms = (unit) => unit.rooms.map((room) => ({
+    name: room.name.trim(),
+    type: room.type,
+    appliances: room.appliances.map((a) => ({
+      appliance_key: a.key,
+      name: a.name.trim(),
+      count: a.count,
+      hours: a.hours,
+      ...(a.useAmps ? { amps: Number(a.amps) } : { rated_watt: a.watts }),
+    })),
+  }));
+  const base = { type: state.type, name: state.name };
+  if (isSingle()) return { ...base, rooms: rooms(state.floors[0].units[0]) };
+  return {
+    ...base,
+    floors: state.floors.map((f) => ({ label: f.label.trim(), units: f.units.map((u) => ({ name: u.name.trim(), type: u.type, rooms: rooms(u) })) })),
+  };
+}
+
+async function save() {
+  for (let step = 1; step < LAST_STEP; step++) {
+    if (!checkStep(step)) {
+      goTo(step);
+      checkStep(step);
+      return;
+    }
+  }
+  $('save').disabled = true;
+  showMessage('Saving...', false);
+  try {
+    const result = await Api.post('api/setup.php', payload());
+    const e = result.estimate;
+    $('wizard').hidden = true;
+    $('steps').hidden = true;
+    showMessage('', false);
+    $('done-line').textContent = `${result.site.name} is saved with ${result.rooms} room${result.rooms === 1 ? '' : 's'} and ${result.devices} appliance${result.devices === 1 ? '' : 's'}. `
+      + `Estimate: ${e.daily_kwh} kWh a day, ${e.monthly_kwh} kWh a month, about ${Number(e.monthly_bdt).toLocaleString('en-US')} BDT a month.`;
+    $('done-sensor-note').hidden = me.role === 'SUPER_ADMIN';
+    $('done').hidden = false;
+    $('done-title').focus();
+  } catch (error) {
+    showMessage(error.message, true);
+    $('save').disabled = !options.can_save;
+  }
+}
+
+// ---------- Wiring ----------
+
+$('place-types').addEventListener('change', (event) => {
+  if (event.target.name === 'type') setType(event.target.value);
+});
+$('place-name').addEventListener('input', () => { state.name = $('place-name').value; });
+$('sample').addEventListener('click', loadSample);
+$('wizard').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (state.step < LAST_STEP && checkStep(state.step)) goTo(state.step + 1);
+});
+$('back').addEventListener('click', () => {
+  if (state.step === 2) state.name = $('place-name').value.trim();
+  goTo(state.step - 1);
+});
+$('save').addEventListener('click', save);
+$('skip').addEventListener('click', () => {
+  // A user who skips the first-run wizard goes to the dashboard at the next login too.
+  try { if (me) localStorage.setItem(`ecosync-setup-skipped-${me.id}`, '1'); } catch { /* storage blocked */ }
+});
+
+async function loadOptions() {
+  [options, { appliances: catalogue }] = await Promise.all([Api.get('api/setup.php'), Api.get('api/appliances.php')]);
+}
+
+$('refresh').addEventListener('click', () => {
+  loadOptions().then(() => { if (state.step === LAST_STEP) renderSummary(); }).catch((error) => showMessage(error.message, true));
+});
+
+$('logout').addEventListener('click', async () => {
+  try {
+    await Api.post('api/auth/logout.php');
+    window.location.assign('login.html');
+  } catch (error) {
+    showMessage(error.message, true);
+  }
+});
+
+(async () => {
+  me = await Api.me();
+  $('who').textContent = me.full_name;
+  $('role').textContent = ROLE_NAMES[me.role];
+  $('users-link').hidden = me.role !== 'SUPER_ADMIN';
+  await loadOptions();
+  $('skip').textContent = options.needs_setup ? 'Skip for now' : 'Cancel';
+  goTo(1, false);
+  if (new URLSearchParams(window.location.search).get('sample') === '1') loadSample();
+})().catch((error) => showMessage(error.message, true));
