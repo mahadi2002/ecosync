@@ -46,6 +46,37 @@ final class ScenarioLevels
         return $state === null ? self::none() : $this->levels($state['csv_path'], $state['sim_time']);
     }
 
+    /**
+     * The running scenario's solar curve as a forecast for its whole day, one value per hour (the
+     * level at the start of each hour), plus the simulated time (SCRUM-85). Null when the scenario
+     * sets no solar values, so the dashboard uses the weather API's forecast instead.
+     *
+     * @return array{sim_time: string, forecast: list<array{hour: string, solar_w_m2: float}>}|null
+     */
+    public function solarForecast(): ?array
+    {
+        $state = $this->repo->scenarioAndTime();
+        if ($state === null || $state['csv_path'] === null) {
+            return null;
+        }
+        try {
+            $rows = $this->rows[$state['csv_path']] ??= $this->loader->load($state['csv_path']);
+        } catch (ScenarioException) {
+            return null;
+        }
+        $forecast = [];
+        for ($hour = 0; $hour < 24; $hour++) {
+            $forecast[] = ['hour' => sprintf('%02d:00', $hour), 'solar_w_m2' => ScenarioLoader::levelsAt($rows, $hour * 60)['solar']];
+        }
+        if (array_filter($forecast, static fn (array $f): bool => $f['solar_w_m2'] !== null) === []) {
+            return null;
+        }
+        return [
+            'sim_time' => $state['sim_time'],
+            'forecast' => array_map(static fn (array $f): array => ['hour' => $f['hour'], 'solar_w_m2' => $f['solar_w_m2'] ?? 0.0], $forecast),
+        ];
+    }
+
     /** @return array{carbon: int|null, solar: float|null} */
     private function levels(?string $csvPath, string $simTime): array
     {

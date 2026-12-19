@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Http\TextInput;
 use App\Exceptions\ConflictException;
 use App\Exceptions\ForbiddenException;
 use App\Exceptions\NotFoundException;
@@ -132,7 +133,7 @@ final class DeviceService
             throw new ValidationException('A valid zone_id is required.');
         }
 
-        $name = trim((string) ($input['name'] ?? ''));
+        $name = trim(TextInput::get($input, 'name'));
         if ($name === '') {
             throw new ValidationException('Device name is required.');
         }
@@ -140,7 +141,7 @@ final class DeviceService
             throw new ValidationException('Device name must be 100 characters or fewer.');
         }
 
-        $category = strtoupper(trim((string) ($input['category'] ?? '')));
+        $category = strtoupper(trim(TextInput::get($input, 'category')));
         if (!in_array($category, self::ALLOWED_CATEGORIES, true)) {
             throw new ValidationException(
                 'Invalid category. Allowed: ' . implode(', ', self::ALLOWED_CATEGORIES) . '.'
@@ -156,7 +157,7 @@ final class DeviceService
             throw new ValidationException('rated_watt must be a whole number from 1 to 20000.');
         }
 
-        $priority = strtoupper(trim((string) ($input['priority'] ?? 'LOW')));
+        $priority = strtoupper(trim(TextInput::get($input, 'priority', 'LOW')));
         if (!in_array($priority, self::ALLOWED_PRIORITIES, true)) {
             throw new ValidationException('Invalid priority. Allowed: HIGH, LOW.');
         }

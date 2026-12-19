@@ -6,20 +6,7 @@
 // and while it is being built, so nobody needs to know the condition and action codes.
 const $ = (id) => document.getElementById(id);
 const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
-const CONDITIONS = {
-  CARBON_HIGH: 'grid carbon is high',
-  ZONE_EMPTY: 'a zone is empty',
-  SOLAR_HIGH: 'solar output is high',
-  ZONE_OCCUPIED: 'a zone is in use',
-};
-const ACTIONS = {
-  PAUSE_EV_CHARGERS: 'pause the EV chargers',
-  RAISE_AC_SETPOINT_2C: 'raise the AC setpoint by 2 °C',
-  LIGHTS_OFF: 'switch the lights off',
-  START_DEFERRED_LOADS: 'start the delayed heavy loads',
-  LIGHTS_ON_OCCUPIED: 'switch back on the lights a rule switched off',
-};
-
+// CONDITIONS and ACTIONS (the rule words) come from rule-words.js, shared with the Planner (SCRUM-84).
 let me = null;
 let rules = [];
 let editingId = null;
