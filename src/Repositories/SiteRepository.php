@@ -104,6 +104,12 @@ final class SiteRepository
         $this->run('DELETE FROM sites WHERE id = ?', [$id], 'The site still has floors or rooms, so it cannot be deleted.');
     }
 
+    /** How many sites the user created; none means the set-up wizard opens after login (SCRUM-112). */
+    public function countSitesCreatedBy(int $userId): int
+    {
+        return $this->count('SELECT COUNT(*) FROM sites WHERE created_by = ?', $userId);
+    }
+
     public function countFloors(int $siteId): int
     {
         return $this->count('SELECT COUNT(*) FROM floors WHERE site_id = ?', $siteId);
