@@ -1,6 +1,6 @@
 -- EcoSync demo data (SCRUM-7). Run after schema.sql, on an empty database.
--- Contents: 1 Super Admin, 4 UIU zones and an EV bay, 13 devices, 5 settings, 8 rules,
--- 3 scenarios and the simulation clock.
+-- Contents: 1 Super Admin, the UIU campus site with 3 floors and their units, 4 UIU zones and
+-- an EV bay, 13 devices, 5 settings, 8 rules, 3 scenarios and the simulation clock.
 
 SET NAMES utf8mb4;
 START TRANSACTION;
@@ -11,13 +11,28 @@ START TRANSACTION;
 INSERT INTO users (full_name, email, password_hash, role, super_admin_flag, status) VALUES
 ('EcoSync Super Admin', 'superadmin@ecosync.local', '$2y$10$hdolH.1LE982S2f7FluWQeSvWsEsbndzEMMN1z1C0fYwr25SxCyvC', 'SUPER_ADMIN', 1, 'ACTIVE');
 
+-- SCRUM-110: the UIU floor is the first site, so it is the default one. One unit per floor,
+-- named like the floor, the same as migration 012 makes on an existing database.
+INSERT INTO sites (id, name, type, created_by) VALUES
+(1, 'UIU campus', 'CAMPUS', NULL);
+
+INSERT INTO floors (id, site_id, label, sort_order) VALUES
+(1, 1, 'Floor 0', 0),
+(2, 1, 'Floor 3', 3),
+(3, 1, 'Floor 4', 4);
+
+INSERT INTO units (id, floor_id, site_id, name, type) VALUES
+(1, 1, 1, 'Floor 0', 'OTHER'),
+(2, 2, 1, 'Floor 3', 'OTHER'),
+(3, 3, 1, 'Floor 4', 'OTHER');
+
 -- qr_token is generated on import, so no working QR secret is stored in Git.
-INSERT INTO zones (id, name, floor, type, description, qr_token) VALUES
-(1, 'Room 301',       '3', 'CLASSROOM', 'Classroom, follows the class routine', MD5(CONCAT(UUID(), RAND(), NOW(6)))),
-(2, 'Room 302',       '3', 'CLASSROOM', 'Classroom, follows the class routine', MD5(CONCAT(UUID(), RAND(), NOW(6)))),
-(3, 'Lab 4',          '4', 'LAB',       'Computer lab with 30 PCs and the floor server rack', MD5(CONCAT(UUID(), RAND(), NOW(6)))),
-(4, 'Faculty Office', '4', 'OFFICE',    'Shared faculty office', MD5(CONCAT(UUID(), RAND(), NOW(6)))),
-(5, 'Parking EV Bay', '0', 'EV_BAY', 'EV charging bay',  MD5(CONCAT(UUID(), RAND(), NOW(6))));
+INSERT INTO zones (id, site_id, unit_id, name, floor, type, description, qr_token) VALUES
+(1, 1, 2, 'Room 301',       '3', 'CLASSROOM', 'Classroom, follows the class routine', MD5(CONCAT(UUID(), RAND(), NOW(6)))),
+(2, 1, 2, 'Room 302',       '3', 'CLASSROOM', 'Classroom, follows the class routine', MD5(CONCAT(UUID(), RAND(), NOW(6)))),
+(3, 1, 3, 'Lab 4',          '4', 'LAB',       'Computer lab with 30 PCs and the floor server rack', MD5(CONCAT(UUID(), RAND(), NOW(6)))),
+(4, 1, 3, 'Faculty Office', '4', 'OFFICE',    'Shared faculty office', MD5(CONCAT(UUID(), RAND(), NOW(6)))),
+(5, 1, 1, 'Parking EV Bay', '0', 'EV_BAY', 'EV charging bay',  MD5(CONCAT(UUID(), RAND(), NOW(6))));
 
 -- rated_watt is the total for the group (Lights-301 = 12 tubes x 20 W).
 -- energy_kwh = rated_watt x active_hours / 1000.
