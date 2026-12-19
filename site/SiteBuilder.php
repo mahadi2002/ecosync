@@ -84,6 +84,7 @@ final class SiteBuilder
   Content-Security-Policy: default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
+  Strict-Transport-Security: max-age=31536000
 
 TXT;
 
@@ -356,20 +357,23 @@ TXT;
             return '<article class="' . $classes . '"><div class="feature-head"><h3>' . $e($f['name']) . '</h3>'
                 . $badge($f['status']) . '</div><p>' . $e($f['text']) . '</p>' . $link . '</article>';
         };
-        $grid = static function (array $list) use ($card): string {
+        // On phones each grid is a row to swipe through (SCRUM-106: the home page was 17 phone screens long);
+        // the wrapper is a focusable, labelled region so it can be scrolled from the keyboard too.
+        $grid = static function (array $list, string $label) use ($card): string {
             $html = '';
             foreach (self::featureSpans(array_values($list)) as $i => $span) {
                 $html .= $card(array_values($list)[$i], $span);
             }
-            return '<div class="features">' . $html . '</div>';
+            return '<p class="swipe-hint">Swipe for more</p><div class="swipe" tabindex="0" role="region" aria-label="' . $label . '">'
+                . '<div class="features">' . $html . '</div></div>';
         };
         $now = array_filter($features, static fn (array $f): bool => !in_array($f['status'], self::FEATURE_NEXT, true));
         $next = array_filter($features, static fn (array $f): bool => in_array($f['status'], self::FEATURE_NEXT, true));
         $used = array_values(array_unique(array_column($features, 'status')));
         $legend = array_values(array_filter(array_keys(self::FEATURE_STATUS), static fn (string $s): bool => in_array($s, $used, true)));
         return '<div class="legend">' . implode('', array_map($badge, $legend)) . '</div>' . "\n"
-            . $grid($now) . "\n"
-            . ($next === [] ? '' : '<h3 class="subhead">On the way</h3>' . "\n" . $grid($next));
+            . $grid($now, 'Features working today') . "\n"
+            . ($next === [] ? '' : '<h3 class="subhead">On the way</h3>' . "\n" . $grid($next, 'Features on the way'));
     }
 
     /**

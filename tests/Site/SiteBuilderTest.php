@@ -79,6 +79,7 @@ final class SiteBuilderTest extends TestCase
         $this->assertStringContainsString("/*\n  Content-Security-Policy: default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'\n", $headers);
         $this->assertStringContainsString('  X-Content-Type-Options: nosniff', $headers);
         $this->assertStringContainsString('  Referrer-Policy: no-referrer', $headers);
+        $this->assertStringContainsString('  Strict-Transport-Security: max-age=31536000', $headers, 'SCRUM-106: HSTS');
     }
 
     public function testOutIsEmptiedFirst(): void
