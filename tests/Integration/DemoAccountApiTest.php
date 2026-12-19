@@ -37,6 +37,8 @@ final class DemoAccountApiTest extends HttpApiTestCase
         self::assertSame(403, $this->call('GET', 'api/users.php')[0], 'no user management');
         self::assertSame(403, $this->call('POST', 'api/simulation/control.php', ['action' => 'reset'], $csrf)[0], 'no clock control');
         self::assertSame(403, $this->call('POST', 'api/rules.php', ['name' => 'x'], $csrf)[0], 'no rule changes');
+        self::assertSame(403, $this->call('POST', 'api/savings/whatif.php', ['rule_ids' => [1], 'scenario' => 'uiu-weekday.csv'], $csrf)[0],
+            'no what-if: it replays the shared simulation (SCRUM-84)');
 
         $rack = (int) $this->pdo()->query("SELECT id FROM devices WHERE name = 'Server Rack'")->fetchColumn();
         [$status, , $body] = $this->call('POST', "api/devices/toggle.php?id=$rack", ['state' => 'OFF'], $csrf);

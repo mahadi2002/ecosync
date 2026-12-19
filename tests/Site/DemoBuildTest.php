@@ -224,7 +224,7 @@ final class DemoBuildTest extends TestCase
     {
         unlink($this->root . '/public/zones.html');
         unlink($this->root . '/public/assets/js/zones.js');
-        foreach (['dashboard', 'reports', 'alerts', 'rules'] as $page) {
+        foreach (['dashboard', 'reports', 'planner', 'alerts', 'rules'] as $page) {
             $html = (string) file_get_contents($this->root . "/public/$page.html");
             file_put_contents($this->root . "/public/$page.html", preg_replace('~<a href="zones\.html"[^>]*>Zones</a>~', '', $html));
         }
