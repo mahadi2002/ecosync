@@ -9,7 +9,7 @@
   {"id": "weekly-report", "name": "Printable weekly report", "status": "live", "text": "A one-page weekly summary to print or save as a PDF (in the app, not the online demo)."},
   {"id": "live-app", "name": "Live mode, sensor keys and a demo account", "status": "local", "wide": true, "text": "The app can run on the real clock and take readings from real meters and plugs; it runs on the team laptop, since there is no live server.", "link": "docs.html#api", "link_text": "Sensor API reference"},
   {"id": "real-devices", "name": "Real devices over MQTT", "status": "in_progress", "text": "Smart plugs switched through an MQTT broker, tested with a local broker but not yet with real plugs."},
-  {"id": "ev-ac", "name": "EV charger and AC setpoint", "status": "in_progress", "text": "Rules 1 and 2 now act on these in the app; the online demo's recorded day gets them next."},
+  {"id": "ev-ac", "name": "EV charger and AC setpoint", "status": "live", "text": "At high carbon, rule 1 pauses the EV charger and rule 2 raises each running AC from 24 to 26 °C."},
   {"id": "lights-back", "name": "Lights back on when a room fills", "status": "in_progress", "text": "Lights that rule 3 switched off will come back on when someone checks in."},
   {"id": "best-time", "name": "Best time to run", "status": "soon", "text": "A solar forecast will suggest the best time to run heavy loads."},
   {"id": "planner", "name": "What-if planner", "status": "soon", "text": "Try a rule change and see its effect before you save it."}
