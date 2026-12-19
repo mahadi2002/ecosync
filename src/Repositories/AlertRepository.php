@@ -23,10 +23,16 @@ class AlertRepository
     public function devicesOn(string $simTime, string $dayStart): array
     {
         $stmt = $this->pdo->prepare(
-            "SELECT d.id, d.name, d.rated_watt, z.name AS zone_name,
+            "SELECT d.id, d.name, d.category, d.rated_watt, d.safety_critical, z.name AS zone_name,
                     COALESCE((SELECT o.occupied FROM occupancy_log o
                               WHERE o.zone_id = d.zone_id AND o.sim_time <= ?
                               ORDER BY o.sim_time DESC, o.id DESC LIMIT 1), 0) AS occupied,
+                    COALESCE((SELECT o.occupied FROM occupancy_log o
+                              WHERE o.zone_id = d.zone_id AND o.sim_time <= ? - INTERVAL 60 MINUTE
+                              ORDER BY o.sim_time DESC, o.id DESC LIMIT 1), 0)
+                    + (SELECT COUNT(*) FROM occupancy_log o
+                       WHERE o.zone_id = d.zone_id AND o.occupied = 1
+                         AND o.sim_time > ? - INTERVAL 60 MINUTE AND o.sim_time <= ?) AS used_last_hour,
                     (SELECT r.watts FROM energy_readings r
                      WHERE r.device_id = d.id AND r.sim_time <= ?
                      ORDER BY r.sim_time DESC, r.id DESC LIMIT 1) AS watts,
@@ -36,15 +42,19 @@ class AlertRepository
              FROM devices d JOIN zones z ON z.id = d.zone_id
              WHERE d.state = 'ON'"
         );
-        $stmt->execute([$simTime, $simTime, $simTime, $dayStart]);
+        $stmt->execute([$simTime, $simTime, $simTime, $simTime, $simTime, $simTime, $dayStart]);
         $rows = [];
         foreach ($stmt->fetchAll() as $r) {
             $rows[] = [
                 'id' => (int) $r['id'],
                 'name' => (string) $r['name'],
+                'category' => (string) $r['category'],
                 'rated_watt' => (int) $r['rated_watt'],
+                'safety_critical' => (int) $r['safety_critical'] === 1,
                 'zone_name' => (string) $r['zone_name'],
                 'occupied' => (int) $r['occupied'],
+                // SCRUM-91: empty for the whole last hour (not in use then, and no check-in since)
+                'empty_for_hour' => (int) $r['occupied'] === 0 && (int) $r['used_last_hour'] === 0,
                 'watts' => $r['watts'] === null ? null : (float) $r['watts'],
                 'on_since' => (string) $r['on_since'],
             ];
@@ -97,6 +107,75 @@ class AlertRepository
             $deviceId, $type, $severity, $message, $simTime,
             $type, $deviceId, self::byMessage($type) ? 1 : 0, $message,
         ]);
+        return $stmt->rowCount() === 1;
+    }
+
+    /**
+     * Usual watts per device per hour of day (SCRUM-91): the median, over the 7 days before $dayStart,
+     * of each day's average for that hour. One query for every device; days with no reading for an
+     * hour do not count. Empty when there is no earlier day (a single simulated day has none).
+     *
+     * @return array<int, array<int, float>> device id => hour (0-23) => watts
+     */
+    public function hourlyBaseline(string $dayStart): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT device_id, HOUR(sim_time) AS h, DATE(sim_time) AS d, AVG(watts) AS w
+             FROM energy_readings
+             WHERE sim_time >= ? - INTERVAL 7 DAY AND sim_time < ?
+             GROUP BY device_id, DATE(sim_time), HOUR(sim_time)'
+        );
+        $stmt->execute([$dayStart, $dayStart]);
+        $days = [];
+        foreach ($stmt->fetchAll() as $r) {
+            $days[(int) $r['device_id']][(int) $r['h']][] = (float) $r['w'];
+        }
+        $baseline = [];
+        foreach ($days as $deviceId => $hours) {
+            foreach ($hours as $hour => $values) {
+                sort($values);
+                $n = count($values);
+                $baseline[$deviceId][$hour] = $n % 2 === 1 ? $values[intdiv($n, 2)] : ($values[$n / 2 - 1] + $values[$n / 2]) / 2;
+            }
+        }
+        return $baseline;
+    }
+
+    /**
+     * The latest $count readings of each device in the hour up to $simTime, newest first (SCRUM-91).
+     *
+     * @return array<int, list<float>> device id => watts
+     */
+    public function latestReadings(string $simTime, int $count): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT device_id, watts FROM (
+                 SELECT device_id, watts,
+                        ROW_NUMBER() OVER (PARTITION BY device_id ORDER BY sim_time DESC, id DESC) AS rn
+                 FROM energy_readings WHERE sim_time <= ? AND sim_time > ? - INTERVAL 60 MINUTE
+             ) recent WHERE rn <= ? ORDER BY device_id, rn'
+        );
+        $stmt->execute([$simTime, $simTime, $count]);
+        $out = [];
+        foreach ($stmt->fetchAll() as $r) {
+            $out[(int) $r['device_id']][] = (float) $r['watts'];
+        }
+        return $out;
+    }
+
+    /**
+     * Adds the alert unless one of the same type already exists for the device on that simulated
+     * day, read or not (SCRUM-91: one ANOMALY per device per day). True if added.
+     */
+    public function insertOncePerSimDay(string $type, int $deviceId, string $severity, string $message, string $simTime): bool
+    {
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO alerts (device_id, type, severity, message, sim_time)
+             SELECT ?, ?, ?, ?, ? FROM DUAL
+             WHERE NOT EXISTS (SELECT 1 FROM alerts
+                               WHERE type = ? AND device_id = ? AND DATE(sim_time) = DATE(?))'
+        );
+        $stmt->execute([$deviceId, $type, $severity, $message, $simTime, $type, $deviceId, $simTime]);
         return $stmt->rowCount() === 1;
     }
 
