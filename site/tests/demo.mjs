@@ -60,6 +60,12 @@ try {
   check((await dash.locator('#role').textContent()) === 'Admin/Operator', 'demo visitor is an Admin/Operator');
   await dash.locator('#sim-scenario option').first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
   check((await dash.locator('#sim-scenario option:checked').textContent()) === 'UIU weekday', 'the scenario picker shows the recorded day (SCRUM-84)');
+  check((await dash.locator('#sim-scenario option').count()) === 3, 'the picker lists the three days (SCRUM-82)');
+  dash.once('dialog', (d) => d.accept());
+  await dash.selectOption('#sim-scenario', { label: 'UIU exam week' });
+  await dash.locator('#sim-message').filter({ hasText: 'Planner' }).waitFor({ timeout: 5000 }).catch(() => {});
+  check((await dash.locator('#sim-message').textContent()).includes('recorded UIU weekday only'), 'the demo explains it replays the weekday only');
+  check((await dash.locator('#sim-scenario option:checked').textContent()) === 'UIU weekday', 'the picker goes back to the day that runs');
   check((await clockSeconds(dash)) === 0, 'clock starts at 00:00:00');
   check(await dash.locator('#sim-speeds [data-speed="60"]').getAttribute('aria-pressed') === 'true', 'speed starts at 60x');
   await dash.locator('#sim-play').click();
@@ -183,6 +189,16 @@ try {
   await planner.locator('#message.error').waitFor({ timeout: 5000 }).catch(() => {});
   check((await planner.locator('#message').textContent()).includes('online demo has recorded answers'), 'planner: an unrecorded set says why');
   check(await planner.locator('#wait').isHidden(), 'planner: the spinner stops after an error');
+  // SCRUM-82: the other recorded days give their own answers.
+  await planner.click('#tick-all');
+  await planner.selectOption('#scenario', { label: 'UIU exam week' });
+  await planner.click('#compare');
+  await planner.locator('#result-what', { hasText: 'UIU exam week' }).waitFor({ timeout: 5000 }).catch(() => {});
+  check((await planner.locator('#kpi-kwh').textContent()).trim() === '25.23 kWh', `planner: the exam week saves its own figure (${await planner.locator('#kpi-kwh').textContent()})`);
+  await planner.selectOption('#scenario', { label: 'UIU holiday' });
+  await planner.click('#compare');
+  await planner.locator('#result-what', { hasText: 'UIU holiday' }).waitFor({ timeout: 5000 }).catch(() => {});
+  check((await planner.locator('#kpi-kwh').textContent()).trim() === '0.00 kWh', 'planner: on the holiday the rules have nothing to save');
   await shot(planner, 'planner-1280');
 
   // Rules list the recorded rules; alerts list the recorded day and mark read in memory.

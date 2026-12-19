@@ -185,7 +185,13 @@ const Api = (() => {
         if (!Number.isInteger(minutes) || minutes < 1 || minutes > 240) throw fail(422, 'minutes must be a whole number from 1 to 240');
         return advance(data, minutes * 60);
       }
-      case 'reset':
+      case 'reset': {
+        // The online demo holds one recorded day; the Planner compares the others (SCRUM-82, SCRUM-84).
+        const recorded = 1; // simState's recorded scenario, the UIU weekday
+        if (body.scenario_id !== undefined && body.scenario_id !== null && body.scenario_id !== recorded) {
+          throw fail(409, 'The online demo replays the recorded UIU weekday only. Compare the other days on the Planner page.');
+        }
+      }
         clock.seconds = 0;
         clock.running = false;
         clock.lastTickMs = null;
