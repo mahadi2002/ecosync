@@ -24,21 +24,21 @@
   "task": "switch a device and press Play",
   "ok": true,
   "note": "device switched with Space, focus stayed on it: true; Play pressed, button read \"Pause\", focus on #sim-play; Enter again read \"Play\"",
-  "stops": 31,
+  "stops": 48,
   "bad": []
  },
  "zones": {
   "task": "add a zone, then cancel",
   "ok": true,
   "note": "form opened: true, focus moved to #zone-name; closed: true, focus back on #zone-add",
-  "stops": 68,
+  "stops": 120,
   "bad": []
  },
  "reports": {
   "task": "run the savings comparison",
   "ok": true,
   "note": "Saved 30.95 kWh in this run.",
-  "stops": 13,
+  "stops": 14,
   "bad": []
  },
  "alerts": {
@@ -73,7 +73,21 @@
   "task": "reach Print or save as PDF",
   "ok": true,
   "note": "Print opens the browser print dialog (not pressed)",
-  "stops": 14,
+  "stops": 15,
+  "bad": []
+ },
+ "monthly": {
+  "task": "reach Print or save as PDF",
+  "ok": true,
+  "note": "Print opens the browser print dialog (not pressed)",
+  "stops": 15,
+  "bad": []
+ },
+ "setup": {
+  "task": "set up a place with the sample flat and save it",
+  "ok": true,
+  "note": "3 x Next, then Save my place: Sample flat is saved with 2 rooms and 8 appliances. Estimate: 6.12 kWh a day, 183.6 kWh a month, about 1,469 BDT a month. Focus on #done-title",
+  "stops": 15,
   "bad": []
  },
  "ecoboard": {

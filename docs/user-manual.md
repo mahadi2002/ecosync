@@ -1,6 +1,6 @@
 # EcoSync user manual
 
-For facility managers, operators and anyone using EcoSync on a campus floor (SCRUM-61). The screenshots were taken on
+For facility managers, operators and anyone using EcoSync in a campus, office or home (SCRUM-61). The screenshots were taken on
 19 December 2026 from a fresh install with the seed data (the UIU weekday). Red boxes show what to click. The pictures
 are in [`user-manual/`](user-manual/).
 
@@ -9,6 +9,7 @@ are in [`user-manual/`](user-manual/).
 1. [Introduction](#1-introduction)
 2. [Install on Windows with XAMPP](#2-install-on-windows-with-xampp)
 3. [For the Super Admin](#3-for-the-super-admin)
+   (3.4 [Set up a place](#34-a-new-users-first-login-set-up-a-place))
 4. [For everyone signed in](#4-for-everyone-signed-in)
 5. [For visitors](#5-for-visitors)
 6. [Troubleshooting](#6-troubleshooting)
@@ -16,16 +17,19 @@ are in [`user-manual/`](user-manual/).
 
 ## 1. Introduction
 
-EcoSync watches a building floor and switches its devices to save energy. It acts when grid electricity is dirtiest,
-when rooms are empty, and when the sun is out. It never switches off safety-critical equipment, and it shows the
-saving in kWh, kg of CO2 and taka.
+EcoSync watches a building (a campus floor, an office, a flat or a home) and switches its devices to save energy. It
+acts when grid electricity is dirtiest, when rooms are empty, and when the sun is out. It never switches off
+safety-critical equipment, and it shows the saving in kWh, kg of CO2 and taka.
+
+Every room sits in a **place** (a site), on a **floor**, in a **unit** such as an office or a flat. The seed data is
+one place, "UIU campus", with floors 0, 3 and 4.
 
 There are three kinds of user:
 
 | Role | Who | Can do |
 |---|---|---|
 | **Super Admin** | One per building: the facility manager | Everything: approve users, add and delete zones and devices, write rules, control the simulation, run savings reports, create sensor keys, and switch off safety-critical devices |
-| **Admin/Operator** | Staff who run the floor day to day | Watch the dashboard, switch devices (but not switch off safety-critical ones), add and edit zones and devices, read alerts and reports, and try rules in the Planner |
+| **Admin/Operator** | Staff who run the floor day to day, or anyone managing their own home, flat or office | Set up their own place with its rooms and appliances, watch the dashboard, switch devices (but not switch off safety-critical ones), add and edit zones and devices, read alerts and reports, and try rules in the Planner |
 | **Visitor** | Students and guests, with no account | Read the Eco Board in the lobby, and check in to a room with its QR code |
 
 ## 2. Install on Windows with XAMPP
@@ -105,44 +109,92 @@ deactivated user is signed out at their next click. **Reactivate** brings them b
 
 ![Rafi Ahmed approved](user-manual/05-user-approved.png)
 
-### 3.4 Add a zone
+### 3.4 A new user's first login: set up a place
+
+When a new user (not the Super Admin) logs in for the first time, EcoSync opens **Set up a place** instead of the
+dashboard. It is a guided wizard with five steps, and nothing is saved until the last one. **Skip for now** goes
+to the dashboard, and the dashboard's **Set up a place** button (next to "Zones and devices") opens it again later,
+for example to add a second place.
+
+1. **Type:** choose Home, Flat, Office floor, Office building or Society, then click **Next**. To look around first,
+   click **Try with a sample flat**: it fills every step with a two-room flat that you can change.
+
+![Step 1, the type of place, with Try with a sample flat boxed](user-manual/06-wizard-type.png)
+
+2. **Name and floors:** type the place's name. An office building or society can **Add a floor**. A home or flat is
+   kept as one floor.
+
+![Step 2, name and floors](user-manual/07-wizard-name.png)
+
+3. **Rooms:** add the rooms you want to manage, each with a **Room type**. Click a name such as **+ Bedroom** to add
+   it, or **+ Another room** and type its name. For an office floor, office building or society, add the units
+   (offices, flats, shops) first, then the rooms in each.
+
+![Step 3, units and rooms](user-manual/08-wizard-rooms.png)
+
+4. **Appliances:** for each room, pick an appliance from the list. Then set **How many**, the **Watts (W)** and the
+   **Hours a day** it runs.
+   - The watts start at a typical value. Change them to the number on the appliance's label if you can. **Where do I
+     find this?** shows where the label is.
+   - If the label shows only amps, tick **My label shows amps (A), not watts**. EcoSync then uses 220 × A, marked as
+     an estimate.
+   - Each row shows its kWh a day.
+   - A fridge, freezer or water pump is made safety-critical automatically, so no rule ever switches it off.
+
+![Step 4, appliances with watts, hours and kWh a day](user-manual/09-wizard-appliances.png)
+
+5. **Summary:** check the estimate (kWh a day, kWh a month, and the monthly bill at 8 BDT per kWh), then click
+   **Save my place**. **Back** goes to any earlier step.
+
+![Step 5, the summary, with Save my place boxed](user-manual/10-wizard-summary.png)
+
+The place is saved with its rooms and appliances. **Connect sensors** explains how to get a sensor key (only the
+Super Admin makes them), and **Finish** goes to the dashboard.
+
+![Your place is saved](user-manual/11-wizard-saved.png)
+
+The estimate comes from the label watts and your hours. Sensors replace it with measured values later.
+
+### 3.5 Add a zone
 
 A zone is a room or area: a classroom, a lab, an office or the parking EV bay.
 
 1. Click **Zones**.
 2. Click **Add zone**.
 
-![Zones, with Add zone boxed](user-manual/06-zones.png)
+![Zones, with Add zone boxed](user-manual/12-zones.png)
 
 3. Type the **Name** (for example "Room 303") and the **Floor**, choose the **Type**, and add a short
    **Description** if you like.
 4. Click **Save zone**. **Cancel** closes the form without saving.
 
-![The Add zone form, with Save zone boxed](user-manual/07-add-zone.png)
+![The Add zone form, with Save zone boxed](user-manual/13-add-zone.png)
 
-**Edit** changes a zone, and **Delete** removes it. Only the Super Admin can delete, and only a zone with no
-devices (move or delete its devices first). **Devices** shows only that zone's devices.
+**Edit** changes a zone, and **Delete** removes it. In the UIU campus, only the Super Admin can delete, and only a
+zone with no devices (move or delete its devices first). In a place a user set up themselves, that user and the
+Super Admin add, edit and delete its rooms and devices. A room name can be used once per place. **Devices** shows only that zone's devices.
 
-### 3.5 Add a device
+### 3.6 Add a device
 
 1. On **Zones**, scroll to **Devices** and click **Add device**.
 2. Choose the **Zone** and type the **Name** (for example "AC-303").
-3. Choose the **Category** (HVAC, Lighting, IT load, EV charger and so on) and type the **Rated watts** from the
-   device's label (1 to 20000).
+3. Choose the **Category**: HVAC, Lighting, EV charger, IT load, Fan, Fridge or freezer, TV and entertainment,
+   Kitchen, Water pump or Other. Then type the **Rated watts** from the device's label (1 to 20000). The rules act
+   by category: "lights off" switches only Lighting, and the AC rules act only on HVAC.
 4. Tick **Safety-critical** for anything that must never be switched off by a rule, such as a server rack or a
    network switch. Only the Super Admin sees this box.
 5. Click **Save device**.
 
-![The Add device form, with Save device boxed](user-manual/08-add-device.png)
+![The Add device form, with Save device boxed](user-manual/14-add-device.png)
 
-### 3.6 Print a room's QR code
+### 3.7 Print a room's QR code
 
 Each zone has its own check-in page. On **Zones**, click **Check-in page** in the zone's row. Print that page's
 address as a QR code (any free QR generator works) and stick it by the door.
 
-![The zones table, with Room 302's Check-in page boxed](user-manual/09-qr-check-in-link.png)
+![The zones table, with Room 302's Check-in page boxed](user-manual/15-qr-check-in-link.png)
 
-### 3.7 Sensor keys (real devices)
+### 3.8 Sensor keys (real devices)
 
 A real meter, smart plug or room sensor sends its readings with its own key. At the bottom of **Zones**:
 
@@ -150,17 +202,17 @@ A real meter, smart plug or room sensor sends its readings with its own key. At 
 2. Type the **Device or zone name** exactly as it is in EcoSync.
 3. Click **Create key**.
 
-![Sensor keys, with the name field and Create key boxed](user-manual/10-sensor-keys.png)
+![Sensor keys, with the name field and Create key boxed](user-manual/16-sensor-keys.png)
 
 The key is shown **once**. Copy it into the sensor's settings straight away. **Revoke** stops a key at once. How to
 connect a sensor is in [real-devices.md](real-devices.md).
 
-### 3.8 Read and write rules
+### 3.9 Read and write rules
 
 Click **Rules**. Each rule is one sentence: **When** something is true (for at least some minutes), **then** do
 something. Rules run in priority order, 1 first.
 
-![Rules, with Add rule boxed](user-manual/11-rules.png)
+![Rules, with Add rule boxed](user-manual/17-rules.png)
 
 The 8 rules that come with EcoSync:
 
@@ -183,7 +235,7 @@ To add a rule:
 3. Type a **Name** and a **Priority** (1 to 100), and leave **Enabled** ticked.
 4. Click **Save rule**.
 
-![The Add rule form, with Save rule boxed](user-manual/12-add-rule.png)
+![The Add rule form, with Save rule boxed](user-manual/18-add-rule.png)
 
 **Edit** changes a rule, and **Disable** stops it without deleting it. However a rule is written, it can never
 switch off a safety-critical device. EcoSync refuses, and raises a "Safety blocked" alert instead.
@@ -197,16 +249,16 @@ The **Dashboard** is the first page after login. From top to bottom it shows:
 - the simulation clock;
 - the six cards;
 - the live activity feed;
-- every zone with its devices.
+- every zone with its devices, grouped under its floor (and its place, when there is more than one).
 
-![The dashboard](user-manual/13-dashboard.png)
+![The dashboard](user-manual/19-dashboard.png)
 
 The banner says what to do now. "Grid carbon is moderate (550 g CO2/kWh). Run only what is needed" means power is
 neither clean nor dirty. **High** means put off anything that can wait.
 
 The six cards, left to right:
 
-![The six dashboard cards, boxed](user-manual/14-dashboard-cards.png)
+![The six dashboard cards, boxed](user-manual/20-dashboard-cards.png)
 
 | Card | What it means |
 |---|---|
@@ -220,14 +272,14 @@ The six cards, left to right:
 Under the cards, **Live activity** lists what changed and why, newest first: a rule acting, someone switching a
 device, or a room filling up.
 
-![Live activity](user-manual/18-activity-feed.png)
+![Live activity](user-manual/24-activity-feed.png)
 
 ### 4.2 Run the simulation (Super Admin)
 
 On the lab laptop, EcoSync replays a recorded day. Its clock is at the top of the dashboard. Admins and operators see
 the clock but not the buttons.
 
-![The simulation controls, boxed](user-manual/15-simulation.png)
+![The simulation controls, boxed](user-manual/21-simulation.png)
 
 - **The day** (the drop-down): UIU weekday, exam week or holiday.
 - **Play** runs the clock, and **Pause** stops it.
@@ -242,19 +294,19 @@ On a live server the clock is the real time, and these buttons are not shown.
 Each device has a switch on the right. Click it (or Tab to it and press Space). A switch you change wins over the
 rules for 60 minutes. The message at the top says until when.
 
-![A zone card, with the Projector-301 switch boxed](user-manual/16-switch-device.png)
+![A zone card, with the Projector-301 switch boxed](user-manual/22-switch-device.png)
 
 Some switches can't be turned off:
 - **Safety-critical** devices (the red badge), such as the server rack and network switch, can be switched off only
   by the Super Admin. Anyone else gets the message below, and the switch flips back.
 - If someone else changed the device a moment before you, the switch flips back and asks you to try again.
 
-![An operator refused: "Safety-critical devices can only be switched off by the Super Admin"](user-manual/17-safety-refused.png)
+![An operator refused: "Safety-critical devices can only be switched off by the Super Admin"](user-manual/23-safety-refused.png)
 
 ### 4.4 Zones and QR codes
 
-Everyone signed in can see **Zones**. Admins and operators can add and edit zones and devices as in sections 3.4 and
-3.5. Only the Super Admin can delete them or create sensor keys. Each zone's **Check-in page** is the page its QR code
+Everyone signed in can see **Zones**. Admins and operators can add and edit zones and devices as in sections 3.5 and
+3.6. Only the Super Admin can delete them or create sensor keys. Each zone's **Check-in page** is the page its QR code
 opens (section 5.2).
 
 ### 4.5 Alerts
@@ -267,7 +319,7 @@ WARNING, CRITICAL). For example:
 - the weather or carbon data could not be fetched;
 - a real sensor stopped reporting, or a smart plug did not answer.
 
-![Alerts, with the All/Unread filter and Mark all read boxed](user-manual/23-alerts.png)
+![Alerts, with the All/Unread filter and Mark all read boxed](user-manual/25-alerts.png)
 
 **All** and **Unread** filter the list. **Mark read** clears one alert, and **Mark all read** clears them all. Unread
 alerts have a bold message and say "Unread".
@@ -280,22 +332,28 @@ rules saved.
 1. Pause the simulation first (the report refuses while the clock runs).
 2. Click **Run savings comparison** (Super Admin). It takes a few seconds.
 
-![Reports, with Run savings comparison boxed](user-manual/19-reports.png)
+![Reports, with Run savings comparison boxed](user-manual/26-reports.png)
 
 The result shows the energy, CO2 and money saved, with a chart of every run so far.
 
-![The savings result](user-manual/20-savings-result.png)
+![The savings result](user-manual/27-savings-result.png)
 
 **Saved by rule** splits the saving between the rules. On the UIU weekday, the EV pause saves the most: 20.4 kWh and
 13.9 kg CO2. A rule that gives comfort back (rules 5 to 8) shows 0, because what it gives back is already subtracted
 from the rule it undoes.
 
-![Saved by rule](user-manual/21-savings-per-rule.png)
+![Saved by rule](user-manual/28-savings-per-rule.png)
 
 For a one-page summary, open **Weekly summary** from the link under the button. Choose the **Week** and click
 **Print or save as PDF**.
 
-![Weekly summary, with Week and Print or save as PDF boxed](user-manual/22-weekly.png)
+![Weekly summary, with Week and Print or save as PDF boxed](user-manual/29-weekly.png)
+
+The **Monthly summary** (the button next to Weekly summary) does the same for a whole month: the energy, CO2 and
+cost, a row for each week and each day, the busiest day, and the energy per device. A device's energy is marked
+**measured** when its sensor reported in that period, and **estimated** (from its label watts) otherwise.
+
+![Monthly summary, with Month and Print or save as PDF boxed](user-manual/30-monthly.png)
 
 ### 4.7 The Planner: try rules before switching them on
 
@@ -307,13 +365,13 @@ The **Planner** answers "what if we used these rules on this kind of day?" witho
 3. Choose the **Kind of day**.
 4. Click **Compare**. It takes a few seconds.
 
-![The Planner, with Compare boxed](user-manual/24-planner.png)
+![The Planner, with Compare boxed](user-manual/31-planner.png)
 
 The answer shows the saving in kWh, CO2 and taka, and which rule saved what. If you ticked a different set from the
 one that is on, it also says how much better or worse that set is. For the Super Admin it then shows **Turn these
 rules on**. In this picture the ticked rules are already the ones that are on, so the button is hidden.
 
-![The Planner's answer](user-manual/25-planner-result.png)
+![The Planner's answer](user-manual/32-planner-result.png)
 
 ### 4.8 The best time to run
 
@@ -330,7 +388,7 @@ Next to "Updated at", a badge says where the outside data comes from:
   Everything still works.
 - **APIs: no data:** nothing has been fetched yet.
 
-![The theme button and the APIs badge, boxed](user-manual/26-theme-and-api-status.png)
+![The theme button and the APIs badge, boxed](user-manual/33-theme-and-api-status.png)
 
 ## 5. For visitors
 
@@ -346,19 +404,19 @@ It shows:
 - the greenest rooms today;
 - the energy, CO2 and money saved by the latest report.
 
-![The Eco Board](user-manual/27-eco-board.png)
+![The Eco Board](user-manual/34-eco-board.png)
 
 ### 5.2 Check in to a room from a phone
 
 1. Scan the QR code by the door with the phone's camera.
 2. Tap **I am using this room**.
 
-![The check-in page on a phone, with I am using this room boxed](user-manual/28-check-in-phone.png)
+![The check-in page on a phone, with I am using this room boxed](user-manual/35-check-in-phone.png)
 
 The page says "Thank you. The room is marked as in use." The lights and AC stay on while the room is in use. When you
 leave, scan again and tap **The room is empty now**.
 
-![Checked in](user-manual/29-checked-in-phone.png)
+![Checked in](user-manual/36-checked-in-phone.png)
 
 ## 6. Troubleshooting
 
@@ -392,7 +450,9 @@ leave, scan again and tap **The room is empty now**.
 ## Review status
 
 - **Accuracy check by Masud** (UI owner): to do. Button names were copied from the app on 19 December 2026.
-- **First-time user test:** to do. A classmate who has never used EcoSync does sections 3.2 to 3.4 using only this
+- **First-time user test:** to do. A classmate who has never used EcoSync does sections 3.2 to 3.5 using only this
   manual. Write their initials here as P-initials, with anything they got stuck on.
+- **Screenshots** were taken again after Mahadi's sites, appliances and set-up wizard work (SCRUM-110 to 112) was
+  merged, so they show those pages.
 - **Windows install screenshots:** not taken. The pictures above are of the app itself, and section 2 follows the
   README step by step. Add screenshots of the XAMPP steps on the lab laptop if the report needs them.

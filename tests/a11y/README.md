@@ -21,8 +21,8 @@ What each script does:
   focus change. It changes data: it signs up, checks in, approves an account, runs savings and marks alerts read.
 - **`zoom.js`** opens each page at 200% zoom (640×400 CSS pixels) and checks for sideways scroll and cut-off text.
 
-Run the keyboard pass on a fresh copy, not on real data. It needs a pending account to approve, and unread alerts to
-mark:
+Run the keyboard pass on a fresh copy, not on real data. It needs a pending account to approve (sign one up first),
+and unread alerts to mark: press **Step 15 min** twice on the dashboard first, which raises the overnight alerts.
 
 ```bash
 node lighthouse-axe.mjs http://127.0.0.1:8090/ ../../docs/testing/a11y <room-302-qr-token>

@@ -269,7 +269,7 @@ Every page was checked with Playwright at 390x844 (phone) and 1920x1080 (lobby s
 ### 5.6 Manual test cases
 [`docs/testing/manual-test-cases.md`](testing/manual-test-cases.md): 42 cases covering FR-01 to FR-18 and NFR-01 to NFR-07, 12 of them negative. 35 were run through the API on a fresh install on 19 December 2026: all 35 passed. TC-11 (a zone name sent as a list) failed at first with a server error; it was logged as SCRUM-107, fixed (PR #71) and passed when run again. The 7 that need a browser, a phone, a stopwatch (NFR-02) or a lab laptop are still to run. **TO FILL** after the UI pass: final pass/fail and bug keys.
 
-Accessibility (SCRUM-81, [accessibility audit](testing/accessibility.md)), 19 December 2026: all 12 app pages were checked with Lighthouse (Accessibility, Mobile) and with axe-core for WCAG 2.2 A and AA, in light and dark theme and with the forms open. Each page's main task was also done by keyboard only, and each page was checked at 200% zoom. After the fixes, every page scores 100 in Lighthouse, axe finds no violations, every task works by keyboard with a visible focus indicator at every stop, and nothing scrolls sideways or is cut off at 200%. Four Minor problems were found and fixed (SCRUM-116 to 119):
+Accessibility (SCRUM-81, [accessibility audit](testing/accessibility.md)), 19 December 2026: all 14 app pages were checked with Lighthouse (Accessibility, Mobile) and with axe-core for WCAG 2.2 A and AA, in light and dark theme and with the forms open. Each page's main task was also done by keyboard only, and each page was checked at 200% zoom. After the fixes, every page scores 100 in Lighthouse, axe finds no violations, every task works by keyboard with a visible focus indicator at every stop, and nothing scrolls sideways or is cut off at 200%. Four Minor problems were found and fixed (SCRUM-116 to 119):
 - Keyboard focus was lost after switching a device or pressing a simulation button.
 - Keyboard focus was lost after closing a form.
 - A table cell had no header.
@@ -491,7 +491,8 @@ In total, 16 of the 18 functional requirements are met and 2 are partly met (FR-
 See `docs/research-figures.md`, section "References". **TO FILL:** Nushrat verifies those links (SCRUM-72) before they are copied here.
 
 ## Appendix
-- **TO FILL:** screenshots of every page (from the user manual, SCRUM-61).
+- **User manual** ([`docs/user-manual.md`](user-manual.md), SCRUM-61): a step-by-step guide for the Super Admin, operators
+  and visitors, with 36 screenshots of every page in [`docs/user-manual/`](user-manual/), taken on 19 December 2026.
 - Coverage summary (PCOV, 18 December 2026):
 
   ![Coverage summary](screenshots/coverage-summary.png)

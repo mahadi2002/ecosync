@@ -1,11 +1,12 @@
 # Accessibility audit (SCRUM-81)
 
-**Status: run on 19 December 2026.** It covers all 12 app pages: the 10 the ticket lists, plus Planner and Weekly
-summary, which were added after the ticket was written. Done at Mahadi's request (owner: Nushrat; reviewer: Mahadi).
+**Status: run on 19 December 2026.** It covers all 14 app pages: the 10 the ticket lists, plus Planner, Weekly summary,
+Monthly report and Set up a place, which were added after the ticket was written. Done at Mahadi's request (owner: Nushrat; reviewer: Mahadi).
 
 ## How it was run
 
-The run used `main` (after release 20) with a fresh install of `database/schema.sql` and `database/seed.sql` on
+The run used `main` after Mahadi's SCRUM-110 to 112 merge (sites, floors and units, appliances, the set-up
+wizard) with a fresh install of `database/schema.sql` and `database/seed.sql` on
 MariaDB, served by `php -S 127.0.0.1:8090 -t public`. Protected pages were opened as the seeded Super Admin, and
 Check-in used Room 302's token. The browser was Chrome 158 (headless), driven by Playwright. Three scripts in
 [`tests/a11y/`](../../tests/a11y/README.md) repeat the run:
@@ -14,7 +15,8 @@ Check-in used Room 302's token. The browser was Chrome 158 (headless), driven by
    as [`a11y/<page>.html`](a11y/).
 2. **axe-core 4.14 (WCAG 2.0, 2.1 and 2.2, A and AA)**, in three passes:
    - each page as it loads, in light theme;
-   - with the forms open (Add zone and Add device on Zones, Add rule on Rules);
+   - with the forms open (Add zone and Add device on Zones, Add rule on Rules), and at every step of the set-up
+     wizard;
    - in dark theme.
 
    A separate pass covered the states a page load does not show, in both themes:
@@ -24,7 +26,8 @@ Check-in used Room 302's token. The browser was Chrome 158 (headless), driven by
    - the Dashboard after a simulation step;
    - Users with pending and approved accounts;
    - Alerts with read alerts.
-   - Dashboard, Zones and Rules signed in as the demo account, with its banner.
+   - Dashboard, Zones and Rules signed in as the demo account, with its banner (checked before the SCRUM-110 to 112
+     merge).
 3. **Keyboard only** (`keyboard.js`): each page's main task with Tab, Shift+Tab, Enter and Space only, plus every Tab
    stop on the page checked for a visible focus change.
 4. **Zoom 200%** (`zoom.js`): 1280×800 at 200% is a 640×400 CSS-pixel window. The script checks for sideways scroll,
@@ -47,6 +50,8 @@ Main task per page for step 3:
 | planner | tick all rules and compare |
 | users | approve a pending account |
 | weekly | reach Print or save as PDF |
+| monthly | reach Print or save as PDF |
+| setup | set up a place with the sample flat and save it, through every step |
 | ecoboard | read the numbers; nothing to press |
 | checkin | check in to the room |
 
@@ -58,14 +63,16 @@ After the fixes below:
 |---|---|---|---|---|
 | login | 100 | Yes (5 Tab stops) | Yes | none |
 | signup | 100 | Yes (6) | Yes | none |
-| dashboard | 100 | Yes (31) | Yes | SCRUM-116, fixed |
-| zones | 100 | Yes (68) | Yes | SCRUM-117 and SCRUM-118, fixed |
-| reports | 100 | Yes (13) | Yes | none |
+| dashboard | 100 | Yes (48) | Yes | SCRUM-116, fixed |
+| zones | 100 | Yes (120) | Yes | SCRUM-117 and SCRUM-118, fixed |
+| reports | 100 | Yes (14) | Yes | none |
 | alerts | 100 | Yes (13) | Yes | SCRUM-119, fixed |
 | rules | 100 | Yes (28) | Yes | SCRUM-117, fixed |
 | planner | 100 | Yes (23) | Yes | none |
 | users | 100 | Yes (13) | Yes | none |
-| weekly | 100 | Yes (14) | Yes | none |
+| weekly | 100 | Yes (15) | Yes | none |
+| monthly | 100 | Yes (15) | Yes | none |
+| setup | 100 | Yes (15) | Yes | none |
 | ecoboard | 100 | Yes (1: the theme button; a read-only lobby screen) | Yes | none |
 | checkin | 100 | Yes (3) | Yes | none |
 
@@ -93,7 +100,7 @@ changes visibly when focused. The week picker on Weekly shows its outline and hi
 
 ## Summary for the report
 
-On 19 December 2026 all 12 app pages were audited with Lighthouse (Accessibility, Mobile), with axe-core for WCAG 2.2
+On 19 December 2026 all 14 app pages were audited with Lighthouse (Accessibility, Mobile), with axe-core for WCAG 2.2
 A and AA in light and dark theme with forms open, with a keyboard-only pass of each page's main task, and at 200% zoom.
 After the fixes, every page scores 100 in Lighthouse, axe finds no violations, every main task can be done by
 keyboard with a visible focus indicator at every stop, and no page scrolls sideways or cuts off text at 200%. Four
