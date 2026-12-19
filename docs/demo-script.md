@@ -56,8 +56,8 @@ Show: Window 1, tab 1 (dashboard). Point at the banner, the zone cards and the L
    Audience sees: "Account not active". Say: "New accounts wait for the Super Admin."
 3. Window 1, tab 3 (Users). Press F5 so the new row shows. Click **Approve** on Demo Operator.
    Audience sees "Demo Operator was approved."
-4. Window 2: click **Log in** again. It opens the dashboard with the role badge **Admin/Operator**
-   and no Users link.
+4. Window 2: click **Log in** again. A new account opens the set-up wizard first: click
+   **Skip for now**. It opens the dashboard with the role badge **Admin/Operator** and no Users link.
 
 Fallbacks:
 - "This email is already registered": the cleanup was skipped. Use `operator2@ecosync.local` and carry on.

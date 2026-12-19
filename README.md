@@ -292,6 +292,29 @@ Everyone else gets 403, every write needs the CSRF token, and the demo account c
 
 **The simulation.** The scenario files name rooms and devices of the default site (the lowest site id, "UIU campus"), so the simulation looks names up only inside that site (`SiteRepository::DEFAULT_SITE_SQL`). A room called "Room 301" in another site gets no scenario rows. Limiting what each tenant can see is not built yet.
 
+## Set up a place (SCRUM-112)
+
+A new user describes their place in a guided wizard, `setup.html`, one step per screen: the type of place (home, flat, office floor, office building or society), its name and floors, its units and rooms, the appliances in each room, and a summary. A home or a flat skips the floors and units: it is saved as one floor, "Main floor", with one unit named after the place. Nothing is saved until **Save my place** on the summary.
+
+**When it opens.** After logging in, an active user who is not the Super Admin, is not the demo account and has created no site yet goes to the wizard instead of the dashboard. **Skip for now** goes to the dashboard, and that browser remembers it for the next login. The dashboard has a **Set up a place** button next to "Zones and devices" for adding another place later. The demo account can walk through the wizard (with **Try with a sample flat**) but cannot save.
+
+**Appliances.** Each row picks an item from the appliance catalogue (`GET /api/appliances.php`), with how many, the watts (filled with the typical value; type the W from the rating sticker if you can) and the hours a day it runs. A label that shows only amps can be entered as amps instead: the watts are 220 x A and marked estimated. A count above 1 makes that many devices, numbered "Ceiling fan 1", "Ceiling fan 2"; the hours are used only for the estimate.
+
+**Estimate.** kWh a day = watts x hours x count / 1000, so a 75 W fan for 8 hours a day is 0.6 kWh. A month is 30 days, and the bill uses `tariff_bdt_per_kwh` from the settings table. The same arithmetic is in `public/assets/js/estimate.js` (the summary) and `App\Devices\EnergyEstimate` (the answer after saving).
+
+| Call | Body | Who |
+|---|---|---|
+| `GET /api/setup.php` | | Anyone logged in: `needs_setup`, `can_save`, `tariff_bdt_per_kwh`, `days_per_month`, the types and the limits |
+| `POST /api/setup.php` | `{type, name, rooms: [...]}` for `HOME` and `FLAT`, `{type, name, floors: [{label, units: [{name, type, rooms: [...]}]}]}` for the others | Any active user except the demo account (403); 201 with the site, the counts and the estimate |
+
+A room is `{name, type, appliances: [{appliance_key, name?, count, hours, rated_watt? or amps?}]}`. The server checks everything before it writes anything: names are required (the place and units up to 100 characters, floors up to 50, appliance names up to 90), counts 1 to 50, hours 0 to 24, watts 1 to 20000, at most 50 floors, 50 units a floor, 30 rooms a unit, 30 appliance rows a room and 500 devices in one save. An office floor has exactly one floor. Floor labels must differ in the place, unit names on a floor and room names in a unit (400). A room name used in more than one unit gets the unit's name after it, "Bedroom (Flat 2A)", because room names are unique per site. The save runs `SiteService`, `ZoneService` and `DeviceService` inside one transaction (`App\Services\SetupService`), so a failure half way leaves no rows.
+
+**Devices in your own site.** As with rooms, devices follow their site: in the default site any admin adds and edits devices and the Super Admin deletes them, as before; in any other site the site's creator and the Super Admin add, edit and delete them, and everyone else gets 403.
+
+**Sensors.** The summary's **Connect sensors** opens the sensor keys on the Zones page. Only the Super Admin makes sensor keys today, so other users are told to ask for one.
+
+**Browser test.** `node tests/browser/setup-wizard.mjs http://127.0.0.1:8090/` (Playwright with Chromium) signs up and approves a new account, walks the wizard at 390 px in light and dark theme, checks the 0.6 kWh fan and saves the sample flat.
+
 ## QR check-in (SCRUM-32)
 
 Each room's QR code holds `checkin.html?token=<qr_token>` (the 32-character `zones.qr_token`, made on import). The page works on a phone with no login.
