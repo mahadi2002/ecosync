@@ -118,9 +118,14 @@ final class SavingsCalculatorTest extends DatabaseTestCase
         foreach ($split['rules'] as $row) {
             self::assertGreaterThan(0, $row['decisions'], "{$row['name']} is listed only because it acted");
         }
-        $lights = array_values(array_filter($split['rules'], static fn (array $r): bool => $r['name'] === 'Lights off in empty zones'));
-        self::assertCount(1, $lights);
-        self::assertGreaterThan(0.0, $lights[0]['kwh']);
+        $byName = array_column($split['rules'], null, 'name');
+        self::assertGreaterThan(0.0, $byName['Pause EV chargers at high carbon']['kwh']);
+        self::assertGreaterThan(0.0, $byName['Raise AC setpoint at high carbon']['kwh']);
+        // Rules 3 and 5 both switch the lights (off when empty, back on when the room fills),
+        // so the lights' saving is shown as combined, not guessed for one rule (SCRUM-77).
+        self::assertSame(0.0, (float) $byName['Lights off in empty zones']['kwh']);
+        self::assertGreaterThan(0, $byName['Lights on when a zone fills']['decisions']);
+        self::assertGreaterThan(0.0, $split['combined']['kwh'] ?? 0.0);
 
         $parts = array_sum(array_column($split['rules'], 'kwh')) + ($split['combined']['kwh'] ?? 0.0);
         self::assertEqualsWithDelta($result['saved_kwh'], $parts, 0.01, 'the rows add up to the total');
