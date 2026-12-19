@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Docs: EcoSync</title>
-<meta name="description" content="The 5-minute demo script the EcoSync team uses in presentations.">
+<meta name="description" content="How to use EcoSync as staff, as the Super Admin and as a student checking in, and the sensor readings API reference.">
 <script src="site.js"></script>
 <link rel="stylesheet" href="site.css">
 </head>
@@ -33,19 +33,131 @@
 </header>
 
 <main id="main">
-  <div class="page-head">
-    <div class="wrap narrow">
+  <div class="page-head aurora">
+    <div class="wrap">
       <p class="eyebrow">Reference</p>
       <h1>Docs</h1>
-      <p>The 5-minute demo script the team uses in presentations.</p>
+      <p>A short guide for each kind of user, and the API that real sensors use to send readings.</p>
     </div>
   </div>
 
-  <div class="wrap prose">
-    <h2>Demo script</h2>
-    <article>
-<!-- DOCS:demo-script -->
-    </article>
+  <div class="wrap doc-layout">
+    <nav class="toc" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <ol>
+          <li><a href="#staff">Staff</a></li>
+          <li><a href="#super-admin">Super Admin</a></li>
+          <li><a href="#check-in">Room check-in</a></li>
+          <li><a href="#api">Sensor API</a></li>
+          <li><a href="#api-answers">Answers and errors</a></li>
+          <li><a href="#mqtt">Over MQTT</a></li>
+      </ol>
+    </nav>
+
+    <div class="doc-body">
+      <p class="note">The app runs on the team laptop for now; there is no live server. To look around without it, open the <a href="demo/index.html">online demo</a>, which replays a recorded day.</p>
+
+      <section id="staff" class="doc-sec" aria-labelledby="staff-title">
+        <p class="eyebrow">User guide</p>
+        <h2 id="staff-title">Staff (Admin Operator)</h2>
+        <ol class="steps">
+          <li class="card"><span class="step-num">01</span><h3>Sign up</h3><p>Sign up with your name, email and a password. You can log in once the Super Admin approves the account.</p></li>
+          <li class="card"><span class="step-num">02</span><h3>Watch the floor</h3><p>The dashboard shows grid carbon, weather and solar, the power in use, every room and device, and a live activity feed.</p></li>
+          <li class="card"><span class="step-num">03</span><h3>Switch a device</h3><p>Use a device's switch. The rules leave your change alone for 60 minutes. A safety-critical device can't be switched off by you.</p></li>
+          <li class="card"><span class="step-num">04</span><h3>Follow up</h3><p>Read and mark alerts on the Alerts page, see the saving on the Savings report, and print the weekly report.</p></li>
+        </ol>
+        <p class="small muted">Staff can add and change zones and devices. The rules and the simulation clock are read-only for staff.</p>
+      </section>
+
+      <section id="super-admin" class="doc-sec" aria-labelledby="super-admin-title">
+        <h2 id="super-admin-title">Super Admin</h2>
+        <p>There is exactly one Super Admin. Everything staff can do, plus:</p>
+        <div class="grid-3">
+          <div class="card"><h3>Accounts</h3><p>Approve, deactivate or reactivate staff accounts on the Users page.</p></div>
+          <div class="card"><h3>Rules</h3><p>Turn a rule on or off, change its priority, or edit its sentence on the Rules page.</p></div>
+          <div class="card"><h3>Simulation</h3><p>Play, pause, step or reset the simulated day at 1x, 10x or 60x from the dashboard.</p></div>
+          <div class="card"><h3>Safety devices</h3><p>Mark a device safety-critical, and switch one off by hand: the only role that may.</p></div>
+          <div class="card"><h3>Savings runs</h3><p>Run the automation off vs on comparison from the Savings report.</p></div>
+          <div class="card"><h3>Sensor keys</h3><p>Create a key per device or room under Sensor keys on the Zones page. It is shown once; revoke it there.</p></div>
+        </div>
+      </section>
+
+      <section id="check-in" class="doc-sec" aria-labelledby="check-in-title">
+        <h2 id="check-in-title">Room check-in (students)</h2>
+        <div class="card callout">
+          <ol>
+            <li>Scan the QR code on the room door with your phone camera. No app or login is needed.</li>
+            <li>Press <strong>I am using this room</strong> when you arrive, and <strong>The room is empty now</strong> when you leave.</li>
+            <li>That is all. EcoSync keeps the lights and AC on while the room is in use. Only the room, the time and in use or empty are stored, never who you are.</li>
+          </ol>
+          <p class="small muted">A code that is not valid shows "This QR code is not valid. Scan the code on the room door again." <a href="demo/checkin.html?token=demo0000000000000000000000000001">Try it in the demo</a>.</p>
+        </div>
+      </section>
+
+      <section id="api" class="doc-sec" aria-labelledby="api-title">
+        <p class="eyebrow">API reference</p>
+        <h2 id="api-title">Sensor API: <code>POST api/readings.php</code></h2>
+        <p>A meter, smart plug or room sensor sends one reading per request, with its own key from the Super Admin. No login and no CSRF token are needed. Devices without a sensor follow the simulated day.</p>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Key</h3>
+            <p>Send the key as <code>Authorization: Bearer esk_…</code>. Where a server strips that header, send <code>X-Sensor-Key: esk_…</code> instead. A key is <code>esk_</code> and 64 hex characters, belongs to one device or one room, and is stored only as a SHA-256 hash.</p>
+          </div>
+          <div class="card">
+            <h3>Limits</h3>
+            <ul>
+              <li>A JSON body of at most 2 KB.</li>
+              <li>At most 60 readings a minute per key.</li>
+              <li><code>at</code> is optional: ISO 8601 with an offset, at most 1 minute ahead and 1 hour old. Without it, now.</li>
+              <li><code>watts</code> from 0 to 3 times the device's rated power.</li>
+            </ul>
+          </div>
+        </div>
+        <h3>Device key: watts</h3>
+        <pre class="code-card" tabindex="0"><code>POST api/readings.php
+Authorization: Bearer esk_[DEVICE KEY]
+Content-Type: application/json
+
+{ "device": "AC-301", "watts": 1480, "at": "2027-01-05T09:30:00+06:00" }
+
+200 {"ok": true, "data": {"target": "AC-301", "stored_at": "2027-01-05 09:30:00"}}</code></pre>
+        <p class="small muted">A reading is stored for the minute it falls in and replaces one already there. The dashboard, rules and reports use it from then on.</p>
+        <h3>Room key: occupancy</h3>
+        <pre class="code-card" tabindex="0"><code>POST api/readings.php
+X-Sensor-Key: esk_[ROOM KEY]
+Content-Type: application/json
+
+{ "zone": "Room 301", "occupied": true }
+
+200 {"ok": true, "data": {"target": "Room 301", "stored_at": "2027-01-05 09:31:12"}}</code></pre>
+      </section>
+
+      <section id="api-answers" class="doc-sec" aria-labelledby="api-answers-title">
+        <h2 id="api-answers-title">Answers and errors</h2>
+        <p>Every answer is JSON: <code>{"ok": true, "data": …}</code> or <code>{"ok": false, "error": "…"}</code>, where the error is a sentence you can show.</p>
+        <div class="tbl-wrap" tabindex="0" role="region" aria-label="Sensor API answers">
+          <table class="tbl stack">
+            <thead><tr><th scope="col">Status</th><th scope="col">When</th></tr></thead>
+            <tbody>
+              <tr><td>200</td><td data-label="When">Stored. <code>data</code> holds the device or room name and the time it was stored for.</td></tr>
+              <tr><td>400</td><td data-label="When">Not a JSON object, watts out of range, <code>occupied</code> not true or false, or <code>at</code> badly formed, in the future or more than an hour old.</td></tr>
+              <tr><td>401</td><td data-label="When">No key, an unknown or revoked key, or a key for another device or room.</td></tr>
+              <tr><td>405</td><td data-label="When">Any method but POST.</td></tr>
+              <tr><td>413</td><td data-label="When">The body is over 2 KB.</td></tr>
+              <tr><td>429</td><td data-label="When">More than 60 readings in a minute for this key. Wait for the <code>Retry-After</code> seconds (60).</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="mqtt" class="doc-sec" aria-labelledby="mqtt-title">
+        <h2 id="mqtt-title">Over MQTT</h2>
+        <p>Many smart plugs already speak MQTT. EcoSync's bridge stores what a sensor publishes, with the same value checks as the API:</p>
+        <pre class="code-card" tabindex="0"><code>ecosync/AC-301/watts      1480
+ecosync/Room 301/occupied  true</code></pre>
+        <p class="small muted">The topic names the device or room. The broker checks who may publish, so no key is sent. Tested with a local broker; no real plugs are installed yet.</p>
+      </section>
+    </div>
   </div>
 </main>
 

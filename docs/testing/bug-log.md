@@ -5,24 +5,28 @@ section (§5) and its limitations (§10).
 
 ## How bugs are handled
 
-- **Log it:** a Jira Task with the label `bug`, in the format of [CONTRIBUTING.md §8](../../CONTRIBUTING.md#8-non-code-tickets-testing-research-documents),
-  assigned to the page's owner (§9). Add a row below in the same pull request as the fix, or straight away if it
-  will not be fixed.
-- **Triage** (Mahadi, once a day while the trial runs): Jira filter `project = SCRUM AND labels = bug AND status != Done`.
-  Set the severity, assign the owner, put it in the current sprint, and close duplicates with a link.
-- **Severity:** Blocker (the demo cannot continue), Major (a wrong result), Minor (looks wrong).
-- **Rule:** Blocker and Major are fixed by **6 January 2027**. Minor is fixed if there is time; otherwise it goes in
-  the report's "Known limitations", on purpose and in the open.
+- **Log it:** a Jira issue in the format of [CONTRIBUTING.md §8](../../CONTRIBUTING.md#8-non-code-tickets-testing-research-documents),
+  assigned to the page's owner (§9), in the current sprint. Add a row below in the same pull request as the fix, or
+  straight away if it will not be fixed.
+- **Triage** (Mahadi, every day while testing and the trial run): the Jira filter `type = Bug AND status != Done`.
+  The project has no Bug issue type yet, so bugs are Tasks with the label `bug` (CONTRIBUTING §8); until a Bug type
+  is added, use `project = SCRUM AND labels = bug AND status != Done`. Set the severity, assign the owner, put it in
+  the current sprint, and close duplicates with a link.
+- **Severity** (CONTRIBUTING §8): **Blocker** (the demo cannot continue), **Major** (a wrong result), **Minor** (looks wrong).
+- **Rule:** Blocker and Major are fixed, by **6 January 2027**. Minor is fixed if time allows; otherwise it goes in
+  the report's "Known limitations" (§10), on purpose and in the open.
 - **Each fix:** its own small pull request, with a test that fails before the fix and passes after where it can
-  be tested. The tester re-tests and comments "verified" on the ticket before it is closed.
+  be tested. The tester re-tests and comments "verified" on the ticket before it is closed, and their name goes in
+  the "Verified by" column.
 
 ## Open
 
-| Key | Page | Found by | Severity | Owner | Status |
-|---|---|---|---|---|---|
-| | | | | | |
+| Key | Title | Found by | Severity | Status | PR | Verified by |
+|---|---|---|---|---|---|---|
+| | | | | | | |
 
-None yet. The student trial (SCRUM-43) and the device, manual and accessibility runs (SCRUM-71, 60, 81) add rows here.
+Rows are added as bugs are filed. The student trial (SCRUM-43) and the device, manual and accessibility runs
+(SCRUM-71, 60, 81) add them here. When a bug is fixed and verified, its row moves to "Fixed".
 
 ## Fixed
 
@@ -40,6 +44,7 @@ Found before the formal test runs, by code review, the automated checks or the s
 | 18 Dec 2026 | Showcase site | Team roles out of date | Team lead | Major | PR #58 |
 | 18 Dec 2026 | Tests | The weekly-report HTTP tests failed on any machine with a local `.env`: the app's `.env` overrode the test database settings | Full test run before the release | Major (every team laptop) | `Env::load` keeps the first value loaded; `EnvTest` fails without the fix |
 | 18 Dec 2026 | All app pages | At 1024 to 1440 px the theme button (and on the dashboard Refresh and Log out) wrapped onto a second row on the left | Report screenshots (SCRUM-45) | Minor | The name and buttons wrap as one right-aligned group |
+| 18 Dec 2026 | Rules | Rules 1 and 2 fired but changed nothing: no EV charger in the seed and no AC setpoint column | Report draft (SCRUM-45), listed as a known limitation | Not set (was a limitation) | PR #64 (SCRUM-76), merged 19 Dec 2026: EV charger seeded, `devices.setpoint_c`, migration 006 |
 | 19 Dec 2026 | Reports (savings) | In the rules-on replay, a device that was off when its scenario reading came lost that reading, so a light switched back on drew nothing | Building rule 5 (SCRUM-77) | Major (overstated saving) | Both replays use the all-on day's readings (PR for SCRUM-77) |
 | 19 Dec 2026 | Reports (savings) | Rule 2's setpoint saving never reached the report (0 kWh), and the EV bay's QR code failed check-in | Review of PR #64 | Major | PR #64 |
 | 19 Dec 2026 | Dashboard, Live activity | A manual switch showed the laptop's real time while rule decisions showed the simulated time | Rehearsal | Minor | Manual switches log the simulated time (SCRUM-77) |

@@ -95,10 +95,10 @@ final class FeaturesTest extends TestCase
         $this->assertStringContainsString('<div class="legend">', $html);
         $this->assertStringContainsString('<h3 class="subhead">On the way</h3>', $html);
         $this->assertSame(3, substr_count($html, '<div class="features">') + substr_count($html, '<div class="legend">') );
-        $this->assertStringContainsString('<article class="card feature wide">', $html);
+        $this->assertStringContainsString('<article class="card feature span-3">', $html);
         $this->assertStringContainsString('<span class="badge b-live"><i aria-hidden="true"></i>Live</span></div><p>Text &amp; more</p>', $html);
-        $this->assertStringContainsString('<article class="card feature soon"><div class="feature-head"><h3>EV</h3><span class="badge b-prog"><i aria-hidden="true"></i>In progress</span>', $html);
-        $this->assertStringContainsString('<article class="card feature soon"><div class="feature-head"><h3>Planner</h3><span class="badge b-soon"><i aria-hidden="true"></i>Coming soon</span>', $html);
+        $this->assertStringContainsString('<article class="card feature span-1 soon"><div class="feature-head"><h3>EV</h3><span class="badge b-prog"><i aria-hidden="true"></i>In progress</span>', $html);
+        $this->assertStringContainsString('<article class="card feature span-2 soon"><div class="feature-head"><h3>Planner</h3><span class="badge b-soon"><i aria-hidden="true"></i>Coming soon</span>', $html);
     }
 
     public function testLiveCardsComeBeforeTheOnTheWayHeading(): void
@@ -180,6 +180,52 @@ final class FeaturesTest extends TestCase
     {
         $this->put('site/src/index.html', self::MARKER . self::MARKER);
         $this->assertNotSame([], $this->build());
+    }
+
+    public function testRunsLocallyIsWorkingTodayNotOnTheWay(): void
+    {
+        $this->features([
+            ['id' => 'app', 'name' => 'Live app', 'status' => 'local', 'text' => 'On the team laptop.'],
+            ['id' => 'ev', 'name' => 'EV', 'status' => 'in_progress', 'text' => 'Being added.'],
+        ]);
+        $this->assertSame([], $this->build());
+        $html = $this->index();
+        $this->assertStringContainsString('<span class="badge b-local"><i aria-hidden="true"></i>Runs locally</span>', $html);
+        $this->assertLessThan(strpos($html, 'On the way'), strpos($html, '<h3>Live app</h3>'));
+        $this->assertStringNotContainsString('b-soon', $html, 'the legend lists only the statuses in use');
+    }
+
+    public function testNoOnTheWayHeadingWithoutUpcomingFeatures(): void
+    {
+        $this->features([['id' => 'a', 'name' => 'A', 'status' => 'live', 'text' => 't']]);
+        $this->assertSame([], $this->build());
+        $this->assertStringNotContainsString('On the way', $this->index());
+    }
+
+    /** @return array<string, array{list<bool>, list<int>}> */
+    public static function layouts(): array
+    {
+        return [
+            'three small' => [[false, false, false], [1, 1, 1]],
+            'one alone at the end fills the row' => [[false, false, false, false], [1, 1, 1, 3]],
+            'two at the end' => [[false, false, false, false, false], [1, 1, 1, 1, 2]],
+            'wide then small' => [[true, false], [2, 1]],
+            'wide that does not fit pushes the row before to fill' => [[false, false, true, false], [1, 2, 2, 1]],
+            'two wide in a row' => [[true, true], [3, 3]],
+            'none' => [[], []],
+        ];
+    }
+
+    /**
+     * @param list<bool> $wide
+     * @param list<int> $spans
+     */
+    #[DataProvider('layouts')]
+    public function testEveryRowOfTheGridIsFull(array $wide, array $spans): void
+    {
+        $features = array_map(static fn (bool $w): array => ['wide' => $w], $wide);
+        $this->assertSame($spans, \SiteBuilder::featureSpans($features));
+        $this->assertSame(0, array_sum($spans) % 3);
     }
 
     public function testNoFeaturesFileLeavesIndexAlone(): void

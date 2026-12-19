@@ -29,7 +29,8 @@ Nothing runs on a server. Every page is a static file. The only moving part onli
 ```
 site/
   PLAYBOOK.md PRD.md ARCHITECTURE.md ESSENTIALS.md
-  src/                  index.html, how-it-works.html, progress.html, docs.html, faq.html, 404.html, demo/index.html, site.css, site.js
+  src/                  index.html, how-it-works.html, progress.html, docs.html, faq.html, 404.html, demo/index.html, site.css, site.js,
+                        features.json, schedule.json, icons, og-image.png, site.webmanifest, robots.txt
   src/demo/demo-api.js  stand-in for public/assets/js/api.js
   recorder/record.php   writes recording/*.json from a fresh database
   recorder/progress.php writes progress.json from the GitHub API
@@ -83,7 +84,8 @@ Visitor changes last until reset, reload or the next recorded change to the same
    - A page on the allowlist that doesn't exist yet is skipped.
 3. Copy `site/demo-data/` into `dist/demo/data/`, `progress.json` into `dist/`, and `docs/diagrams/*.png` into `dist/img/`.
    - The build **fails with a clear message** if the diagrams are missing (they arrive with PR #19).
-4. **Docs:** render `docs/demo-script.md` only, never the README, which holds the demo admin password and links to the private repo. Rendering uses `league/commonmark` (composer dev dependency) with `html_input: strip` and `allow_unsafe_links: false`.
+4. **Docs:** `site/src/docs.html` is a hand-written user guide and sensor API reference, copied as it is (SCRUM-106). Nothing from `docs/` is rendered: the rehearsal script `docs/demo-script.md` is internal, and the README holds the demo admin password and links to the private repo.
+4a. **Head tags (SCRUM-106):** every page gets the favicon, apple-touch icon, manifest and theme colour; every page with a title and a description gets Open Graph and Twitter card tags (image `og-image.png`, 1200×630); indexable pages get a canonical link on `https://ecosync.mahadihasantanmay.com` (Pages serves `x.html` as `/x`). Demo copies of app pages get a description from `DEMO_DESCRIPTIONS`; the app's own pages are not changed. `sitemap.xml` lists the site's own pages. A canonical link is the only absolute URL allowed outside an `<a>`, and it must name this site and a page in the build.
 5. **Fail the build if `dist/` contains:**
    - a `.php`, `.sql`, `.env`, `.git`, `config/` or `vendor/` path;
    - the strings `superadmin@` or `EcoSync@2026`;
@@ -103,8 +105,8 @@ Visitor changes last until reset, reload or the next recorded change to the same
 - `progress.php` reads `GET /repos/{repo}/pulls?state=closed&base=main`: 100 per page, at most 5 pages, using the Action's `GITHUB_TOKEN`, and keeping **only PRs with `merged_at`**. It doesn't read commits, because they carry trailers, emails and branch names.
 - For each PR it keeps the first line of the title, with emails and URLs removed by regex, plus the merge date.
 - It groups PRs by `SCRUM-\d+`. PRs with no key are only **counted** ("+N other merges"); their titles aren't shown.
-- It writes `{ built_at, tickets: [{ key, last_merged, titles: [...] }], other_count }`.
-- The page renders with `textContent` only and has no links to GitHub or Jira.
+- It writes `{ built_at, tickets: [{ key, last_merged, titles: [...] }], other_count, merges: [...] }`.
+- The build renders it with escaping only, never raw HTML, and no links to GitHub. Since SCRUM-106: a summary on top (pull requests merged, features working, in progress and next from `features.json`, key dates from `site/src/schedule.json`), merges grouped by the sprint they were merged in (the last sprint that started before the merge), each as one plain line with its conventional-commit prefix and "(SCRUM-…)" note removed, and each key linked to `https://ecosync-se262.atlassian.net/browse/<key>` (the Jira project may ask for a login).
 
 ## Workflow (`.github/workflows/site.yml`)
 
@@ -147,7 +149,7 @@ As Super Admin, the manual safety refusal never fires (`DeviceToggleService.php:
 | Information disclosure: PHP, `.env`, SQL, credentials, real QR tokens, tokens or private links in `dist/` | Allowlist copy, fixed demo tokens, README not published, build fails on the patterns in Build step 5 |
 | Information disclosure: private PR text | Merged PR titles only, first line, emails and URLs removed, untagged titles only counted |
 | Denial of service | Static files on Cloudflare's CDN; no origin |
-| Elevation of privilege: XSS through titles or Markdown | `textContent` rendering, CommonMark with HTML stripped and unsafe links blocked, CSP without inline script |
+| Elevation of privilege: XSS through titles | Escaped rendering, no Markdown rendered at all (SCRUM-106), CSP without inline script |
 
 ## Cost
 | | Expected (≈50 visitors/day) | 10x |
@@ -161,7 +163,7 @@ As Super Admin, the manual safety refusal never fires (`DeviceToggleService.php:
 2. **Recording drift:** a new page or API call that demo-api doesn't know fails the build (by design).
 3. **Missing diagrams:** the build fails until PR #19 merges.
 
-## Plan critique (fresh Opus reviewer, 2026-12-17)
+## Plan critique (independent review, 2026-12-17)
 Applied:
 1. No rules yet (`NoRules`): US-3 reworded, recording simplified.
 2. Copied pages link to `./`, `users.html` and `login.html`: links rewritten at build, demo index page added.

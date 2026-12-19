@@ -70,17 +70,17 @@ Links: `site/PRD.md`. `site/ARCHITECTURE.md`, `site/ESSENTIALS.md`. Stages, each
 ## Task split
 Roles active: frontend (static pages), devops (build script, later the workflow), appsec (build leak checks, CSP). Not active: backend (no server), sre (no uptime target; static CDN).
 
-| Task | Files (owned by this agent only) | Model | Check command | Status |
-|---|---|---|---|---|
-| 67a build script + tests | `site/build.php`, `site/SiteBuilder.php`, `site/tests/`, `tests/Site/`, `phpunit.xml`, `composer.json`, `.gitignore` | Sonnet (leak checks are security-relevant) | `vendor/bin/phpunit --testsuite Site` and `node site/tests/smoke.mjs <url> <dist>` | done |
-| 67b pages and style | `site/src/**` | Haiku (LOW: static HTML/CSS) | opened by the smoke test, 0 console errors, no broken links | done |
-| 68 recorder + demo-api | `site/recorder/`, `site/demo-data/`, `site/src/demo/assets/`, `site/SiteBuilder.php`, `site/tests/demo.mjs`, `tests/Site/` | Sonnet | `vendor/bin/phpunit --testsuite Site` and `node site/tests/demo.mjs <url>` | done |
-| 69 progress | `site/recorder/progress.php`, `site/src/progress.html` | Haiku | `vendor/bin/phpunit --testsuite Site` | done |
-| 70 workflow + deploy runbook | `.github/workflows/site.yml`, `site/DEPLOY.md` | Sonnet | `actionlint`; local run of the build steps | prepared 2026-12-18; **G3 approved 2026-12-18**; owner setup (DEPLOY.md steps 1-6) and preview next; waiting for G4 (production + domain) |
+| Task | Files | Check command | Status |
+|---|---|---|---|
+| 67a build script + tests | `site/build.php`, `site/SiteBuilder.php`, `site/tests/`, `tests/Site/`, `phpunit.xml`, `composer.json`, `.gitignore` | `vendor/bin/phpunit --testsuite Site` and `node site/tests/smoke.mjs <url> <dist>` | done |
+| 67b pages and style | `site/src/**` | opened by the smoke test, 0 console errors, no broken links | done |
+| 68 recorder + demo-api | `site/recorder/`, `site/demo-data/`, `site/src/demo/assets/`, `site/SiteBuilder.php`, `site/tests/demo.mjs`, `tests/Site/` | `vendor/bin/phpunit --testsuite Site` and `node site/tests/demo.mjs <url>` | done |
+| 69 progress | `site/recorder/progress.php`, `site/src/progress.html` | `vendor/bin/phpunit --testsuite Site` | done |
+| 70 workflow + deploy runbook | `.github/workflows/site.yml`, `site/DEPLOY.md` | `actionlint`; local run of the build steps | prepared 2026-12-18; **G3 approved 2026-12-18**; owner setup (DEPLOY.md steps 1-6) and preview next; waiting for G4 (production + domain) |
 
 Interface between 67a and 67b: `docs.html` holds `<!-- DOCS:demo-script -->` once, which the build replaces; diagrams are `img/use-case.png` and `img/class-diagram.png`; `progress.html` and `demo/index.html` are "coming soon" stubs until 68/69.
 
-Research and review: Opus. Fixes go back to the same agent; after two failed fixes, Opus takes the task over.
+Research and review: an independent review of every task. Fixes go back to whoever made the change.
 
 ## Deploy and rollback
 - Host: Cloudflare Pages (Direct Upload), URL `https://ecosync.mahadihasantanmay.com`. GitHub secrets (names only): `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
@@ -89,9 +89,9 @@ Research and review: Opus. Fixes go back to the same agent; after two failed fix
 
 ## Progress
 - Done: G1 approved; ARCHITECTURE.md and ESSENTIALS.md drafted.
-- Done: plan critique by a fresh Opus reviewer; 15 findings, 14 applied, 1 shortened (see ARCHITECTURE.md).
+- Done: plan critique by an independent reviewer; 15 findings, 14 applied, 1 shortened (see ARCHITECTURE.md).
 - 2026-12-17: **G2 approved** by Mahadi ("Approve G2").
-- 2026-12-17: SCRUM-67 done on `feat/site-skeleton`. Checks: Site suite 61 OK, Unit 75 OK; real build (with the PR #19 diagrams) exit 0; smoke test 10/10 (5 pages at 390 and 1280 px), 0 console errors. Three Opus reviews; the last approved. Regression proofs: leak check, output guard (`..` bypass needs both guards removed to fail), deploy-token blanking, demo-login redaction.
+- 2026-12-17: SCRUM-67 done on `feat/site-skeleton`. Checks: Site suite 61 OK, Unit 75 OK; real build (with the PR #19 diagrams) exit 0; smoke test 10/10 (5 pages at 390 and 1280 px), 0 console errors. Three reviews; the last approved. Regression proofs: leak check, output guard (`..` bypass needs both guards removed to fail), deploy-token blanking, demo-login redaction.
 - Accepted trade-offs: diagrams are 1.3 MB PNGs (compress later); the build fails until PR #19 merges (by design); `composer.lock` stays ignored like the rest of the repo.
 - Next step: SCRUM-68 (recorder + demo-api).
 
@@ -108,3 +108,4 @@ Research and review: Opus. Fixes go back to the same agent; after two failed fix
 - 2026-12-18: team roles corrected everywhere (site, README, report, CONTRIBUTING) as confirmed by Mahadi; site review fixes (CTA contrast, landmarks, phone layouts, stale facts).
 - 2026-12-18: **CR-001 approved (G2)** by Mahadi, with the "grid to home" redesign: the site becomes the live, fully working app at `ecosync.mahadihasantanmay.com` on an Oracle Always Free VM (Caddy, PHP-FPM, MariaDB, Mosquitto, cron), sensor data over HTTPS with device keys plus MQTT, the simulated day for devices without a sensor, and a demo Operator account reset nightly. The Pages site stays as the fallback. Pending: G3 (Oracle account, Mahadi only) and G4 (DNS switch). Details and tickets: `site/CR-001-live-app.md`.
 - 2026-12-19: **CR-001 amended: no live server.** Oracle Always Free had no capacity in Mumbai (A1.Flex and E2.1.Micro both "Out of capacity"), and Mahadi chose to skip a live server rather than pay or keep a laptop online. `ecosync.mahadihasantanmay.com` stays the static Pages site with the recorded demo. The live-mode, sensor, MQTT and demo-account code stays in the app (built and tested; runs on the laptop for the demo). The server kit in `deploy/` and `site/SERVER.md` is kept, unused, for anyone who hosts it later.
+- 2026-12-19: site review 3 (SCRUM-106). One story everywhere: no live server, the app runs on the team laptop (MariaDB), the online demo replays a recorded day; the live-app feature card shows "Runs locally". Docs is now a user guide plus the sensor API reference written into `site/src/docs.html`; the rehearsal script `docs/demo-script.md` stays in the repo and is no longer built into the site, so the build no longer needs league/commonmark. The comparison table's rows say "ready to use", Home Assistant's cells are corrected and sources are linked. The architecture, rules and roles moved from Home to How it works, which also shows the ER and device-state diagrams with a full-size viewer. Project status is grouped by sprint (`site/src/schedule.json`), one plain line per change, ticket keys link to Jira, with a summary on top. The build adds icons, canonical links, social preview tags and demo page descriptions to every page, and writes `sitemap.xml`.

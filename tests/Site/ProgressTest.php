@@ -168,7 +168,7 @@ final class ProgressTest extends TestCase
         $this->assertStringContainsString('Work merged so far', $html);
         $this->assertStringContainsString('SCRUM-67', $html);
         $this->assertStringContainsString('+2 other merges', $html);
-        $this->assertStringContainsString('<ol class="timeline">', $html);
+        $this->assertStringContainsString('<ol class="changes">', $html);
     }
 
     public function testSummaryListsEachMergedPrOnceNewestFirstWithItsOwnKeys(): void
@@ -201,13 +201,96 @@ final class ProgressTest extends TestCase
         $html = $this->progressHtml();
         $this->assertSame(1, substr_count($html, 'SCRUM-68 and SCRUM-69 shared work'));
         $this->assertStringContainsString(
-            '<li><time datetime="2026-12-13">2026-12-13</time>SCRUM-68 and SCRUM-69 shared work<div class="keys"><span class="chip">SCRUM-68</span><span class="chip">SCRUM-69</span></div></li>',
+            '<li><time datetime="2026-12-13">13 Dec</time><span class="what">SCRUM-68 and SCRUM-69 shared work</span><span class="keys">'
+            . '<a class="chip" href="https://ecosync-se262.atlassian.net/browse/SCRUM-68">SCRUM-68</a>'
+            . '<a class="chip" href="https://ecosync-se262.atlassian.net/browse/SCRUM-69">SCRUM-69</a></span></li>',
             $html
         );
-        $this->assertStringContainsString('<time datetime="2026-12-10">2026-12-10</time>SCRUM-67 one exit', $html, 'older PR keeps its own date');
+        $this->assertStringContainsString('<time datetime="2026-12-10">10 Dec</time><span class="what">SCRUM-67 one exit', $html, 'older PR keeps its own date');
         $this->assertSame(4, substr_count($html, '<li><time'));
         $this->assertLessThan(strpos($html, 'shared work'), strpos($html, 'progress page'));
         $this->assertLessThan(strpos($html, 'follow-up'), strpos($html, 'shared work'));
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function titles(): array
+    {
+        return [
+            'conventional prefix and keys' => ['feat(site): showcase pages, build and checks (SCRUM-67)', 'Showcase pages, build and checks'],
+            'two types' => ['docs+fix: Sprint 5 presentation (SCRUM-87, SCRUM-88)', 'Sprint 5 presentation'],
+            'scope with a comma' => ['fix(site,app): second site review, 17 fixes (SCRUM-74, SCRUM-101)', 'Second site review, 17 fixes'],
+            'key as the scope' => ['feat(SCRUM-76): enable EV charger seed', 'Enable EV charger seed'],
+            'key as a prefix' => ['SCRUM-68: demo adds Reports, Alerts and Rules pages', 'Demo adds Reports, Alerts and Rules pages'],
+            'key list with numbers' => ['P4: live weather and carbon data (SCRUM-19, 21, 22)', 'Live weather and carbon data'],
+            'note with a key' => ['feat(site): add a 404 page (SCRUM-74 follow-up)', 'Add a 404 page'],
+            'plain title kept' => ['Database: schema.sql and seed.sql', 'Database: schema.sql and seed.sql'],
+            'other brackets kept' => ['ci: PHPStan level 6 (strict) (SCRUM-80)', 'PHPStan level 6 (strict)'],
+            'nothing left' => ['fix: (SCRUM-9)', 'fix: (SCRUM-9)'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('titles')]
+    public function testEachChangeReadsAsOnePlainLine(string $title, string $plain): void
+    {
+        $this->assertSame($plain, \SiteBuilder::plainTitle($title));
+    }
+
+    private function schedule(): void
+    {
+        $this->put('site/src/schedule.json', json_encode([
+            'sprints' => [
+                ['name' => 'Sprint B', 'start' => '2026-12-12T00:00:00Z', 'end' => '2026-12-31T00:00:00Z', 'goal' => 'Second goal'],
+                ['name' => 'Sprint A', 'start' => '2026-12-01T00:00:00Z', 'end' => '2026-12-11T23:00:00Z', 'goal' => 'First goal'],
+            ],
+            'key_dates' => [['date' => '2027-01-05', 'label' => 'User trial']],
+        ], JSON_THROW_ON_ERROR));
+    }
+
+    public function testMergesAreGroupedBySprintNewestFirst(): void
+    {
+        $this->schedule();
+        $this->writeProgressJson($this->summary());
+        $this->assertSame([], $this->build());
+        $html = $this->progressHtml();
+        $b = strpos($html, '<h3>Sprint B</h3>');
+        $a = strpos($html, '<h3>Sprint A</h3>');
+        $this->assertNotFalse($b);
+        $this->assertNotFalse($a);
+        $this->assertLessThan($a, $b, 'the newer sprint comes first');
+        $this->assertGreaterThan($b, strpos($html, 'shared work'), 'merged on 13 Dec: Sprint B');
+        $this->assertLessThan($a, strpos($html, 'shared work'));
+        $this->assertGreaterThan($a, strpos($html, 'one exit'), 'merged on 10 Dec: Sprint A');
+        $this->assertStringContainsString('Second goal', $html);
+        $this->assertSame(2, substr_count($html, '<section class="card sprint">'));
+    }
+
+    public function testSummaryShowsDoneInProgressNextAndKeyDates(): void
+    {
+        $this->schedule();
+        $this->put('site/src/features.json', json_encode([
+            ['id' => 'a', 'name' => 'Dashboard', 'status' => 'live', 'text' => 't'],
+            ['id' => 'b', 'name' => 'Live app', 'status' => 'local', 'text' => 't'],
+            ['id' => 'c', 'name' => 'EV <charger>', 'status' => 'in_progress', 'text' => 't'],
+            ['id' => 'd', 'name' => 'Planner', 'status' => 'soon', 'text' => 't'],
+        ], JSON_THROW_ON_ERROR));
+        $this->put('site/src/index.html', '<!doctype html><!-- FEATURES:list --><a href="progress.html">p</a>');
+        $this->writeProgressJson($this->summary());
+        $this->assertSame([], $this->build());
+        $html = $this->progressHtml();
+        $this->assertStringContainsString('<span class="num">6</span>pull requests merged', $html);
+        $this->assertStringContainsString('2 features work in the app today.', $html);
+        $this->assertStringContainsString('<li>EV &lt;charger&gt;</li>', $html);
+        $this->assertStringContainsString('<li>Planner</li>', $html);
+        $this->assertStringContainsString('<time datetime="2027-01-05">5 Jan 2027</time> User trial', $html);
+        $this->assertLessThan(strpos($html, 'Work merged so far'), strpos($html, 'Key dates'), 'the summary is on top');
+    }
+
+    public function testInvalidScheduleFailsTheBuild(): void
+    {
+        $this->put('site/src/schedule.json', json_encode(['sprints' => [['name' => 'X', 'start' => '2026-12-10', 'end' => '2026-12-01', 'goal' => '']], 'key_dates' => []], JSON_THROW_ON_ERROR));
+        $this->writeProgressJson($this->summary());
+        $errors = $this->build();
+        $this->assertContains('schedule.json is not valid: sprint 1 ends before it starts', $errors);
     }
 
     public function testSameTitleMergesAreNotCombinedByTheBuilder(): void
