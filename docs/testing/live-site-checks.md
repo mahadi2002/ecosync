@@ -54,7 +54,7 @@ not recorded either.
 - **Device run on phones (SCRUM-71).** Needs two or more real phones (Android Chrome, iPhone Safari) and the laptop.
   Follow [device-matrix.md](device-matrix.md): the showcase site, the demo and the QR check-in page on each phone, and
   the NFR-02 stopwatch timing on the laptop.
-- **Accessibility audit (SCRUM-81).** Done on 19 December 2026 on all 12 app pages, Planner, Alerts and the Sensor
+- **Accessibility audit (SCRUM-81).** Done on 19 December 2026 on all 14 app pages, Planner, Alerts and the Sensor
   keys panel on Zones included ([accessibility.md](accessibility.md)). Only a screen-reader try by a person is left.
 
 ## Other notes from this run
