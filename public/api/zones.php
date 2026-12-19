@@ -10,6 +10,8 @@ use App\Http\Response;
 use App\Services\DemoAccountService;
 use App\Services\ZoneService;
 
+// SCRUM-110: POST and PUT also take unit_id (then floor is optional); zones of a site other than
+// the default one are managed by the site's creator and the Super Admin (ZoneService).
 Guard::method('GET', 'POST', 'PUT', 'DELETE');
 $user = Guard::requireLogin();
 
@@ -29,7 +31,7 @@ if (DemoAccountService::isDemo($user)) {
 
 if ($method === 'POST') {
     $input = Request::json();
-    $zone = $service->create($input);
+    $zone = $service->create($input, $user);
     Response::created($zone);
 }
 
@@ -37,12 +39,12 @@ $id = Request::queryId();
 
 if ($method === 'PUT') {
     $input = Request::json();
-    $zone = $service->update($id, $input);
+    $zone = $service->update($id, $input, $user);
     Response::ok($zone);
 }
 
 if ($method === 'DELETE') {
-    Guard::requireRole($user, 'SUPER_ADMIN');
-    $service->delete($id);
+    // Default site: Super Admin only, as before. Another site: also its creator (SCRUM-110).
+    $service->delete($id, $user);
     Response::ok(['deleted' => true, 'id' => $id]);
 }
