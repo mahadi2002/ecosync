@@ -49,6 +49,35 @@ class RuleEngineRepository
     }
 
     /**
+     * Zones whose latest occupancy row at or before $simTime says occupied (SCRUM-77, rule 5).
+     *
+     * @return list<int>
+     */
+    public function occupiedZoneIds(string $simTime): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT z.id FROM zones z
+             WHERE (SELECT o.occupied FROM occupancy_log o WHERE o.zone_id = z.id AND o.sim_time <= ?
+                    ORDER BY o.sim_time DESC, o.id DESC LIMIT 1) = 1
+             ORDER BY z.id'
+        );
+        $stmt->execute([$simTime]);
+        return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    /** Who made the device's latest state change (RULE, MANUAL, ...), or null when it never changed. */
+    public function lastChangeSource(int $deviceId): ?string
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT source FROM device_state_log WHERE device_id = ? AND from_state <> to_state
+             ORDER BY id DESC LIMIT 1'
+        );
+        $stmt->execute([$deviceId]);
+        $source = $stmt->fetchColumn();
+        return $source === false ? null : (string) $source;
+    }
+
+    /**
      * Since when the zone has been empty at $simTime, or null when it is occupied or has no
      * occupancy rows yet. The latest row at or before $simTime decides; the empty spell
      * starts at the first "empty" row after the last "occupied" row.
