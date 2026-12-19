@@ -240,10 +240,12 @@ Every page was checked with Playwright at 390x844 (phone) and 1920x1080 (lobby s
 - `tests/rehearsal/dry-run.mjs --offline`: the full 5-minute demo script on a fresh database with every outside host blocked. It passes in about 37 seconds.
 
 ### 5.5 API tests (Postman)
-**TO FILL** from SCRUM-42: the collection file, the number of requests, and pass/fail.
+[`tests/postman/EcoSync.postman_collection.json`](../tests/postman/README.md) has one folder per API and covers every file under `public/api/`: 175 requests and 412 checks, each endpoint with a success check and error checks for 400, 401, 403 (wrong role and missing CSRF token), 404, 405, 409, 413 and 429. Run with Newman 6.2.3 on a fresh `schema.sql` + `seed.sql` database on 19 December 2026: 412 of 412 checks passed (100%).
 
 ### 5.6 Manual test cases
-**TO FILL** from SCRUM-60: one row per FR/NFR, with steps, expected, actual and pass/fail.
+[`docs/testing/manual-test-cases.md`](testing/manual-test-cases.md): 42 cases covering FR-01 to FR-18 and NFR-01 to NFR-07, 12 of them negative. 35 were run through the API on a fresh install on 19 December 2026: 34 passed and 1 failed (TC-11, a malformed zone name gives a server error instead of a validation message). The 7 that need a browser, a phone, a stopwatch (NFR-02) or a lab laptop are still to run. **TO FILL** after the UI pass: final pass/fail and bug keys.
+
+Device and accessibility runs (SCRUM-71, SCRUM-81): [device matrix](testing/device-matrix.md) and [accessibility audit](testing/accessibility.md). **TO FILL** after the runs.
 
 ### 5.7 User trial
 **TO FILL** from SCRUM-43 (5+ students): the tasks given, completion, problems found, and what was fixed (SCRUM-44, [bug log](testing/bug-log.md)).
