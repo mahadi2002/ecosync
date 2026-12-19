@@ -466,31 +466,55 @@ final class RuleEngineUnitTest extends TestCase
         self::assertStringContainsString('THROTTLED->ON by RULE: A LIGHTING device cannot be THROTTLED', $this->logged[0]);
     }
 
-    public function testAcSetpointRuleReportsNotSupportedOncePerHvacDeviceAcrossRuns(): void
+    public function testAcSetpointRuleRaisesOnAcsFrom24To26OnceAndLeavesTheRestAlone(): void
     {
         $this->rules->rules = [self::rule(2, 'CARBON_HIGH', 'RAISE_AC_SETPOINT_2C', 2)];
         $this->rules->deviceRows = [
-            self::device(1, 'HVAC', 'ON'),
-            self::device(2, 'HVAC', 'ON'),
-            self::device(3, 'HVAC', 'OFF'),
+            self::device(1, 'HVAC', 'ON') + ['setpoint_c' => '24.0'],
+            self::device(2, 'HVAC', 'ON'), // no setpoint yet: treated as the normal 24 C
+            self::device(3, 'HVAC', 'OFF') + ['setpoint_c' => '24.0'],
             self::device(4, 'LIGHTING', 'ON'),
+            self::device(5, 'HVAC', 'ON', 1, false, '2026-12-21 11:00:00') + ['setpoint_c' => '24.0'],
+            self::device(6, 'HVAC', 'ON') + ['setpoint_c' => '26.0'],
         ];
         $this->carbon(700);
         $engine = $this->engine();
 
         $first = $engine->run($this->at());
-        self::assertSame([1, 2], array_column($first, 'device_id'));
-        self::assertSame(['NOT_SUPPORTED', 'NOT_SUPPORTED'], array_column($first, 'outcome'));
-        self::assertSame(['ON', 'ON'], [$first[0]['from'], $first[0]['to']], 'no state change is reported');
+        self::assertSame([1, 2], array_column($first, 'device_id'), 'off, overridden, non-AC and already raised devices are left alone');
+        self::assertSame(['APPLIED', 'APPLIED'], array_column($first, 'outcome'));
+        self::assertSame(['ON', 'ON'], [$first[0]['from'], $first[0]['to']], 'the AC stays ON');
+        self::assertSame([24.0, 26.0], [$first[0]['setpoint_from'], $first[0]['setpoint_to']]);
+        self::assertSame([[1, 2.0, 26.0, 2], [2, 2.0, 26.0, 2]], $this->states->raises);
 
-        self::assertSame([], $engine->run($this->at('2026-12-21 10:15:00')), 'the same devices are not reported again');
-
-        $this->rules->deviceRows[] = self::device(5, 'HVAC', 'ON');
-        $later = $engine->run($this->at('2026-12-21 10:30:00'));
-        self::assertSame([5], array_column($later, 'device_id'), 'a new device is reported once');
-
-        self::assertSame([], $this->states->writes);
+        $this->rules->deviceRows[0]['setpoint_c'] = '26.0';
+        $this->rules->deviceRows[1]['setpoint_c'] = '26.0';
+        self::assertSame([], $engine->run($this->at('2026-12-21 10:15:00')), 'while carbon stays high it never climbs past 26 C');
+        self::assertCount(2, $this->states->raises);
+        self::assertSame([], $this->states->writes, 'no state change');
         self::assertSame([], $this->logged);
+    }
+
+    public function testAcSetpointRaiseRefusedByTheDatabaseIsNoDecision(): void
+    {
+        $this->rules->rules = [self::rule(2, 'CARBON_HIGH', 'RAISE_AC_SETPOINT_2C', 2)];
+        $this->rules->deviceRows = [self::device(1, 'HVAC', 'ON') + ['setpoint_c' => '24.0']];
+        $this->carbon(700);
+        $this->states->refuseRaise = true;
+
+        self::assertSame([], $this->engine()->run($this->at()));
+    }
+
+    public function testAcSetpointRuleOnASafetyCriticalAcIsBlocked(): void
+    {
+        $this->rules->rules = [self::rule(2, 'CARBON_HIGH', 'RAISE_AC_SETPOINT_2C', 2)];
+        $this->rules->deviceRows = [self::device(1, 'HVAC', 'ON', 1, true) + ['setpoint_c' => '24.0']];
+        $this->carbon(700);
+
+        $decisions = $this->engine()->run($this->at());
+
+        self::assertSame(['BLOCKED_SAFETY'], array_column($decisions, 'outcome'));
+        self::assertSame([], $this->states->raises);
     }
 
     public function testEachDecisionCarriesTheRuleDeviceTimeAndOutcome(): void
@@ -555,6 +579,26 @@ final class FakeRules extends RuleEngineRepository
 /** Records each write; $results is consumed first, then every write succeeds. */
 final class FakeStates extends DeviceStateRepository
 {
+    public function raiseSetpoint(
+        int $deviceId,
+        float $delta,
+        float $maxC,
+        int $ruleId,
+        string $simTime,
+    ): bool {
+        if ($this->refuseRaise) {
+            return false;
+        }
+        $this->raises[] = [$deviceId, $delta, $maxC, $ruleId];
+        return true;
+    }
+
+    /** true: the row changed since the rules read it (switched off, or raised by another run) */
+    public bool $refuseRaise = false;
+
+    /** @var list<array{0: int, 1: float, 2: float, 3: int}> device id, delta, max, rule id */
+    public array $raises = [];
+
     /** @var list<array{0: int, 1: string, 2: string, 3: string, 4: ?int, 5: ?int, 6: bool, 7: ?int, 8: ?string}> */
     public array $writes = [];
     /** @var list<bool> */

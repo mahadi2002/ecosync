@@ -49,7 +49,7 @@ class SavingsRepository
      */
     public function snapshot(string $dayStart, string $dayEnd): array
     {
-        $devices = $this->pdo->query('SELECT id, state, override_until FROM devices ORDER BY id')->fetchAll();
+        $devices = $this->pdo->query('SELECT id, state, override_until, setpoint_c FROM devices ORDER BY id')->fetchAll();
 
         $stmt = $this->pdo->prepare('SELECT device_id, watts, sim_time FROM energy_readings WHERE sim_time BETWEEN ? AND ? ORDER BY id');
         $stmt->execute([$dayStart, $dayEnd]);
@@ -77,9 +77,9 @@ class SavingsRepository
      */
     public function restore(array $snapshot, string $dayStart, string $dayEnd): void
     {
-        $device = $this->pdo->prepare('UPDATE devices SET state = ?, override_until = ? WHERE id = ?');
+        $device = $this->pdo->prepare('UPDATE devices SET state = ?, override_until = ?, setpoint_c = ? WHERE id = ?');
         foreach ($snapshot['devices'] as $row) {
-            $device->execute([$row['state'], $row['override_until'], $row['id']]);
+            $device->execute([$row['state'], $row['override_until'], $row['setpoint_c'] ?? null, $row['id']]);
         }
 
         $this->pdo->prepare('DELETE FROM energy_readings WHERE sim_time BETWEEN ? AND ?')->execute([$dayStart, $dayEnd]);
@@ -104,7 +104,8 @@ class SavingsRepository
     /** Start of a replay: every device ON with no manual override, so both replays start the same. */
     public function switchAllOn(): void
     {
-        $this->pdo->exec("UPDATE devices SET state = 'ON', override_until = NULL");
+        $this->pdo->exec("UPDATE devices SET state = 'ON', override_until = NULL,
+                          setpoint_c = IF(category = 'HVAC', 24.0, setpoint_c)");
     }
 
     /** @return list<array{device_id: int, second: int, watts: float}> the day's readings, seconds from 00:00 */

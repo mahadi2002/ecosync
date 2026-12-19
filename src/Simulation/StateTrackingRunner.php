@@ -19,7 +19,7 @@ final class StateTrackingRunner implements RuleRunner
 {
     /** @var array<int, string> */
     private array $last = [];
-    /** @var list<array{device_id: int, second: int, state: string}> */
+    /** @var list<array{device_id: int, second: int, state: string, category?: string, setpoint_c?: float}> */
     private array $changes = [];
     private int $decisions = 0;
     /** @var array<int, array<int, true>> device id => ids of the rules that changed it (SCRUM-78) */
@@ -68,11 +68,24 @@ final class StateTrackingRunner implements RuleRunner
                 $this->changes[] = ['device_id' => $deviceId, 'second' => $second, 'state' => $state];
             }
         }
+        foreach ($decisions as $d) {
+            // rule 2 keeps the AC ON and lowers its draw through the setpoint (SCRUM-76)
+            if (($d['outcome'] ?? null) === 'APPLIED' && isset($d['setpoint_to'], $d['device_id'])) {
+                $deviceId = (int) $d['device_id'];
+                $this->changes[] = [
+                    'device_id' => $deviceId,
+                    'second' => $second,
+                    'state' => $now[$deviceId] ?? 'ON',
+                    'category' => 'HVAC',
+                    'setpoint_c' => (float) $d['setpoint_to'],
+                ];
+            }
+        }
         $this->last = $now;
         return $decisions;
     }
 
-    /** @return list<array{device_id: int, second: int, state: string}> */
+    /** @return list<array{device_id: int, second: int, state: string, category?: string, setpoint_c?: float}> */
     public function changes(): array
     {
         return $this->changes;
