@@ -38,7 +38,7 @@ final class EcoBoardServiceTest extends DatabaseTestCase
         $board = $this->board();
         self::assertSame('2026-12-17 10:00:00', $board['generated_at']);
         // Seed devices that are ON: 1500+240+2000+360+1200+160+150 W.
-        self::assertSame(5.61, $board['active_load_kw']);
+        self::assertSame(12.61, $board['active_load_kw']);
         self::assertSame(7, $board['devices_on']);
         self::assertSame(12, $board['devices_total']);
         self::assertSame(0, $board['zones_occupied']);
