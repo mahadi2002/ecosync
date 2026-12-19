@@ -87,7 +87,7 @@ good value is shown with its time ("last known value"). With no value at all and
 The same scenario day is replayed twice: once with no rules (baseline) and once with the rules. Both replays start
 with every device ON, step through the day in 15-minute steps, and use the same occupancy and readings, so the only
 difference is the automation. Afterwards everything (device states, readings, clock) is put back.
-`EnergyIntegrator` turns watts into kWh; CO2 = kWh × 0.55 kg, money = kWh × 8 BDT, both from `settings`.
+`EnergyIntegrator` turns watts into kWh; CO2 counts each kWh at the grid carbon of that hour from the scenario (0.55 kg/kWh from `settings` where it sets none), money = kWh × 8 BDT.
 On the weekday: 170.33 → 155.71 kWh, 14.62 kWh saved (8.6%), 8.04 kg CO2, BDT 116.96.
 
 **16. How do you split the saving per rule?**
