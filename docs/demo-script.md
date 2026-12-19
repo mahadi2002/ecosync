@@ -114,33 +114,39 @@ Fallbacks:
 ## 3:05 to 4:10 Mahadi, Rohana, Masud: rules, alerts, savings
 
 1. **Rules** (Mahadi, 15 s). Window 1, tab 4. Each rule reads as one sentence, for example
-   "When a zone is empty for at least 30 minutes, then switch the lights off." Five rules: pause EV chargers and raise
+   "When a zone is empty for at least 30 minutes, then switch the lights off." Eight rules: pause EV chargers and raise
    the AC setpoint at high carbon, lights off in empty zones, start delayed loads at high solar.
    Optional (10 s): click **Add rule** and change "When" to show the preview sentence update, then **Cancel**.
    Point back at the dashboard's Live activity: "Lights off in empty zones" switched three lights off at 04:00.
-2. **Alerts** (Rohana, 20 s). Window 1, tab 5, press F5. **16 unread**: for example "AC-302 is ON but Room 302 is
+2. **Alerts** (Rohana, 20 s). Window 1, tab 5, press F5. **14 unread**: for example "AC-302 is ON but Room 302 is
    empty", "AC-302 is ON outside working hours (08:30)", and without internet two warnings
    "The CARBON / WEATHER API is not responding; showing the last good data". Click **Mark all read**.
 3. **Savings** (Masud, 30 s). Window 1, tab 6. Click **Run savings comparison**.
-   Audience sees "Saved 40.66 kWh in this run." and **40.66 kWh, 22.36 kg CO2, BDT 325.28**
-   (the recorded day without the demo's check-in gives 40.70 kWh).
+   Audience sees "Saved 30.95 kWh in this run." and **30.95 kWh, 17.02 kg CO2, BDT 247.60**
+   (the recorded day without the demo's check-in gives 30.99 kWh).
    Say: "We replay the same day twice, rules off and rules on. 0.55 kg CO2 and 8 taka per kWh."
-   Scroll to **Saving per rule**: "Pause EV chargers at high carbon" **27.200 kWh**, "Raise AC setpoint at high carbon"
-   **5.099 kWh**, and **Combined effects 8.360 kWh** for the lights, which rules 3 and 5 both switch.
+   Scroll to **Saving per rule**: "Pause EV chargers at high carbon" **20.400 kWh**, "Lights off in empty zones"
+   **8.360 kWh** and "Raise AC setpoint at high carbon" **2.191 kWh**. The comfort rules (5 to 7) show 0: what they give
+   back is already netted into the saving rule they undo. Say: "The charger restarts at 20:00 when the grid is cleaner."
    Say: "Each device's saving goes to the rule that changed it, so we know which rule pays off."
-   Back on the dashboard (F5), the Carbon saved card shows **22.36 kg CO2**.
+   Back on the dashboard (F5), the Carbon saved card shows **17.02 kg CO2**.
+4. **What-if planner** (Masud, 30 s, SCRUM-84). Window 1, **Planner** in the menu. Untick "Pause EV chargers at high
+   carbon" and click **Compare** (about 2 seconds). Audience sees about **10.6 kWh** saved and
+   "Compared with the rules that are on now: **−20.40 kWh**". Say: "Before turning a rule on or off, the facility
+   manager sees what it is worth on that kind of day. Nothing changes until the Super Admin clicks Turn these rules on."
+   Do not click it in the demo.
 
 Fallback: "409" or "while the simulation plays": the clock is running. Click **Pause** on the dashboard first.
 
 ## 4:10 to 4:40 Masud: weekly report and the lobby screen
 
 1. **Weekly report** (10 s). Window 1, tab 7, press F5. A one-page report for the simulated week with the energy,
-   CO2 and cost, and the line "Latest savings comparison ... saved 40.66 kWh, 22.36 kg CO2 and BDT 325.28".
+   CO2 and cost, and the line "Latest savings comparison ... saved 30.95 kWh, 17.02 kg CO2 and BDT 247.60".
    Point at **Print or save as PDF**: "The facility manager prints this every Monday."
 2. **Eco Board** (20 s). Back on tab 1 (dashboard), click **Step 15 min** twice: the clock shows **09:31**.
    Window 1, tab 8 (Eco Board), press F5. **Greenest rooms today**: **1. Room 301**, **2. Lab 4**.
    Say: "The lobby screen ranks rooms by energy per hour in use, so rooms compete to be green.
-   A room needs an hour of use today to be ranked." The cards at the bottom show the 40.7 kWh saved.
+   A room needs an hour of use today to be ranked." The cards at the bottom show the 31.0 kWh saved.
 
 Fallback: "Not enough data yet today" on the Eco Board: the clock is before 09:30. Step once more and press F5.
 
@@ -158,8 +164,8 @@ Take questions.
 - During the simulation, grid carbon and sunshine come from the scenario file, and the cards say "(scenario)":
   550 g (moderate) all day, 680 g (high) from 17:00 to 20:00, and strong sun from 11:00 to 14:00 (SCRUM-89).
   They are illustrative values, not live readings. Outside a scenario value, the live API or the sample is used.
-- Rule 1's 27.2 kWh is a pause, not an efficiency: nothing restarts the charger when carbon drops at 20:00
-  (that is SCRUM-90), so the car is not fully charged. Say "it moves charging out of the dirty hours".
+- Rule 1's 20.4 kWh is a pause, not an efficiency: rule 6 restarts the charger at 20:00, but the car leaves at 21:00
+  with less charge. Say "it moves charging out of the dirty hours", not that the car needs less energy.
 - Rule 2's saving is an estimate: 6 % less AC power per °C above 24 °C, not a measurement.
 - **Active load** is the rated watts of the devices that are ON, not a reading; occupancy does not change it.
 - The Eco Board's score is **today's** kWh divided by the hours the room was in use, so early in the day it is

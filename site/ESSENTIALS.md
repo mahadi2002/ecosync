@@ -14,7 +14,7 @@ A static public site at ecosync.mahadihasantanmay.com: what EcoSync is, its desi
 - `site/demo-data/timeline.json`: only minutes where something changed: tick state (clock, occupancy, events, rule decisions) + dashboard, zones, devices answers; demo-api uses the last entry at or before the visitor's minute
 - `site/demo-data/refusals.json`: manual change as Admin Operator → null or { status, message }
 - `site/demo-data/checkin.json`: fixed demo tokens → zone names, plus the BAD_TOKEN message
-- `site/demo-data/extras.json`: rules list, the day's alerts and activity (by sim_time), and the savings answer after one run; demo-api shows alerts/activity up to the dashboard clock (whole day on other pages), alert mark-read lives in memory
+- `site/demo-data/extras.json`: rules list, the day's alerts and activity (by sim_time), and the savings answer after one run; demo-api shows alerts/activity as the clock reaches them (other pages use the minute the dashboard last published, or the whole day), never API_DOWN or a waste alert for a safety-critical device; today's kWh moves in a straight line between recorded minutes; alert mark-read lives in memory
 - `progress.json`: SCRUM key → merged PR titles (first line, emails/URLs removed) and dates; untagged merges only counted
 - `site/src/schedule.json`: sprints (name, start, end, goal) and key dates; the progress page groups merges by sprint and shows them in its summary with the feature statuses from `features.json`
 

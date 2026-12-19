@@ -16,10 +16,19 @@ use App\Repositories\SettingsRepository;
  * LONG_RUNTIME, API_DOWN and DEVICE_UNREACHABLE (a real device did not answer, once per device per day) are WARNING, EMPTY_ZONE and AFTER_HOURS are INFO (waste only).
  * An alert is not raised again while an unread one of the same type exists for the device
  * (API_DOWN: for the source). Read it, and the next scan may raise it again.
+ * A safety-critical device (server rack, network switch) is meant to stay ON in an empty room and at
+ * night, so it never gets EMPTY_ZONE or AFTER_HOURS (SCRUM-105); OVER_RATED and LONG_RUNTIME still apply.
  */
 final class AlertService
 {
     public const LONG_RUNTIME_SECONDS = 12 * 3600;
+    /** SCRUM-91: a reading this many times the usual watts for the hour is a spike... */
+    public const SPIKE_FACTOR = 1.5;
+    /** ...when this many readings in a row are (one per simulated minute). */
+    public const SPIKE_READINGS = 3;
+    /** Overnight, for the "left on all night" anomaly: from 23:00 to 06:00. */
+    private const NIGHT_FROM = '23:00';
+    private const NIGHT_TO = '06:00';
     public const MAX_LIMIT = 200;
     private const DEFAULT_START = '09:00';
     private const DEFAULT_END = '18:00';
@@ -78,6 +87,9 @@ final class AlertService
             if ($seconds > self::LONG_RUNTIME_SECONDS) {
                 $raise('LONG_RUNTIME', $id, 'WARNING', sprintf('%s has been ON for %.1f hours', $name, $seconds / 3600));
             }
+            if ($d['safety_critical']) {
+                continue; // waste alerts are not for a device that must stay ON
+            }
             if ($d['occupied'] === 0) {
                 $raise('EMPTY_ZONE', $id, 'INFO', sprintf('%s is ON but %s is empty', $name, $d['zone_name']));
             }
@@ -88,7 +100,53 @@ final class AlertService
         foreach ($failed as $source) {
             $raise('API_DOWN', null, 'WARNING', "The $source API is not responding; showing the last good data");
         }
+        return $raised + $this->anomalies($devices, $simTime);
+    }
+
+    /**
+     * SCRUM-91: a device compared with its own normal use, at most one ANOMALY per device per
+     * simulated day. Safety-critical devices are left out: they are meant to run all the time.
+     * - Overnight: ON and drawing power (its latest reading above 0 W) between 23:00 and 06:00, while
+     *   its zone has been empty for an hour or more. An idle device is not waste, and neither is an EV
+     *   charging overnight (often the cleanest and cheapest time to charge).
+     * - Spike: its last 3 readings are all over 1.5 times its usual watts for this hour (the median
+     *   of the 7 days before; with no earlier day there is no baseline and no spike check).
+     * Two queries for all devices (baseline and latest readings), whatever the number of devices.
+     *
+     * @param list<array<string, mixed>> $devices from AlertRepository::devicesOn()
+     */
+    private function anomalies(array $devices, string $simTime): int
+    {
+        $hour = substr($simTime, 11, 5);
+        $night = $hour >= self::NIGHT_FROM || $hour < self::NIGHT_TO;
+        $candidates = array_values(array_filter($devices, static fn (array $d): bool => !$d['safety_critical']));
+        if ($candidates === []) {
+            return 0;
+        }
+        $baseline = $this->alerts->hourlyBaseline(substr($simTime, 0, 10) . ' 00:00:00');
+        $latest = $baseline === [] ? [] : $this->alerts->latestReadings($simTime, self::SPIKE_READINGS);
+        $h = (int) substr($simTime, 11, 2);
+        $raised = 0;
+        foreach ($candidates as $d) {
+            $message = null;
+            $usual = $baseline[$d['id']][$h] ?? null;
+            $recent = $latest[$d['id']] ?? [];
+            if ($usual !== null && $usual > 0 && count($recent) === self::SPIKE_READINGS
+                && min($recent) > self::SPIKE_FACTOR * $usual) {
+                $message = sprintf('%s is drawing %s kW, usually %s kW at this hour', $d['name'], self::kw($recent[0]), self::kw($usual));
+            } elseif ($night && $d['empty_for_hour'] && $d['category'] !== 'EV_CHARGER' && $d['watts'] !== null && $d['watts'] > 0) {
+                $message = sprintf('%s has been on overnight in an empty room (%s)', $d['name'], $d['zone_name']);
+            }
+            if ($message !== null && $this->alerts->insertOncePerSimDay('ANOMALY', $d['id'], 'WARNING', $message, $simTime)) {
+                $raised++;
+            }
+        }
         return $raised;
+    }
+
+    private static function kw(float $watts): string
+    {
+        return number_format($watts / 1000, 1);
     }
 
     /** Called by the rule engine (SCRUM-26) when a rule tried to switch off a safety-critical device. */
