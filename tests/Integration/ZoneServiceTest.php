@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 final class ZoneServiceTest extends DatabaseTestCase
 {
     /** Zones 1 to 4 come from the seed; every zone a test creates gets an id above this. */
-    private const SEED_ZONE_COUNT = 4;
+    private const SEED_ZONE_COUNT = 5; // four rooms and the EV bay (SCRUM-76)
 
     protected function setUp(): void
     {
@@ -65,7 +65,7 @@ final class ZoneServiceTest extends DatabaseTestCase
     {
         $names = array_column($this->zones()->list(), 'name');
 
-        self::assertSame(['Room 301', 'Room 302', 'Faculty Office', 'Lab 4'], $names);
+        self::assertSame(['Parking EV Bay', 'Room 301', 'Room 302', 'Faculty Office', 'Lab 4'], $names, 'floor 0 first');
     }
 
     public function testListCountsTheDevicesOfEachZone(): void

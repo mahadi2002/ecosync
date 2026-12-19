@@ -37,7 +37,7 @@ class RuleEngineRepository
     public function devices(): array
     {
         return $this->pdo->query(
-            'SELECT id, zone_id, name, category, safety_critical, state, override_until
+            'SELECT id, zone_id, name, category, setpoint_c, safety_critical, state, override_until
              FROM devices ORDER BY id'
         )->fetchAll();
     }
