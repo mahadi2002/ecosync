@@ -31,11 +31,25 @@ use DateTimeImmutable;
  * The state stays ON; the raise is logged as an ON -> ON RULE row. While carbon stays high
  * it does nothing more, so the setpoint never climbs past 26 C.
  * "Delayed heavy loads" (rule 4) are devices a rule delayed: PAUSED or THROTTLED ones.
+ *
+ * Comfort rules (SCRUM-90) undo what a saving rule did once the reason is gone, and only that:
+ * a change a person made is never undone. They have higher priority numbers than the saving
+ * rules, so in a high-carbon hour the saving rules win. Rule 6 restarts EV chargers a rule
+ * paused, rule 7 puts a setpoint a rule raised back to 24 C (both when carbon is not high), and
+ * rule 8 switches on the ACs of an occupied room when it is 28 C or more outside (the outdoor
+ * temperature stands in for a room sensor).
  */
 final class RuleEngine implements RuleRunner
 {
     public const SETPOINT_NORMAL_C = 24.0;
     public const SETPOINT_RAISE_C = 2.0;
+    /** Rule 8 (SCRUM-90): an occupied room's ACs come on from this outdoor temperature. */
+    public const HOT_C = 28.0;
+    /**
+     * Actions that give back comfort rather than save (rules 5 to 8). In the savings split their
+     * effect is netted into the saving rule that changed the same device (SCRUM-90).
+     */
+    public const COMFORT_ACTIONS = ['LIGHTS_ON_OCCUPIED', 'RESUME_EV_CHARGERS', 'RESTORE_AC_SETPOINT', 'AC_ON_OCCUPIED'];
 
     private readonly DeviceStateMachine $machine;
 
@@ -96,7 +110,7 @@ final class RuleEngine implements RuleRunner
      * for (null entry list means "everywhere" for the global conditions).
      *
      * @param array<string, mixed> $rule
-     * @param array{now: string, devices: list<array<string, mixed>>, levels: array{carbon: string, solar: string}|null} $context
+     * @param array{now: string, devices: list<array<string, mixed>>, levels: array{carbon: string, solar: string, temperature_c: float|null}|null} $context
      * @return list<int>|true|null
      */
     private function condition(array $rule, array &$context): array|bool|null
@@ -106,6 +120,16 @@ final class RuleEngine implements RuleRunner
                 return $this->levels($context)['carbon'] === 'HIGH' ? true : null;
             case 'SOLAR_HIGH':
                 return $this->levels($context)['solar'] === 'HIGH' ? true : null;
+            case 'CARBON_NOT_HIGH':
+                // UNKNOWN (no data) is not "not high": nothing is resumed on a guess (SCRUM-90)
+                return in_array($this->levels($context)['carbon'], ['LOW', 'MEDIUM'], true) ? true : null;
+            case 'ZONE_OCCUPIED_AND_HOT':
+                $temperature = $this->levels($context)['temperature_c'];
+                if ($temperature === null || $temperature < self::HOT_C) {
+                    return null;
+                }
+                $zones = $this->rules->occupiedZoneIds($context['now']);
+                return $zones === [] ? null : $zones;
             case 'ZONE_EMPTY':
                 $zones = [];
                 foreach ($this->rules->zoneIds() as $zoneId) {
@@ -128,8 +152,8 @@ final class RuleEngine implements RuleRunner
     }
 
     /**
-     * @param array{now: string, devices: list<array<string, mixed>>, levels: array{carbon: string, solar: string}|null} $context
-     * @return array{carbon: string, solar: string} read once per run, with the dashboard's thresholds.
+     * @param array{now: string, devices: list<array<string, mixed>>, levels: array{carbon: string, solar: string, temperature_c: float|null}|null} $context
+     * @return array{carbon: string, solar: string, temperature_c: float|null} read once per run, with the dashboard's thresholds.
      * A value the scenario sets at this simulated time wins over the live cache (SCRUM-89).
      */
     private function levels(array &$context): array
@@ -143,7 +167,11 @@ final class RuleEngine implements RuleRunner
             $solar = DashboardService::solarLevel(
                 $scenario['solar'] ?? DashboardService::weather($cache['WEATHER']['payload'] ?? null)['solar_w_m2']
             );
-            $context['levels'] = ['carbon' => $carbon, 'solar' => $solar];
+            $context['levels'] = [
+                'carbon' => $carbon,
+                'solar' => $solar,
+                'temperature_c' => DashboardService::weather($cache['WEATHER']['payload'] ?? null)['temperature_c'],
+            ];
         }
         return $context['levels'];
     }
@@ -169,6 +197,14 @@ final class RuleEngine implements RuleRunner
                     && $this->rules->lastChangeSource($id) === 'RULE' ? 'ON' : null,
                 'START_DEFERRED_LOADS' => in_array($d['state'], ['PAUSED', 'THROTTLED'], true) ? 'ON' : null,
                 'RAISE_AC_SETPOINT_2C' => $d['category'] === 'HVAC' && $d['state'] === 'ON' ? 'SETPOINT' : null,
+                // SCRUM-90 comfort rules: only what a rule did is undone
+                'RESUME_EV_CHARGERS' => $d['category'] === 'EV_CHARGER' && in_array($d['state'], ['PAUSED', 'THROTTLED'], true)
+                    && $this->rules->lastChangeSource($id) === 'RULE' ? 'ON' : null,
+                'RESTORE_AC_SETPOINT' => $d['category'] === 'HVAC'
+                    && (float) ($d['setpoint_c'] ?? self::SETPOINT_NORMAL_C) > self::SETPOINT_NORMAL_C
+                    && $this->rules->lastSetpointSource($id) === 'RULE' ? 'SETPOINT_RESTORE' : null,
+                'AC_ON_OCCUPIED' => $d['category'] === 'HVAC' && $d['state'] === 'OFF'
+                    && is_array($zones) && in_array((int) $d['zone_id'], $zones, true) ? 'ON' : null,
                 default => null,
             };
             if ($want !== null) {
@@ -186,8 +222,28 @@ final class RuleEngine implements RuleRunner
     private function decide(array $rule, array $device, string $to, DateTimeImmutable $simTime, string $now): ?array
     {
         $id = (int) $device['id'];
-        $base = ['rule_id' => $rule['id'], 'rule' => $rule['name'], 'device_id' => $id, 'device' => $device['name'], 'time' => $simTime->format('H:i')];
+        $base = [
+            'rule_id' => $rule['id'], 'rule' => $rule['name'], 'device_id' => $id, 'device' => $device['name'], 'time' => $simTime->format('H:i'),
+            'comfort' => in_array($rule['action_key'], self::COMFORT_ACTIONS, true),
+        ];
 
+        if ($to === 'SETPOINT_RESTORE') {
+            if ((bool) $device['safety_critical']
+                || ($device['override_until'] !== null && (string) $device['override_until'] > $now)) {
+                return null;
+            }
+            $current = (float) $device['setpoint_c'];
+            if (!$this->devices->restoreSetpoint($id, self::SETPOINT_NORMAL_C, (int) $rule['id'], $now)) {
+                return null;
+            }
+            return $base + [
+                'from' => $device['state'],
+                'to' => $device['state'],
+                'setpoint_from' => $current,
+                'setpoint_to' => self::SETPOINT_NORMAL_C,
+                'outcome' => 'APPLIED',
+            ];
+        }
         if ($to === 'SETPOINT') {
             if ((bool) $device['safety_critical']) {
                 if ($this->onSafetyBlocked !== null) {

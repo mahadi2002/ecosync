@@ -332,6 +332,144 @@ final class RuleEngineTest extends DatabaseTestCase
         $pdo->exec("UPDATE sim_state SET sim_time = '" . self::DAY . " 00:00:00' WHERE id = 1");
     }
 
+    private function outsideTemperature(float $celsius): void
+    {
+        $this->pdo()->prepare("REPLACE INTO external_cache (source, payload, fetched_at, ok) VALUES ('WEATHER', ?, NOW(), 1)")
+            ->execute([json_encode(['current' => ['temperature_2m' => $celsius, 'shortwave_radiation' => 0]])]);
+    }
+
+    private function setpoint(string $name): string
+    {
+        $stmt = $this->pdo()->prepare('SELECT setpoint_c FROM devices WHERE name = ?');
+        $stmt->execute([$name]);
+        return (string) $stmt->fetchColumn();
+    }
+
+    public function testRule7PutsARuleRaisedSetpointBackWhenCarbonDrops(): void
+    {
+        $this->carbon(700);
+        $this->engine()->run($this->at('17:00:00'));
+        self::assertSame('26.0', $this->setpoint('AC-301'));
+
+        $this->carbon(550);
+        $decisions = $this->engine()->run($this->at('20:00:00'));
+
+        self::assertSame('24.0', $this->setpoint('AC-301'));
+        $ac = array_values(array_filter($decisions, fn (array $d): bool => $d['device_id'] === $this->id('AC-301')));
+        self::assertSame(['Restore AC setpoint when carbon is normal', 26.0, 24.0], [$ac[0]['rule'], $ac[0]['setpoint_from'], $ac[0]['setpoint_to']]);
+        $last = array_values(array_filter($this->log(), fn (array $r): bool => (int) $r['device_id'] === $this->id('AC-301')));
+        $last = $last[count($last) - 1];
+        self::assertSame(['ON', 'ON', 'RULE', $this->ruleId('RESTORE_AC_SETPOINT')], [$last['from_state'], $last['to_state'], $last['source'], (int) $last['rule_id']]);
+        self::assertSame([], array_filter($this->engine()->run($this->at('20:15:00')), static fn (array $d): bool => isset($d['setpoint_to'])), 'nothing more to restore');
+    }
+
+    public function testRule7LeavesASetpointAPersonSet(): void
+    {
+        $pdo = $this->pdo();
+        $pdo->exec("UPDATE devices SET setpoint_c = 26.0 WHERE name = 'AC-301'");
+        $pdo->exec("INSERT INTO device_state_log (device_id, from_state, to_state, source, user_id, sim_time)
+                    SELECT id, 'ON', 'ON', 'MANUAL', 1, '" . self::DAY . " 16:00:00' FROM devices WHERE name = 'AC-301'");
+        $this->carbon(550);
+
+        $this->engine()->run($this->at('20:00:00'));
+
+        self::assertSame('26.0', $this->setpoint('AC-301'));
+    }
+
+    public function testRule6RestartsAChargerARulePausedOnceCarbonDrops(): void
+    {
+        $this->addDevice('Test EV', 'EV_CHARGER', 1, 'ON');
+        $this->carbon(700);
+        $this->engine()->run($this->at('17:00:00'));
+        self::assertSame('PAUSED', $this->state('Test EV'));
+
+        $this->engine()->run($this->at('18:00:00'));
+        self::assertSame('PAUSED', $this->state('Test EV'), 'carbon still high');
+
+        $this->carbon(550);
+        $decisions = $this->engine()->run($this->at('20:00:00'));
+        self::assertSame('ON', $this->state('Test EV'));
+        $ev = array_values(array_filter($decisions, fn (array $d): bool => $d['device_id'] === $this->id('Test EV')));
+        self::assertSame(['Resume EV chargers when carbon is normal', 'PAUSED', 'ON'], [$ev[0]['rule'], $ev[0]['from'], $ev[0]['to']]);
+    }
+
+    public function testComfortRulesWaitWhenCarbonIsUnknown(): void
+    {
+        $this->addDevice('Test EV', 'EV_CHARGER', 1, 'ON');
+        $this->carbon(700);
+        $this->engine()->run($this->at('17:00:00'));
+        $this->pdo()->exec("DELETE FROM external_cache WHERE source = 'CARBON'");
+
+        $this->engine()->run($this->at('20:00:00'));
+
+        self::assertSame('PAUSED', $this->state('Test EV'), 'no carbon data is not "carbon is normal"');
+        self::assertSame('26.0', $this->setpoint('AC-301'));
+    }
+
+    public function testRule8SwitchesOnTheAcsOfAnOccupiedHotRoom(): void
+    {
+        $this->pdo()->exec("UPDATE devices SET state = 'OFF' WHERE name = 'AC-301'");
+        $this->occupancy(1, 1, '13:00:00');
+        $this->outsideTemperature(27.9);
+        $this->engine()->run($this->at('13:00:00'));
+        self::assertSame('OFF', $this->state('AC-301'), 'below 28 C');
+
+        $this->outsideTemperature(30);
+        $decisions = $this->engine()->run($this->at('13:15:00'));
+
+        self::assertSame('ON', $this->state('AC-301'));
+        $ac = array_values(array_filter($decisions, fn (array $d): bool => $d['device_id'] === $this->id('AC-301')));
+        self::assertSame('AC on when an occupied room is hot', $ac[0]['rule']);
+        self::assertSame('OFF', $this->state('AC-302'), 'Room 302 is not occupied');
+    }
+
+    public function testRule8WaitsWhileAPersonsOffStillHolds(): void
+    {
+        $pdo = $this->pdo();
+        $pdo->exec("UPDATE sim_state SET sim_time = '" . self::DAY . " 13:00:00' WHERE id = 1");
+        $admin = new User(1, 'Super', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-01-01 00:00:00');
+        (new DeviceToggleService(new DeviceStateRepository($pdo), new SettingsRepository($pdo)))
+            ->toggle($admin, $this->id('AC-301'), 'OFF'); // override until 14:00
+        $this->occupancy(1, 1, '13:00:00');
+        $this->outsideTemperature(30);
+
+        $this->engine()->run($this->at('13:10:00'));
+        self::assertSame('OFF', $this->state('AC-301'), 'a person switched it off 10 minutes ago');
+        $this->engine()->run($this->at('14:05:00'));
+        self::assertSame('ON', $this->state('AC-301'), 'the override is over');
+        $pdo->exec("UPDATE sim_state SET sim_time = '" . self::DAY . " 00:00:00' WHERE id = 1");
+    }
+
+    public function testInAHighCarbonHourTheSavingRulesStillWin(): void
+    {
+        $this->addDevice('Test EV', 'EV_CHARGER', 1, 'ON');
+        $this->occupancy(1, 1, '17:00:00');
+        $this->outsideTemperature(30);
+        $this->carbon(700);
+        $engine = $this->engine();
+
+        $engine->run($this->at('17:00:00'));
+        $engine->run($this->at('17:15:00'));
+
+        self::assertSame('PAUSED', $this->state('Test EV'));
+        self::assertSame('26.0', $this->setpoint('AC-301'), 'rule 2 holds; rule 7 waits for normal carbon');
+        $comfort = array_filter($this->log(), fn (array $r): bool => in_array((int) $r['rule_id'], [$this->ruleId('RESUME_EV_CHARGERS'), $this->ruleId('RESTORE_AC_SETPOINT')], true));
+        self::assertSame([], $comfort);
+    }
+
+    public function testComfortRulesLeaveSafetyCriticalSetpointsAlone(): void
+    {
+        $id = $this->addDevice('Test Safety AC', 'HVAC', 1, 'ON', true);
+        $pdo = $this->pdo();
+        $pdo->exec("UPDATE devices SET setpoint_c = 26.0 WHERE id = $id");
+        $pdo->exec("INSERT INTO device_state_log (device_id, from_state, to_state, source, sim_time) VALUES ($id, 'ON', 'ON', 'RULE', '" . self::DAY . " 17:00:00')");
+        $this->carbon(550);
+
+        $this->engine()->run($this->at('20:00:00'));
+
+        self::assertSame('26.0', $this->setpoint('Test Safety AC'));
+    }
+
     public function testTheLowerPriorityNumberWinsWhenTwoRulesWantTheSameDevice(): void
     {
         // Carbon high pauses (priority 1), solar high would start (priority 4): the pause stays.
