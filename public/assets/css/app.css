@@ -469,3 +469,70 @@ label.check.rule-check input { margin-top: 3px; flex: none; }
 .planner-vs { font-weight: 600; margin: 8px 0 0; }
 #result-title:focus { outline: none; }
 @media (max-width: 760px) { .planner { grid-template-columns: 1fr; } }
+
+/* Set-up wizard (SCRUM-112): one step per screen, a step indicator, Back and Next at the bottom.
+   Every grid wraps to one column on a 390 px phone, so nothing scrolls sideways. */
+.section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 32px; }
+.section-head .section-title { margin: 0; }
+.setup { max-width: 860px; }
+.steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 0; padding: 0; list-style: none; counter-reset: none; }
+.steps li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 4px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-2); font-size: .875rem; font-weight: 600; }
+.steps .step-num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--surface-2); color: var(--text); font-size: .8125rem; }
+.steps li.done .step-num { background: var(--low-soft); color: var(--low); }
+.steps li[aria-current="step"] { border-color: var(--primary); background: var(--primary-soft); color: var(--text); }
+.steps li[aria-current="step"] .step-num { background: var(--primary); color: var(--on-primary); }
+.wizard { margin-top: 16px; padding: 20px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); }
+.step-panel h2 { margin: 0 0 8px; font-size: 1.25rem; }
+.step-panel h2:focus, .done h2:focus { outline: none; }
+.sub-title { margin: 20px 0 4px; font-size: 1rem; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin: 12px 0 0; padding: 0; border: 0; min-width: 0; }
+label.choice { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--surface); font-weight: 400; cursor: pointer; }
+label.choice input { width: auto; margin-top: 4px; flex: none; accent-color: var(--text); }
+label.choice > span { display: grid; gap: 2px; min-width: 0; }
+label.choice:has(input:checked) { border-color: var(--text); background: var(--primary-soft); }
+label.choice:has(input:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }
+.sample-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 20px; padding: 14px 16px; border: 1px dashed var(--border-strong); border-radius: 14px; }
+.sample-box p { flex: 1 1 260px; margin: 0; }
+.edit-list { display: grid; gap: 8px; margin: 8px 0 12px; padding: 0; list-style: none; }
+.edit-row { display: flex; gap: 8px; align-items: center; }
+.edit-row input { flex: 1; min-width: 0; }
+button.small { padding: 5px 14px; font-size: .875rem; flex: none; }
+.floor-box + .floor-box { margin-top: 12px; padding-top: 4px; border-top: 1px solid var(--border); }
+.floor-box > button { margin-top: 12px; }
+.unit-card, .room-card { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); }
+.unit-head label, .room-row label, .appliance-grid label { margin-top: 0; font-size: .875rem; }
+.unit-head { margin-bottom: 8px; }
+.unit-head .field { margin-top: 8px; }
+.room-list { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.room-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.empty-row { margin: 8px 0 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+button.chip { padding: 5px 12px; font-size: .875rem; }
+.room-card .sub-title { margin-top: 0; }
+.room-path { margin: 0; font-size: .875rem; }
+.room-card > button { margin-top: 12px; }
+.appliance-list { display: grid; gap: 10px; margin-top: 10px; }
+.appliance-row { margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); min-width: 0; }
+.appliance-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; }
+.appliance-grid .wide { grid-column: span 3; }
+label.check.inline-check { margin-top: 10px; font-weight: 400; font-size: .9375rem; }
+.label-hint { overflow-wrap: anywhere; }
+.row-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.row-kwh { margin: 0; font-weight: 600; font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+details.help { margin: 12px 0 0; padding: 10px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); }
+details.help summary { font-weight: 600; cursor: pointer; }
+details.help p { margin: 8px 0 0; }
+.wizard-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
+.wizard-nav .skip { margin-left: auto; }
+.step-panel .kpis h3 { margin: 0; color: var(--text-2); font-size: .875rem; font-weight: 600; font-family: "Inter", system-ui, sans-serif; letter-spacing: 0; }
+[aria-invalid="true"] { border-color: var(--high); outline: 2px solid var(--high); outline-offset: 1px; }
+.done .actions { margin-top: 16px; }
+@media (max-width: 560px) {
+  .wizard { padding: 16px 12px; }
+  .room-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .room-row .field:first-child { grid-column: 1 / -1; }
+  .appliance-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .appliance-grid .wide { grid-column: 1 / -1; }
+  .steps .step-name { display: none; }
+  .steps li[aria-current="step"] .step-name { display: inline; }
+}
