@@ -39,7 +39,6 @@
     var buttons = document.querySelectorAll('.theme-toggle');
     for (var i = 0; i < buttons.length; i++) {
       buttons[i].setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
-      buttons[i].setAttribute('aria-pressed', dark ? 'true' : 'false');
     }
   }
 
