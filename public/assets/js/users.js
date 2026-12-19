@@ -72,6 +72,11 @@ async function load() {
   $('table').hidden = false;
 }
 
+let mayManage = false;
+$('refresh').addEventListener('click', () => {
+  if (mayManage) load().catch((error) => showMessage(error.message, true));
+});
+
 $('logout').addEventListener('click', async () => {
   try {
     await Api.post('api/auth/logout.php');
@@ -83,10 +88,13 @@ $('logout').addEventListener('click', async () => {
 
 (async () => {
   const me = await Api.me();
-  $('who').textContent = `${me.full_name} (${ROLE_NAMES[me.role]})`;
+  $('who').textContent = me.full_name;
+  $('role').textContent = ROLE_NAMES[me.role];
+  $('users-link').hidden = me.role !== 'SUPER_ADMIN';
   if (me.role !== 'SUPER_ADMIN') {
     showMessage('Only the Super Admin can manage users.', true);
     return;
   }
+  mayManage = true;
   await load();
 })().catch((error) => showMessage(error.message, true));

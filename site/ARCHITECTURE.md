@@ -79,7 +79,8 @@ Visitor changes last until reset, reload or the next recorded change to the same
 1. Copy `site/src/` into `dist/`.
 2. **Copy the app pages** from an allowlist (`dashboard.html`, `zones.html`, `checkin.html`, `reports.html`, `alerts.html`, `rules.html`; Eco Board later) into `dist/demo/`, with only the scripts and style sheets those pages name (never `api.js`, `login.js`, `signup.js` or `users.js`). Vendored libraries are copied only from an allowlist (Chart.js, with its licence) into `assets/lib/`, because the output check refuses a `vendor` folder.
    - Swap the `api.js` script tag for `assets/demo-api.js` (from `site/src/demo/assets/`, next to `demo.css` for the banner; CSP forbids inline style).
-   - Insert a static banner (`role="note"`, no script).
+   - Insert a static banner (`role="note"`, no script), one line on a phone (SCRUM-105).
+   - Reword the empty states for the replayed day (`DEMO_TEXTS`: the feed's "No activity yet", the carbon-saved KPI's `data-empty`), drop `#weekly-note` (the weekly report is not in the demo), and list the rooms of `checkin.json` as links on the check-in page.
    - Point the brand link (`./`) at `../`, drop the `href` of the hidden `users.html` link (the page script still needs the element), and turn Logout into a link to `../` labelled "Leave demo" (it keeps `id="logout"`; the page's click handler then gets the demo's 403 and the link navigates).
    - A page on the allowlist that doesn't exist yet is skipped.
 3. Copy `site/demo-data/` into `dist/demo/data/`, `progress.json` into `dist/`, and `docs/diagrams/*.png` into `dist/img/`.

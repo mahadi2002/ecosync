@@ -62,8 +62,9 @@ function renderKpis({ grid_carbon: carbon, weather, active_load: load, today_car
   $('kpi-today').textContent = `${today.kg} kg CO2`;
   $('kpi-today-sub').textContent = `${today.kwh} kWh used today`;
 
-  $('kpi-saved').textContent = orDash(saved.kg, ' kg CO2');
-  $('kpi-saved-sub').textContent = saved.kg === null ? 'Shown after the first simulation run' : 'Compared with automation off';
+  // The empty text lives in the page (data-empty), so a copy of the page can word it for its own setting.
+  $('kpi-saved').textContent = saved.kg === null ? 'Not yet' : `${saved.kg} kg CO2`;
+  $('kpi-saved-sub').textContent = saved.kg === null ? $('kpi-saved-sub').dataset.empty : 'Compared with automation off';
 }
 
 function deviceRow(device) {
@@ -92,6 +93,7 @@ function deviceRow(device) {
 
 // Zone name => occupied as last shown, to notice a change that needs a reload.
 let simOccupancy = {};
+let simMinute = null; // the simulated minute the figures were last loaded for
 
 // zone.occupied comes from the server at the simulated time (scenario and QR check-ins).
 function renderZones(zones) {
@@ -155,11 +157,15 @@ async function refreshForSim() {
 }
 
 // While the simulation runs: device changes come from the scenario and the rules, so the
-// dashboard reloads after any tick that changed something (NFR-02: within 1 second).
+// dashboard reloads after any tick that changed something (NFR-02: within 1 second), and once
+// every simulated minute, so the KPIs and "Updated at" keep up with the clock (SCRUM-105).
 function onSimTick(state, changed) {
   const occupancyChanged = Object.keys(state.occupancy).some((name) => simOccupancy[name] !== state.occupancy[name]);
   simOccupancy = state.occupancy;
-  if (changed || occupancyChanged) refreshForSim();
+  const minute = state.sim_time.slice(0, 16);
+  const minuteChanged = minute !== simMinute;
+  simMinute = minute;
+  if (changed || occupancyChanged || minuteChanged) refreshForSim();
 }
 
 async function refresh() {
@@ -170,6 +176,7 @@ async function refresh() {
   renderZones(data.zones);
   simOccupancy = Object.fromEntries(data.zones.map((zone) => [zone.name, zone.occupied]));
   $('updated').textContent = `Updated at ${time(data.generated_at)}`;
+  if (typeof NavAlerts !== 'undefined') NavAlerts.refresh(); // new alerts come with the clock
 }
 
 $('refresh').addEventListener('click', () => refreshForSim()); // one reload at a time, so an older answer never lands last
@@ -192,5 +199,8 @@ $('logout').addEventListener('click', async () => {
   ActivityFeed.start();
   await SimPanel.start({
     onTick: onSimTick,
-  }).then((state) => onSimTick(state, false)); // reloads only if occupancy moved since the first refresh
+  }).then((state) => {
+    simMinute = state.sim_time.slice(0, 16); // the first refresh above is for this minute
+    onSimTick(state, false); // reloads only if occupancy moved since the first refresh
+  });
 })().catch((error) => showMessage(error.message, true));
