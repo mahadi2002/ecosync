@@ -40,7 +40,7 @@ Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS +
 
 Re-running `schema.sql` drops and recreates all tables, so it also wipes the data. Run `seed.sql` again after it.
 
-**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, the savings split per rule needs `004_savings_by_rule.sql`, real devices over MQTT (SCRUM-93) need `005_device_driver.sql`, and the exam-week and holiday scenarios (SCRUM-82) need `009_scenario_days.sql`. Import them in number order.
+**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, the savings split per rule needs `004_savings_by_rule.sql`, real devices over MQTT (SCRUM-93) need `005_device_driver.sql`, the exam-week and holiday scenarios (SCRUM-82) need `009_scenario_days.sql`, and the household appliance categories and amps entry (SCRUM-111) need `013_appliance_categories.sql`. Import them in number order.
 
 ### Demo login
 
@@ -206,7 +206,7 @@ await Api.post('api/zones.php', { name: 'Room 303', floor: '3', type: 'CLASSROOM
           active_load: {watts, devices_on, devices_total},                             // sum of rated_watt of ON devices
           today_carbon: {kwh, kg},
           carbon_saved: {kg, run_at} },                                                        // kg null before the first savings run
-  zones: [ { id, name, floor, type, occupied, load_watts, devices: [ {id, name, category, rated_watt, safety_critical, state, override_until, ...} ] } ],
+  zones: [ { id, name, floor, type, occupied, load_watts, devices: [ {id, name, category, rated_watt, safety_critical, state, override_until, ..., source, watt_source, energy_basis} ] } ],
   best_window: { from, to, avg_w_m2, reason, source } | null }                         // SCRUM-85
 ```
 
@@ -340,7 +340,7 @@ What a chosen set of rules would save on a chosen scenario day, before anyone tu
 
 Besides the fixed-threshold alerts, `AlertService::scan()` raises **ANOMALY** (WARNING) when a device behaves unlike its own normal use. There is at most one per device per simulated day, read or not. Safety-critical devices never raise one.
 
-- **Overnight:** ON and drawing power between 23:00 and 06:00 while its zone has been empty for an hour or more, for example "Projector-301 has been on overnight in an empty room (Room 301)". EV chargers are left out, since charging overnight is normal, and so is a device at 0 W.
+- **Overnight:** ON and drawing power between 23:00 and 06:00 while its zone has been empty for an hour or more, for example "Projector-301 has been on overnight in an empty room (Room 301)". EV chargers, fridges and freezers are left out, since running overnight is normal for them, and so is a device at 0 W.
 - **Spike:** its last 3 readings are all above 1.5 times its usual watts for this hour, for example "AC-Lab4 is drawing 2.2 kW, usually 1.4 kW at this hour". The usual value is the median of each day's average for that hour over the 7 days before. With no earlier day (a single simulated day) there is no spike check.
 - **Cost:** two queries for all devices per scan (`AlertRepository::hourlyBaseline()` and `latestReadings()`).
 - **Where it shows:** migration `011_anomaly_alert.sql` adds the type, and the Alerts page labels it "Unusual use".
@@ -354,6 +354,32 @@ A one-page summary of one ISO week, for the facility manager to print or save as
 | `GET /api/reports/weekly.php?week=2026-W52` | SA, AO | The report for that week. Without `week`, the week of the simulated day (`sim_state.sim_time`, else today in Asia/Dhaka). 401 logged out, 405 for other methods, 400 for a bad week |
 
 The week is `YYYY-Www`, years 2020 to 2100, weeks 01 to 53 (a week 53 must exist in that year), and runs Monday 00:00 to Sunday 23:59:59 of simulated time. The answer has `totals` (kWh = SUM(watts) / 60000, kg CO2 and BDT from the settings `carbon_factor_kg_per_kwh` and `tariff_bdt_per_kwh`), `days` (7 entries, zero-filled), `busiest_day`, `savings` (`latest`: the newest savings comparison of all, whatever the week, with its `by_rule` split, or `null`; runs are stamped with the real clock, so they cannot be matched to a simulated week) and `alerts` (`total` and `by_type` for alerts whose `sim_time` is in the week).
+
+## Monthly report (SCRUM-111)
+
+The same report for a whole month, on `monthly.html` (linked from the weekly summary and from Reports). `src/Services/MonthlyReportService.php` builds it on `WeeklyReportService::period()`, the calculation the weekly report uses, so a week inside the month shows the same kWh on both pages.
+
+| Call | Who | Does |
+|---|---|---|
+| `GET /api/reports/monthly.php?month=2026-12` | SA, AO | The report for that month. Without `month`, the month of the simulated day. 401 logged out, 405 for other methods, 400 for a bad month |
+
+The month is `YYYY-MM`, years 2020 to 2100, and runs from the 1st 00:00 to the last day 23:59:59 of simulated time. The answer has the weekly report's `totals`, `savings` and `alerts`, plus `days` (every day of the month, zero-filled), `weeks` (one row per ISO week, counting only its days in this month, with kWh, kg CO2 and BDT) and `busiest_day`. The total is the sum of the days and of the weeks.
+
+Both reports also have `by_device` (kWh per device, biggest first) and `energy_basis` (`measured_kwh` and `estimated_kwh`). A device's energy is **measured** when its sensor last reported inside the period (or within 10 minutes after it), and **estimated** otherwise, because a label's watts are a maximum. Only the sensor's last report is kept, so an older period of a device whose sensor still reports reads as estimated: it errs on the side of "estimated". The dashboard marks each device the same way in `energy_basis`, against the last 10 minutes.
+
+## Appliances and label watts (SCRUM-111)
+
+Devices have ten categories: `HVAC`, `LIGHTING`, `EV_CHARGER`, `IT_LOAD`, and for homes and offices `FAN`, `REFRIGERATION`, `ENTERTAINMENT`, `KITCHEN`, `WATER_PUMP` and `OTHER` (`App\Devices\DeviceCategories`, migration `013_appliance_categories.sql`). The rules act on a category by name, so the new ones are left alone: lights off in empty zones still switches off `LIGHTING` only, and the AC rules act on `HVAC` only. The overnight anomaly check leaves out fridges and freezers as it does EV chargers.
+
+`GET /api/appliances.php` (any logged-in user, read-only) returns the appliance catalogue in `src/Devices/appliance-catalogue.json`: common Bangladeshi household and office items, each with a typical label wattage, a hint on where to find the real number, and `auto_off_safe`. The wattages are typical and rounded, not measured.
+
+`POST /api/devices.php` takes the watts in one of three ways, and `devices.watt_source` records which:
+
+- `rated_watt`: the W printed on the label (`LABEL`).
+- `amps`: for a label that shows only A, the watts are 220 x A, rounded (`AMPS_ESTIMATE`). 0.5 A is saved as 110 W. It is rough for motors such as fans, pumps and fridges.
+- neither, with `appliance_key`: the catalogue's typical watts (`TYPICAL`).
+
+`appliance_key` also fills in the name and category when they are left out. An entry with `auto_off_safe: false` (fridge, freezer, water pump, medical equipment and a few more) makes the new device safety-critical, so no rule switches it off. Only the Super Admin can turn that off, by sending `safety_critical: false`.
 
 ## Real devices (SCRUM-93)
 
