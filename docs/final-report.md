@@ -200,7 +200,7 @@ Not measured: room temperature, humidity, light level and indoor CO2. Each would
 
 ## 4. Implementation notes
 - **Simulated time.** Everything time-based uses the simulation clock, never the real clock: rules, grace periods, overrides, occupancy and energy readings. This was a real bug: manual overrides first used real NOW() and expired at the wrong time. It was found in review and fixed with a regression test.
-- **Savings.** The scenario day is replayed twice in a throwaway copy: once with no rules (baseline) and once with the rules. `EnergyIntegrator` turns the watt readings into kWh. CO2 = kWh x 0.55 kg/kWh. Money = kWh x 8 BDT/kWh. Both factors are in `settings`, and the sources are discussed in `docs/research-figures.md`.
+- **Savings.** The scenario day is replayed twice in a throwaway copy: once with no rules (baseline) and once with the rules. `EnergyIntegrator` turns the watt readings into kWh. CO2 is counted by time of day: each kWh, in both replays, at the grid carbon the scenario sets at that moment (550 g/kWh, 680 from 17:00 to 20:00, 560 after on the weekday), the same values the rules act on; 0.55 kg/kWh from `settings` is used only where the scenario sets none. Money = kWh x 8 BDT/kWh. Both factors are in `settings`, and the sources are discussed in `docs/research-figures.md`.
 - **Public pages** (Eco Board, check-in) show totals only: no emails, tokens or device names. A test checks the Eco Board JSON for each of these.
 - **Scenario-driven carbon and sunshine** (SCRUM-89). A scenario row such as `17:00,carbon,grid,680` wins over the live API while the simulation runs. The value is read from the file at the simulated time, so nothing is stored and Reset clears it.
 - **Savings per rule** (SCRUM-78). Each device's saving goes to the one rule that changed it in the automated replay; a device changed by two rules is reported as "Combined effects" instead of being guessed, so the rows always add up to the total.
@@ -264,7 +264,7 @@ Every page was checked with Playwright at 390x844 (phone) and 1920x1080 (lobby s
 ### 5.5a Security and live-mode checks
 [`docs/testing/live-site-checks.md`](testing/live-site-checks.md) (SCRUM-103): the app in live mode on the laptop (there is no live server) and the showcase site, on a fresh install on 19 December 2026. It covers the demo account's limits, the readings API (401 for a missing, wrong, revoked or other device's key, 413 over 2 KB, 429 over 60 a minute), the seeded password change, the login lockout, 401 without a session, 403 without the CSRF token, and the site's security headers.
 
-26 checks, 23 passed, 1 failed, 2 left for a person. The failure: changing a password does not end sessions already signed in with the old one (bug log). The two left need a browser: securityheaders.com and the HTTP to HTTPS redirect on the site's domain.
+26 checks, 25 passed, 1 left for a person. One check failed at first: changing a password did not end sessions already signed in with the old one. That was fixed in SCRUM-108 (a session now keeps a digest of the password hash it logged in with, so the next call after a change gets 401) and the check passed on a rerun. The HTTP to HTTPS redirect and HSTS on the site's domain passed after SCRUM-106. The one left needs a browser: the securityheaders.com grade.
 
 ### 5.6 Manual test cases
 [`docs/testing/manual-test-cases.md`](testing/manual-test-cases.md): 42 cases covering FR-01 to FR-18 and NFR-01 to NFR-07, 12 of them negative. 35 were run through the API on a fresh install on 19 December 2026: all 35 passed. TC-11 (a zone name sent as a list) failed at first with a server error; it was logged as SCRUM-107, fixed (PR #71) and passed when run again. The 7 that need a browser, a phone, a stopwatch (NFR-02) or a lab laptop are still to run. **TO FILL** after the UI pass: final pass/fail and bug keys.
@@ -285,7 +285,7 @@ One savings run on the seeded "UIU weekday" scenario:
 | Baseline (no automation) | 204.332 kWh |
 | With automation | 173.341 kWh |
 | **Saved** | **30.991 kWh (15.2%)** |
-| CO2 avoided | 17.045 kg (at 0.55 kg/kWh) |
+| CO2 avoided | 20.344 kg (at the grid carbon of each hour) |
 | Money saved | BDT 247.92 (at 8 BDT/kWh) |
 
 What this means:
@@ -297,9 +297,9 @@ What this means:
 
 | Rule | Decisions | Saved kWh | CO2 saved kg | BDT saved |
 |---|---|---|---|---|
-| Pause EV chargers at high carbon (net of rule 6) | 1 | 20.400 | 11.220 | 163.20 |
-| Lights off in empty zones (net of rule 5) | 12 | 8.400 | 4.620 | 67.20 |
-| Raise AC setpoint at high carbon (net of rule 7) | 4 | 2.191 | 1.205 | 17.52 |
+| Pause EV chargers at high carbon (net of rule 6) | 1 | 20.400 | 13.872 | 163.20 |
+| Lights off in empty zones (net of rule 5) | 12 | 8.400 | 4.982 | 67.20 |
+| Raise AC setpoint at high carbon (net of rule 7) | 4 | 2.191 | 1.490 | 17.52 |
 | Lights on when a zone fills | 8 | 0 (netted) | | |
 | Resume EV chargers when carbon is normal | 1 | 0 (netted) | | |
 | Restore AC setpoint when carbon is normal | 4 | 0 (netted) | | |
@@ -310,8 +310,8 @@ What this means:
 
 | Scenario | Energy without rules | Saved | CO2 avoided |
 |---|---|---|---|
-| UIU weekday | 204.33 kWh | 30.99 kWh (15.2%) | 17.05 kg |
-| UIU exam week | 228.79 kWh | 25.23 kWh (11.0%) | 13.88 kg |
+| UIU weekday | 204.33 kWh | 30.99 kWh (15.2%) | 20.34 kg |
+| UIU exam week | 228.79 kWh | 25.23 kWh (11.0%) | 16.89 kg |
 | UIU holiday | 35.07 kWh | 0.00 kWh | 0.00 kg |
 
 On the holiday only the always-on server rack and network switch draw power, so the rules have nothing to save. That is the expected result, and the tests check that a holiday saves less than an exam week.
@@ -323,11 +323,12 @@ On the holiday only the always-on server rack and network switch draw power, so 
 | Until 19 December 2026 | Only rule 3 (lights off) could act | 170.33 kWh | 14.62 kWh (8.6%) | 8.04 kg | BDT 116.96 |
 | SCRUM-76 (PR #64) | A 7 kW EV charger joins the floor; rule 1 pauses it and rule 2 raises each running AC from 24 to 26 °C | 204.33 kWh | 46.92 kWh (23.0%) | 25.81 kg | BDT 375.36 |
 | SCRUM-77 (PR #68) | Rule 5 switches lights back on when people return; the savings replay keeps the readings of devices that were off | 204.33 kWh | 40.70 kWh (19.9%) | 22.39 kg | BDT 325.60 |
-| SCRUM-90, now | Comfort rules: the EV charger restarts at 20:00 when carbon is normal, the ACs go back to 24 °C, and ACs come on in occupied rooms when it is 28 °C or more outside | 204.33 kWh | 30.99 kWh (15.2%) | 17.05 kg | BDT 247.92 |
+| SCRUM-90 | Comfort rules: the EV charger restarts at 20:00 when carbon is normal, the ACs go back to 24 °C, and ACs come on in occupied rooms when it is 28 °C or more outside | 204.33 kWh | 30.99 kWh (15.2%) | 17.05 kg | BDT 247.92 |
+| CO2 by hour, now | CO2 is counted at the grid carbon of each hour instead of one 0.55 kg/kWh rate; energy and money are unchanged | 204.33 kWh | 30.99 kWh (15.2%) | 20.34 kg | BDT 247.92 |
 
 - The baseline rose because the EV charger was added, not because the floor uses more energy.
 - SCRUM-77 and SCRUM-90 lowered the saving on purpose: before them, lights counted as off all day even while rooms were in use, and the charger and the ACs never came back from a high-carbon hour. The new figure is the more honest one.
-- Today's 17.05 kg comes from pausing the EV charger in the high-carbon evening (11.22 kg), the lights through rules 3 and 5 (4.62 kg) and the AC setpoint from 17:00 to 20:00 (1.21 kg). The AC figure is an estimate (6% less AC power per °C).
+- Today's 20.34 kg comes from pausing the EV charger in the high-carbon evening (13.87 kg, all at 680 g/kWh), the lights through rules 3 and 5 (4.98 kg) and the AC setpoint from 17:00 to 20:00 (1.49 kg). Until CO2 was counted by hour, one 0.55 kg/kWh rate gave 17.05 kg: it undercounted exactly the savings the carbon rules exist for. The grid carbon values in the scenario are illustrative (`docs/research-figures.md`). The AC figure is an estimate (6% less AC power per °C).
 
 The Reports page after this run, and the lobby Eco Board in the demo at 09:31 (Room 301 and Lab 4 have been in use for an hour, so they are ranked):
 
@@ -422,7 +423,7 @@ Status is **Met** when the code is on `main` and a test or check shows it, **Par
 | Track zones and devices | Zones and devices pages and API, 13 seeded devices in 5 zones, FR-04 to FR-08 below | Met |
 | Show live load and grid carbon | Dashboard with the carbon banner and last-known-value fallback (NFR-05); scenario values in the demo | Partly met: load and weather are live, but carbon uses an estimated sample value because the Electricity Maps API is now paid-only (FR-09) |
 | Run energy-saving rules automatically, never touching safety-critical devices | `RuleEngine` with priority, grace and safety first; 100% line coverage; `BLOCKED_SAFETY` decisions and `SAFETY_BLOCKED` alerts | Met: all eight rules act (rules 1 and 2 since PR #64, SCRUM-76; rule 5 since SCRUM-77; rules 6 to 8 since SCRUM-90) |
-| Show the saving in energy, CO2 and money against the same day without automation | Savings replay: 30.99 kWh, 17.05 kg CO2 and BDT 247.92 on the recorded weekday, split per rule (§6) | Met |
+| Show the saving in energy, CO2 and money against the same day without automation | Savings replay: 30.99 kWh, 20.34 kg CO2 and BDT 247.92 on the recorded weekday, split per rule (§6) | Met |
 | Make it easy to use | Sentence-style rules, light and dark themes, layouts checked at 390 px (§5.4) | Partly met: the user trial (SCRUM-43) has not run yet |
 
 ### 9.2 Functional requirements (§2.2)

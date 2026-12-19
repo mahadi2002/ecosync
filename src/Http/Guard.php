@@ -34,9 +34,10 @@ final class Guard
             return null;
         }
         // Read from the database on every request, so deactivating an account
-        // locks it out at once and not at its next login.
+        // locks it out at once and not at its next login. A changed password does the
+        // same for sessions opened with the old one (SCRUM-108).
         $user = (new UserRepository(Database::connection()))->findById($id);
-        if ($user === null || !$user->isActive()) {
+        if ($user === null || !$user->isActive() || !Session::matchesPassword($user->passwordHash)) {
             Session::logOut();
             return null;
         }
