@@ -93,7 +93,9 @@ final class SavingsCalculatorTest extends DatabaseTestCase
         // AC-301 draws 1500 W from 14:00; off from 15:30 to 24:00 saves 8.5 h x 1.5 kW.
         self::assertLessThan($result['baseline_kwh'], $result['automated_kwh']);
         self::assertEqualsWithDelta(12.75, $result['saved_kwh'], 0.0005);
-        self::assertEqualsWithDelta(12.75 * 0.55, $result['co2_saved_kg'], 0.0005);
+        // CO2 at the weekday's grid carbon of each hour: 15:30-17:00 at 0.55, 17:00-20:00 at 0.68, 20:00-24:00 at 0.56
+        self::assertEqualsWithDelta(1.5 * 1.5 * 0.55 + 3 * 1.5 * 0.68 + 4 * 1.5 * 0.56, $result['co2_saved_kg'], 0.001);
+        self::assertTrue($result['carbon_by_time']);
         self::assertEqualsWithDelta(102.0, $result['bdt_saved'], 0.005);
         self::assertTrue($result['automation_available']);
         self::assertSame(1, $result['rule_decisions']);
@@ -104,7 +106,7 @@ final class SavingsCalculatorTest extends DatabaseTestCase
         self::assertSame($result['id'], (int) $stored[0]['id']);
         self::assertEqualsWithDelta($result['baseline_kwh'], (float) $stored[0]['baseline_kwh'], 0.0005);
         self::assertEqualsWithDelta($result['automated_kwh'], (float) $stored[0]['automated_kwh'], 0.0005);
-        self::assertEqualsWithDelta(7.013, (float) $stored[0]['co2_saved_kg'], 0.0011);
+        self::assertEqualsWithDelta(7.658, (float) $stored[0]['co2_saved_kg'], 0.0011);
         self::assertSame('102.00', (string) $stored[0]['bdt_saved']);
     }
 
@@ -122,6 +124,7 @@ final class SavingsCalculatorTest extends DatabaseTestCase
         // SCRUM-90: a comfort rule (5, 6, 7) gives back part of a saving rule's saving, so its effect is
         // netted into that saving rule: the EV restarts at 20:00, the ACs go back to 24 C, lights come on.
         self::assertEqualsWithDelta(20.4, $byName['Pause EV chargers at high carbon']['kwh'], 0.001, '17:00-20:00 at 6800 W');
+        self::assertEqualsWithDelta(20.4 * 0.68, $byName['Pause EV chargers at high carbon']['kg'], 0.001, 'all of it at 680 g/kWh');
         self::assertEqualsWithDelta(8.4, $byName['Lights off in empty zones']['kwh'], 0.001);
         self::assertGreaterThan(0.0, $byName['Raise AC setpoint at high carbon']['kwh']);
         foreach (['Lights on when a zone fills', 'Resume EV chargers when carbon is normal', 'Restore AC setpoint when carbon is normal'] as $comfort) {
