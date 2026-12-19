@@ -202,8 +202,14 @@ await Api.post('api/zones.php', { name: 'Room 303', floor: '3', type: 'CLASSROOM
           active_load: {watts, devices_on, devices_total},                             // sum of rated_watt of ON devices
           today_carbon: {kwh, kg},
           carbon_saved: {kg, run_at} },                                                        // kg null before the first savings run
-  zones: [ { id, name, floor, type, occupied, load_watts, devices: [ {id, name, category, rated_watt, safety_critical, state, override_until, ...} ] } ] }
+  zones: [ { id, name, floor, type, occupied, load_watts, devices: [ {id, name, category, rated_watt, safety_critical, state, override_until, ...} ] } ],
+  best_window: { from, to, avg_w_m2, reason, source } | null }                         // SCRUM-85
 ```
+
+**Best time to run heavy loads (SCRUM-85).** `best_window` is the 2-hour block with the most sun left today, starting at the next full hour and ending by 18:00 (`DashboardService::bestWindow`). Ties go to the earliest block. It is null when no block is left or none has any sun.
+- **Simulation:** if the running scenario sets solar values, its curve is the forecast and the simulated time is "now" (`source: "scenario"`). On the UIU weekday this gives 11:00 to 13:00 at 620 W/m².
+- **Otherwise:** the forecast is Open-Meteo's hourly `shortwave_radiation`. It comes from the same weather call (`hourly`, `forecast_days=1`), is kept in the cached payload as `forecast: [{hour, solar_w_m2}]` with the same 5-minute cache, and gives `source: "api"`.
+- **Offline:** `scenarios/fallback-external.json` has an illustrative December curve for Dhaka.
 
 Carbon levels: LOW below 400 g/kWh, MEDIUM from 400, HIGH from 600. A source is LIVE when its `external_cache` row has `ok = 1` and is at most 10 minutes old, otherwise STALE with its last value.
 
