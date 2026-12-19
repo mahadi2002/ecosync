@@ -280,6 +280,21 @@ How a run works:
 
 The dashboard's carbon-saved card (`kpis.carbon_saved`) now shows `{ kg, run_at }` of the latest run, and `kg: null` before the first run.
 
+### What-if API (SCRUM-83)
+
+What a chosen set of rules would save on a chosen scenario day, before anyone turns them on. It is the same two replays as a savings run, with only the chosen rules in the rules-on replay (enabled or not), on the chosen scenario. Nothing is stored, and everything is put back afterwards.
+
+| Call | Who | Does |
+|---|---|---|
+| `POST /api/savings/whatif.php` | SA | Body `{ "rule_ids": [1, 3], "scenario": "uiu-weekday.csv" }`. Returns 200 with `{ baseline_kwh, automated_kwh, saved_kwh, kg, bdt, by_rule, scenario: { id, name, file } }` |
+
+- `rule_ids`: a list of 0 to 10 ids of existing rules. An empty list saves nothing.
+- `scenario`: a `csv_path` stored in the `scenarios` table, exactly. The table is the allowlist, so a path such as `../../etc/passwd` is refused.
+- `by_rule` has the same shape as a savings run's.
+- Errors: 400 for bad `rule_ids` or an unknown scenario; 409 while the simulation plays or another savings run or what-if is going (they share one lock); 401 logged out; 403 for an Admin/Operator or without the CSRF token.
+- It is Super Admin only, like the savings run: for a second or two the replays use the shared simulation.
+- It takes about a second on the seeded weekday.
+
 ## Weekly report (SCRUM-92)
 
 A one-page summary of one ISO week, for the facility manager to print or save as PDF. `src/Services/WeeklyReportService.php` builds it; the SQL is in `src/Repositories/WeeklyReportRepository.php`. The page is `weekly.html` (linked from Reports as "Weekly summary") with a week picker and a **Print or save as PDF** button; the print styles in `app.css` hide the menu and buttons and fit the report on one A4 page.
