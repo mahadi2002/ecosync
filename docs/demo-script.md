@@ -122,9 +122,9 @@ Fallbacks:
    empty", "AC-302 is ON outside working hours (08:30)", and without internet two warnings
    "The CARBON / WEATHER API is not responding; showing the last good data". Click **Mark all read**.
 3. **Savings** (Masud, 30 s). Window 1, tab 6. Click **Run savings comparison**.
-   Audience sees "Saved 30.95 kWh in this run." and **30.95 kWh, 17.02 kg CO2, BDT 247.60**
+   Audience sees "Saved 30.95 kWh in this run." and **30.95 kWh, about 20.32 kg CO2, BDT 247.60**
    (the recorded day without the demo's check-in gives 30.99 kWh).
-   Say: "We replay the same day twice, rules off and rules on. 0.55 kg CO2 and 8 taka per kWh."
+   Say: "We replay the same day twice, rules off and rules on. CO2 is counted at the grid carbon of each hour, so the evening pause counts at 680 grams; money is 8 taka per kWh."
    Scroll to **Saving per rule**: "Pause EV chargers at high carbon" **20.400 kWh**, "Lights off in empty zones"
    **8.360 kWh** and "Raise AC setpoint at high carbon" **2.191 kWh**. The comfort rules (5 to 7) show 0: what they give
    back is already netted into the saving rule they undo. Say: "The charger restarts at 20:00 when the grid is cleaner."

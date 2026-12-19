@@ -49,6 +49,15 @@ final class SavingsMathTest extends TestCase
         self::assertSame(8.99, $result['bdt_saved']);
     }
 
+    public function testCo2CountedByTimeOfDayReplacesTheFlatFactor(): void
+    {
+        $result = SavingsCalculator::compare(100.0, 80.0, 0.55, 8.0, 12.34567);
+
+        self::assertSame(20.0, $result['saved_kwh']);
+        self::assertSame(12.346, $result['co2_saved_kg']);
+        self::assertSame(160.0, $result['bdt_saved'], 'money stays kWh x tariff');
+    }
+
     public function testStoredRowIsReturnedWithNumbersAndSavedKwh(): void
     {
         $row = SavingsCalculator::runRow([
