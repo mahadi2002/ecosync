@@ -58,3 +58,12 @@ sim_time,type,target,value
 20:00,reading,Network Switch,140
 20:00,carbon,grid,560
 23:30,reading,Server Rack,1140
+00:00,occupancy,Parking EV Bay,0
+16:00,occupancy,Parking EV Bay,1
+16:00,reading,EV-Charger-1,6800
+17:00,reading,EV-Charger-1,6800
+18:00,reading,EV-Charger-1,6800
+19:00,reading,EV-Charger-1,6800
+20:00,reading,EV-Charger-1,6800
+21:00,occupancy,Parking EV Bay,0
+21:00,reading,EV-Charger-1,6800

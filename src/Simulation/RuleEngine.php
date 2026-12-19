@@ -181,11 +181,28 @@ final class RuleEngine implements RuleRunner
         $base = ['rule_id' => $rule['id'], 'rule' => $rule['name'], 'device_id' => $id, 'device' => $device['name'], 'time' => $simTime->format('H:i')];
 
         if ($to === 'SETPOINT') {
-            if (isset($this->unsupportedReported[$id])) {
+            if ((bool) $device['safety_critical']) {
+                if ($this->onSafetyBlocked !== null) {
+                    ($this->onSafetyBlocked)($id, $rule['name'], $simTime);
+                }
+                return $base + ['from' => $device['state'], 'to' => $device['state'], 'outcome' => 'BLOCKED_SAFETY'];
+            }
+            $current = isset($device['setpoint_c']) && $device['setpoint_c'] !== null ? (float) $device['setpoint_c'] : 24.0;
+            $maxC = 28.0;
+            if ($current >= $maxC) {
                 return null;
             }
-            $this->unsupportedReported[$id] = true;
-            return $base + ['from' => $device['state'], 'to' => $device['state'], 'outcome' => 'NOT_SUPPORTED'];
+            $next = min($maxC, $current + 2.0);
+            if (!$this->devices->raiseSetpoint($id, 2.0, $maxC, (int) $rule['id'], $now)) {
+                return null;
+            }
+            return $base + [
+                'from' => $device['state'],
+                'to' => $device['state'],
+                'setpoint_from' => $current,
+                'setpoint_to' => $next,
+                'outcome' => 'APPLIED',
+            ];
         }
         $from = (string) $device['state'];
         if ($from === $to) {
