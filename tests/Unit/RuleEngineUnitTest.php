@@ -181,6 +181,7 @@ final class RuleEngineUnitTest extends TestCase
             'device_id' => 1,
             'device' => 'EV_CHARGER 1',
             'time' => '10:00',
+            'comfort' => false,
             'from' => 'ON',
             'to' => 'PAUSED',
             'outcome' => 'APPLIED',
@@ -505,6 +506,20 @@ final class RuleEngineUnitTest extends TestCase
         self::assertSame([], $this->engine()->run($this->at()));
     }
 
+    public function testRule7RestoresARaisedSetpointOnceAndAcceptsARefusal(): void
+    {
+        $this->rules->rules = [self::rule(7, 'CARBON_NOT_HIGH', 'RESTORE_AC_SETPOINT', 7)];
+        $this->rules->deviceRows = [self::device(1, 'HVAC', 'ON') + ['setpoint_c' => '26.0'], self::device(2, 'HVAC', 'ON') + ['setpoint_c' => '24.0']];
+        $this->carbon(550);
+
+        $decisions = $this->engine()->run($this->at());
+        self::assertSame([[1, 24.0, 7]], $this->states->restores, 'only the raised one');
+        self::assertSame([true], array_column($decisions, 'comfort'));
+
+        $this->states->refuseRestore = true;
+        self::assertSame([], $this->engine()->run($this->at()), 'a refused restore is no decision');
+    }
+
     public function testAcSetpointRuleOnASafetyCriticalAcIsBlocked(): void
     {
         $this->rules->rules = [self::rule(2, 'CARBON_HIGH', 'RAISE_AC_SETPOINT_2C', 2)];
@@ -531,6 +546,7 @@ final class RuleEngineUnitTest extends TestCase
             'device_id' => 9,
             'device' => 'EV_CHARGER 9',
             'time' => '14:05',
+            'comfort' => false,
             'from' => 'ON',
             'to' => 'PAUSED',
             'outcome' => 'APPLIED',
@@ -574,6 +590,11 @@ final class FakeRules extends RuleEngineRepository
     {
         return $this->emptySince[$zoneId] ?? null;
     }
+
+    public function lastSetpointSource(int $deviceId): ?string
+    {
+        return 'RULE';
+    }
 }
 
 /** Records each write; $results is consumed first, then every write succeeds. */
@@ -595,6 +616,21 @@ final class FakeStates extends DeviceStateRepository
 
     /** true: the row changed since the rules read it (switched off, or raised by another run) */
     public bool $refuseRaise = false;
+
+    public function restoreSetpoint(int $deviceId, float $normalC, int $ruleId, string $simTime): bool
+    {
+        if ($this->refuseRestore) {
+            return false;
+        }
+        $this->restores[] = [$deviceId, $normalC, $ruleId];
+        return true;
+    }
+
+    /** true: another run restored it first */
+    public bool $refuseRestore = false;
+
+    /** @var list<array{0: int, 1: float, 2: int}> device id, normal setpoint, rule id */
+    public array $restores = [];
 
     /** @var list<array{0: int, 1: float, 2: float, 3: int}> device id, delta, max, rule id */
     public array $raises = [];
