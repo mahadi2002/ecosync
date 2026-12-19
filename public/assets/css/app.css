@@ -197,7 +197,11 @@ td button { padding: 5px 14px; font-size: .875rem; }
    so a short zone leaves no empty block and no zone sits alone in a last row. */
 .zone { width: 100%; margin: 0 0 12px; break-inside: avoid; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); }
 .zone-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
-.zone-head h3 { margin: 0; font-size: 1rem; }
+.zone-head h3, .zone-head h4 { margin: 0; font-size: 1rem; }
+/* SCRUM-110: floor and unit headings above the room cards on the dashboard */
+.site-title { margin: 20px 0 0; font-size: 1.125rem; }
+.floor-title { margin: 16px 0 0; color: var(--text-2); font-size: 1rem; }
+.unit-title { margin: 8px 0 0; color: var(--text-2); font-size: .9375rem; font-weight: 600; }
 .zone-load { margin-left: auto; font-weight: 600; font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 .devices { margin: 0; padding: 0; list-style: none; }
 .devices > li { padding: 10px 16px; border-bottom: 1px solid var(--border); }

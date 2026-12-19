@@ -104,24 +104,66 @@ function renderBestWindow(best) {
     : 'No good solar window left today';
 }
 
+function zoneCard(zone, showFloor) {
+  const card = el('article', 'zone');
+  const head = el('header', 'zone-head');
+  const title = el('h4', '', zone.name);
+  const { occupied } = zone;
+  head.append(title);
+  if (showFloor) head.append(el('span', 'muted', `Floor ${zone.floor}`));
+  head.append(
+    el('span', `badge ${occupied ? 'active' : ''}`, occupied ? 'Occupied' : 'Empty'),
+    el('span', 'zone-load', watts(zone.load_watts)),
+  );
+  const list = el('ul', 'devices');
+  if (zone.devices.length === 0) list.append(el('li', 'muted', 'No devices in this zone yet.'));
+  else list.append(...zone.devices.map(deviceRow));
+  card.append(head, list);
+  return card;
+}
+
+// SCRUM-110: rooms under their floor and unit, and under their site when there is more than one.
+// The server sends the zones in order (site, floor, unit, name). A unit named like its floor (the
+// UIU floors) gets no heading of its own. Older answers without floor_name keep the flat list.
+function groupZones(zones) {
+  const groups = [];
+  let last = null;
+  zones.forEach((zone) => {
+    const key = `${zone.site_id}|${zone.floor_id}|${zone.unit_id}`;
+    if (!last || last.key !== key) {
+      last = { key, site: zone.site_name, siteId: zone.site_id, floor: zone.floor_name, floorId: zone.floor_id, unit: zone.unit_name, zones: [] };
+      groups.push(last);
+    }
+    last.zones.push(zone);
+  });
+  return groups;
+}
+
 function renderZones(zones) {
-  $('zones').replaceChildren(...zones.map((zone) => {
-    const card = el('article', 'zone');
-    const head = el('header', 'zone-head');
-    const title = el('h3', '', zone.name);
-    const { occupied } = zone;
-    head.append(
-      title,
-      el('span', 'muted', `Floor ${zone.floor}`),
-      el('span', `badge ${occupied ? 'active' : ''}`, occupied ? 'Occupied' : 'Empty'),
-      el('span', 'zone-load', watts(zone.load_watts)),
-    );
-    const list = el('ul', 'devices');
-    if (zone.devices.length === 0) list.append(el('li', 'muted', 'No devices in this zone yet.'));
-    else list.append(...zone.devices.map(deviceRow));
-    card.append(head, list);
-    return card;
-  }));
+  if (!zones.some((zone) => zone.floor_name)) {
+    const grid = el('div', 'zones');
+    grid.append(...zones.map((zone) => zoneCard(zone, true)));
+    $('zones').replaceChildren(grid);
+    return;
+  }
+  const manySites = new Set(zones.map((zone) => zone.site_id)).size > 1;
+  const nodes = [];
+  let site = null;
+  let floor = null;
+  groupZones(zones).forEach((group) => {
+    if (manySites && group.siteId !== site) {
+      nodes.push(el('h3', 'site-title', group.site ?? 'Unplaced rooms'));
+      floor = null;
+    }
+    site = group.siteId;
+    if (group.floorId !== floor) nodes.push(el(manySites ? 'h4' : 'h3', 'floor-title', group.floor ?? 'No floor'));
+    floor = group.floorId;
+    if (group.unit && group.unit !== group.floor) nodes.push(el('p', 'unit-title', group.unit));
+    const grid = el('div', 'zones');
+    grid.append(...group.zones.map((zone) => zoneCard(zone, false)));
+    nodes.push(grid);
+  });
+  $('zones').replaceChildren(...nodes);
 }
 
 // FR-06: the server decides. On a refusal (403 safety-critical, 409 changed) the switch flips back.
