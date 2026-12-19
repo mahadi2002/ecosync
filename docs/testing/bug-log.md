@@ -26,7 +26,8 @@ section (§5) and its limitations (§10).
 | | | | | | | |
 
 Rows are added as bugs are filed. The student trial (SCRUM-43) and the device, manual and accessibility runs
-(SCRUM-71, 60, 81) add them here. When a bug is fixed and verified, its row moves to "Fixed".
+(SCRUM-71 [device matrix](device-matrix.md), SCRUM-60 [manual test cases](manual-test-cases.md), SCRUM-81
+[accessibility audit](accessibility.md)) add them here. The API collection is in [tests/postman](../../tests/postman/README.md). When a bug is fixed and verified, its row moves to "Fixed".
 
 ## Fixed
 
