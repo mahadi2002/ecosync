@@ -74,7 +74,7 @@
     if (s.room === 'empty') {
       rows.push({ name: 'Lights in Room 301', status: 'Off after 30 min', why: 'Rule 3: the room is empty.', tone: 'good' });
     } else {
-      rows.push({ name: 'Lights in Room 301', status: 'No change', why: 'Rule 3 acts only on empty rooms.', tone: TONE_IDLE });
+      rows.push({ name: 'Lights in Room 301', status: 'On', why: 'Rule 5: people are back, so lights rule 3 switched off come back on.', tone: 'good' });
     }
 
     rows.push({ name: 'Server rack', status: 'Always on', why: 'Safety-critical: no rule switches it off.', tone: TONE_IDLE });
