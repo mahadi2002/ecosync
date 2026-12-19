@@ -257,6 +257,8 @@ $('logout').addEventListener('click', async () => {
   $('who').textContent = me.full_name;
   $('role').textContent = ROLE_NAMES[me.role];
   $('users-link').hidden = me.role !== 'SUPER_ADMIN';
+  // SCRUM-112: add another place later. Stays hidden where the set-up API is not there.
+  Api.get('api/setup.php').then(() => { $('setup-link').hidden = false; }).catch(() => {});
   await refresh();
   ActivityFeed.start();
   await SimPanel.start({
