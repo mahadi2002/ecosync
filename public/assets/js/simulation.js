@@ -82,6 +82,7 @@ const SimPanel = (() => {
     if (acting) return;
     acting = true;
     actions += 1;
+    const focused = document.activeElement; // SCRUM-81: disabling the buttons drops focus; put it back after
     document.querySelectorAll('#simulation button, #sim-scenario').forEach((control) => { control.disabled = true; });
     try {
       const state = await Api.post('api/simulation/control.php', { action, ...body });
@@ -93,6 +94,7 @@ const SimPanel = (() => {
       acting = false;
       enableButtons(last);
       if (last && last.scenario) $('sim-scenario').value = String(last.scenario.id); // a refused switch shows the day that runs
+      if (focused?.isConnected && !focused.disabled && document.activeElement === document.body) focused.focus();
     }
   }
 

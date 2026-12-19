@@ -17,3 +17,6 @@ Thumbs.db
 site/dist/
 # written by site/recorder/progress.php (CI only)
 /progress.json
+
+# Lighthouse and axe-core for tests/a11y, installed with npm i --no-save
+tests/a11y/node_modules/
