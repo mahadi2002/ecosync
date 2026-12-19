@@ -80,6 +80,8 @@ final class SiteBuilderTest extends TestCase
         $this->assertStringContainsString('  X-Content-Type-Options: nosniff', $headers);
         $this->assertStringContainsString('  Referrer-Policy: no-referrer', $headers);
         $this->assertStringContainsString('  Strict-Transport-Security: max-age=31536000', $headers, 'SCRUM-106: HSTS');
+        $this->assertStringContainsString('  X-Frame-Options: DENY', $headers, 'SCRUM-103: older browsers that ignore frame-ancestors');
+        $this->assertStringContainsString('  Permissions-Policy: accelerometer=(), camera=(), geolocation=()', $headers, 'SCRUM-103: no device features');
     }
 
     public function testOutIsEmptiedFirst(): void
