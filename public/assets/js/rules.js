@@ -6,20 +6,7 @@
 // and while it is being built, so nobody needs to know the condition and action codes.
 const $ = (id) => document.getElementById(id);
 const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
-const CONDITIONS = {
-  CARBON_HIGH: 'grid carbon is high',
-  ZONE_EMPTY: 'a zone is empty',
-  SOLAR_HIGH: 'solar output is high',
-  ZONE_OCCUPIED: 'a zone is in use',
-};
-const ACTIONS = {
-  PAUSE_EV_CHARGERS: 'pause the EV chargers',
-  RAISE_AC_SETPOINT_2C: 'raise the AC setpoint by 2 °C',
-  LIGHTS_OFF: 'switch the lights off',
-  START_DEFERRED_LOADS: 'start the delayed heavy loads',
-  LIGHTS_ON_OCCUPIED: 'switch back on the lights a rule switched off',
-};
-
+// CONDITIONS and ACTIONS (the rule words) come from rule-words.js, shared with the Planner (SCRUM-84).
 let me = null;
 let rules = [];
 let editingId = null;
@@ -53,12 +40,14 @@ const graceText = (minutes) => (minutes > 0 ? `${minutes} ${minutes === 1 ? 'min
 // The rule as one sentence, with its three parts marked so they stand out. Built with nodes, never HTML.
 function sentence(rule) {
   const p = el('p', 'rule-sentence');
-  const term = (text) => el('span', 'term', text);
-  p.append(el('strong', null, 'When '), term(words(CONDITIONS, rule.condition_key)));
-  if (rule.grace_minutes > 0) {
-    p.append(' for at least ', term(graceText(rule.grace_minutes)));
+  // The comma or full stop after a term goes inside its highlight, so no gap opens before it (SCRUM-105).
+  const term = (text, mark) => el('span', 'term', `${text}${mark}`);
+  const grace = rule.grace_minutes > 0;
+  p.append(el('strong', null, 'When '), term(words(CONDITIONS, rule.condition_key), grace ? '' : ','));
+  if (grace) {
+    p.append(' for at least ', term(graceText(rule.grace_minutes), ','));
   }
-  p.append(', ', el('strong', null, 'then '), term(words(ACTIONS, rule.action_key)), '.');
+  p.append(' ', el('strong', null, 'then '), term(words(ACTIONS, rule.action_key), '.'));
   return p;
 }
 
@@ -178,6 +167,8 @@ $('rule-form').addEventListener('submit', async (event) => {
     (id ? $(`rule-${id}`) : null)?.focus(); // keyboard users land on the rule they just saved
   }
 });
+
+$('refresh').addEventListener('click', () => load().catch((error) => showMessage(error.message, true)));
 
 $('logout').addEventListener('click', async () => {
   try {

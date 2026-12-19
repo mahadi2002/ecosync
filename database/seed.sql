@@ -1,6 +1,6 @@
 -- EcoSync demo data (SCRUM-7). Run after schema.sql, on an empty database.
--- Contents: 1 Super Admin, 4 UIU zones and an EV bay, 13 devices, 5 settings, 5 rules,
--- 1 scenario and the simulation clock.
+-- Contents: 1 Super Admin, 4 UIU zones and an EV bay, 13 devices, 5 settings, 8 rules,
+-- 3 scenarios and the simulation clock.
 
 SET NAMES utf8mb4;
 START TRANSACTION;
@@ -43,7 +43,7 @@ INSERT INTO settings (setting_key, setting_value, description) VALUES
 ('working_hours_end',        '18:00', 'End of working hours'),
 ('override_minutes',         '60',    'How long a manual switch beats the rules');
 
--- The rules of FR-10, plus rule 5 (SCRUM-77). created_by is the Super Admin from this seed.
+-- The rules of FR-10, plus rule 5 (SCRUM-77) and comfort rules 6 to 8 (SCRUM-90). created_by is the Super Admin from this seed.
 INSERT INTO rules (name, condition_key, action_key, priority, grace_minutes, enabled, created_by)
 SELECT r.name, r.condition_key, r.action_key, r.priority, r.grace_minutes, 1,
        (SELECT id FROM users WHERE super_admin_flag = 1)
@@ -54,9 +54,17 @@ FROM (
     UNION ALL SELECT 'Lights off in empty zones', 'ZONE_EMPTY', 'LIGHTS_OFF', 3, 30
     UNION ALL SELECT 'Start delayed heavy loads at high solar', 'SOLAR_HIGH', 'START_DEFERRED_LOADS', 4, 0
     UNION ALL SELECT 'Lights on when a zone fills', 'ZONE_OCCUPIED', 'LIGHTS_ON_OCCUPIED', 5, 0
+    UNION ALL SELECT 'Resume EV chargers when carbon is normal', 'CARBON_NOT_HIGH', 'RESUME_EV_CHARGERS', 6, 0
+    UNION ALL SELECT 'Restore AC setpoint when carbon is normal', 'CARBON_NOT_HIGH', 'RESTORE_AC_SETPOINT', 7, 0
+    UNION ALL SELECT 'AC on when an occupied room is hot', 'ZONE_OCCUPIED_AND_HOT', 'AC_ON_OCCUPIED', 8, 0
 ) AS r;
 
-INSERT INTO scenarios (name, csv_path) VALUES ('UIU weekday', 'uiu-weekday.csv');
+-- UIU weekday comes first so it keeps id 1. Exam week and holiday: SCRUM-82, picked with
+-- POST /api/simulation/control.php {"action":"reset","scenario_id":N}.
+INSERT INTO scenarios (name, csv_path) VALUES
+('UIU weekday',   'uiu-weekday.csv'),
+('UIU exam week', 'uiu-exam-week.csv'),
+('UIU holiday',   'uiu-holiday.csv');
 
 -- The simulated clock starts paused at midnight of a fixed demo day, at 1x.
 INSERT INTO sim_state (id, scenario_id, sim_time, speed, running, last_tick_real)

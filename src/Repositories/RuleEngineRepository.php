@@ -8,21 +8,38 @@ use PDO;
 /** What the RuleEngine reads: the rules, the devices and how long a zone has been empty (FR-10). */
 class RuleEngineRepository
 {
-    public function __construct(private readonly PDO $pdo)
+    /**
+     * @param list<int>|null $onlyRuleIds SCRUM-83 what-if: exactly these rules, enabled or not;
+     *                                    null means every enabled rule (the normal case)
+     */
+    public function __construct(private readonly PDO $pdo, private readonly ?array $onlyRuleIds = null)
     {
     }
 
     /**
      * Enabled rules, first to be applied first (priority 1 beats priority 2).
+     * With $onlyRuleIds: those rules instead, whether enabled or not, in the same order.
      *
      * @return list<array{id: int, name: string, condition_key: string, action_key: string, priority: int, grace_minutes: int}>
      */
     public function enabledRules(): array
     {
-        $rows = $this->pdo->query(
-            'SELECT id, name, condition_key, action_key, priority, grace_minutes
-             FROM rules WHERE enabled = 1 ORDER BY priority, id'
-        )->fetchAll();
+        if ($this->onlyRuleIds === null) {
+            $rows = $this->pdo->query(
+                'SELECT id, name, condition_key, action_key, priority, grace_minutes
+                 FROM rules WHERE enabled = 1 ORDER BY priority, id'
+            )->fetchAll();
+        } elseif ($this->onlyRuleIds === []) {
+            $rows = [];
+        } else {
+            $stmt = $this->pdo->prepare(
+                'SELECT id, name, condition_key, action_key, priority, grace_minutes
+                 FROM rules WHERE id IN (' . implode(',', array_fill(0, count($this->onlyRuleIds), '?')) . ')
+                 ORDER BY priority, id'
+            );
+            $stmt->execute($this->onlyRuleIds);
+            $rows = $stmt->fetchAll();
+        }
         return array_map(static fn (array $r): array => [
             'id' => (int) $r['id'],
             'name' => (string) $r['name'],
@@ -70,6 +87,21 @@ class RuleEngineRepository
     {
         $stmt = $this->pdo->prepare(
             'SELECT source FROM device_state_log WHERE device_id = ? AND from_state <> to_state
+             ORDER BY id DESC LIMIT 1'
+        );
+        $stmt->execute([$deviceId]);
+        $source = $stmt->fetchColumn();
+        return $source === false ? null : (string) $source;
+    }
+
+    /**
+     * Who made the device's latest setpoint change (an ON -> ON or OFF -> OFF row), or null when
+     * none is logged (SCRUM-90). A person's setpoint change must log a MANUAL row to be kept.
+     */
+    public function lastSetpointSource(int $deviceId): ?string
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT source FROM device_state_log WHERE device_id = ? AND from_state = to_state
              ORDER BY id DESC LIMIT 1'
         );
         $stmt->execute([$deviceId]);

@@ -40,7 +40,7 @@ Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS +
 
 Re-running `schema.sql` drops and recreates all tables, so it also wipes the data. Run `seed.sql` again after it.
 
-**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, the savings split per rule needs `004_savings_by_rule.sql`, and real devices over MQTT (SCRUM-93) need `005_device_driver.sql`. Import them in number order.
+**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, the savings split per rule needs `004_savings_by_rule.sql`, real devices over MQTT (SCRUM-93) need `005_device_driver.sql`, and the exam-week and holiday scenarios (SCRUM-82) need `009_scenario_days.sql`. Import them in number order.
 
 ### Demo login
 
@@ -112,7 +112,11 @@ sim_time,type,target,value
   A scenario with no such rows uses the live values, as before. `uiu-weekday.csv` sets 550 g/kWh all day except
   the 17:00 to 20:00 evening peak (680 g/kWh, HIGH), and strong sun from 11:00 to 14:00 (620 W/m², HIGH).
   These values are illustrative; their sources are tracked in `docs/research-figures.md` (SCRUM-72).
-- Names must match the zones and devices in the database exactly. `tests/Integration/Sprint3SchemaTest.php` checks this for `uiu-weekday.csv`.
+- Three days ship (SCRUM-82): `uiu-weekday.csv` (id 1, the default), `uiu-exam-week.csv` (rooms busy 08:00 to 21:00,
+  Lab 4 to 22:00, high carbon 18:00 to 21:00) and `uiu-holiday.csv` (only the Faculty Office used, 10:00 to 13:00;
+  strong sun 11:00 to 15:00). Pick one with a reset that passes its `scenario_id`. What each day is based on:
+  `docs/research-figures.md`, section "Scenario days".
+- Names must match the zones and devices in the database exactly. `tests/Integration/Sprint3SchemaTest.php` checks this for `uiu-weekday.csv`, and `tests/Integration/ScenarioDaysTest.php` for the other two.
 
 ## Folder layout
 
@@ -121,7 +125,7 @@ public/         web root: HTML pages, assets, api/*.php
 bin/            command-line scripts (refresh-external.php)
 src/            PHP classes (namespace App\): Http, External, Models, Repositories, Services, Simulation, Exceptions
 database/       schema.sql, seed.sql, migrations/, set_password.php
-scenarios/      24-hour scenario CSV files (uiu-weekday.csv), fallback-external.json
+scenarios/      24-hour scenario CSV files (uiu-weekday, uiu-exam-week, uiu-holiday), fallback-external.json
 tests/          Unit, Integration, Site, selenium, postman, rehearsal (demo dry run)
 docs/           SRS and diagrams (*.mmd + *.png)
 ```
@@ -202,8 +206,14 @@ await Api.post('api/zones.php', { name: 'Room 303', floor: '3', type: 'CLASSROOM
           active_load: {watts, devices_on, devices_total},                             // sum of rated_watt of ON devices
           today_carbon: {kwh, kg},
           carbon_saved: {kg, run_at} },                                                        // kg null before the first savings run
-  zones: [ { id, name, floor, type, occupied, load_watts, devices: [ {id, name, category, rated_watt, safety_critical, state, override_until, ...} ] } ] }
+  zones: [ { id, name, floor, type, occupied, load_watts, devices: [ {id, name, category, rated_watt, safety_critical, state, override_until, ...} ] } ],
+  best_window: { from, to, avg_w_m2, reason, source } | null }                         // SCRUM-85
 ```
+
+**Best time to run heavy loads (SCRUM-85).** `best_window` is the 2-hour block with the most sun left today, starting at the next full hour and ending by 18:00 (`DashboardService::bestWindow`). Ties go to the earliest block. It is null when no block is left or none has any sun.
+- **Simulation:** if the running scenario sets solar values, its curve is the forecast and the simulated time is "now" (`source: "scenario"`). On the UIU weekday this gives 11:00 to 13:00 at 620 W/m².
+- **Otherwise:** the forecast is Open-Meteo's hourly `shortwave_radiation`. It comes from the same weather call (`hourly`, `forecast_days=1`), is kept in the cached payload as `forecast: [{hour, solar_w_m2}]` with the same 5-minute cache, and gives `source: "api"`.
+- **Offline:** `scenarios/fallback-external.json` has an illustrative December curve for Dhaka.
 
 Carbon levels: LOW below 400 g/kWh, MEDIUM from 400, HIGH from 600. A source is LIVE when its `external_cache` row has `ok = 1` and is at most 10 minutes old, otherwise STALE with its last value.
 
@@ -233,6 +243,30 @@ The page that runs the simulation calls `POST /api/simulation/tick.php` once a s
 The dashboard's simulation panel (SCRUM-31, `assets/js/simulation.js`) has Play/Pause, 1x/10x/60x, Step 15 min and Reset. While the clock runs it ticks once a second and reloads the dashboard after any tick that applied scenario rows or rule decisions; zone badges follow the simulated occupancy.
 
 Every response has `sim_time`, `speed`, `running`, `day_over`, `occupancy` (zone name to true/false), `events` (rows applied in this call) and `rule_decisions`. Readings are stored only for devices that are ON. Rules plug in through `App\Simulation\RuleRunner`: `SimulationEngineFactory` passes the `RuleEngine` (SCRUM-26), which runs the enabled rules from the Rules page after every tick. A rule that tries to switch off a safety-critical device is refused and raises a SAFETY_BLOCKED alert. The rules read grid carbon and solar from the scenario's `carbon` and `solar` rows when it has them (see Scenario files), otherwise from the live APIs.
+
+### The rules and their order
+
+Rules run after every tick in `priority` order, lowest number first. The first rule that wants a device owns it for that run, so a later rule cannot undo it. Safety comes first, and a manual switch beats every rule for `override_minutes`.
+
+| # | Rule | When | Then |
+|---|---|---|---|
+| 1 | Pause EV chargers at high carbon | carbon 600 g or more | pause the EV chargers |
+| 2 | Raise AC setpoint at high carbon | carbon 600 g or more | raise each running AC from 24 to 26 °C, once |
+| 3 | Lights off in empty zones | zone empty for 30 min | switch the lights off |
+| 4 | Start delayed heavy loads at high solar | solar 500 W/m² or more | restart paused or throttled loads |
+| 5 | Lights on when a zone fills (SCRUM-77) | zone in use | switch back on the lights a rule switched off |
+| 6 | Resume EV chargers when carbon is normal (SCRUM-90) | carbon LOW or MEDIUM | restart the chargers a rule paused |
+| 7 | Restore AC setpoint when carbon is normal (SCRUM-90) | carbon LOW or MEDIUM | put back to 24 °C the setpoints a rule raised |
+| 8 | AC on when an occupied room is hot (SCRUM-90) | zone in use and 28 °C or more outside | switch on the zone's ACs |
+
+- **Saving rules (1 to 4) and comfort rules (5 to 8).** The comfort rules have the higher numbers, so the saving rules win when both want the same device.
+- **What comfort rules undo.** They only undo what a rule did (the device's last change is a RULE row), never a person's change.
+- **Unknown carbon.** With no carbon data, the carbon is not "normal", so nothing is restarted on a guess.
+- **Temperature.** Rule 8 uses the outdoor temperature from the weather API, standing in for a room sensor.
+- **Savings split.** A comfort rule's effect is netted into the saving rule that changed the same device (`StateTrackingRunner`).
+- **Seeding.** New installs get the rules from `seed.sql`; existing databases from migrations `008_rule5_lights_on.sql` and `010_comfort_rules.sql`.
+
+**Scenario picker (SCRUM-84).** For the Super Admin, the simulation panel has a "Kind of day" dropdown (the scenarios from `GET /api/scenarios.php`). Picking another day asks to confirm, then sends `reset` with its `scenario_id`: the clock goes back to 00:00, pauses, and the day replays that scenario. With one scenario the dropdown is shown but disabled.
 
 ## QR check-in (SCRUM-32)
 
@@ -274,11 +308,42 @@ How a run works:
 - A reading counts from its time until that device's next reading or midnight. OFF and PAUSED draw nothing; a device that goes ON again draws its last reading. THROTTLED (EV chargers only) counts as half.
 - Afterwards the device states and overrides, the clock, and the day's readings and scenario occupancy are put back as they were. Rule log rows written during the replays are removed, since those decisions never happened.
 
-`SavingsCalculatorFactory` passes the `RuleEngine` to the automated replay. On the seeded `uiu-weekday.csv` day with the 5 seeded rules, a run saves 40.70 kWh (204.33 baseline, 163.63 automated), 22.39 kg CO2 and BDT 325.60. The Reports page has the **Run savings comparison** button for the Super Admin.
+`SavingsCalculatorFactory` passes the `RuleEngine` to the automated replay. On the seeded `uiu-weekday.csv` day with the 8 seeded rules, a run saves 30.99 kWh (204.33 baseline, 173.34 automated), 17.05 kg CO2 and BDT 247.92. The Reports page has the **Run savings comparison** button for the Super Admin.
 
 **Saving per rule (SCRUM-78).** Each run also stores `by_rule` (`savings_runs.by_rule`, migration `004_savings_by_rule.sql`): `{ rules: [{rule_id, name, decisions, kwh, kg, bdt}], combined }`, biggest saving first. A device's saving (baseline kWh minus automated kWh) belongs to the one rule that changed it during the automated replay. A device that two rules changed goes to `combined`, shown as "Combined effects", so the rows always add up to the total. On the seeded weekday, all 14.62 kWh is rule 3, "Lights off in empty zones" (4 decisions). Runs stored before this change have `by_rule: null`, and the Reports page says the split is not available for them.
 
 The dashboard's carbon-saved card (`kpis.carbon_saved`) now shows `{ kg, run_at }` of the latest run, and `kg: null` before the first run.
+
+### What-if API (SCRUM-83)
+
+What a chosen set of rules would save on a chosen scenario day, before anyone turns them on. It is the same two replays as a savings run, with only the chosen rules in the rules-on replay (enabled or not), on the chosen scenario. Nothing is stored, and everything is put back afterwards.
+
+| Call | Who | Does |
+|---|---|---|
+| `POST /api/savings/whatif.php` | SA, AO (not the demo account) | Body `{ "rule_ids": [1, 3], "scenario": "uiu-weekday.csv" }`. Returns 200 with `{ baseline_kwh, automated_kwh, saved_kwh, kg, bdt, by_rule, scenario: { id, name, file } }` |
+
+- `rule_ids`: a list of 0 to 10 ids of existing rules. An empty list saves nothing.
+- `scenario`: a `csv_path` stored in the `scenarios` table, exactly. The table is the allowlist, so a path such as `../../etc/passwd` is refused.
+- `by_rule` has the same shape as a savings run's.
+- Errors: 400 for bad `rule_ids` or an unknown scenario; 409 while the simulation plays or another savings run or what-if is going (they share one lock); 401 logged out; 403 for an Admin/Operator or without the CSRF token.
+- Super Admin and Admin/Operator may call it, for the Planner page (SCRUM-84). The public demo account may not: for a second or two the replays use the shared simulation.
+- `GET /api/scenarios.php` (SA, AO) lists the scenarios as `[{id, name, file}]`, for the pickers.
+
+**Planner page (SCRUM-84).** `planner.html` and `planner.js` build on this API:
+- Tick rules, pick a kind of day and click **Compare**. The page shows the kWh, kg CO2 and BDT saved, the split per rule (chart and table), and how it compares with the rules that are on now (a second what-if, kept per scenario).
+- **Turn these rules on** (Super Admin only) PATCHes each rule that changes, after a confirm dialog that lists the changes.
+- The rule sentences come from `assets/js/rule-words.js`, shared with the Rules page.
+- In the online demo, `demo-api.js` answers from recorded what-ifs: all rules, no rule, or one rule alone, per scenario.
+- It takes about a second on the seeded weekday.
+
+## Anomaly alerts (SCRUM-91)
+
+Besides the fixed-threshold alerts, `AlertService::scan()` raises **ANOMALY** (WARNING) when a device behaves unlike its own normal use. There is at most one per device per simulated day, read or not. Safety-critical devices never raise one.
+
+- **Overnight:** ON and drawing power between 23:00 and 06:00 while its zone has been empty for an hour or more, for example "Projector-301 has been on overnight in an empty room (Room 301)". EV chargers are left out, since charging overnight is normal, and so is a device at 0 W.
+- **Spike:** its last 3 readings are all above 1.5 times its usual watts for this hour, for example "AC-Lab4 is drawing 2.2 kW, usually 1.4 kW at this hour". The usual value is the median of each day's average for that hour over the 7 days before. With no earlier day (a single simulated day) there is no spike check.
+- **Cost:** two queries for all devices per scan (`AlertRepository::hourlyBaseline()` and `latestReadings()`).
+- **Where it shows:** migration `011_anomaly_alert.sql` adds the type, and the Alerts page labels it "Unusual use".
 
 ## Weekly report (SCRUM-92)
 

@@ -7,6 +7,7 @@
   <title>Dashboard - EcoSync</title>
   <link rel="stylesheet" href="assets/css/app.css">
   <script src="assets/js/api.js" defer></script>
+  <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
   <script src="assets/js/simulation.js" defer></script>
   <script src="assets/js/activity-feed.js" defer></script>
@@ -15,29 +16,34 @@
 <body>
   <header class="topbar">
     <a class="brand" href="./">EcoSync</a>
-    <nav class="nav" aria-label="Main">
-      <a href="dashboard.html" aria-current="page">Dashboard</a>
-      <a href="zones.html">Zones</a>
-      <a href="reports.html">Reports</a>
-      <a href="alerts.html" id="alerts-link">Alerts <span class="badge count" id="alerts-count" hidden></span></a>
-      <a href="rules.html">Rules</a>
-      <a href="users.html" id="users-link" hidden>Users</a>
-    </nav>
-    <span class="badge" id="api-status" title="Weather and grid carbon data">APIs: loading</span>
-    <div class="top-actions">
-      <span class="who"><span id="who"></span> <span class="badge role" id="role"></span></span>
-      <button class="secondary" type="button" id="refresh">Refresh</button>
-      <button class="secondary" type="button" id="logout">Log out</button>
-      <button type="button" class="icon-btn theme-toggle" aria-label="Switch to dark theme" aria-pressed="false">
-        <svg class="i-stroke i-sun" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-        <svg class="i-stroke i-moon" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-      </button>
+    <div class="topbar-menu" id="topbar-menu">
+      <nav class="nav" aria-label="Main">
+        <a href="dashboard.html" aria-current="page">Dashboard</a>
+        <a href="zones.html">Zones</a>
+        <a href="reports.html">Reports</a>
+        <a href="planner.html">Planner</a>
+        <a href="alerts.html" id="alerts-link">Alerts <span class="badge count" id="alerts-count" hidden></span></a>
+        <a href="rules.html">Rules</a>
+        <a href="users.html" id="users-link" hidden>Users</a>
+      </nav>
+      <div class="top-actions">
+        <span class="who"><span id="who"></span> <span class="badge role" id="role"></span></span>
+        <button class="secondary" type="button" id="refresh">Refresh</button>
+        <button class="secondary" type="button" id="logout">Log out</button>
+      </div>
     </div>
+    <button type="button" class="icon-btn theme-toggle" aria-label="Switch to dark theme" aria-pressed="false">
+      <svg class="i-stroke i-sun" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <svg class="i-stroke i-moon" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+    <button type="button" class="icon-btn menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="topbar-menu" aria-label="Open menu">
+      <svg class="i-stroke" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
   </header>
 
   <main class="page">
     <h1>Dashboard</h1>
-    <p class="muted" id="updated"></p>
+    <p class="muted updated-line"><span id="updated"></span> <span class="badge" id="api-status" title="Weather and grid carbon data">APIs: loading</span></p>
     <p class="message" id="message" role="status" hidden></p>
 
     <section class="banner" id="banner" aria-live="polite" hidden>
@@ -52,6 +58,8 @@
         <p class="muted" id="sim-day"></p>
       </div>
       <div class="sim-controls" id="sim-controls">
+        <label class="sr-only" for="sim-scenario">Kind of day</label>
+        <select id="sim-scenario" class="sim-scenario" title="Kind of day"></select>
         <button type="button" id="sim-play">Play</button>
         <div class="sim-speeds" id="sim-speeds" role="group" aria-label="Speed">
           <button type="button" class="secondary" data-speed="1" aria-pressed="false">1x</button>
@@ -77,6 +85,11 @@
         <p class="sub" id="kpi-weather-sub"></p>
       </article>
       <article class="kpi">
+        <h2>Best time to run heavy loads</h2>
+        <p class="value" id="kpi-window">-</p>
+        <p class="sub" id="kpi-window-sub"></p>
+      </article>
+      <article class="kpi">
         <h2>Active load</h2>
         <p class="value" id="kpi-load">-</p>
         <p class="sub" id="kpi-load-sub"></p>
@@ -89,7 +102,7 @@
       <article class="kpi">
         <h2>Carbon saved today</h2>
         <p class="value" id="kpi-saved">-</p>
-        <p class="sub" id="kpi-saved-sub"></p>
+        <p class="sub" id="kpi-saved-sub" data-empty="Shown after the first simulation run"></p>
       </article>
     </section>
 

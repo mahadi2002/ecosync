@@ -14,8 +14,12 @@ const Api = (() => {
   const OVERRIDE_MINUTES = 60;
   const USER = { id: 0, full_name: 'Demo visitor', role: 'ADMIN', status: 'ACTIVE' };
 
+  // Only the dashboard runs the clock. The other pages read the minute it last published, so their
+  // alerts, activity and "Updated at" match it; with no dashboard visit yet they show the whole day.
+  const ON_DASHBOARD = document.getElementById('simulation') !== null;
+
   let loaded = null;
-  const clock = { seconds: 0, speed: 60, running: false, lastTickMs: null };
+  const clock = { seconds: ON_DASHBOARD ? 0 : (publishedMinute(null) ?? DAY_SECONDS / 60) * 60, speed: 60, running: false, lastTickMs: null };
   const toggles = new Map(); // device id => { state, override_until, recorded } until reset or reload
   const readAlerts = new Set(); // alert ids this visitor marked read, until reload
 
@@ -55,7 +59,16 @@ const Api = (() => {
       state = { ...state, ...entry };
       full.push(state);
     }
-    return { timeline, full, refusals, checkin, extras, day: timeline[0].sim_time.slice(0, 10) };
+    return { timeline, full, refusals, checkin, extras: { ...extras, alerts: shownAlerts(extras.alerts, timeline) }, day: timeline[0].sim_time.slice(0, 10) };
+  }
+
+  // SCRUM-105: the demo never calls the weather or carbon API (the recording holds sample values),
+  // so "API is not responding" would be noise. A recording made before AlertService stopped raising
+  // empty-room and after-hours alerts for safety-critical devices may still hold those: they go too.
+  function shownAlerts(alerts, timeline) {
+    const safety = new Set(timeline[0].devices.filter((d) => d.safety_critical).map((d) => d.id));
+    return alerts.filter((a) => a.type !== 'API_DOWN'
+      && !(safety.has(a.device_id) && (a.type === 'EMPTY_ZONE' || a.type === 'AFTER_HOURS')));
   }
 
   const clockMinute = () => Math.floor(clock.seconds / 60);
@@ -127,6 +140,7 @@ const Api = (() => {
   }
 
   function publishClock(minute) {
+    if (!ON_DASHBOARD) return;
     try {
       window.localStorage.setItem(CLOCK_KEY, String(minute));
     } catch { /* storage blocked: the check-in tab then uses 00:00 */ }
@@ -171,7 +185,13 @@ const Api = (() => {
         if (!Number.isInteger(minutes) || minutes < 1 || minutes > 240) throw fail(422, 'minutes must be a whole number from 1 to 240');
         return advance(data, minutes * 60);
       }
-      case 'reset':
+      case 'reset': {
+        // The online demo holds one recorded day; the Planner compares the others (SCRUM-82, SCRUM-84).
+        const recorded = 1; // simState's recorded scenario, the UIU weekday
+        if (body.scenario_id !== undefined && body.scenario_id !== null && body.scenario_id !== recorded) {
+          throw fail(409, 'The online demo replays the recorded UIU weekday only. Compare the other days on the Planner page.');
+        }
+      }
         clock.seconds = 0;
         clock.running = false;
         clock.lastTickMs = null;
@@ -211,8 +231,37 @@ const Api = (() => {
       devices_on: devices.filter((d) => d.state === 'ON').length,
       devices_total: devices.length,
     };
+    answer.kpis.today_carbon = todayCarbon(data, answer.kpis.today_carbon);
+    // The savings run compares the whole day, so its figure shows once the day has been played.
+    if (answer.kpis.carbon_saved.kg === null && clock.seconds >= DAY_SECONDS && data.extras.savings.latest) {
+      const run = data.extras.savings.latest;
+      answer.kpis.carbon_saved = { kg: Math.round(Number(run.co2_saved_kg) * 100) / 100, run_at: run.created_at };
+    }
     answer.generated_at = stamp(data, clock.seconds);
     return answer;
+  }
+
+  // SCRUM-105: the recording has the day's energy only where readings changed it (every 30 minutes or
+  // so). In between, the figure moves in a straight line from one recorded value to the next, so the
+  // KPI follows the clock minute by minute and still equals the recording at each recorded minute.
+  function todayCarbon(data, recorded) {
+    const seconds = clock.seconds;
+    let before = null;
+    let after = null;
+    for (const entry of data.timeline) {
+      if (!entry.dashboard) continue;
+      if (entry.minute * 60 <= seconds) before = entry;
+      else {
+        after = entry;
+        break;
+      }
+    }
+    if (before === null || after === null) return recorded;
+    const a = before.dashboard.kpis.today_carbon;
+    const b = after.dashboard.kpis.today_carbon;
+    const share = (seconds - before.minute * 60) / ((after.minute - before.minute) * 60);
+    const between = (x, y, places) => Math.round((x + (y - x) * share) * 10 ** places) / 10 ** places;
+    return { kwh: between(a.kwh, b.kwh, 3), kg: between(a.kg, b.kg, 2) };
   }
 
   function zones(data) {
@@ -268,10 +317,17 @@ const Api = (() => {
     return { name, floor: zone ? zone.floor : 0, occupied };
   }
 
-  function checkinMinute() {
-    const minute = Number(window.localStorage.getItem(CLOCK_KEY));
-    return Number.isInteger(minute) && minute >= 0 ? minute : 0;
+  function publishedMinute(fallback) {
+    try {
+      const raw = window.localStorage.getItem(CLOCK_KEY);
+      const minute = Number(raw);
+      return raw !== null && Number.isInteger(minute) && minute >= 0 ? Math.min(minute, Math.floor(DAY_SECONDS / 60)) : fallback;
+    } catch {
+      return fallback;
+    }
   }
+
+  const checkinMinute = () => publishedMinute(0);
 
   function occupancyApi(data, method, query, body) {
     if (method === 'GET') {
@@ -287,8 +343,9 @@ const Api = (() => {
     return { zone: publicZone(data, name, body.occupied), sim_time: stamp(data, minute * 60) };
   }
 
-  // Alerts and activity up to the dashboard's clock there; the other pages show the whole recorded day.
-  const visibleMinute = () => (document.getElementById('simulation') !== null ? clockMinute() : 24 * 60);
+  // Alerts and activity appear as the clock reaches them: the dashboard's own clock there, the minute it
+  // last published on the other pages (the whole day if the dashboard was not opened yet).
+  const visibleMinute = () => clockMinute();
   const minuteOf = (simTime) => Number(simTime.slice(11, 13)) * 60 + Number(simTime.slice(14, 16));
 
   // GET api/alerts.php?unread=1&limit=N, newest first, like AlertService::list.
@@ -327,6 +384,18 @@ const Api = (() => {
     return { items: structuredClone(items), next_since: next };
   }
 
+  // Planner (SCRUM-84): the recorded answers for all rules, none, or one rule alone, per scenario.
+  function whatIf(data, body) {
+    const ids = Array.isArray(body.rule_ids) ? [...body.rule_ids].sort((a, b) => a - b) : null;
+    const found = ids === null ? null : (data.extras.whatif ?? []).find((w) => w.scenario === body.scenario
+      && w.rule_ids.length === ids.length && w.rule_ids.every((id, i) => id === ids[i]));
+    if (!found) {
+      throw fail(400, 'The online demo has recorded answers for all rules, no rule, or one rule alone. '
+        + 'Tick one of those sets, or run EcoSync on a laptop to compare any set.');
+    }
+    return structuredClone(found.answer);
+  }
+
   async function send(method, url, body) {
     const [path, search = ''] = String(url).split('?');
     const query = new URLSearchParams(search);
@@ -363,6 +432,10 @@ const Api = (() => {
         return structuredClone(data.extras.rules);
       case 'GET api/savings.php':
         return structuredClone(data.extras.savings);
+      case 'GET api/scenarios.php':
+        return structuredClone(data.extras.scenarios ?? []);
+      case 'POST api/savings/whatif.php':
+        return whatIf(data, body ?? {});
       case 'GET api/sensor-keys.php': // CR-001: the demo visitor is an Operator, like the app answers it
         throw fail(403, 'Only the Super Admin manages sensor keys');
       default:
