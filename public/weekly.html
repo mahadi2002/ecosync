@@ -47,6 +47,7 @@
         <label for="week">Week</label>
         <input type="week" id="week" min="2020-W01" max="2100-W52">
         <button type="button" id="print">Print or save as PDF</button>
+        <a class="button secondary" href="monthly.html">Monthly summary</a>
         <a class="button secondary" href="reports.html">Savings report</a>
       </p>
       <p class="message" id="message" role="status" hidden></p>
@@ -97,6 +98,20 @@
           </div>
           </div>
           <p class="muted" id="busiest"></p>
+        </section>
+
+        <section class="report-section">
+          <h3 class="section-title">Energy by device</h3>
+          <p class="muted" id="basis-summary"></p>
+          <div class="table-wrap">
+            <table class="stack compact">
+              <caption class="sr-only">kWh used by each device in the week, and whether it was measured by a sensor or estimated from rated watts</caption>
+              <thead>
+                <tr><th scope="col">Device</th><th scope="col" class="num">kWh</th><th scope="col">Basis</th></tr>
+              </thead>
+              <tbody id="device-rows"></tbody>
+            </table>
+          </div>
         </section>
       </div>
 

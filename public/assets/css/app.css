@@ -372,7 +372,7 @@ td.details-cell { display: none; }
 /* Weekly report (SCRUM-92): an A4-shaped sheet on screen, the whole page on paper. */
 .weekly-controls h1 { margin-bottom: 8px; }
 .weekly-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0 0; }
-.weekly-pick input[type=week] { width: auto; }
+.weekly-pick input[type=week], .weekly-pick input[type=month] { width: auto; }
 .report-sheet { max-width: 794px; margin: 20px auto 0; padding: 28px 32px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
 .report-head { padding-bottom: 12px; border-bottom: 3px solid var(--primary); }
 .report-brand { margin: 0; font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-size: 1.1875rem; font-weight: 700; }
