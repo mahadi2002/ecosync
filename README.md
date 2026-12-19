@@ -274,7 +274,7 @@ How a run works:
 - A reading counts from its time until that device's next reading or midnight. OFF and PAUSED draw nothing; a device that goes ON again draws its last reading. THROTTLED (EV chargers only) counts as half.
 - Afterwards the device states and overrides, the clock, and the day's readings and scenario occupancy are put back as they were. Rule log rows written during the replays are removed, since those decisions never happened.
 
-`SavingsCalculatorFactory` passes the `RuleEngine` to the automated replay. On the seeded `uiu-weekday.csv` day with the 4 seeded rules, a run saves 14.62 kWh (170.33 baseline, 155.71 automated), 8.04 kg CO2 and BDT 116.96. The Reports page has the **Run savings comparison** button for the Super Admin.
+`SavingsCalculatorFactory` passes the `RuleEngine` to the automated replay. On the seeded `uiu-weekday.csv` day with the 4 seeded rules, a run saves 46.92 kWh (204.33 baseline, 157.41 automated), 25.81 kg CO2 and BDT 375.36. The Reports page has the **Run savings comparison** button for the Super Admin.
 
 **Saving per rule (SCRUM-78).** Each run also stores `by_rule` (`savings_runs.by_rule`, migration `004_savings_by_rule.sql`): `{ rules: [{rule_id, name, decisions, kwh, kg, bdt}], combined }`, biggest saving first. A device's saving (baseline kWh minus automated kWh) belongs to the one rule that changed it during the automated replay. A device that two rules changed goes to `combined`, shown as "Combined effects", so the rows always add up to the total. On the seeded weekday, all 14.62 kWh is rule 3, "Lights off in empty zones" (4 decisions). Runs stored before this change have `by_rule: null`, and the Reports page says the split is not available for them.
 
