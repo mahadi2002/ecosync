@@ -31,10 +31,10 @@ final class RuleEngineTest extends DatabaseTestCase
     {
         $pdo = $this->pdo();
         $pdo->exec("DELETE FROM devices WHERE name LIKE 'Test %'");
-        self::$seedDevices ??= $pdo->query('SELECT id, state, override_until FROM devices ORDER BY id')->fetchAll();
-        $restore = $pdo->prepare('UPDATE devices SET state = ?, override_until = ? WHERE id = ?');
+        self::$seedDevices ??= $pdo->query('SELECT id, state, override_until, setpoint_c FROM devices ORDER BY id')->fetchAll();
+        $restore = $pdo->prepare('UPDATE devices SET state = ?, override_until = ?, setpoint_c = ? WHERE id = ?');
         foreach (self::$seedDevices as $row) {
-            $restore->execute([$row['state'], $row['override_until'], $row['id']]);
+            $restore->execute([$row['state'], $row['override_until'], $row['setpoint_c'], $row['id']]);
         }
         $pdo->exec('DELETE FROM device_state_log');
         $pdo->exec('DELETE FROM occupancy_log');
@@ -144,19 +144,28 @@ final class RuleEngineTest extends DatabaseTestCase
         self::assertSame([], $this->log());
     }
 
-    public function testAcSetpointRuleChangesNothingAndSaysSoOnce(): void
+    public function testAcSetpointRuleRaisesTheOnAcsTo26AndLogsItOnce(): void
     {
+        $this->pdo()->exec("UPDATE rules SET enabled = 0 WHERE action_key <> 'RAISE_AC_SETPOINT_2C'");
         $this->carbon(700);
         $engine = $this->engine();
+
         $first = $engine->run($this->at('10:00:00'));
-        $outcomes = array_column($first, 'outcome');
-        self::assertContains('APPLIED', $outcomes);
-        self::assertSame('ON', $this->state('AC-301'));
+
+        // the seed has two ACs ON (AC-301, AC-Lab4) and two OFF (AC-302, AC-Faculty)
+        self::assertSame([$this->id('AC-301'), $this->id('AC-Lab4')], array_column($first, 'device_id'));
+        self::assertSame(['APPLIED', 'APPLIED'], array_column($first, 'outcome'));
+        self::assertSame('ON', $this->state('AC-301'), 'the AC stays on');
+        $setpoints = $this->pdo()->query("SELECT name, setpoint_c FROM devices WHERE category = 'HVAC' ORDER BY id")
+            ->fetchAll(\PDO::FETCH_KEY_PAIR);
+        self::assertSame(['AC-301' => '26.0', 'AC-302' => '24.0', 'AC-Lab4' => '26.0', 'AC-Faculty' => '24.0'], $setpoints);
         $log = $this->log();
-        self::assertCount(1, $log);
-        self::assertSame(13, (int) $log[0]['device_id']);
-        self::assertSame('PAUSED', $log[0]['to_state']);
-        self::assertCount(3, $engine->run($this->at('10:15:00')));
+        self::assertCount(2, $log);
+        self::assertSame(['ON', 'ON', 'RULE'], [$log[0]['from_state'], $log[0]['to_state'], $log[0]['source']]);
+        self::assertSame($this->ruleId('RAISE_AC_SETPOINT_2C'), (int) $log[0]['rule_id']);
+
+        self::assertSame([], $engine->run($this->at('10:15:00')), 'already at 26: nothing more');
+        self::assertCount(2, $this->log());
     }
 
     public function testLightsGoOffOnlyAfterTheZoneWasEmptyForThirtyMinutes(): void
@@ -281,7 +290,8 @@ final class RuleEngineTest extends DatabaseTestCase
         self::assertSame('PAUSED', $this->state('Test EV'));
         $engine->run($this->at('12:15:00'));
         self::assertSame('PAUSED', $this->state('Test EV'));
-        self::assertCount(2, $this->log());
+        $stateChanges = array_filter($this->log(), static fn (array $r): bool => $r['from_state'] !== $r['to_state']);
+        self::assertCount(2, $stateChanges, 'Test EV and the seeded EV-Charger-1 paused once each; the AC raises are ON -> ON');
 
         // Swap the numbers: now the start rule outranks the pause rule.
         $this->pdo()->exec("UPDATE rules SET priority = 50 WHERE action_key = 'PAUSE_EV_CHARGERS'");

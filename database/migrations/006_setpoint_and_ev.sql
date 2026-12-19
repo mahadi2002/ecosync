@@ -23,7 +23,7 @@ WHERE category = 'HVAC' AND setpoint_c IS NULL;
 
 -- 3. Insert Parking EV Bay zone if missing
 INSERT INTO zones (name, floor, type, description, occupied, qr_token)
-SELECT 'Parking EV Bay', 0, 'EV_BAY', 'EV charging bay (SCRUM-76)', 0, 'ev-bay-001'
+SELECT 'Parking EV Bay', '0', 'EV_BAY', 'EV charging bay (SCRUM-76)', 0, MD5(CONCAT(UUID(), RAND(), NOW(6)))
 WHERE NOT EXISTS (
     SELECT 1 FROM zones WHERE name = 'Parking EV Bay'
 );
