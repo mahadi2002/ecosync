@@ -87,6 +87,75 @@ final class DashboardService
                 'carbon_saved' => self::carbonSaved($this->dashboard->latestSavingsRun()),
             ],
             'zones' => self::zonesWithDevices($this->dashboard->zones(), $devices),
+            'best_window' => $this->bestWindowNow($weatherRow['payload'] ?? null, $now),
+        ];
+    }
+
+    /** The window ends by 18:00: after that there is no sun worth planning for (SCRUM-85). */
+    public const BEST_WINDOW_LAST_HOUR = 18;
+
+    /**
+     * Today's best window for heavy loads (SCRUM-85). In a scenario that sets solar values, its
+     * curve is the forecast and the simulated time is "now", so the card matches the simulated day.
+     * Otherwise the weather API's hourly forecast, cached with the weather, and the real time.
+     *
+     * @return array{from: string, to: string, avg_w_m2: int, reason: string, source: string}|null
+     */
+    private function bestWindowNow(mixed $weatherPayload, DateTimeImmutable $now): ?array
+    {
+        $scenario = $this->scenarioLevels?->solarForecast();
+        if ($scenario !== null) {
+            $window = self::bestWindow($scenario['forecast'], substr($scenario['sim_time'], 11, 5));
+            return $window === null ? null : $window + ['source' => 'scenario'];
+        }
+        $forecast = is_array($weatherPayload) && is_array($weatherPayload['forecast'] ?? null) ? $weatherPayload['forecast'] : [];
+        $window = self::bestWindow($forecast, $now->format('H:i'));
+        return $window === null ? null : $window + ['source' => 'api'];
+    }
+
+    /**
+     * The block of $hours whole hours with the most sun, starting at or after $nowTime (HH:MM, rounded
+     * up to the next full hour) and ending by 18:00. Ties go to the earliest block. Null when no block
+     * is left today or none of them has any sun.
+     *
+     * @param list<mixed> $forecast [{hour: "11:00", solar_w_m2: 610}, ...]
+     * @return array{from: string, to: string, avg_w_m2: int, reason: string}|null
+     */
+    public static function bestWindow(array $forecast, string $nowTime, int $hours = 2): ?array
+    {
+        $solar = [];
+        foreach ($forecast as $f) {
+            if (is_array($f) && is_string($f['hour'] ?? null) && preg_match('/^(\d{2}):00$/', $f['hour'], $m) === 1
+                && (is_int($f['solar_w_m2'] ?? null) || is_float($f['solar_w_m2'] ?? null))) {
+                $solar[(int) $m[1]] = (float) $f['solar_w_m2'];
+            }
+        }
+        if (preg_match('/^(\d{2}):(\d{2})$/', $nowTime, $m) !== 1 || $hours < 1) {
+            return null;
+        }
+        $first = (int) $m[1] + ((int) $m[2] > 0 ? 1 : 0);
+        $best = null;
+        for ($start = $first; $start + $hours <= self::BEST_WINDOW_LAST_HOUR; $start++) {
+            $sum = 0.0;
+            for ($h = $start; $h < $start + $hours; $h++) {
+                if (!isset($solar[$h])) {
+                    continue 2; // an hour without a forecast value: skip this block
+                }
+                $sum += $solar[$h];
+            }
+            $avg = $sum / $hours;
+            if ($avg > 0 && ($best === null || $avg > $best[1])) {
+                $best = [$start, $avg];
+            }
+        }
+        if ($best === null) {
+            return null;
+        }
+        return [
+            'from' => sprintf('%02d:00', $best[0]),
+            'to' => sprintf('%02d:00', $best[0] + $hours),
+            'avg_w_m2' => (int) round($best[1]),
+            'reason' => 'most sun',
         ];
     }
 

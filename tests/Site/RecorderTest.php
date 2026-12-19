@@ -103,7 +103,7 @@ final class RecorderTest extends TestCase
     {
         $timeline = json_decode($this->run1()['timeline.json'], true, 512, JSON_THROW_ON_ERROR);
         $this->assertGreaterThan(1, count($timeline));
-        $this->assertLessThan(300_000, strlen($this->run1()['timeline.json']));
+        $this->assertLessThan(320_000, strlen($this->run1()['timeline.json']), 'size budget; SCRUM-85 added best_window to the dashboard');
 
         $first = $timeline[0];
         foreach (['minute', 'sim_time', 'occupancy', 'events', 'rule_decisions', 'dashboard', 'zones', 'devices'] as $key) {

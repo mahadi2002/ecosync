@@ -71,4 +71,49 @@ final class DashboardServiceTest extends TestCase
         self::assertSame('UNKNOWN', $banner['level']);
         self::assertNotSame('', $banner['message']);
     }
+
+    /** @return list<array{hour: string, solar_w_m2: float}> a day with its peak at 12:00 */
+    private static function peakAtNoon(): array
+    {
+        $curve = [9 => 200, 10 => 400, 11 => 550, 12 => 600, 13 => 520, 14 => 380, 15 => 200, 16 => 80, 17 => 10];
+        $out = [];
+        for ($h = 0; $h < 24; $h++) {
+            $out[] = ['hour' => sprintf('%02d:00', $h), 'solar_w_m2' => (float) ($curve[$h] ?? 0)];
+        }
+        return $out;
+    }
+
+    public function testBestWindowAtNineIsTheBlockAroundTheNoonPeak(): void
+    {
+        self::assertSame(['from' => '11:00', 'to' => '13:00', 'avg_w_m2' => 575, 'reason' => 'most sun'],
+            DashboardService::bestWindow(self::peakAtNoon(), '09:00'));
+    }
+
+    public function testBestWindowOnlyLooksAhead(): void
+    {
+        self::assertSame('13:00', DashboardService::bestWindow(self::peakAtNoon(), '12:10')['from'], 'starts at the next full hour');
+        self::assertSame('16:00', DashboardService::bestWindow(self::peakAtNoon(), '16:00')['from'], 'the last block ends at 18:00');
+        self::assertNull(DashboardService::bestWindow(self::peakAtNoon(), '17:30'), 'nothing left today');
+    }
+
+    public function testBestWindowTiesGoToTheEarliestBlock(): void
+    {
+        $flat = array_map(static fn (int $h): array => ['hour' => sprintf('%02d:00', $h), 'solar_w_m2' => 300.0], range(0, 23));
+        self::assertSame('08:00', DashboardService::bestWindow($flat, '08:00')['from']);
+    }
+
+    public function testBestWindowIsNullWithoutAForecastOrWithoutSun(): void
+    {
+        self::assertNull(DashboardService::bestWindow([], '09:00'));
+        $dark = array_map(static fn (int $h): array => ['hour' => sprintf('%02d:00', $h), 'solar_w_m2' => 0.0], range(0, 23));
+        self::assertNull(DashboardService::bestWindow($dark, '09:00'));
+        self::assertNull(DashboardService::bestWindow(self::peakAtNoon(), 'soon'));
+        self::assertNull(DashboardService::bestWindow([['hour' => 11], 'x', ['hour' => '11:00', 'solar_w_m2' => '500']], '09:00'));
+    }
+
+    public function testBestWindowSkipsBlocksWithAMissingHour(): void
+    {
+        $gappy = [['hour' => '10:00', 'solar_w_m2' => 900.0], ['hour' => '12:00', 'solar_w_m2' => 300.0], ['hour' => '13:00', 'solar_w_m2' => 300.0]];
+        self::assertSame(['from' => '12:00', 'to' => '14:00', 'avg_w_m2' => 300, 'reason' => 'most sun'], DashboardService::bestWindow($gappy, '09:00'));
+    }
 }
