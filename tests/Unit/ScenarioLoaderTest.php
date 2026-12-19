@@ -161,4 +161,63 @@ final class ScenarioLoaderTest extends TestCase
         self::assertSame('HIGH', \App\Services\DashboardService::solarLevel(ScenarioLoader::levelsAt($rows, 12 * 60)['solar']));
         self::assertSame('MEDIUM', \App\Services\DashboardService::carbonLevel(ScenarioLoader::levelsAt($rows, 9 * 60)['carbon']));
     }
+
+    public function testShippedExamWeekScenarioKeepsItsWindows(): void
+    {
+        $rows = (new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'))->load('uiu-exam-week.csv');
+        $carbon = static fn (int $h, int $m = 0): string => \App\Services\DashboardService::carbonLevel(ScenarioLoader::levelsAt($rows, $h * 60 + $m)['carbon']);
+
+        // SCRUM-82: high carbon exactly from 18:00 to 21:00, solar as on the weekday.
+        self::assertSame('MEDIUM', $carbon(17, 59));
+        self::assertSame('HIGH', $carbon(18));
+        self::assertSame('HIGH', $carbon(20, 59));
+        self::assertSame('MEDIUM', $carbon(21));
+        $weekday = (new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'))->load('uiu-weekday.csv');
+        foreach ([0, 7, 10, 11, 12, 14, 17, 18] as $h) {
+            self::assertSame(ScenarioLoader::levelsAt($weekday, $h * 60)['solar'], ScenarioLoader::levelsAt($rows, $h * 60)['solar'], "solar at $h:00");
+        }
+        self::assertSame(['Room 301' => [480, 1260], 'Room 302' => [480, 1260], 'Lab 4' => [480, 1320], 'Faculty Office' => [510, 1080], 'Parking EV Bay' => [1020, 1260]], self::busyWindows($rows));
+    }
+
+    public function testShippedHolidayScenarioKeepsItsWindows(): void
+    {
+        $rows = (new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'))->load('uiu-holiday.csv');
+        $solar = static fn (int $h, int $m = 0): string => \App\Services\DashboardService::solarLevel(ScenarioLoader::levelsAt($rows, $h * 60 + $m)['solar']);
+
+        // SCRUM-82: only the Faculty Office is used, strong sun exactly from 11:00 to 15:00.
+        self::assertSame(['Faculty Office' => [600, 780]], self::busyWindows($rows));
+        self::assertSame('MEDIUM', $solar(10, 59));
+        self::assertSame('HIGH', $solar(11));
+        self::assertSame('HIGH', $solar(14, 59));
+        self::assertSame('MEDIUM', $solar(15));
+        $drawing = [];
+        foreach ($rows as $r) {
+            if ($r->type === ScenarioRow::READING) {
+                $drawing[$r->target] = $r->value; // last reading of the day per device
+            }
+        }
+        self::assertSame(['Server Rack' => 1140.0, 'Network Switch' => 140.0, 'AC-Faculty' => 0.0, 'Lights-Faculty' => 0.0], $drawing);
+    }
+
+    /**
+     * Minute each zone becomes occupied and minute it empties again, for zones used once a day.
+     *
+     * @param list<ScenarioRow> $rows
+     * @return array<string, array{int, int}>
+     */
+    private static function busyWindows(array $rows): array
+    {
+        $windows = [];
+        foreach ($rows as $r) {
+            if ($r->type !== ScenarioRow::OCCUPANCY) {
+                continue;
+            }
+            if ($r->value === 1.0) {
+                $windows[$r->target] = [$r->minute, -1];
+            } elseif (isset($windows[$r->target])) {
+                $windows[$r->target][1] = $r->minute;
+            }
+        }
+        return $windows;
+    }
 }

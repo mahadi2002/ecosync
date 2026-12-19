@@ -67,7 +67,7 @@ final class Sprint3SchemaTest extends DatabaseTestCase
         self::runSqlFile(dirname(__DIR__, 2) . '/database/migrations/003_sprint3_tables.sql');
 
         self::assertSame(4, (int) $this->pdo()->query('SELECT COUNT(*) FROM rules WHERE name NOT LIKE \'Temp%\'')->fetchColumn());
-        self::assertSame(1, (int) $this->pdo()->query('SELECT COUNT(*) FROM scenarios')->fetchColumn());
+        self::assertSame(3, (int) $this->pdo()->query('SELECT COUNT(*) FROM scenarios')->fetchColumn(), 'weekday, exam week, holiday (SCRUM-82)');
         self::assertSame(1, (int) $this->pdo()->query('SELECT COUNT(*) FROM sim_state')->fetchColumn());
     }
 
