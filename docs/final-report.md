@@ -180,6 +180,19 @@ Each entry is a short architecture decision record (ADR): the context, the decis
 - Accessibility: yellow is only a fill in light mode (never thin text), text pairs reach 4.5:1 and form borders 3:1, carbon levels are always written (Low, Moderate, High), every page works by keyboard and at 390 px wide, and all motion stops when the device asks for reduced motion.
 - Rules read as sentences ("When a zone is empty for at least 30 minutes, then switch the lights off."), with a live preview while one is being built (SCRUM-79).
 
+### 3.5 Sensors and data sources
+
+What EcoSync can detect about a room and the grid, and how each value gets in. Readings arrive over HTTPS with a key per sensor (`POST api/readings.php`) or over MQTT (`docs/real-devices.md`). A device or room without a sensor, or one silent for 10 minutes, follows the simulated day.
+
+| Value | How it gets in | Hardware that could send it (examples, not tested on real devices) |
+|---|---|---|
+| Room in use or empty | QR check-in from a phone; a room sensor (`{"zone": "Room 301", "occupied": true}`, or MQTT `ecosync/<zone>/occupied`); or the scenario file | A motion or presence sensor on an ESP32 |
+| Power per device (watts) | A meter or smart plug (`{"device": "AC-301", "watts": 1480}`, or MQTT `ecosync/<device>/watts`; Tasmota energy messages are understood) | A Tasmota or Shelly smart plug for small loads; a clamp meter for ACs |
+| Outside weather: temperature, cloud cover, sunlight | Open-Meteo (free, no key), cached for 5 minutes | None |
+| Grid carbon intensity | Electricity Maps, or a fixed sample value without a key; the scenario file in the simulation | None |
+
+Not measured: room temperature, humidity, light level and indoor CO2. Each would need a new reading type and a rule that uses it (section 10).
+
 ## 4. Implementation notes
 - **Simulated time.** Everything time-based uses the simulation clock, never the real clock: rules, grace periods, overrides, occupancy and energy readings. This was a real bug: manual overrides first used real NOW() and expired at the wrong time. It was found in review and fixed with a regression test.
 - **Savings.** The scenario day is replayed twice in a throwaway copy: once with no rules (baseline) and once with the rules. `EnergyIntegrator` turns the watt readings into kWh. CO2 = kWh x 0.55 kg/kWh. Money = kWh x 8 BDT/kWh. Both factors are in `settings`, and the sources are discussed in `docs/research-figures.md`.
@@ -279,6 +292,18 @@ What this means:
 | Raise AC setpoint at high carbon | 4 | 5.099 | 2.805 | 40.80 |
 
   Rule 4 (start delayed loads at high solar) had no delayed load to start, so it saved nothing.
+
+**How the saving changed during the project** (the same recorded weekday, one day):
+
+| Stage | What changed | Energy without rules | Saved | CO2 avoided | Money |
+|---|---|---|---|---|---|
+| Until 19 December 2026 | Only rule 3 (lights off) could act | 170.33 kWh | 14.62 kWh (8.6%) | 8.04 kg | BDT 116.96 |
+| SCRUM-76 (PR #64) | A 7 kW EV charger joins the floor; rule 1 pauses it and rule 2 raises each running AC from 24 to 26 °C | 204.33 kWh | 46.92 kWh (23.0%) | 25.81 kg | BDT 375.36 |
+| SCRUM-77 (PR #68), now | Rule 5 switches lights back on when people return; the savings replay keeps the readings of devices that were off | 204.33 kWh | 40.70 kWh (19.9%) | 22.39 kg | BDT 325.60 |
+
+- The baseline rose because the EV charger was added, not because the floor uses more energy.
+- The last step lowered the saving on purpose: before it, lights counted as off all day, even while rooms were in use. The new figure is the more honest one.
+- Today's 22.39 kg comes from pausing the EV charger (14.96 kg), the lights through rules 3 and 5 (4.62 kg) and the AC setpoint (2.81 kg). The EV saving moves charging out of the high-carbon evening, and the AC figure is an estimate (6% less AC power per °C).
 
 The Reports page after this run, and the lobby Eco Board in the demo at 09:31 (Room 301 and Lab 4 have been in use for an hour, so they are ranked):
 
@@ -423,10 +448,11 @@ In total, 16 of the 18 functional requirements are met and 2 are partly met (FR-
 ## 10. Limitations and future work
 - Real devices are supported but not yet installed: sensors can report over HTTPS or MQTT and plugs can be switched over MQTT, tested with a local broker only. The app is not hosted online: Oracle Always Free had no capacity in our home region, so the live app runs on the lab laptop and the website replays a recorded day. The server kit (`site/SERVER.md`) is ready for anyone who hosts it later.
 - Rule 2's saving is estimated from the setpoint (6 % per °C), not measured, and a paused EV charger is not resumed when carbon drops (SCRUM-90).
+- Rooms are sensed for occupancy and devices for power only: room temperature, humidity, light level and indoor CO2 are not read (section 3.5).
 - One building, one scenario day. Exam-week and holiday days are being written (SCRUM-82).
 - The scenario's grid carbon and sunshine values are illustrative; their sources are being checked (SCRUM-72).
 - Live grid carbon needs an Electricity Maps API key, and the team has none: SCRUM-19 and SCRUM-20 record that the API is now paid-only. Without a key the app uses the sample value in `scenarios/fallback-external.json` (550 gCO2/kWh, marked as estimated and not live). Weather from Open-Meteo stays live.
-- Planned next: a what-if planner (SCRUM-83, 84), a "best time to run" suggestion from the solar forecast (SCRUM-85), and comfort and anomaly rules (SCRUM-90, 91).
+- Planned next: the what-if planner page (SCRUM-84; its API, SCRUM-83, is done), a "best time to run" suggestion from the solar forecast (SCRUM-85), and comfort and anomaly rules (SCRUM-90, 91).
 
 ## 11. References
 See `docs/research-figures.md`, section "References". **TO FILL:** Nushrat verifies those links (SCRUM-72) before they are copied here.
