@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const base = process.env.BASE || 'http://127.0.0.1:8090/'; const token = process.argv[2];
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 640, height: 400 }, deviceScaleFactor: 2 }); const p = await ctx.newPage();
-  const pages = ['login', 'signup', 'checkin', 'dashboard', 'zones', 'reports', 'alerts', 'rules', 'planner', 'users', 'weekly', 'ecoboard'];
+  const pages = ['login', 'signup', 'checkin', 'dashboard', 'zones', 'reports', 'alerts', 'rules', 'planner', 'users', 'weekly', 'monthly', 'setup', 'ecoboard'];
   for (const pg of pages) {
     if (pg === 'dashboard') { await p.goto(base + 'login.html'); await p.fill('#email', 'superadmin@ecosync.local'); await p.fill('#password', 'EcoSync@2026'); await Promise.all([p.waitForURL(/dashboard/), p.press('#password', 'Enter')]); }
     await p.goto(base + pg + '.html' + (pg === 'checkin' ? '?token=' + token : ''), { waitUntil: 'networkidle' }); await p.waitForTimeout(700);

@@ -89,6 +89,24 @@
   "axeDark": [],
   "final": "http://127.0.0.1:8090/weekly.html"
  },
+ "monthly": {
+  "score": 100,
+  "lhUrl": "http://127.0.0.1:8090/monthly.html",
+  "failed": [],
+  "axe": [],
+  "axeOpen": [],
+  "axeDark": [],
+  "final": "http://127.0.0.1:8090/monthly.html"
+ },
+ "setup": {
+  "score": 100,
+  "lhUrl": "http://127.0.0.1:8090/setup.html",
+  "failed": [],
+  "axe": [],
+  "axeOpen": [],
+  "axeDark": [],
+  "final": "http://127.0.0.1:8090/setup.html"
+ },
  "ecoboard": {
   "score": 100,
   "lhUrl": "http://127.0.0.1:8090/ecoboard.html",
@@ -100,11 +118,11 @@
  },
  "checkin": {
   "score": 100,
-  "lhUrl": "http://127.0.0.1:8090/checkin.html?token=51dabfd41748712357a055570742d578",
+  "lhUrl": "http://127.0.0.1:8090/checkin.html?token=0104921a34eebfacdd063594c18b00b7",
   "failed": [],
   "axe": [],
   "axeOpen": [],
   "axeDark": [],
-  "final": "http://127.0.0.1:8090/checkin.html?token=51dabfd41748712357a055570742d578"
+  "final": "http://127.0.0.1:8090/checkin.html?token=0104921a34eebfacdd063594c18b00b7"
  }
 }

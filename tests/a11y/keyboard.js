@@ -138,6 +138,25 @@ const out = {};
   n = await tabTo('#print');
   await go('weekly'); await record('weekly', 'reach Print or save as PDF', n > 0, 'Print opens the browser print dialog (not pressed)');
 
+  // monthly: reach Print
+  await go('monthly');
+  n = await tabTo('#print');
+  await go('monthly'); await record('monthly', 'reach Print or save as PDF', n > 0, 'Print opens the browser print dialog (not pressed)');
+
+  // setup: the whole wizard with the sample flat, then Save my place
+  await go('setup');
+  n = await tabTo('#sample'); await p.keyboard.press('Enter'); await p.waitForTimeout(400);
+  let steps = 0;
+  while (steps < 6 && await p.isVisible('#next')) {
+    const k = await tabTo('#next', 200); if (k < 0) break;
+    await p.keyboard.press('Enter'); await p.waitForTimeout(400); steps++;
+  }
+  const ns = await tabTo('#save', 200); if (ns > 0) { await p.keyboard.press('Enter'); await p.waitForTimeout(1500); }
+  const saved = await p.evaluate(() => !document.getElementById('done').hidden);
+  const doneLine = await p.evaluate(() => document.getElementById('done-line')?.textContent?.trim() ?? '');
+  const doneFocus = await p.evaluate(() => document.activeElement.id);
+  await go('setup'); await record('setup', 'set up a place with the sample flat and save it', n > 0 && ns > 0 && saved, `${steps} x Next, then Save my place: ${doneLine} Focus on #${doneFocus}`);
+
   // ecoboard: read only
   await go('ecoboard');
   await record('ecoboard', 'read the numbers (nothing to press)', true);
