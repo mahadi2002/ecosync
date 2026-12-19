@@ -66,7 +66,7 @@
     }
 
     if (s.carbon === 'high') {
-      rows.push({ name: 'AC on the floor', status: 'Coming soon', why: 'Rule 2 fires at high carbon, but this floor\'s AC has no setpoint yet.', tone: TONE_IDLE });
+      rows.push({ name: 'AC on the floor', status: '24 → 26 °C', why: 'Rule 2: grid carbon is high. Each AC that is on goes up 2 °C, once.', tone: 'warn' });
     } else {
       rows.push({ name: 'AC on the floor', status: 'Normal', why: 'Rule 2 acts only at high carbon.', tone: TONE_IDLE });
     }
