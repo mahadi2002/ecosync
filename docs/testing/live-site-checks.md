@@ -14,7 +14,7 @@ not recorded either.
 
 ## Results
 
-26 checks: 23 passed, 1 failed, 2 left for a person.
+26 checks: 24 passed (P2 after its fix in SCRUM-108), 2 left for a person.
 
 | ID | Check | Command or steps | Expected | Actual | Pass/Fail |
 |---|---|---|---|---|---|
@@ -35,7 +35,7 @@ not recorded either.
 | R6 | Over 60 readings a minute | After a 65 s pause, 62 valid readings with `$KEY_302` in a loop, counted with `uniq -c` | 60 × 200, then 429 with `Retry-After: 60` | 60 × 200, 2 × 429; headers `Retry-After: 60`, "At most 60 readings a minute per sensor" | Pass |
 | R7 | Valid reading (control) | `Authorization: Bearer $KEY_301`, and again as `X-Sensor-Key: $KEY_301` | 200 | 200 each, `{"target":"AC-301","stored_at":...}` | Pass |
 | P1 | Seeded Super Admin password stops working after a change | `php database/set_password.php superadmin@ecosync.local` (it reads the new password from the prompt), then log in with `EcoSync@2026`, then with the new password | Old: 401; new: 200 | Old: 401 "Invalid email or password"; new: 200 | Pass |
-| P2 | A session opened with the old password ends after the change | Log in as Super Admin before P1 (cookie jar `sa.jar`), run P1, then `GET api/users.php` with `sa.jar` | 401 (common practice; not written in the SRS) | 200: the old session still works until it expires or logs out | **Fail** (bug log) |
+| P2 | A session opened with the old password ends after the change | Log in as Super Admin before P1 (cookie jar `sa.jar`), run P1, then `GET api/users.php` with `sa.jar` | 401 (common practice; not written in the SRS) | Before the fix: 200 (the old session kept working). After SCRUM-108, rerun 19 Dec on a local copy: 401 "Please log in" | Pass (fixed in SCRUM-108) |
 | L1 | Login lockout after 5 failed logins | 7 logins as `superadmin@ecosync.local` with a wrong password, then 1 with the right one | 401 × 5, then 429 | 401 × 5; tries 6 and 7: 429, `Retry-After: 900`, "Too many login attempts. Try again in 15 minutes"; the right password was also refused with 429 | Pass |
 | L2 | API without a session | No cookie: `GET` dashboard, zones, users, rules, sensor-keys, simulation/control; `POST savings/whatif.php` | 401 | 401 for all 7, "Please log in" | Pass |
 | L3 | A write without the CSRF token | As Super Admin: `PATCH api/rules.php?id=1` with no `X-CSRF-Token`, then with `X-CSRF-Token: 0000`; `POST api/zones.php` with none; `POST api/auth/login.php` with none (fresh jar) | 403 | 403 for all 4, "Your form expired. Reload the page and try again" | Pass |
