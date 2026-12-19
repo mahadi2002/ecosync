@@ -1,7 +1,7 @@
 # EcoSync: final report (draft)
 
 > SCRUM-45 draft, 2026-12-18. Owner: Mahadi Hasan Tanmay. Nushrat Shormi does evidence, formatting and proofreading (SCRUM-62).
-> Sections marked **TO FILL** wait for work that has not happened yet: the 7 manual cases that need a browser, phone or lab laptop (SCRUM-60), the student trial (SCRUM-43), the device and accessibility runs (SCRUM-71, SCRUM-81) and the checked references (SCRUM-72). Updated 19 December 2026: design decisions as ADRs (§3.3), the process with counts from GitHub (§8) and the evaluation against every requirement (§9).
+> Sections marked **TO FILL** wait for work that has not happened yet: the 7 manual cases that need a browser, phone or lab laptop (SCRUM-60), the student trial (SCRUM-43), the device run (SCRUM-71) and the checked references (SCRUM-72). Updated 19 December 2026: design decisions as ADRs (§3.3), the process with counts from GitHub (§8) and the evaluation against every requirement (§9).
 > If the instructor gives a template, move these sections into it. The content stays the same.
 > Savings numbers come from `main` on 19 December 2026, after SCRUM-76, SCRUM-77 and SCRUM-90.
 
@@ -269,7 +269,15 @@ Every page was checked with Playwright at 390x844 (phone) and 1920x1080 (lobby s
 ### 5.6 Manual test cases
 [`docs/testing/manual-test-cases.md`](testing/manual-test-cases.md): 42 cases covering FR-01 to FR-18 and NFR-01 to NFR-07, 12 of them negative. 35 were run through the API on a fresh install on 19 December 2026: all 35 passed. TC-11 (a zone name sent as a list) failed at first with a server error; it was logged as SCRUM-107, fixed (PR #71) and passed when run again. The 7 that need a browser, a phone, a stopwatch (NFR-02) or a lab laptop are still to run. **TO FILL** after the UI pass: final pass/fail and bug keys.
 
-Device and accessibility runs (SCRUM-71, SCRUM-81): [device matrix](testing/device-matrix.md) and [accessibility audit](testing/accessibility.md). **TO FILL** after the runs.
+Accessibility (SCRUM-81, [accessibility audit](testing/accessibility.md)), 19 December 2026: all 12 app pages were checked with Lighthouse (Accessibility, Mobile) and with axe-core for WCAG 2.2 A and AA, in light and dark theme and with the forms open. Each page's main task was also done by keyboard only, and each page was checked at 200% zoom. After the fixes, every page scores 100 in Lighthouse, axe finds no violations, every task works by keyboard with a visible focus indicator at every stop, and nothing scrolls sideways or is cut off at 200%. Four Minor problems were found and fixed (SCRUM-116 to 119):
+- Keyboard focus was lost after switching a device or pressing a simulation button.
+- Keyboard focus was lost after closing a form.
+- A table cell had no header.
+- Read alerts failed the contrast check.
+
+No screen reader was used; a person should try NVDA or TalkBack once.
+
+Device run (SCRUM-71): [device matrix](testing/device-matrix.md). **TO FILL** after the run.
 
 ### 5.7 User trial
 **TO FILL** from SCRUM-43 (5+ students): the tasks given, completion, problems found, and what was fixed (SCRUM-44, [bug log](testing/bug-log.md)).
@@ -355,7 +363,7 @@ Work was planned in Jira sprints. Each sprint has a goal, and every member has w
 |---|---|---|---|
 | 1-2 | Foundation | PRs #1 to #10: database, security core, sign-up and login, user approval, dashboard and zones pages, live data, PHPUnit and CI. PR #1's schema commit names "Sprint 2 tables" (SCRUM-6). | 16-17 Dec |
 | 3 | Rules, alerts, showcase site | PR #11 ("Sprint 3 tables", SCRUM-25, 30) and #12, which was built on it; the 15 PRs integrated through the `integration/sprint3` branch (#17, #18, #20, #21, #22, #26, #27, #29, #30, #31, #32, #33, #34, #35, #36): state machine, rule engine, rules API and page, alerts, activity feed, energy readings, reports, Eco Board, research figures and the site workflow | 17-18 Dec |
-| 4 | Every rule live, test evidence, redesign | SCRUM-42 and 60 (Postman and manual tests, merged 19 Dec), 71 and 81 (device and accessibility runs, still to do). Work matching the goal: the Mono Yellow redesign, SCRUM-95 (PRs #50, #51, #52), and rules 1 and 2 acting, SCRUM-76 (PR #64) | 18-19 Dec |
+| 4 | Every rule live, test evidence, redesign | SCRUM-42 and 60 (Postman and manual tests, merged 19 Dec), 81 (accessibility audit, 19 Dec), 71 (device run, still to do). Work matching the goal: the Mono Yellow redesign, SCRUM-95 (PRs #50, #51, #52), and rules 1 and 2 acting, SCRUM-76 (PR #64) | 18-19 Dec |
 | 5 | Trial, report, presentation | SCRUM-43, 61, 62 and 63 (trial, manual, evidence, video; placed in Sprint 5 by `who-built-what.md`; not merged yet). PR #59 ("Sprint 5 presentation, viva, demo and report work"). The CR-001 tickets, proposed for Sprint 5 in `site/CR-001-live-app.md`: PRs #60, #61, #62 and #65 | 18-19 Dec, so far |
 | 6 | Stretch, after submission | Nothing merged | |
 

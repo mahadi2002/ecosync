@@ -1,0 +1,86 @@
+{
+ "signup": {
+  "task": "create an account",
+  "ok": true,
+  "note": "created. You can log in after a Super Admin approves it.",
+  "stops": 6,
+  "bad": []
+ },
+ "checkin": {
+  "task": "check in to the room",
+  "ok": true,
+  "note": "Thank you. The room is marked as in use.",
+  "stops": 3,
+  "bad": []
+ },
+ "login": {
+  "task": "log in",
+  "ok": true,
+  "note": "",
+  "stops": 5,
+  "bad": []
+ },
+ "dashboard": {
+  "task": "switch a device and press Play",
+  "ok": true,
+  "note": "device switched with Space, focus stayed on it: true; Play pressed, button read \"Pause\", focus on #sim-play; Enter again read \"Play\"",
+  "stops": 31,
+  "bad": []
+ },
+ "zones": {
+  "task": "add a zone, then cancel",
+  "ok": true,
+  "note": "form opened: true, focus moved to #zone-name; closed: true, focus back on #zone-add",
+  "stops": 68,
+  "bad": []
+ },
+ "reports": {
+  "task": "run the savings comparison",
+  "ok": true,
+  "note": "Saved 30.95 kWh in this run.",
+  "stops": 13,
+  "bad": []
+ },
+ "alerts": {
+  "task": "mark all read",
+  "ok": true,
+  "note": "Mark all read pressed with Enter; button then disabled",
+  "stops": 13,
+  "bad": []
+ },
+ "rules": {
+  "task": "add a rule, then cancel",
+  "ok": true,
+  "note": "form opened: true, focus on #rule-condition; closed: true, focus back on #rule-add",
+  "stops": 28,
+  "bad": []
+ },
+ "planner": {
+  "task": "tick all rules and compare",
+  "ok": true,
+  "note": "Saving with these rules 8 rules on \"UIU weekday\": 204.33 kWh with automation off, 173.38 kWh with these rules. Energy sa",
+  "stops": 23,
+  "bad": []
+ },
+ "users": {
+  "task": "approve a pending account",
+  "ok": true,
+  "note": "Approve Keyboard Tester: Keyboard Tester was approved.",
+  "stops": 13,
+  "bad": []
+ },
+ "weekly": {
+  "task": "reach Print or save as PDF",
+  "ok": true,
+  "note": "Print opens the browser print dialog (not pressed)",
+  "stops": 14,
+  "bad": []
+ },
+ "ecoboard": {
+  "task": "read the numbers (nothing to press)",
+  "ok": true,
+  "note": "",
+  "stops": 1,
+  "bad": []
+ }
+}
