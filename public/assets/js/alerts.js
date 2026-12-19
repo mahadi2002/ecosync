@@ -4,6 +4,8 @@
 const $ = (id) => document.getElementById(id);
 const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
 const SEVERITY_NAMES = { INFO: 'Info', WARNING: 'Warning', CRITICAL: 'Critical' };
+// SCRUM-91: an alert that compares a device with its own normal use gets its own label
+const TYPE_LABELS = { ANOMALY: '\u26A0 Unusual use' };
 
 let filter = 'all';
 let alerts = [];
@@ -25,6 +27,7 @@ function row(alert) {
   const li = el('li', `alert-row${alert.is_read ? ' read' : ''}`);
   const badge = el('span', `badge sev-${alert.severity.toLowerCase()}`, (SEVERITY_NAMES[alert.severity] || alert.severity).toUpperCase());
   const body = el('div', 'alert-body');
+  if (TYPE_LABELS[alert.type]) body.append(el('span', 'badge type-label', TYPE_LABELS[alert.type]));
   body.append(el('p', 'alert-message', alert.message));
   const meta = [];
   if (alert.device_name) meta.push(`Device: ${alert.device_name}`);
