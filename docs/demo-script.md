@@ -91,13 +91,16 @@ Window 1, tab 1 (Dashboard). Press F5 once so Room 303 shows.
 3. **Simulation** (40 s). Back to window 1. The panel shows `08:15:00 Paused`.
    - Click **Step 15 min**. Clock shows 08:30. Room 301 and Lab 4 change to **Occupied**,
      and the panel says "Last scenario event: 08:30 AC-Lab4 drew 1900 W". Say: "This is the UIU weekday scenario file."
+     Live activity shows rule 5, "Lights on when a zone fills", switching Lights-301 and Lights-Lab4 back on at 08:30.
+     Say: "Rule 3 switched them off at 04:00; people are back, so they come back on. A light someone switched off by hand stays off."
    - Click **60x**, then **Play**. One real second is one simulated minute.
      About 30 seconds later, at 09:00, the Faculty Office turns Occupied.
 4. **QR check-in** (20 s), while the clock is still running. Nushrat holds up the phone showing
    "Room 302, Now: Empty". Tap **I am using this room**.
    Phone shows "Thank you. The room is marked as in use." The dashboard's Room 302 card
    turns **Occupied** within about a second.
-5. Click **Pause**. Status shows Paused (about 09:01).
+5. Click **Pause**. Status shows Paused (about 09:01). Active load: **14.11 kW, 9 of 14 devices on**
+   (the Faculty Office lights came back on at 09:00).
 
 Fallbacks:
 - Phone cannot reach the laptop ("Cannot reach the server"): open the Check-in page from the Zones tab
@@ -111,33 +114,33 @@ Fallbacks:
 ## 3:05 to 4:10 Mahadi, Rohana, Masud: rules, alerts, savings
 
 1. **Rules** (Mahadi, 15 s). Window 1, tab 4. Each rule reads as one sentence, for example
-   "When a zone is empty for at least 30 minutes, then switch the lights off." Four rules: pause EV chargers and raise
+   "When a zone is empty for at least 30 minutes, then switch the lights off." Five rules: pause EV chargers and raise
    the AC setpoint at high carbon, lights off in empty zones, start delayed loads at high solar.
    Optional (10 s): click **Add rule** and change "When" to show the preview sentence update, then **Cancel**.
    Point back at the dashboard's Live activity: "Lights off in empty zones" switched three lights off at 04:00.
-2. **Alerts** (Rohana, 20 s). Window 1, tab 5, press F5. **14 unread**: for example "AC-302 is ON but Room 302 is
+2. **Alerts** (Rohana, 20 s). Window 1, tab 5, press F5. **16 unread**: for example "AC-302 is ON but Room 302 is
    empty", "AC-302 is ON outside working hours (08:30)", and without internet two warnings
    "The CARBON / WEATHER API is not responding; showing the last good data". Click **Mark all read**.
 3. **Savings** (Masud, 30 s). Window 1, tab 6. Click **Run savings comparison**.
-   Audience sees "Saved 46.92 kWh in this run." and **46.92 kWh, 25.81 kg CO2, BDT 375.36**
-   (204.33 kWh with automation off, 157.41 kWh with the rules on).
+   Audience sees "Saved 40.66 kWh in this run." and **40.66 kWh, 22.36 kg CO2, BDT 325.28**
+   (the recorded day without the demo's check-in gives 40.70 kWh).
    Say: "We replay the same day twice, rules off and rules on. 0.55 kg CO2 and 8 taka per kWh."
-   Scroll to **Saving per rule**: three rows, "Pause EV chargers at high carbon" **27.200 kWh**,
-   "Lights off in empty zones" **14.620 kWh**, "Raise AC setpoint at high carbon" **5.099 kWh**.
+   Scroll to **Saving per rule**: "Pause EV chargers at high carbon" **27.200 kWh**, "Raise AC setpoint at high carbon"
+   **5.099 kWh**, and **Combined effects 8.360 kWh** for the lights, which rules 3 and 5 both switch.
    Say: "Each device's saving goes to the rule that changed it, so we know which rule pays off."
-   Back on the dashboard (F5), the Carbon saved card shows **25.81 kg CO2**.
+   Back on the dashboard (F5), the Carbon saved card shows **22.36 kg CO2**.
 
 Fallback: "409" or "while the simulation plays": the clock is running. Click **Pause** on the dashboard first.
 
 ## 4:10 to 4:40 Masud: weekly report and the lobby screen
 
 1. **Weekly report** (10 s). Window 1, tab 7, press F5. A one-page report for the simulated week with the energy,
-   CO2 and cost, and the line "Latest savings comparison ... saved 46.92 kWh, 25.81 kg CO2 and BDT 375.36".
+   CO2 and cost, and the line "Latest savings comparison ... saved 40.66 kWh, 22.36 kg CO2 and BDT 325.28".
    Point at **Print or save as PDF**: "The facility manager prints this every Monday."
 2. **Eco Board** (20 s). Back on tab 1 (dashboard), click **Step 15 min** twice: the clock shows **09:31**.
    Window 1, tab 8 (Eco Board), press F5. **Greenest rooms today**: **1. Room 301**, **2. Lab 4**.
    Say: "The lobby screen ranks rooms by energy per hour in use, so rooms compete to be green.
-   A room needs an hour of use today to be ranked." The cards at the bottom show the 46.9 kWh saved.
+   A room needs an hour of use today to be ranked." The cards at the bottom show the 40.7 kWh saved.
 
 Fallback: "Not enough data yet today" on the Eco Board: the clock is before 09:30. Step once more and press F5.
 
@@ -158,12 +161,9 @@ Take questions.
 - Rule 1's 27.2 kWh is a pause, not an efficiency: nothing restarts the charger when carbon drops at 20:00
   (that is SCRUM-90), so the car is not fully charged. Say "it moves charging out of the dirty hours".
 - Rule 2's saving is an estimate: 6 % less AC power per °C above 24 °C, not a measurement.
-- No rule switches lights back on when a room fills up: at 08:30 Room 301 is occupied with its lights off.
 - **Active load** is the rated watts of the devices that are ON, not a reading; occupancy does not change it.
 - The Eco Board's score is **today's** kWh divided by the hours the room was in use, so early in the day it is
   high: devices that ran overnight count too. Say "lower is greener", not that a room uses 15 kWh an hour.
-- In Live activity, a manual switch shows the laptop's real time (for example 08:56), while rule decisions show
-  the simulated time. Do not point at the time of a manual switch.
 
 ## Steps to add when their tickets are merged
 
@@ -171,7 +171,6 @@ Keep the 5 minutes: each new step replaces seconds from the longest steps above 
 
 | Ticket | Step | Who |
 |---|---|---|
-| SCRUM-77 | Rule 5: lights come back on when Room 301 fills at 08:30 (remove that line from "Things not to claim") | Rohana |
 | SCRUM-84 | Planner page: tick rules, pick a day, **Compare** (30 s) | Masud |
 | SCRUM-85 | "Best time to run" card on the dashboard | Rohana |
 

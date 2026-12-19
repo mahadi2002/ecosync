@@ -84,8 +84,8 @@ final class ScenarioDaysTest extends DatabaseTestCase
 
     public function testMigration008RunsTwiceOnAnUpToDateDatabase(): void
     {
-        self::runSqlFile(dirname(__DIR__, 2) . '/database/migrations/008_scenario_days.sql');
-        self::runSqlFile(dirname(__DIR__, 2) . '/database/migrations/008_scenario_days.sql');
+        self::runSqlFile(dirname(__DIR__, 2) . '/database/migrations/009_scenario_days.sql');
+        self::runSqlFile(dirname(__DIR__, 2) . '/database/migrations/009_scenario_days.sql');
 
         self::assertSame(3, (int) $this->pdo()->query('SELECT COUNT(*) FROM scenarios')->fetchColumn());
     }
