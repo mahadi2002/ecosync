@@ -124,14 +124,14 @@ try {
   // Mutating zones is not available in the demo; zones page lists the recorded zones.
   const zones = await open();
   await zones.goto(`${base}demo/zones.html`, { waitUntil: 'networkidle' });
-  check((await zones.locator('#zone-rows tr').count()) === 4, 'zones page lists the 4 recorded zones');
+  check((await zones.locator('#zone-rows tr').count()) === 5, 'zones page lists the 5 recorded zones (four rooms and the EV bay)');
   await shot(zones, 'zones-1280');
 
   // Reports show the recorded savings run and its chart.
   const reports = await open();
   await reports.goto(`${base}demo/reports.html`, { waitUntil: 'networkidle' });
   await reports.locator('#kpi-kwh').filter({ hasText: 'kWh' }).waitFor();
-  check((await reports.locator('#kpi-kwh').textContent()).trim() === '14.62 kWh', 'reports show the recorded 14.62 kWh saved');
+  check((await reports.locator('#kpi-kwh').textContent()).trim() === '46.92 kWh', 'reports show the recorded 46.92 kWh saved');
   check((await reports.locator('#rows tr').count()) >= 1, 'reports list the recorded run');
   check(await reports.evaluate(() => typeof window.Chart === 'function'), 'Chart.js loads from assets/lib');
   await shot(reports, 'reports-1280');
@@ -145,7 +145,7 @@ try {
   const alerts = await open();
   await alerts.goto(`${base}demo/alerts.html`, { waitUntil: 'networkidle' });
   const alertRows = await alerts.locator('#alert-list li').count();
-  check(alertRows === 22, `alerts page lists the 22 recorded alerts (saw ${alertRows})`);
+  check(alertRows === 25, `alerts page lists the 25 recorded alerts (saw ${alertRows})`);
   const unread = () => alerts.locator('#alert-list li:not(.read)').count();
   const unreadBefore = await unread();
   await alerts.locator('#alert-list li button').first().click();
