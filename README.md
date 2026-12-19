@@ -40,7 +40,7 @@ Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS +
 
 Re-running `schema.sql` drops and recreates all tables, so it also wipes the data. Run `seed.sql` again after it.
 
-**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, the savings split per rule needs `004_savings_by_rule.sql`, and real devices over MQTT (SCRUM-93) need `005_device_driver.sql`. Import them in number order.
+**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, the savings split per rule needs `004_savings_by_rule.sql`, real devices over MQTT (SCRUM-93) need `005_device_driver.sql`, and the exam-week and holiday scenarios (SCRUM-82) need `008_scenario_days.sql`. Import them in number order.
 
 ### Demo login
 
@@ -112,7 +112,11 @@ sim_time,type,target,value
   A scenario with no such rows uses the live values, as before. `uiu-weekday.csv` sets 550 g/kWh all day except
   the 17:00 to 20:00 evening peak (680 g/kWh, HIGH), and strong sun from 11:00 to 14:00 (620 W/m², HIGH).
   These values are illustrative; their sources are tracked in `docs/research-figures.md` (SCRUM-72).
-- Names must match the zones and devices in the database exactly. `tests/Integration/Sprint3SchemaTest.php` checks this for `uiu-weekday.csv`.
+- Three days ship (SCRUM-82): `uiu-weekday.csv` (id 1, the default), `uiu-exam-week.csv` (rooms busy 08:00 to 21:00,
+  Lab 4 to 22:00, high carbon 18:00 to 21:00) and `uiu-holiday.csv` (only the Faculty Office used, 10:00 to 13:00;
+  strong sun 11:00 to 15:00). Pick one with a reset that passes its `scenario_id`. What each day is based on:
+  `docs/research-figures.md`, section "Scenario days".
+- Names must match the zones and devices in the database exactly. `tests/Integration/Sprint3SchemaTest.php` checks this for `uiu-weekday.csv`, and `tests/Integration/ScenarioDaysTest.php` for the other two.
 
 ## Folder layout
 
@@ -121,7 +125,7 @@ public/         web root: HTML pages, assets, api/*.php
 bin/            command-line scripts (refresh-external.php)
 src/            PHP classes (namespace App\): Http, External, Models, Repositories, Services, Simulation, Exceptions
 database/       schema.sql, seed.sql, migrations/, set_password.php
-scenarios/      24-hour scenario CSV files (uiu-weekday.csv), fallback-external.json
+scenarios/      24-hour scenario CSV files (uiu-weekday, uiu-exam-week, uiu-holiday), fallback-external.json
 tests/          Unit, Integration, Site, selenium, postman, rehearsal (demo dry run)
 docs/           SRS and diagrams (*.mmd + *.png)
 ```

@@ -1,0 +1,54 @@
+sim_time,type,target,value
+00:00,occupancy,Room 301,0
+00:00,occupancy,Room 302,0
+00:00,occupancy,Lab 4,0
+00:00,occupancy,Faculty Office,0
+00:00,reading,Server Rack,1150
+00:00,reading,Network Switch,140
+00:00,carbon,grid,550
+00:00,solar,sky,0
+00:00,occupancy,Parking EV Bay,0
+06:00,reading,Server Rack,1120
+07:00,solar,sky,150
+08:00,occupancy,Room 301,1
+08:00,reading,AC-301,1450
+08:00,reading,Lights-301,240
+08:00,occupancy,Room 302,1
+08:00,reading,AC-302,1450
+08:00,reading,Lights-302,240
+08:00,occupancy,Lab 4,1
+08:00,reading,AC-Lab4,1900
+08:00,reading,Lights-Lab4,360
+08:00,reading,PCs-Lab4,4200
+08:30,occupancy,Faculty Office,1
+08:30,reading,AC-Faculty,1150
+08:30,reading,Lights-Faculty,160
+09:30,reading,Server Rack,1180
+10:00,solar,sky,420
+11:00,solar,sky,620
+12:00,reading,Server Rack,1190
+12:00,reading,Network Switch,150
+13:00,reading,AC-301,1500
+13:00,reading,AC-302,1500
+13:00,reading,AC-Lab4,1980
+14:00,solar,sky,380
+16:00,reading,PCs-Lab4,3800
+17:00,solar,sky,60
+17:00,occupancy,Parking EV Bay,1
+17:00,reading,EV-Charger-1,6800
+18:00,carbon,grid,680
+18:00,solar,sky,0
+18:00,occupancy,Faculty Office,0
+18:00,reading,EV-Charger-1,6800
+19:00,reading,EV-Charger-1,6800
+20:00,reading,Server Rack,1160
+20:00,reading,Network Switch,140
+20:00,reading,EV-Charger-1,6800
+21:00,occupancy,Room 301,0
+21:00,occupancy,Room 302,0
+21:00,carbon,grid,560
+21:00,occupancy,Parking EV Bay,0
+21:00,reading,EV-Charger-1,0
+22:00,occupancy,Lab 4,0
+22:00,reading,PCs-Lab4,650
+23:30,reading,Server Rack,1140
