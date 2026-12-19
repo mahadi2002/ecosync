@@ -17,6 +17,7 @@ const SimPanel = (() => {
   let actions = 0; // counts button actions, so a tick answer older than the last action is dropped
   let hooks = { onTick() {} };
   let last = null; // the latest state from the server
+  let scenarios = []; // [{id, name, file}] for the picker (SCRUM-84)
 
   function showError(text) {
     $('sim-message').textContent = text;
@@ -26,6 +27,7 @@ const SimPanel = (() => {
   // Play needs a day that is not over; reset always works.
   function enableButtons(state) {
     document.querySelectorAll('#sim-speeds button, #sim-reset').forEach((button) => { button.disabled = false; });
+    $('sim-scenario').disabled = scenarios.length < 2;
     $('sim-play').disabled = state.day_over && !state.running;
     $('sim-step').disabled = state.day_over;
   }
@@ -46,6 +48,7 @@ const SimPanel = (() => {
     $('sim-status').textContent = status;
     $('sim-status').className = `badge ${state.running ? 'active' : state.day_over ? 'pending' : ''}`;
 
+    if (state.scenario && scenarios.some((s) => s.id === state.scenario.id)) $('sim-scenario').value = String(state.scenario.id);
     $('sim-play').textContent = state.running ? 'Pause' : 'Play';
     $('sim-play').setAttribute('aria-label', state.running ? 'Pause the simulation' : 'Play the simulation');
     document.querySelectorAll('#sim-speeds button').forEach((button) => {
@@ -79,7 +82,7 @@ const SimPanel = (() => {
     if (acting) return;
     acting = true;
     actions += 1;
-    document.querySelectorAll('#simulation button').forEach((button) => { button.disabled = true; });
+    document.querySelectorAll('#simulation button, #sim-scenario').forEach((control) => { control.disabled = true; });
     try {
       const state = await Api.post('api/simulation/control.php', { action, ...body });
       showError('');
@@ -134,8 +137,33 @@ const SimPanel = (() => {
     document.querySelectorAll('#sim-speeds button').forEach((button) => {
       button.addEventListener('click', () => call('speed', { speed: Number(button.dataset.speed) }));
     });
+    // SCRUM-84: another kind of day starts from 00:00, so switching is a reset with that scenario.
+    $('sim-scenario').addEventListener('change', () => {
+      const picked = scenarios.find((s) => String(s.id) === $('sim-scenario').value);
+      const ask = picked ? `Switch to "${picked.name}"? The clock goes back to 00:00`
+        + `${last.running ? ' and pauses' : ''}, and the day's replayed readings are cleared.` : '';
+      if (picked && window.confirm(ask)) {
+        $('sim-last').textContent = '';
+        call('reset', { scenario_id: picked.id });
+      } else if (last.scenario) {
+        $('sim-scenario').value = String(last.scenario.id);
+      }
+    });
 
     const state = await Api.get('api/simulation/control.php');
+    if (state.can_control !== false && state.mode !== 'live') { // the same test that shows #sim-controls
+      try {
+        scenarios = await Api.get('api/scenarios.php');
+      } catch {
+        scenarios = []; // the picker stays empty and disabled; the rest of the panel works
+      }
+      $('sim-scenario').replaceChildren(...scenarios.map((s) => {
+        const option = document.createElement('option');
+        option.value = String(s.id);
+        option.textContent = s.name; // never innerHTML
+        return option;
+      }));
+    }
     render(state); // a clock left running by another tab or a reload keeps going here
     $('simulation').hidden = false;
     return state;
