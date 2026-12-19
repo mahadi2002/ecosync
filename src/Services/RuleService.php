@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Http\TextInput;
 use App\Exceptions\ConflictException;
 use App\Exceptions\ForbiddenException;
 use App\Exceptions\NotFoundException;
@@ -92,18 +93,18 @@ final class RuleService
      */
     private function validate(array $input, ?array $existing): array
     {
-        $name = trim((string) ($input['name'] ?? ''));
+        $name = trim(TextInput::get($input, 'name'));
         if ($name === '') {
             throw new ValidationException('Rule name is required.');
         }
         if (mb_strlen($name) > 100) {
             throw new ValidationException('Rule name must be 100 characters or fewer.');
         }
-        $condition = (string) ($input['condition_key'] ?? '');
+        $condition = TextInput::get($input, 'condition_key');
         if (!in_array($condition, self::CONDITION_KEYS, true)) {
             throw new ValidationException('Unknown condition. Allowed: ' . implode(', ', self::CONDITION_KEYS) . '.');
         }
-        $action = (string) ($input['action_key'] ?? '');
+        $action = TextInput::get($input, 'action_key');
         if (!in_array($action, self::ACTION_KEYS, true)) {
             throw new ValidationException('Unknown action. Allowed: ' . implode(', ', self::ACTION_KEYS) . '.');
         }
