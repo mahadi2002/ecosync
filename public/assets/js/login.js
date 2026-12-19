@@ -20,14 +20,28 @@ function render(user) {
   }
 }
 
+// SCRUM-112: a user who has no place of their own yet starts in the set-up wizard, unless they
+// pressed "Skip for now" there before. Anyone else, or any error here, goes to the dashboard.
+async function startPage(user) {
+  try {
+    const setup = await Api.get('api/setup.php');
+    let skipped = false;
+    try { skipped = localStorage.getItem(`ecosync-setup-skipped-${user.id}`) === '1'; } catch { /* storage blocked */ }
+    if (setup.needs_setup && !skipped) return 'setup.html';
+  } catch {
+    // The dashboard works without the wizard.
+  }
+  return './'; // index.php picks the page
+}
+
 $('login-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const button = event.target.querySelector('button');
   button.disabled = true;
   showMessage('', false);
   try {
-    await Api.post('api/auth/login.php', { email: $('email').value, password: $('password').value });
-    window.location.assign('./'); // index.php picks the page
+    const { user } = await Api.post('api/auth/login.php', { email: $('email').value, password: $('password').value });
+    window.location.assign(await startPage(user));
   } catch (error) {
     showMessage(error.message, true);
     button.disabled = false;
