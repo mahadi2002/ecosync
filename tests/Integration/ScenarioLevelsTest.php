@@ -28,6 +28,9 @@ final class ScenarioLevelsTest extends DatabaseTestCase
              ('CARBON', '{\"zone\":null,\"carbonIntensity\":550}', NOW()),
              ('WEATHER', '{\"current\":{\"temperature_2m\":24,\"cloud_cover\":20,\"shortwave_radiation\":450}}', NOW())"
         );
+        // other test classes may have paused the charger or raised a setpoint in this database
+        $pdo->exec("UPDATE devices SET state = 'ON', override_until = NULL WHERE name = 'EV-Charger-1'");
+        $pdo->exec("UPDATE devices SET setpoint_c = 24.0 WHERE category = 'HVAC'");
         $this->engine = SimulationEngineFactory::create($pdo);
         $this->engine->reset();
     }
@@ -92,12 +95,14 @@ final class ScenarioLevelsTest extends DatabaseTestCase
     {
         $decisions = $this->runTo(18);
 
-        // Rule 2 (setpoint) is the high-carbon rule with something to act on in this seed: AC is ON.
-        // Until SCRUM-76 adds the setpoint column it reports NOT_SUPPORTED; that still proves the
-        // condition fired at 17:00 although the live cache says MEDIUM all day.
-        $carbonRule = array_values(array_filter($decisions, static fn (array $d): bool => $d['rule'] === 'Raise AC setpoint at high carbon'));
-        self::assertNotEmpty($carbonRule);
-        self::assertSame('17:00', $carbonRule[0]['time']);
+        // The scenario's carbon turns HIGH (680 g) at 17:00, although the live cache says 550 all day.
+        // Rule 1 then pauses the charging EV (SCRUM-76); before 17:00 no high-carbon rule acts.
+        $evPause = array_values(array_filter(
+            $decisions,
+            static fn (array $d): bool => $d['device'] === 'EV-Charger-1' && $d['outcome'] === 'APPLIED',
+        ));
+        self::assertNotEmpty($evPause);
+        self::assertSame(['17:00', 'ON', 'PAUSED'], [$evPause[0]['time'], $evPause[0]['from'], $evPause[0]['to']]);
     }
 
     public function testResetGoesBackToTheMidnightLevels(): void

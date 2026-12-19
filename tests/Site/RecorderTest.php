@@ -162,7 +162,7 @@ final class RecorderTest extends TestCase
     public function testCheckinHoldsFixedTokensAndTheBadTokenMessage(): void
     {
         $checkin = json_decode($this->run1()['checkin.json'], true, 512, JSON_THROW_ON_ERROR);
-        $this->assertCount(4, $checkin['tokens']);
+        $this->assertCount(5, $checkin['tokens'], 'four rooms and the EV bay');
         foreach ($checkin['tokens'] as $token => $zone) {
             $this->assertMatchesRegularExpression('/^demo[0-9]{28}$/', (string) $token);
             $this->assertNotSame('', $zone);

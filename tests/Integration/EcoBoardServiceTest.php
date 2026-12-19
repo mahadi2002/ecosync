@@ -25,6 +25,8 @@ final class EcoBoardServiceTest extends DatabaseTestCase
         $this->pdo()->exec('DELETE FROM savings_runs');
         $this->pdo()->exec('DELETE FROM external_cache');
         $this->pdo()->exec('UPDATE zones SET occupied = 0');
+        // the rule tests can leave the seeded charger PAUSED; this test reads the seed state
+        $this->pdo()->exec("UPDATE devices SET state = 'ON', override_until = NULL WHERE name = 'EV-Charger-1'");
         $this->pdo()->exec("DELETE FROM occupancy_log WHERE source = 'QR'");
     }
 
@@ -37,12 +39,12 @@ final class EcoBoardServiceTest extends DatabaseTestCase
     {
         $board = $this->board();
         self::assertSame('2026-12-17 10:00:00', $board['generated_at']);
-        // Seed devices that are ON: 1500+240+2000+360+1200+160+150 W.
-        self::assertSame(5.61, $board['active_load_kw']);
-        self::assertSame(7, $board['devices_on']);
-        self::assertSame(12, $board['devices_total']);
+        // Seed devices that are ON: 1500+240+2000+360+1200+160+150 W, plus EV-Charger-1 at 7000 W (rated).
+        self::assertSame(12.61, $board['active_load_kw']);
+        self::assertSame(8, $board['devices_on']);
+        self::assertSame(13, $board['devices_total']);
         self::assertSame(0, $board['zones_occupied']);
-        self::assertSame(4, $board['zones_total']);
+        self::assertSame(5, $board['zones_total']);
         self::assertNull($board['carbon_intensity_g_per_kwh']);
         self::assertNull($board['saved_kwh']);
         self::assertNull($board['saved_co2_kg']);

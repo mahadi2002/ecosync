@@ -16,23 +16,25 @@ INSERT INTO zones (id, name, floor, type, description, qr_token) VALUES
 (1, 'Room 301',       '3', 'CLASSROOM', 'Classroom, follows the class routine', MD5(CONCAT(UUID(), RAND(), NOW(6)))),
 (2, 'Room 302',       '3', 'CLASSROOM', 'Classroom, follows the class routine', MD5(CONCAT(UUID(), RAND(), NOW(6)))),
 (3, 'Lab 4',          '4', 'LAB',       'Computer lab with 30 PCs and the floor server rack', MD5(CONCAT(UUID(), RAND(), NOW(6)))),
-(4, 'Faculty Office', '4', 'OFFICE',    'Shared faculty office', MD5(CONCAT(UUID(), RAND(), NOW(6))));
+(4, 'Faculty Office', '4', 'OFFICE',    'Shared faculty office', MD5(CONCAT(UUID(), RAND(), NOW(6)))),
+(5, 'Parking EV Bay', '0', 'EV_BAY', 'EV charging bay',  MD5(CONCAT(UUID(), RAND(), NOW(6))));
 
 -- rated_watt is the total for the group (Lights-301 = 12 tubes x 20 W).
 -- energy_kwh = rated_watt x active_hours / 1000.
-INSERT INTO devices (zone_id, name, category, rated_watt, priority, safety_critical, state, active_hours, energy_kwh) VALUES
-(1, 'AC-301',             'HVAC',     1500, 'LOW',  0, 'ON',  4.00,  6.000),
-(1, 'Lights-301',         'LIGHTING',  240, 'LOW',  0, 'ON',  5.00,  1.200),
-(1, 'Projector-301',      'IT_LOAD',   300, 'LOW',  0, 'OFF', 2.00,  0.600),
-(2, 'AC-302',             'HVAC',     1500, 'LOW',  0, 'OFF', 3.00,  4.500),
-(2, 'Lights-302',         'LIGHTING',  240, 'LOW',  0, 'OFF', 3.00,  0.720),
-(3, 'AC-Lab4',            'HVAC',     2000, 'HIGH', 0, 'ON',  6.00, 12.000),
-(3, 'Lights-Lab4',        'LIGHTING',  360, 'LOW',  0, 'ON',  6.00,  2.160),
-(3, 'PCs-Lab4',           'IT_LOAD',  4500, 'LOW',  0, 'OFF', 2.00,  9.000),
-(3, 'Server Rack',        'IT_LOAD',  1200, 'HIGH', 1, 'ON', 24.00, 28.800),
-(4, 'AC-Faculty',         'HVAC',     1200, 'LOW',  0, 'OFF', 2.00,  2.400),
-(4, 'Lights-Faculty',     'LIGHTING',  160, 'LOW',  0, 'ON',  5.00,  0.800),
-(4, 'Network Switch',     'IT_LOAD',   150, 'HIGH', 1, 'ON', 24.00,  3.600);
+INSERT INTO devices (zone_id, name, category, rated_watt, setpoint_c, priority, safety_critical, state, active_hours, energy_kwh) VALUES
+(1, 'AC-301',             'HVAC',     1500, 24.0, 'LOW',  0, 'ON',  4.00,  6.000),
+(1, 'Lights-301',         'LIGHTING',  240, NULL, 'LOW',  0, 'ON',  5.00,  1.200),
+(1, 'Projector-301',      'IT_LOAD',   300, NULL, 'LOW',  0, 'OFF', 2.00,  0.600),
+(2, 'AC-302',             'HVAC',     1500, 24.0, 'LOW',  0, 'OFF', 3.00,  4.500),
+(2, 'Lights-302',         'LIGHTING',  240, NULL, 'LOW',  0, 'OFF', 3.00,  0.720),
+(3, 'AC-Lab4',            'HVAC',     2000, 24.0, 'HIGH', 0, 'ON',  6.00, 12.000),
+(3, 'Lights-Lab4',        'LIGHTING',  360, NULL, 'LOW',  0, 'ON',  6.00,  2.160),
+(3, 'PCs-Lab4',           'IT_LOAD',  4500, NULL, 'LOW',  0, 'OFF', 2.00,  9.000),
+(3, 'Server Rack',        'IT_LOAD',  1200, NULL, 'HIGH', 1, 'ON', 24.00, 28.800),
+(4, 'AC-Faculty',         'HVAC',     1200, 24.0, 'LOW',  0, 'OFF', 2.00,  2.400),
+(4, 'Lights-Faculty',     'LIGHTING',  160, NULL, 'LOW',  0, 'ON',  5.00,  0.800),
+(4, 'Network Switch',     'IT_LOAD',   150, NULL, 'HIGH', 1, 'ON', 24.00,  3.600),
+(5, 'EV-Charger-1',       'EV_CHARGER', 7000, NULL, 'LOW',  0, 'ON',  0.00,  0.000);
 
 INSERT INTO settings (setting_key, setting_value, description) VALUES
 ('carbon_factor_kg_per_kwh', '0.55',  'kg CO2 per kWh, used for savings'),

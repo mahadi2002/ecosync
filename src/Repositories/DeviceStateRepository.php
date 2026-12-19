@@ -16,11 +16,11 @@ class DeviceStateRepository
     {
     }
 
-    /** @return array<string, mixed>|null id, name, category, rated_watt, safety_critical, state, override_until */
+    /** @return array<string, mixed>|null id, name, category, rated_watt, setpoint_c, safety_critical, state, override_until */
     public function find(int $id): ?array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT id, zone_id, name, category, rated_watt, priority, safety_critical, state, override_until, driver
+            'SELECT id, zone_id, name, category, rated_watt, setpoint_c, priority, safety_critical, state, override_until, driver
              FROM devices WHERE id = ?'
         );
         $stmt->execute([$id]);
@@ -35,9 +35,9 @@ class DeviceStateRepository
      * because the rules compare it with simulated time.
      * $ruleId and $simTime (the simulated time) are set by the RuleEngine; manual changes leave them NULL.
      * Checking safety_critical inside the UPDATE also catches a device marked safety-critical a moment ago.
- * After the commit, the optional listener hears about the change (SCRUM-93: it drives the real device).
- * This is the single place every state change passes, so no caller can forget it. The listener runs
- * outside the transaction and must not throw; the repository itself runs no process.
+     * After the commit, the optional listener hears about the change (SCRUM-93: it drives the real device).
+     * This is the single place every state change passes, so no caller can forget it. The listener runs
+     * outside the transaction and must not throw; the repository itself runs no process.
      */
     public function changeState(
         int $deviceId,
@@ -72,6 +72,45 @@ class DeviceStateRepository
             throw $e;
         }
         $this->afterChange?->stateChanged($deviceId, $to);
+        return true;
+    }
+
+    /**
+     * Raises an ON, non-safety-critical HVAC device's setpoint by $delta degrees, capped at $maxC.
+     * Logs a RULE entry (ON -> ON) in device_state_log. Returns true if updated.
+     */
+    public function raiseSetpoint(
+        int $deviceId,
+        float $delta,
+        float $maxC,
+        int $ruleId,
+        string $simTime,
+    ): bool {
+        $this->pdo->beginTransaction();
+        try {
+            $update = $this->pdo->prepare(
+                'UPDATE devices
+                 SET setpoint_c = LEAST(?, COALESCE(setpoint_c, 24.0) + ?)
+                 WHERE id = ?
+                   AND category = \'HVAC\'
+                   AND state = \'ON\'
+                   AND safety_critical = 0
+                   AND COALESCE(setpoint_c, 24.0) < ?'
+            );
+            $update->execute([$maxC, $delta, $deviceId, $maxC]);
+            if ($update->rowCount() !== 1) {
+                $this->pdo->rollBack();
+                return false;
+            }
+            $this->pdo->prepare(
+                'INSERT INTO device_state_log (device_id, from_state, to_state, source, user_id, rule_id, sim_time)
+                 VALUES (?, \'ON\', \'ON\', \'RULE\', NULL, ?, ?)'
+            )->execute([$deviceId, $ruleId, $simTime]);
+            $this->pdo->commit();
+        } catch (Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
         return true;
     }
 }
