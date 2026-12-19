@@ -86,8 +86,11 @@ final class SavingsCalculator
             $snapshot = $this->savings->snapshot($dayStart, $dayEnd);
 
             try {
-                $baselineByDevice = $this->replay($this->baselineEngine, $this->baselineRunner, $dayStart, $dayEnd);
-                $automatedByDevice = $this->replay($this->automatedEngine, $this->automatedRunner, $dayStart, $dayEnd);
+                // Both replays use the scenario's readings from the all-on baseline. The engine stores a reading
+                // only for a device that is ON, so in the automated replay a light a rule switched off would
+                // lose its readings and draw nothing after a rule switches it back on (SCRUM-77).
+                [$baselineByDevice, $readings] = $this->replay($this->baselineEngine, $this->baselineRunner, $dayStart, $dayEnd);
+                [$automatedByDevice] = $this->replay($this->automatedEngine, $this->automatedRunner, $dayStart, $dayEnd, $readings);
             } finally {
                 $this->putBack($snapshot, $state, $dayStart, $dayEnd);
             }
@@ -228,11 +231,12 @@ final class SavingsCalculator
     }
 
     /**
-     * One replay of the day.
+     * One replay of the day, integrated over $readings (by default the readings this replay stored).
      *
-     * @return array<int, float> device id => kWh
+     * @param list<array{device_id: int, second: int, watts: float}>|null $readings
+     * @return array{0: array<int, float>, 1: list<array{device_id: int, second: int, watts: float}>} device id => kWh, and the readings used
      */
-    private function replay(SimulationEngine $engine, StateTrackingRunner $runner, string $dayStart, string $dayEnd): array
+    private function replay(SimulationEngine $engine, StateTrackingRunner $runner, string $dayStart, string $dayEnd, ?array $readings = null): array
     {
         $this->savings->switchAllOn();
         $initial = $this->savings->deviceStates();
@@ -245,7 +249,8 @@ final class SavingsCalculator
             }
         } while (!$step['day_over']);
 
-        return EnergyIntegrator::kwhByDevice($this->savings->readingsOfDay($dayStart, $dayEnd), $runner->changes(), $initial);
+        $readings ??= $this->savings->readingsOfDay($dayStart, $dayEnd);
+        return [EnergyIntegrator::kwhByDevice($readings, $runner->changes(), $initial), $readings];
     }
 
     /**
