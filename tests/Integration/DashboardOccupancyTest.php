@@ -75,7 +75,7 @@ final class DashboardOccupancyTest extends DatabaseTestCase
         ksort($simulation);
         ksort($dashboard);
         self::assertSame($simulation, $dashboard);
-        self::assertSame(['Faculty Office' => 0, 'Lab 4' => 0, 'Room 301' => 1, 'Room 302' => 0], $dashboard);
+        self::assertSame(['Faculty Office' => 0, 'Lab 4' => 0, 'Parking EV Bay' => 0, 'Room 301' => 1, 'Room 302' => 0], $dashboard);
     }
 
     public function testWithoutASimulationClockUsesTheZoneFlag(): void
