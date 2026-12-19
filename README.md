@@ -314,13 +314,20 @@ What a chosen set of rules would save on a chosen scenario day, before anyone tu
 
 | Call | Who | Does |
 |---|---|---|
-| `POST /api/savings/whatif.php` | SA | Body `{ "rule_ids": [1, 3], "scenario": "uiu-weekday.csv" }`. Returns 200 with `{ baseline_kwh, automated_kwh, saved_kwh, kg, bdt, by_rule, scenario: { id, name, file } }` |
+| `POST /api/savings/whatif.php` | SA, AO (not the demo account) | Body `{ "rule_ids": [1, 3], "scenario": "uiu-weekday.csv" }`. Returns 200 with `{ baseline_kwh, automated_kwh, saved_kwh, kg, bdt, by_rule, scenario: { id, name, file } }` |
 
 - `rule_ids`: a list of 0 to 10 ids of existing rules. An empty list saves nothing.
 - `scenario`: a `csv_path` stored in the `scenarios` table, exactly. The table is the allowlist, so a path such as `../../etc/passwd` is refused.
 - `by_rule` has the same shape as a savings run's.
 - Errors: 400 for bad `rule_ids` or an unknown scenario; 409 while the simulation plays or another savings run or what-if is going (they share one lock); 401 logged out; 403 for an Admin/Operator or without the CSRF token.
-- It is Super Admin only, like the savings run: for a second or two the replays use the shared simulation.
+- Super Admin and Admin/Operator may call it, for the Planner page (SCRUM-84). The public demo account may not: for a second or two the replays use the shared simulation.
+- `GET /api/scenarios.php` (SA, AO) lists the scenarios as `[{id, name, file}]`, for the pickers.
+
+**Planner page (SCRUM-84).** `planner.html` and `planner.js` build on this API:
+- Tick rules, pick a kind of day and click **Compare**. The page shows the kWh, kg CO2 and BDT saved, the split per rule (chart and table), and how it compares with the rules that are on now (a second what-if, kept per scenario).
+- **Turn these rules on** (Super Admin only) PATCHes each rule that changes, after a confirm dialog that lists the changes.
+- The rule sentences come from `assets/js/rule-words.js`, shared with the Rules page.
+- In the online demo, `demo-api.js` answers from recorded what-ifs: all rules, no rule, or one rule alone, per scenario.
 - It takes about a second on the seeded weekday.
 
 ## Anomaly alerts (SCRUM-91)

@@ -40,7 +40,7 @@ final class SiteBuilder
         '~github_pat_[A-Za-z0-9_]{20,}~',
     ];
     /** App pages copied into dist/demo/ (a page that does not exist yet is skipped). */
-    private const DEMO_PAGES = ['dashboard.html', 'zones.html', 'checkin.html', 'reports.html', 'alerts.html', 'rules.html'];
+    private const DEMO_PAGES = ['dashboard.html', 'zones.html', 'checkin.html', 'reports.html', 'planner.html', 'alerts.html', 'rules.html'];
     /** The demo copies of the app pages get these descriptions; the app's own pages are not changed. */
     private const DEMO_DESCRIPTIONS = [
         'dashboard.html' => 'The EcoSync dashboard on a recorded UIU weekday: grid carbon, power in use, rooms and devices. Press Play to run the day.',
@@ -48,7 +48,8 @@ final class SiteBuilder
         'checkin.html' => 'Check in to a room the way a student does with the QR code on the door. Demo only: nothing leaves your browser.',
         'reports.html' => 'The savings report for the recorded day: energy, CO2 and money saved with automation on, and the split per rule.',
         'alerts.html' => 'The alerts and activity feed for the recorded day: every rule decision and manual change with its time.',
-        'rules.html' => 'The four EcoSync energy rules in priority order, each written as one sentence.',
+        'planner.html' => 'The EcoSync what-if planner: tick rules, pick a kind of day, and see what they would save before turning them on.',
+        'rules.html' => 'The eight EcoSync rules in priority order, each written as one sentence.',
     ];
     /** The live site's address, for canonical links, social previews and the sitemap. */
     public const SITE_URL = 'https://ecosync.mahadihasantanmay.com';

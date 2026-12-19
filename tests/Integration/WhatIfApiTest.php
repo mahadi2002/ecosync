@@ -23,11 +23,22 @@ final class WhatIfApiTest extends HttpApiTestCase
         self::assertSame(401, $status);
     }
 
-    public function testAnOperatorIs403(): void
+    public function testAnOperatorMayCompareAndListTheScenarios(): void
     {
         $csrf = $this->logIn('whatif-op@test.local', 'WhatIf#Pass1');
-        [$status] = $this->call('POST', self::URL, ['rule_ids' => [1], 'scenario' => 'uiu-weekday.csv'], $csrf);
-        self::assertSame(403, $status);
+        [$status, , $body] = $this->call('POST', self::URL, ['rule_ids' => [1], 'scenario' => 'uiu-weekday.csv'], $csrf);
+        self::assertSame(200, $status, 'the Planner page compares for an Admin/Operator too (SCRUM-84)');
+        self::assertSame('uiu-weekday.csv', $body['data']['scenario']['file']);
+
+        [$status, , $body] = $this->call('GET', 'api/scenarios.php');
+        self::assertSame(200, $status);
+        self::assertContains(['id' => $body['data'][0]['id'], 'name' => 'UIU weekday', 'file' => 'uiu-weekday.csv'], $body['data']);
+        self::assertSame(405, $this->call('POST', 'api/scenarios.php', [], $csrf)[0]);
+    }
+
+    public function testTheScenarioListNeedsALogin(): void
+    {
+        self::assertSame(401, $this->call('GET', 'api/scenarios.php')[0]);
     }
 
     public function testWithoutTheCsrfTokenIs403(): void
