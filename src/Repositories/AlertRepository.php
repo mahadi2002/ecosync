@@ -228,14 +228,16 @@ class AlertRepository
         return $name === false ? null : (string) $name;
     }
 
-    /** @return list<array<string, mixed>> newest first */
+    /** @return list<array<string, mixed>> newest first, each with its place (site_created_by, is_default_site) */
     public function list(int $limit, bool $unreadOnly): array
     {
         $stmt = $this->pdo->prepare(
             'SELECT a.id, a.device_id, d.name AS device_name, a.type, a.severity, a.message,
                     a.is_read, a.sim_time, a.created_at,
-                    a.action_status, a.deadline, a.keep_until, u.full_name AS answered_by
+                    a.action_status, a.deadline, a.keep_until, u.full_name AS answered_by,
+                    s.created_by AS site_created_by, z.site_id = ' . SiteRepository::DEFAULT_SITE_SQL . ' AS is_default_site
              FROM alerts a LEFT JOIN devices d ON d.id = a.device_id
+             LEFT JOIN zones z ON z.id = d.zone_id LEFT JOIN sites s ON s.id = z.site_id
              LEFT JOIN users u ON u.id = a.answered_by
              WHERE (? = 0 OR a.is_read = 0)
              ORDER BY a.created_at DESC, a.id DESC

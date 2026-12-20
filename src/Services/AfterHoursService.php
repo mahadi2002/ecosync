@@ -29,7 +29,8 @@ use App\Repositories\SiteRepository;
  *     A marked device's alert has a deadline: now + the site's grace minutes (0: none).
  * An answer: TURN_OFF switches the device off as a manual change (the log names who did it);
  * KEEP_ON keeps it on until a chosen time or until working hours next begin, and no new alert is
- * raised for it before then. A device its schedule wants ON at that moment (SCRUM-121, such as a
+ * raised for it before then. An answer, or a switch-off when nobody answered, claims the alert before it
+ * switches the device, and puts it back to PENDING if the switch is refused. A device its schedule wants ON at that moment (SCRUM-121, such as a
  * light from dusk to dawn) is on after hours on purpose: it gets no alert, and an open one is closed. Answering needs the alerts role (Super Admin or Admin) and is not for the
  * demo account.
  */
@@ -96,8 +97,12 @@ final class AfterHoursService
             if ($p['deadline'] !== null && $p['deadline'] <= $simTime && $d['auto_off_after_hours'] === 1) {
                 try {
                     $machine->assertAllowed($d, 'OFF', 'AFTER_HOURS'); // never a safety-critical device
-                    if ($this->states->changeState($d['id'], 'ON', 'OFF', 'AFTER_HOURS', null, null, false, null, $simTime)) {
-                        $this->repo->close($p['alert_id'], 'AUTO_OFF');
+                    // Claim the alert first, so a person answering at the same moment and this pass never both act.
+                    if (!$this->repo->close($p['alert_id'], 'AUTO_OFF')) {
+                        $pendingDevices[$d['id']] = true; // answered a moment ago: no new alert in this pass
+                        continue;
+                    }
+                    if ($this->switchOffOrReopen($p['alert_id'], 'AUTO_OFF', $d['id'], $simTime)) {
                         $result['switched_off']++;
                         continue;
                     }
@@ -128,6 +133,21 @@ final class AfterHoursService
             $result['raised']++;
         }
         return $result;
+    }
+
+    /** Switches a device off for an alert already claimed as $claimedAs; a refused switch puts the alert back to PENDING. */
+    private function switchOffOrReopen(int $alertId, string $claimedAs, int $deviceId, string $simTime): bool
+    {
+        try {
+            $changed = $this->states->changeState($deviceId, 'ON', 'OFF', 'AFTER_HOURS', null, null, false, null, $simTime);
+        } catch (\Throwable $e) {
+            $this->repo->reopen($alertId, $claimedAs);
+            throw $e;
+        }
+        if (!$changed) {
+            $this->repo->reopen($alertId, $claimedAs);
+        }
+        return $changed;
     }
 
     /** @return list<array<string, mixed>> the unanswered alerts, newest first */
@@ -181,9 +201,15 @@ final class AfterHoursService
 
         if ($action === 'TURN_OFF') {
             $toggle = $this->toggle ?? throw new \LogicException('AfterHoursService needs a DeviceToggleService to switch devices');
-            $toggle->toggle($user, $deviceId, 'OFF'); // a manual change: the log names $user
+            // Claim the alert first, so two people answering at once never both act; then switch.
             if (!$this->repo->close($alertId, 'TURNED_OFF', $user->id)) {
                 throw new ConflictException('This alert was answered a moment ago.');
+            }
+            try {
+                $toggle->toggle($user, $deviceId, 'OFF'); // a manual change: the log names $user
+            } catch (\Throwable $e) {
+                $this->repo->reopen($alertId, 'TURNED_OFF'); // the switch was refused: the alert waits again
+                throw $e;
             }
             return ['id' => $alertId, 'action_status' => 'TURNED_OFF', 'keep_until' => null];
         }

@@ -29,7 +29,8 @@ final class WorkingHours
 
     /**
      * The defaults from the settings table (working_hours_start, working_hours_end, working_days,
-     * after_hours_grace_minutes), falling back to 09:00 to 18:00 every day and 30 minutes.
+     * after_hours_grace_minutes), falling back to 09:00 to 18:00 every day and 30 minutes. A start
+     * equal to the end would never be after hours, so it falls back to 09:00 to 18:00 too.
      *
      * @param array<string, string> $settings
      */
@@ -37,11 +38,16 @@ final class WorkingHours
     {
         $start = $settings['working_hours_start'] ?? '';
         $end = $settings['working_hours_end'] ?? '';
+        $start = self::isTime($start) ? $start : self::DEFAULT_START;
+        $end = self::isTime($end) ? $end : self::DEFAULT_END;
+        if ($start === $end) {
+            [$start, $end] = [self::DEFAULT_START, self::DEFAULT_END];
+        }
         $days = self::parseDays($settings['working_days'] ?? '');
         $grace = $settings['after_hours_grace_minutes'] ?? '';
         return new self(
-            self::isTime($start) ? $start : self::DEFAULT_START,
-            self::isTime($end) ? $end : self::DEFAULT_END,
+            $start,
+            $end,
             $days === [] ? self::DAYS : $days,
             ctype_digit($grace) ? min((int) $grace, self::MAX_GRACE_MINUTES) : self::DEFAULT_GRACE_MINUTES,
         );
