@@ -70,6 +70,12 @@ final class AfterHoursService
                 $result['resolved']++;
                 continue;
             }
+            $grace = $hoursFor($d['site_id'])->graceMinutes;
+            if ($p['deadline'] === null && $d['auto_off_after_hours'] === 1 && $grace > 0) {
+                // Marked "switch off if nobody answers" after this alert came: the wait starts now.
+                $p['deadline'] = date('Y-m-d H:i:s', (int) strtotime("$simTime +$grace minutes"));
+                $this->repo->setDeadline($p['alert_id'], $p['deadline']);
+            }
             if ($p['deadline'] !== null && $p['deadline'] <= $simTime && $d['auto_off_after_hours'] === 1) {
                 try {
                     $machine->assertAllowed($d, 'OFF', 'AFTER_HOURS'); // never a safety-critical device
@@ -112,7 +118,23 @@ final class AfterHoursService
     public function pending(User $viewer): array
     {
         AlertService::assertMayAccess($viewer);
-        return $this->repo->pendingForDisplay();
+        $mine = array_filter($this->repo->pendingForDisplay(), static fn (array $a): bool => self::mayAnswer($viewer, $a));
+        return array_values(array_map(static function (array $a): array {
+            unset($a['created_by'], $a['is_default']);
+            return $a;
+        }, $mine));
+    }
+
+    /**
+     * Who may answer an alert, and so see it in the banner: for a device on the UIU campus, the staff
+     * who see the alerts (as for switching it); for a device in a place a user set up, that user and
+     * the Super Admin, as for changing its devices.
+     *
+     * @param array{is_default: bool, created_by: ?int} $place
+     */
+    public static function mayAnswer(User $user, array $place): bool
+    {
+        return $place['is_default'] || SiteService::canManage($user, $place['created_by']);
     }
 
     /**
@@ -131,6 +153,10 @@ final class AfterHoursService
         $alert = $this->repo->findAlert($alertId) ?? throw new NotFoundException('There is no alert with this id.');
         if ($alert['type'] !== 'AFTER_HOURS' || $alert['device_id'] === null) {
             throw new ValidationException('Only an after-hours alert can be answered.');
+        }
+        $place = $this->repo->deviceAccess($alert['device_id']) ?? throw new NotFoundException('There is no device with this id.');
+        if (!self::mayAnswer($user, $place)) {
+            throw new ForbiddenException('Only the Super Admin and the user who set up this place can answer its alerts.');
         }
         if ($alert['action_status'] !== 'PENDING') {
             throw new ConflictException('This alert was already answered or is no longer needed.');
