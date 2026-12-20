@@ -37,17 +37,65 @@ final class SolarMathTest extends TestCase
         $kwh = SolarMath::measuredKwhByHour([
             ['at' => '2026-12-01 10:00:00', 'watts' => 1200.0], // until 10:05: 5 min
             ['at' => '2026-12-01 10:05:00', 'watts' => 600.0],  // gap of 50 min: only 10 min count
-            ['at' => '2026-12-01 10:55:00', 'watts' => 3000.0], // to 11:05, all counted in the 10:00 hour
+            ['at' => '2026-12-01 10:55:00', 'watts' => 3000.0], // to 11:05, split 5 + 5 minutes
             ['at' => '2026-12-01 11:30:00', 'watts' => 1800.0], // last one: 10 min
         ], '2026-12-01 23:59:59');
-        self::assertEqualsWithDelta(1200 * 5 / 60000 + 600 * 10 / 60000 + 3000 * 10 / 60000, $kwh['2026-12-01 10:00:00'], 1e-9);
-        self::assertEqualsWithDelta(1800 * 10 / 60000, $kwh['2026-12-01 11:00:00'], 1e-9);
+        self::assertEqualsWithDelta(1200 * 5 / 60000 + 600 * 10 / 60000 + 3000 * 5 / 60000, $kwh['2026-12-01 10:00:00'], 1e-9);
+        self::assertEqualsWithDelta(3000 * 5 / 60000 + 1800 * 10 / 60000, $kwh['2026-12-01 11:00:00'], 1e-9);
     }
 
     public function testAReadingDoesNotCountPastTheEndOfThePeriod(): void
     {
         $kwh = SolarMath::measuredKwhByHour([['at' => '2026-12-31 23:55:00', 'watts' => 6000.0]], '2026-12-31 23:59:59');
         self::assertEqualsWithDelta(6000 * 5 / 60000, $kwh['2026-12-31 23:00:00'], 1e-9);
+    }
+
+    public function testAReadingThatCrossesTheHourIsSplitAndTheCoveredSecondsAreCounted(): void
+    {
+        $h = SolarMath::measuredByHour([['at' => '2026-12-01 10:55:00', 'watts' => 1200.0]], '2026-12-01 23:59:59');
+        self::assertSame(['2026-12-01 10:00:00', '2026-12-01 11:00:00'], array_keys($h));
+        self::assertSame(300, $h['2026-12-01 10:00:00']['seconds']);
+        self::assertSame(300, $h['2026-12-01 11:00:00']['seconds']);
+        self::assertEqualsWithDelta(0.1, $h['2026-12-01 10:00:00']['kwh'], 1e-9);
+        self::assertEqualsWithDelta(0.1, $h['2026-12-01 11:00:00']['kwh'], 1e-9);
+    }
+
+    public function testAReadingBeforeThePeriodCountsOnlyItsMinutesInsideIt(): void
+    {
+        $h = SolarMath::measuredByHour([['at' => '2026-05-31 23:55:00', 'watts' => 1200.0]], '2026-06-30 23:59:59', '2026-06-01 00:00:00');
+        self::assertSame(['2026-06-01 00:00:00'], array_keys($h));
+        self::assertSame(300, $h['2026-06-01 00:00:00']['seconds']);
+        self::assertEqualsWithDelta(0.1, $h['2026-06-01 00:00:00']['kwh'], 1e-9);
+    }
+
+    public function testAnInverterEveryFifteenMinutesLeavesTheRestOfTheHourToTheEstimate(): void
+    {
+        $readings = [];
+        foreach ([0, 15, 30, 45] as $minute) {
+            $readings[] = ['at' => sprintf('2026-12-01 10:%02d:00', $minute), 'watts' => 1200.0];
+        }
+        $h = SolarMath::measuredByHour($readings, '2026-12-01 23:59:59')['2026-12-01 10:00:00'];
+        self::assertSame(2400, $h['seconds'], '4 readings x 10 minutes');
+        self::assertEqualsWithDelta(0.8, $h['kwh'], 1e-9);
+        // 2 kW at 400 W/m2 is 0.6 kWh in a whole hour; 20 minutes are left uncovered.
+        self::assertEqualsWithDelta(0.2, SolarMath::uncoveredEstimateKwh(2.0, 400.0, 60, $h['seconds']), 1e-9);
+        self::assertEqualsWithDelta(0.6, SolarMath::uncoveredEstimateKwh(2.0, 400.0, 60, 0), 1e-9, 'no readings: the whole estimate');
+        self::assertSame(0.0, SolarMath::uncoveredEstimateKwh(2.0, 400.0, 60, 3600), 'fully covered: no estimate');
+        self::assertSame(0.0, SolarMath::uncoveredEstimateKwh(2.0, 400.0, 20, 1800), 'the clock passed only 20 minutes');
+    }
+
+    public function testOnlyFreshWeatherForTodayIsSavedAsSunlight(): void
+    {
+        $now = new DateTimeImmutable('2026-12-21 13:20:00');
+        $payload = ['current' => ['time' => '2026-12-21T13:15', 'shortwave_radiation' => 450]];
+        $row = static fn (string $fetched, int $ok = 1, mixed $p = null): array => ['payload' => $p ?? $payload, 'fetched_at' => $fetched, 'ok' => $ok];
+        self::assertTrue(SolarService::weatherIsFresh($row('2026-12-21 13:15:00'), $now));
+        self::assertTrue(SolarService::weatherIsFresh($row('2026-12-21 12:20:00'), $now), 'an hour old is still fine');
+        self::assertFalse(SolarService::weatherIsFresh(null, $now), 'nothing cached');
+        self::assertFalse(SolarService::weatherIsFresh($row('2026-12-21 13:15:00', 0), $now), 'the last fetch failed');
+        self::assertFalse(SolarService::weatherIsFresh($row('2026-12-21 12:00:00'), $now), 'over an hour old');
+        self::assertFalse(SolarService::weatherIsFresh($row('2026-12-20 23:50:00'), new DateTimeImmutable('2026-12-21 00:10:00')), 'yesterday\'s forecast');
+        self::assertFalse(SolarService::weatherIsFresh($row('2026-12-21 13:15:00', 1, ['current' => ['time' => '2026-12-20T13:15']]), $now), 'the answer is for another day');
     }
 
     public function testSolarCoversTheLoadAndTheRestIsNotCountedWithoutABattery(): void

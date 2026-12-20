@@ -33,12 +33,17 @@ use PDO;
  * simulated hours passed so far today is saved in solar_radiation_hours, so the reports can estimate
  * past days. A scenario that sets solar gives its whole curve up to the clock; otherwise in live mode
  * the weather API's hourly values up to now, and in the simulation only the current value for the
- * current hour.
+ * current hour. Weather that is stale, from a failed fetch or the fallback file, or not for today is
+ * not saved (weatherIsFresh()).
  */
 final class SolarService
 {
     public const MAX_KW = 5000.0;
     public const MAX_BATTERY_KWH = 5000.0;
+    /** Inverter watts above this break migration 018's CHECK (watts <= 10000000), so it caps the limit. */
+    public const MAX_READING_WATTS = 10_000_000.0;
+    /** Cached weather older than this is not saved as the radiation of the current hours. */
+    public const WEATHER_MAX_AGE_MINUTES = 60;
 
     public function __construct(
         private readonly SolarRepository $solar,
@@ -197,7 +202,9 @@ final class SolarService
             $this->solar->saveRadiation($day, $lastHour, $hours, 'SCENARIO');
             return;
         }
-        $payload = $this->dashboard->externalCache()['WEATHER']['payload'] ?? null;
+        // Stale or fallback weather saves no hours, but the call still clears the hours a reset undid.
+        $weather = $this->dashboard->externalCache()['WEATHER'] ?? null;
+        $payload = self::weatherIsFresh($weather, $now) ? $weather['payload'] : null;
         if ($this->live ?? AppMode::isLive()) {
             $forecast = is_array($payload) && is_array($payload['forecast'] ?? null) ? $payload['forecast'] : [];
             foreach ($forecast as $f) {
@@ -215,9 +222,37 @@ final class SolarService
     }
 
     /**
+     * Whether the cached weather may be saved as today's sunlight: the last fetch worked (ok = 1, not a
+     * failed refresh or the fallback file), it is at most WEATHER_MAX_AGE_MINUTES old, and it is for
+     * today's date (fetched today, and Open-Meteo's own "current.time" is today where it has one).
+     * Otherwise an old or fallback answer would be written down as the radiation of the current hours.
+     *
+     * @param array{payload: mixed, fetched_at: string, ok: int}|null $row the external_cache WEATHER row
+     */
+    public static function weatherIsFresh(?array $row, DateTimeImmutable $now): bool
+    {
+        if ($row === null || (int) $row['ok'] !== 1 || !is_array($row['payload'])) {
+            return false;
+        }
+        $fetched = DateTimeImmutable::createFromFormat('Y-m-d H:i:s', (string) $row['fetched_at'], $now->getTimezone());
+        if ($fetched === false) {
+            return false;
+        }
+        $age = $now->getTimestamp() - $fetched->getTimestamp();
+        $today = $now->format('Y-m-d');
+        if ($age > self::WEATHER_MAX_AGE_MINUTES * 60 || $fetched->format('Y-m-d') !== $today) {
+            return false;
+        }
+        $time = $row['payload']['current']['time'] ?? null;
+        return !is_string($time) || preg_match('/^\d{4}-\d\d-\d\d/', $time) !== 1 || substr($time, 0, 10) === $today;
+    }
+
+    /**
      * POST api/solar-readings.php: one reading from a site's inverter, {"site", "watts", "at"?}. The
      * inverter uses a sensor key of any device or room in that site (SensorService checks the key,
-     * the rate limit and "at"). watts: from 0 to 3 x the solar size (5 MW without a size).
+     * the rate limit and "at"). watts: from 0 to 3 x the solar size (5 MW without a size), never above
+     * MAX_READING_WATTS (10 MW, the database's limit). "at" is on the real clock, like api/readings.php,
+     * so the readings line up with the reports' hours only in live mode (see docs/real-devices.md).
      *
      * @param array<string, mixed> $input
      * @return array{site: string, stored_at: string}
@@ -230,7 +265,10 @@ final class SolarService
             throw new UnauthorizedException('This key is not for that site');
         }
         $watts = $input['watts'] ?? null;
-        $max = $site['solar_kw'] === null ? self::MAX_KW * 1000 : $site['solar_kw'] * 1000 * SensorService::WATTS_FACTOR;
+        $max = min(
+            self::MAX_READING_WATTS,
+            $site['solar_kw'] === null ? self::MAX_KW * 1000 : $site['solar_kw'] * 1000 * SensorService::WATTS_FACTOR
+        );
         if (!(is_int($watts) || is_float($watts)) || $watts < 0 || $watts > $max) {
             throw new ValidationException('watts must be a number from 0 to ' . round($max));
         }
