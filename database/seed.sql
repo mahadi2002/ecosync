@@ -56,7 +56,9 @@ INSERT INTO settings (setting_key, setting_value, description) VALUES
 ('tariff_bdt_per_kwh',       '8',     'Electricity price in BDT per kWh'),
 ('working_hours_start',      '09:00', 'Start of working hours'),
 ('working_hours_end',        '18:00', 'End of working hours'),
-('override_minutes',         '60',    'How long a manual switch beats the rules');
+('override_minutes',         '60',    'How long a manual switch beats the rules'),
+('working_days',              'MON,TUE,WED,THU,FRI,SAT,SUN', 'Days with working hours; on other days it is after hours all day'),
+('after_hours_grace_minutes', '30',    'Minutes an after-hours alert waits for an answer before a marked device is switched off');
 
 -- The rules of FR-10, plus rule 5 (SCRUM-77) and comfort rules 6 to 8 (SCRUM-90). created_by is the Super Admin from this seed.
 INSERT INTO rules (name, condition_key, action_key, priority, grace_minutes, enabled, created_by)
