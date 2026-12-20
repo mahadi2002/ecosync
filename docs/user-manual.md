@@ -30,8 +30,8 @@ There are three kinds of user:
 
 | Role | Who | Can do |
 |---|---|---|
-| **Super Admin** | One per building: the facility manager | Everything: approve users, add and delete zones and devices, write rules, control the simulation, run savings reports, create sensor keys, and switch off safety-critical devices |
-| **Admin/Operator** | Staff who run the floor day to day, or anyone managing their own home, flat or office | Set up their own place with its rooms and appliances, watch the dashboard, switch devices (but not switch off safety-critical ones), add and edit zones and devices, read alerts and reports, and try rules in the Planner |
+| **Super Admin** | One per building: the facility manager | Everything: approve users, add and delete rooms and devices, write rules, control the simulation, run savings reports, create sensor keys, and switch off safety-critical devices |
+| **Admin/Operator** | Staff who run the floor day to day, or anyone managing their own home, flat or office | Set up their own place with its rooms and appliances, watch the dashboard, switch devices (but not switch off safety-critical ones), add and edit rooms and devices, read alerts and reports, and try rules in the Planner |
 | **Visitor** | Students and guests, with no account | Read the Eco Board in the lobby, and check in to a room with its QR code |
 
 ## 2. Install on Windows with XAMPP
@@ -115,7 +115,7 @@ deactivated user is signed out at their next click. **Reactivate** brings them b
 
 When a new user (not the Super Admin) logs in for the first time, EcoSync opens **Set up a place** instead of the
 dashboard. It is a guided wizard with five steps, and nothing is saved until the last one. **Skip for now** goes
-to the dashboard, and the dashboard's **Set up a place** button (next to "Zones and devices") opens it again later,
+to the dashboard, and the dashboard's **Set up a place** button (next to "Rooms and devices") opens it again later,
 for example to add a second place.
 
 1. **Type:** choose Home, Flat, Office floor, Office building, Society or **Something else**, then click **Next**.
@@ -155,7 +155,7 @@ for example to add a second place.
 5. **Summary:** check the estimate (kWh a day, kWh a month, and the monthly bill at 8 BDT per kWh), then click
    **Save my place**. **Back** goes to any earlier step.
    - If the place has solar panels, type their size in **Rooftop solar (kW, optional)**, for example 3 for 3 kW.
-     Leave it empty if there are none. You can change it later on the Zones page (section 4.8).
+     Leave it empty if there are none. You can change it later on the Rooms page (section 4.8).
 
 ![Step 5, the summary, with Save my place boxed](user-manual/10-wizard-summary.png)
 
@@ -166,29 +166,29 @@ Super Admin makes them), and **Finish** goes to the dashboard.
 
 The estimate comes from the label watts and your hours. Sensors replace it with measured values later.
 
-### 3.5 Add a zone
+### 3.5 Add a room
 
-A zone is a room or area: a classroom, a lab, an office or the parking EV bay.
+A room is any room or area with its own devices: a classroom, a lab, an office or the parking EV bay. The code and some older screenshots call it a zone.
 
-1. Click **Zones**.
-2. Click **Add zone**.
+1. Click **Rooms**.
+2. Click **Add room**.
 
-![Zones, with Add zone boxed](user-manual/12-zones.png)
+![Rooms, with Add room boxed](user-manual/12-zones.png)
 
 3. Type the **Name** (for example "Room 303") and the **Floor**, choose the **Type**, and add a short
    **Description** if you like.
-4. Click **Save zone**. **Cancel** closes the form without saving.
+4. Click **Save room**. **Cancel** closes the form without saving.
 
-![The Add zone form, with Save zone boxed](user-manual/13-add-zone.png)
+![The Add room form, with Save room boxed](user-manual/13-add-zone.png)
 
-**Edit** changes a zone, and **Delete** removes it. In the UIU campus, only the Super Admin can delete, and only a
-zone with no devices (move or delete its devices first). In a place a user set up themselves, that user and the
-Super Admin add, edit and delete its rooms and devices. A room name can be used once per place. **Devices** shows only that zone's devices.
+**Edit** changes a room, and **Delete** removes it. In the UIU campus, only the Super Admin can delete, and only a
+room with no devices (move or delete its devices first). In a place a user set up themselves, that user and the
+Super Admin add, edit and delete its rooms and devices. A room name can be used once per place. **Devices** shows only that room's devices.
 
 ### 3.6 Add a device
 
-1. On **Zones**, scroll to **Devices** and click **Add device**.
-2. Choose the **Zone** and type the **Name** (for example "AC-303").
+1. On **Rooms**, scroll to **Devices** and click **Add device**.
+2. Choose the **Room** and type the **Name** (for example "AC-303").
 3. Choose the **Category**: HVAC, Lighting, EV charger, IT load, Fan, Fridge or freezer, TV and entertainment,
    Kitchen, Water pump or Other. Then type the **Rated watts** from the device's label (1 to 20000). The rules act
    by category: "lights off" switches only Lighting, and the AC rules act only on HVAC. Choose the **Priority**:
@@ -204,17 +204,17 @@ switches it off. A fridge or freezer added from the set-up wizard is safety-crit
 
 ### 3.7 Print a room's QR code
 
-Each zone has its own check-in page. On **Zones**, click **Check-in page** in the zone's row. Print that page's
+Each room has its own check-in page. On **Rooms**, click **Check-in page** in the room's row. Print that page's
 address as a QR code (any free QR generator works) and stick it by the door.
 
-![The zones table, with Room 302's Check-in page boxed](user-manual/15-qr-check-in-link.png)
+![The rooms table, with Room 302's Check-in page boxed](user-manual/15-qr-check-in-link.png)
 
 ### 3.8 Sensor keys (real devices)
 
-A real meter, smart plug or room sensor sends its readings with its own key. At the bottom of **Zones**:
+A real meter, smart plug or room sensor sends its readings with its own key. At the bottom of **Rooms**:
 
-1. Under **Sensor for**, choose a device (watts) or a zone (occupied or not).
-2. Type the **Device or zone name** exactly as it is in EcoSync.
+1. Under **Sensor for**, choose a device (watts) or a room (occupied or not).
+2. Type the **Device or room name** exactly as it is in EcoSync.
 3. Click **Create key**.
 
 ![Sensor keys, with the name field and Create key boxed](user-manual/16-sensor-keys.png)
@@ -265,7 +265,7 @@ The **Dashboard** is the first page after login. From top to bottom it shows:
 - the six cards;
 - the **Solar** panel, only when a place has rooftop solar (section 4.8);
 - the live activity feed;
-- every zone with its devices, grouped under its floor (and its place, when there is more than one).
+- every room with its devices, grouped under its floor (and its place, when there is more than one).
 
 ![The dashboard](user-manual/19-dashboard.png)
 
@@ -313,7 +313,7 @@ On a live server the clock is the real time, and these buttons are not shown.
 Each device has a switch on the right. Click it (or Tab to it and press Space). A switch you change wins over the
 rules for 60 minutes. The message at the top says until when.
 
-![A zone card, with the Projector-301 switch boxed](user-manual/22-switch-device.png)
+![A room card, with the Projector-301 switch boxed](user-manual/22-switch-device.png)
 
 Some switches can't be turned off:
 - **Safety-critical** devices (the red badge), such as the server rack and network switch, can be switched off only
@@ -327,7 +327,7 @@ Some switches can't be turned off:
 A schedule switches a device on and off at set times on chosen days, or from dusk to dawn. It suits an outdoor light,
 a corridor light or anything else that should run at the same times every day.
 
-1. On the **Dashboard**, find the device in its zone and click **Schedule** under its name. Once the device has a
+1. On the **Dashboard**, find the device in its room and click **Schedule** under its name. Once the device has a
    schedule, the link reads **Edit schedule**.
 2. Under **Days**, tick the days it runs. All seven are ticked to start with.
 3. For **Switch on**, choose **At a set time** and type the time, or choose **At dusk** or **At dawn**. Do the same
@@ -356,18 +356,18 @@ Every change a schedule makes shows in **Live activity**, for example "Schedule 
 **Who can change schedules.** The Super Admin, and the person who set up the device's place (section 3.4). On the UIU
 campus, only the Super Admin. Everyone else sees the badge but no **Schedule** link.
 
-**Device schedules** on the **Zones** page lists every schedule, with its device, room, place and times. **Edit**
+**Device schedules** on the **Rooms** page lists every schedule, with its device, room, place and times. **Edit**
 opens the same form.
 
-<!-- ![Device schedules on the Zones page](user-manual/38-device-schedules.png) -->
+<!-- ![Device schedules on the Rooms page](user-manual/38-device-schedules.png) -->
 
-### 4.5 Zones and QR codes
+### 4.5 Rooms and QR codes
 
-Everyone signed in can see **Zones**. Admins and operators can add and edit zones and devices as in sections 3.5 and
-3.6. Only the Super Admin can delete them or create sensor keys. Each zone's **Check-in page** is the page its QR code
+Everyone signed in can see **Rooms**. Admins and operators can add and edit rooms and devices as in sections 3.5 and
+3.6. Only the Super Admin can delete them or create sensor keys. Each room's **Check-in page** is the page its QR code
 opens (section 5.2).
 
-The Zones page also has **Device schedules** (section 4.4), **After hours** (section 4.7) and **Rooftop solar**
+The Rooms page also has **Device schedules** (section 4.4), **After hours** (section 4.7) and **Rooftop solar**
 (section 4.8).
 
 ### 4.6 Alerts
@@ -408,7 +408,7 @@ browser. A new after-hours alert then also pops up as a notification while an Ec
 when every EcoSync page is closed.
 
 **If nobody answers.** By default nothing is switched off on its own: you just get the alert. A device is switched off
-only if it is ticked under **Switch off if nobody answers** on the Zones page (below). Its alert then says "It switches
+only if it is ticked under **Switch off if nobody answers** on the Rooms page (below). Its alert then says "It switches
 off at 21:30 unless someone keeps it on". At that time it goes off, and **Live activity** says "After hours: nobody
 answered, so Lights-301 was switched off". A safety-critical device is never switched off, and can't be ticked.
 
@@ -420,7 +420,7 @@ the Super Admin. The banner shows each person only the alerts they may answer. I
 before you, you get the message "This alert was already answered or is no longer needed." and nothing more is
 switched.
 
-**Working hours for each place.** On **Zones**, under **After hours**:
+**Working hours for each place.** On **Rooms**, under **After hours**:
 
 1. Choose the **Place**.
 2. Set **Work starts**, **Work ends**, the **Working days**, and **Wait for an answer (minutes)**: how long an alert
@@ -428,7 +428,7 @@ switched.
 3. Click **Save working hours**.
 4. Under **Switch off if nobody answers**, tick the devices that may be switched off. Each tick is saved at once.
 
-<!-- ![After hours on the Zones page, with Save working hours and the device ticks boxed](user-manual/40-after-hours-settings.png) -->
+<!-- ![After hours on the Rooms page, with Save working hours and the device ticks boxed](user-manual/40-after-hours-settings.png) -->
 
 Until a place saves its own hours it uses the defaults: 09:00 to 18:00 every day, with a 30-minute wait. A day that is
 not a working day is after hours all day. An end time before the start time is a night shift that runs past
@@ -453,7 +453,7 @@ replayed day asks again.
 
 If a place has solar panels, EcoSync shows what they give and how much grid electricity they save.
 
-**Set the size.** Type it in the set-up wizard's summary (section 3.4), or later on **Zones** under **Rooftop solar**:
+**Set the size.** Type it in the set-up wizard's summary (section 3.4), or later on **Rooms** under **Rooftop solar**:
 
 1. Choose the **Place**.
 2. Type the **Solar size (kW)** printed on the system. Empty or 0 means no solar.
@@ -463,7 +463,7 @@ If a place has solar panels, EcoSync shows what they give and how much grid elec
 Only the person who set up the place and the Super Admin can change it. The panel also says when the place's inverter
 last sent a reading, or "No inverter readings yet."
 
-<!-- ![Rooftop solar on the Zones page, with Save solar boxed](user-manual/42-rooftop-solar-settings.png) -->
+<!-- ![Rooftop solar on the Rooms page, with Save solar boxed](user-manual/42-rooftop-solar-settings.png) -->
 
 **On the dashboard.** The **Solar** panel, under the six cards, shows the sunlight now in W/m² and, for each place
 with solar:
@@ -635,7 +635,7 @@ leave, scan again and tap **The room is empty now**.
 | **Setpoint** | The temperature an AC aims for. 2 °C warmer uses noticeably less energy |
 | **Safety-critical** | A device that must stay on, such as a server rack or network switch. Rules can never switch it off, and people other than the Super Admin can't either |
 | **Override** | A switch a person changed by hand. It wins over the rules for 60 minutes |
-| **Zone** | A room or area with its own devices and QR code |
+| **Room** | A room or area with its own devices and QR code (called a zone in the code and the API) |
 | **Rule** | One "when ..., then ..." sentence that EcoSync acts on by itself |
 | **Baseline** | The same day replayed with no automation, used to measure what the rules saved |
 | **Scenario** | A recorded kind of day (weekday, exam week, holiday) that the simulation replays |
@@ -659,6 +659,10 @@ leave, scan again and tap **The room is empty now**.
   rooftop solar (4.8) and the yearly summary (4.10, SCRUM-124), and the wizard's "Something else" floors and solar
   field in 3.4 (SCRUM-120, SCRUM-124). Sections 4.5, 4.6, 4.9 and 4.11 to 4.13 were renumbered. Labels were copied
   from the app's pages, not from a running copy, so these sections need an accuracy check and a screenshot pass.
+- **"Rooms" wording, 21 December 2026 (SCRUM-129):** the app now says Rooms where it said Zones (the menu, the
+  Rooms and devices page, Add room, Save room, the Room field). The text above follows it. Screenshots 12, 13, 15, 16
+  and 22 still show the old labels and need a retake on the next screenshot pass. Rule names such as "Lights off in
+  empty zones" are the rules' saved names and stay as they are.
 
 ### Screenshots still to take
 
@@ -669,11 +673,11 @@ each line.
 | File | What it should show |
 |---|---|
 | `37-schedule-form.png` | The schedule form for a device opened from the dashboard, with **Save schedule** boxed |
-| `38-device-schedules.png` | **Device schedules** on the Zones page with at least one schedule |
+| `38-device-schedules.png` | **Device schedules** on the Rooms page with at least one schedule |
 | `39-after-hours-banner.png` | The after-hours banner with the list open, **Turn off**, **Keep on** and **Until tomorrow** boxed |
-| `40-after-hours-settings.png` | **After hours** on the Zones page, with **Save working hours** and the **Switch off if nobody answers** ticks boxed |
+| `40-after-hours-settings.png` | **After hours** on the Rooms page, with **Save working hours** and the **Switch off if nobody answers** ticks boxed |
 | `41-after-hours-alerts.png` | The Alerts page with after-hours alerts showing what happened (kept on, turned off, nobody answered) |
-| `42-rooftop-solar-settings.png` | **Rooftop solar** on the Zones page with a size and battery filled in, **Save solar** boxed |
+| `42-rooftop-solar-settings.png` | **Rooftop solar** on the Rooms page with a size and battery filled in, **Save solar** boxed |
 | `43-dashboard-solar.png` | The dashboard's **Solar** panel with its three figures and their measured or estimated badges boxed |
 | `44-monthly-solar.png` | The **Rooftop solar** part of the monthly summary |
 | `45-yearly.png` | The Yearly summary, with **Year** and **Print or save as PDF** boxed |
