@@ -11,7 +11,11 @@ use App\Models\User;
 use App\Repositories\DeviceStateRepository;
 use App\Repositories\SettingsRepository;
 
-/** Manual ON/OFF from the dashboard (FR-06, NFR-03, NFR-04). */
+/**
+ * Manual ON/OFF from the dashboard (FR-06, NFR-03, NFR-04). SCRUM-125: switching follows the rule for
+ * editing the device's place: in the default site (UIU campus) any admin, in another site only its
+ * creator and the Super Admin. Rules, schedules and the simulation do not come through here.
+ */
 final class DeviceToggleService
 {
     private readonly DeviceStateMachine $machine;
@@ -36,6 +40,7 @@ final class DeviceToggleService
             throw new ValidationException('state must be ON or OFF');
         }
         $device = $this->devices->find($deviceId) ?? throw new NotFoundException('Device not found');
+        $this->checkPlace($user, $deviceId);
         if ($device['state'] === $state) {
             return self::output($device);
         }
@@ -62,6 +67,18 @@ final class DeviceToggleService
         $reason = DeviceStateMachine::refusal($from, $to, $category, $safetyCritical, 'MANUAL');
         if ($reason !== null) {
             throw new ConflictException($reason);
+        }
+    }
+
+    /** SCRUM-125: the place rule, as for editing a device (DeviceService) and answering its alerts (AfterHoursService). */
+    private function checkPlace(User $user, int $deviceId): void
+    {
+        if ($user->isSuperAdmin()) {
+            return;
+        }
+        $place = $this->devices->placeAccess($deviceId) ?? throw new NotFoundException('Device not found');
+        if (!$place['is_default'] && !SiteService::canManage($user, $place['created_by'])) {
+            throw new ForbiddenException('Only the Super Admin and the user who created this site can switch its devices');
         }
     }
 

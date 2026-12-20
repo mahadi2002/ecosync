@@ -18,6 +18,8 @@ use App\Repositories\DeviceRepository;
  * Devices. SCRUM-112: devices follow the rules of their zone's site, as rooms do (ZoneService).
  * In the default site (UIU campus) any admin adds and edits devices and only the Super Admin deletes
  * them, as before. In any other site the site's creator and the Super Admin add, edit and delete them.
+ * SCRUM-125: only the Super Admin moves a device into or out of the default site; a move between two
+ * other sites needs the right to manage both.
  */
 final class DeviceService
 {
@@ -98,9 +100,13 @@ final class DeviceService
         [$zoneId, $name, $category, $ratedWatt, $priority, $wattSource] = $this->validateInput($input, null);
 
         // The site the device is in now and, when it moves, the site it moves to.
-        $this->requireZoneAccess((int) $existing['zone_id'], $actor, false);
+        $from = $this->requireZoneAccess((int) $existing['zone_id'], $actor, false);
         if ($zoneId !== (int) $existing['zone_id']) {
-            $this->requireZoneAccess($zoneId, $actor, false);
+            $to = $this->requireZoneAccess($zoneId, $actor, false);
+            // SCRUM-125: into or out of the default site (UIU campus) only the Super Admin moves a device.
+            if ($from['site_id'] !== $to['site_id'] && ($from['is_default'] || $to['is_default']) && !$isSuperAdmin) {
+                throw new ForbiddenException('Only the Super Admin can move a device into or out of UIU campus.');
+            }
         }
 
         $previousCategory = strtoupper((string) ($existing['category'] ?? ''));
@@ -148,8 +154,10 @@ final class DeviceService
     /**
      * Default site: any admin adds and edits, the Super Admin deletes. Another site: its creator and
      * the Super Admin (SiteService::canManage). A zone that does not exist is a 404.
+     *
+     * @return array{site_id: int, created_by: ?int, is_default: bool} the zone's site
      */
-    private function requireZoneAccess(int $zoneId, User $actor, bool $deleting): void
+    private function requireZoneAccess(int $zoneId, User $actor, bool $deleting): array
     {
         $zone = $this->devices->zoneAccess($zoneId) ?? throw new NotFoundException('Selected zone does not exist.');
         $allowed = $zone['is_default']
@@ -160,6 +168,7 @@ final class DeviceService
                 ? 'Only the Super Admin can delete devices.'
                 : 'Only the Super Admin and the user who created this site can change its devices.');
         }
+        return $zone;
     }
 
     /**
