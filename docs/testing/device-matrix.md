@@ -179,8 +179,8 @@ Minor (the table under the chart has the right numbers, but the chart can be mis
 **Other observations (not counted as fails).**
 
 - zones: the "Device schedules" section says to add a schedule with the **Schedule** button on a device on the
-  Dashboard, but the demo dashboard shows no Schedule buttons (by design, `dashboard.js` hides them in the recorded
-  demo). The demo build could reword or drop that line.
+  Dashboard, but the demo dashboard showed no Schedule buttons. Fixed by SCRUM-128: the demo now answers the schedules
+  API, so the dashboard shows the Schedule buttons and the line is true in the demo too.
 - alerts: opened straight from a fresh visit (demo clock at 00:00) it shows "0 unread, No alerts yet" and **Mark all
   read** is disabled. Testers must press Play or Step 15 min on the dashboard first; then it shows 17 unread.
 - dashboard at 1280 and 1920: the sixth key figure, "Carbon saved today", sits alone on a second row. Looks a little
