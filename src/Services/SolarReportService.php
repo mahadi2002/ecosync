@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Devices\EnergyBasis;
 use App\Repositories\SolarRepository;
 use App\Solar\SolarMath;
 
@@ -11,8 +12,10 @@ use App\Solar\SolarMath;
  * (solar used on the site, directly or through the battery), BDT saved and kg CO2 avoided at the
  * report's own tariff and carbon factor, and how much of the solar was measured or estimated.
  *
- * Hour by hour: an hour with inverter readings uses them (measured); otherwise the site's size and
- * the radiation saved for that hour give an estimate. The site's load is its devices' energy_readings.
+ * Hour by hour: the minutes covered by inverter readings use them (measured, SolarMath::measuredByHour);
+ * the rest of the hour is estimated from the site's size and the radiation saved for that hour, pro
+ * rata. An hour partly covered adds to both measured_kwh and estimated_kwh, so a period holding one is
+ * "mixed"; the basis always follows the kWh, and an uncovered night hour (estimate 0) changes nothing. The site's load is its devices' energy_readings.
  * Totals are the sums of the rounded site figures, so a yearly report adding up months matches.
  */
 final class SolarReportService
@@ -35,7 +38,9 @@ final class SolarReportService
     {
         $radiation = $this->solar->radiationHours($from, $to);
         $loads = $this->solar->loadKwhByHour($from, $to);
-        $withReadings = array_flip($this->solar->sitesWithReadings($from, $to));
+        // A reading up to WINDOW_MINUTES before the period still covers its first minutes.
+        $readFrom = date('Y-m-d H:i:s', strtotime($from) - EnergyBasis::WINDOW_MINUTES * 60);
+        $withReadings = array_flip($this->solar->sitesWithReadings($readFrom, $to));
         $rows = [];
         foreach ($this->solar->sites() as $site) {
             $size = $site['solar_kw'] ?? 0.0;
@@ -43,7 +48,7 @@ final class SolarReportService
                 continue;
             }
             $measured = isset($withReadings[$site['id']])
-                ? SolarMath::measuredKwhByHour($this->solar->readings($site['id'], $from, $to), $to)
+                ? SolarMath::measuredByHour($this->solar->readings($site['id'], $readFrom, $to), $to, $from)
                 : [];
             $hours = [];
             $measuredKwh = 0.0;
@@ -51,18 +56,19 @@ final class SolarReportService
             foreach ($loads[$site['id']] ?? [] as $hour => $kwh) {
                 $hours[$hour] = ['solar' => 0.0, 'load' => $kwh];
             }
+            foreach ($measured as $hour => $m) {
+                $measuredKwh += $m['kwh'];
+                $hours[$hour] = ['solar' => $m['kwh'], 'load' => $hours[$hour]['load'] ?? 0.0];
+            }
             if ($size > 0) {
                 foreach ($radiation as $hour => $r) {
-                    if (!isset($measured[$hour])) {
-                        $kwh = SolarMath::estimateKwh($size, $r['w_m2'], $r['minutes']);
-                        $estimatedKwh += $kwh;
-                        $hours[$hour] = ['solar' => $kwh, 'load' => $hours[$hour]['load'] ?? 0.0];
-                    }
+                    $kwh = SolarMath::uncoveredEstimateKwh($size, $r['w_m2'], $r['minutes'], $measured[$hour]['seconds'] ?? 0);
+                    $estimatedKwh += $kwh;
+                    $hours[$hour] = [
+                        'solar' => ($hours[$hour]['solar'] ?? 0.0) + $kwh,
+                        'load' => $hours[$hour]['load'] ?? 0.0,
+                    ];
                 }
-            }
-            foreach ($measured as $hour => $kwh) {
-                $measuredKwh += $kwh;
-                $hours[$hour] = ['solar' => $kwh, 'load' => $hours[$hour]['load'] ?? 0.0];
             }
             $flows = SolarMath::flows($hours, $site['battery_kwh'] ?? 0.0);
             $rows[] = [

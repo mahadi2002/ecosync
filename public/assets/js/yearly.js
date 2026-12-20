@@ -139,9 +139,13 @@ function render(report) {
     $('kpi-kwh').textContent = `${fmt(report.totals.kwh, 2)} kWh`;
     $('kpi-kwh-sub').textContent = 'Total for the year';
     $('kpi-co2').textContent = `${fmt(report.totals.co2_kg, 2)} kg`;
-    $('kpi-co2-sub').textContent = `At ${fmt(report.carbon_factor_kg_per_kwh, 2)} kg per kWh`;
+    $('kpi-co2-sub').textContent = report.carbon_factor_varies
+      ? 'Carbon factor varies by month'
+      : `At ${fmt(report.carbon_factor_kg_per_kwh, 2)} kg per kWh`;
     $('kpi-bdt').textContent = `BDT ${fmt(report.totals.bdt, 2)}`;
-    $('kpi-bdt-sub').textContent = `At BDT ${fmt(report.tariff_bdt_per_kwh, 2)} per kWh`;
+    $('kpi-bdt-sub').textContent = report.tariff_varies
+      ? 'Tariff varies by month'
+      : `At BDT ${fmt(report.tariff_bdt_per_kwh, 2)} per kWh`;
     renderMonths(report);
     renderChart(report);
   } else if (chart) {
