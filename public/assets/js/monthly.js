@@ -164,6 +164,30 @@ function renderAlerts(alerts) {
   }));
 }
 
+// SCRUM-124: rooftop solar for the month, at the report's own tariff and carbon factor.
+const SOLAR_BASIS = { measured: 'Measured by the inverter', estimated: 'Estimated from sunlight', mixed: 'Partly measured' };
+function renderSolar(report) {
+  const solar = report.solar;
+  $('solar').hidden = !solar || solar.sites.length === 0;
+  if ($('solar').hidden) return;
+  const t = solar.totals;
+  $('solar-summary').textContent = `The panels gave ${fmt(t.solar_kwh, 2)} kWh and replaced ${fmt(t.grid_avoided_kwh, 2)} kWh from the grid: `
+    + `BDT ${fmt(t.bdt_saved, 2)} saved and ${fmt(t.co2_avoided_kg, 2)} kg CO2 avoided.`;
+  $('solar-rows').replaceChildren(...solar.sites.map((s) => {
+    const row = el('tr');
+    row.append(
+      el('td', '', s.name),
+      cell('num', fmt(s.solar_kwh, 3), 'Solar kWh'),
+      cell('num', fmt(s.grid_avoided_kwh, 3), 'Grid kWh avoided'),
+      cell('num', fmt(s.bdt_saved, 2), 'BDT saved'),
+      cell('num', fmt(s.co2_avoided_kg, 3), 'CO2 avoided kg'),
+      cell('', SOLAR_BASIS[s.basis] || s.basis, 'Basis'),
+    );
+    return row;
+  }));
+  $('solar-note').textContent = `Estimates use size x sunlight x ${solar.performance_ratio}. Grid energy avoided is the solar used on the site, directly or from its battery; solar sent back to the grid is not counted.`;
+}
+
 function render(report) {
   lastReport = report;
   $('report').hidden = false;
@@ -185,6 +209,7 @@ function render(report) {
     chart.destroy();
     chart = null;
   }
+  renderSolar(report);
   renderSavings(report.savings);
   renderAlerts(report.alerts);
 }

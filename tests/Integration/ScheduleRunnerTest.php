@@ -18,8 +18,9 @@ use DateTimeImmutable;
 
 /**
  * SCRUM-121: schedules switch devices on every tick through the logged state change, a manual
- * change wins for 60 minutes, a safety-critical device is never switched off, and the rules leave
- * a scheduled device alone.
+ * change wins for 60 minutes, a safety-critical device is never switched off, no rule switches a
+ * device off while its schedule keeps it on, and outside its window the device belongs to the
+ * rules and to people again.
  */
 final class ScheduleRunnerTest extends DatabaseTestCase
 {
@@ -171,8 +172,101 @@ final class ScheduleRunnerTest extends DatabaseTestCase
         self::assertSame([], $this->runner()->run($this->at('19:00:00')));
         self::assertSame('PAUSED', $this->state($ev));
         self::assertSame('OFF', $this->state($lamp));
-        self::assertSame([$ev], $this->runner()->ownedAt(self::DAY . ' 19:00:00'), 'the disabled one owns nothing');
-        self::assertSame([$ev], $this->runner()->ownedAt(self::DAY . ' 12:00:00'), 'on a chosen day the schedule has a say outside its window too');
+        self::assertSame([$ev], $this->runner()->keptOnAt(self::DAY . ' 19:00:00'), 'the disabled one keeps nothing on');
+        self::assertSame([], $this->runner()->keptOnAt(self::DAY . ' 12:00:00'), 'outside its window a schedule keeps nothing on');
+    }
+
+    private function idOf(string $name): int
+    {
+        $stmt = $this->pdo()->prepare('SELECT id FROM devices WHERE name = ?');
+        $stmt->execute([$name]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    /** @return list<string> "HH:MM SOURCE FROM->TO" for one device, in order */
+    private function changes(int $deviceId): array
+    {
+        $stmt = $this->pdo()->prepare('SELECT sim_time, source, from_state, to_state FROM device_state_log WHERE device_id = ? ORDER BY sim_time, id');
+        $stmt->execute([$deviceId]);
+        return array_map(static fn (array $r): string => substr($r['sim_time'], 11, 5) . " {$r['source']} {$r['from_state']}->{$r['to_state']}", $stmt->fetchAll());
+    }
+
+    /** Steps the engine in 15-minute ticks, as the dashboard does, from $from to $to on the scenario day. */
+    private function play(string $from, string $to): void
+    {
+        $pdo = $this->pdo();
+        $pdo->exec("UPDATE sim_state SET sim_time = '" . self::DAY . " $from:00', running = 0 WHERE id = 1");
+        $engine = SimulationEngineFactory::create($pdo, false);
+        $minutes = (strtotime(self::DAY . " $to") - strtotime(self::DAY . " $from")) / 60;
+        for ($i = 0; $i < $minutes / 15; $i++) {
+            $engine->step(15);
+        }
+    }
+
+    public function testOutsideItsWindowADuskToDawnLightIsFreeForTheRules(): void
+    {
+        // Lights-301 has a dusk-to-dawn schedule (Dhaka: dawn 06:34). The schedule switches it off at
+        // dawn; in the day the rules decide again, so when the scenario fills Room 301 at 08:30,
+        // "Lights on when a zone fills" switches it back on.
+        $light = $this->idOf('Lights-301');
+        $this->pdo()->exec("UPDATE devices SET state = 'ON' WHERE id = $light");
+        $this->schedule($light, 'DUSK', 'DAWN');
+
+        $this->play('06:15', '08:45');
+
+        self::assertSame('ON', $this->state($light));
+        self::assertSame(['06:45 SCHEDULE ON->OFF', '08:30 RULE OFF->ON'], $this->changes($light));
+    }
+
+    public function testAScheduledEvChargerIsStillPausedAtHighCarbonAndSwitchedOffAtTheEnd(): void
+    {
+        // EV-Charger-1 is scheduled 16:00 to 21:00. Inside the window the carbon rules still act: the
+        // scenario's grid carbon is high from 17:00 to 20:00, so it is paused then and resumed after.
+        $ev = $this->idOf('EV-Charger-1');
+        $this->pdo()->exec("UPDATE devices SET state = 'OFF' WHERE id = $ev");
+        $this->schedule($ev, '16:00', '21:00');
+
+        $this->play('15:45', '21:15');
+
+        self::assertSame('OFF', $this->state($ev));
+        self::assertSame([
+            '16:00 SCHEDULE OFF->ON',
+            '17:00 RULE ON->PAUSED',
+            '20:00 RULE PAUSED->ON',
+            '21:00 SCHEDULE ON->OFF',
+        ], $this->changes($ev));
+    }
+
+    public function testALightSwitchedOnByHandOutsideItsWindowStaysOn(): void
+    {
+        $pdo = $this->pdo();
+        $lamp = $this->addDevice('Test Lamp', 'LIGHTING', 1, 'OFF');
+        $this->schedule($lamp, '18:00', '23:00');
+        $pdo->exec("UPDATE sim_state SET sim_time = '" . self::DAY . " 12:00:00' WHERE id = 1");
+        $admin = new User(1, 'Super', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-01-01 00:00:00');
+        (new DeviceToggleService(new DeviceStateRepository($pdo), new SettingsRepository($pdo)))->toggle($admin, $lamp, 'ON');
+
+        self::assertSame([], $this->runner()->run($this->at('14:00:00')), 'after the override too: outside the window it is free');
+        self::assertSame('ON', $this->state($lamp));
+    }
+
+    public function testTheSwitchOffActsOnceAndNeverForAWindowThatEndedBeforeTheScheduleWasSaved(): void
+    {
+        $pdo = $this->pdo();
+        $lamp = $this->addDevice('Test Lamp', 'LIGHTING', 1, 'ON');
+        $pdo->exec("UPDATE sim_state SET sim_time = '" . self::DAY . " 12:00:00' WHERE id = 1");
+        $this->schedule($lamp, '06:00', '08:00'); // today's window ended at 08:00, before the schedule existed
+        $runner = $this->runner();
+
+        self::assertSame([], $runner->run($this->at('12:30:00')), 'saving a schedule does not switch the lamp off');
+        self::assertSame('ON', $this->state($lamp));
+
+        // Tomorrow's window: the lamp is still on at 08:00, so the schedule switches it off, once.
+        $off = $runner->run(new DateTimeImmutable('2026-12-22 08:00:00'));
+        self::assertSame([['OFF', 'Test Lamp']], array_map(static fn (array $d): array => [$d['to'], $d['device']], $off));
+        $pdo->exec("UPDATE devices SET state = 'ON' WHERE id = $lamp"); // on again without a logged change
+        self::assertSame([], $runner->run(new DateTimeImmutable('2026-12-22 09:00:00')), 'that window was already handled');
+        self::assertSame('ON', $this->state($lamp));
     }
 
     public function testTheTickRunsSchedulesAndTheRulesLeaveAScheduledLightAlone(): void

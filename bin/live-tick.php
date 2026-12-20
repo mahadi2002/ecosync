@@ -14,6 +14,7 @@ require __DIR__ . '/../src/bootstrap.php';
 
 use App\AppMode;
 use App\Database;
+use App\Services\SolarService;
 use App\Simulation\SimulationEngineFactory;
 
 if (!AppMode::isLive()) {
@@ -26,6 +27,12 @@ try {
 } catch (Throwable $e) {
     fwrite(STDERR, date('c') . ' live tick failed: ' . $e->getMessage() . "\n");
     exit(1);
+}
+// SCRUM-124: the hour's solar radiation, for the solar estimate in the reports. Never fails the tick.
+try {
+    SolarService::create()->recordRadiation(new DateTimeImmutable());
+} catch (Throwable $e) {
+    fwrite(STDERR, date('c') . ' solar radiation not saved: ' . $e->getMessage() . "\n");
 }
 printf(
     "%s clock %s, %d scenario events, %d rule decisions%s\n",
