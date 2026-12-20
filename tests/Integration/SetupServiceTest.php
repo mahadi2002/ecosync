@@ -187,6 +187,25 @@ final class SetupServiceTest extends DatabaseTestCase
         $this->service()->save(['type' => 'HOME', 'name' => 'Big house', 'rooms' => $rooms], $this->owner);
     }
 
+    /** SCRUM-129: "Add only one floor.", not "Add up to 1 of each floor.". */
+    public function testAnOfficeFloorWithTwoFloorsIsToldToAddOnlyOne(): void
+    {
+        $this->expectException(ValidationException::class);
+        $this->expectExceptionMessage('Add only one floor.');
+        $this->service()->save(['type' => 'OFFICE_FLOOR', 'name' => 'X', 'floors' => [
+            ['label' => 'A', 'units' => [['name' => 'U', 'rooms' => [['name' => 'R']]]]],
+            ['label' => 'B', 'units' => [['name' => 'U', 'rooms' => [['name' => 'R']]]]],
+        ]], $this->owner);
+    }
+
+    public function testTooManyAppliancesInARoomNamesThemInThePlural(): void
+    {
+        $rows = array_fill(0, 31, ['appliance_key' => 'led_bulb', 'count' => 1, 'hours' => 1]);
+        $this->expectException(ValidationException::class);
+        $this->expectExceptionMessage('Add up to 30 appliances in ');
+        $this->service()->save(['type' => 'HOME', 'name' => 'Many bulbs', 'rooms' => [['name' => 'Hall', 'appliances' => $rows]]], $this->owner);
+    }
+
     public function testAFailureHalfWayRollsEverythingBack(): void
     {
         $before = $this->totals();

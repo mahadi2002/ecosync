@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script src="assets/js/theme.js"></script>
-  <title>Zones and devices - EcoSync</title>
+  <title>Rooms and devices - EcoSync</title>
   <link rel="stylesheet" href="assets/css/app.css">
   <script src="assets/js/api.js" defer></script>
   <script src="assets/js/menu.js" defer></script>
@@ -22,7 +22,7 @@
     <div class="topbar-menu" id="topbar-menu">
       <nav class="nav" aria-label="Main">
         <a href="dashboard.html">Dashboard</a>
-        <a href="zones.html" aria-current="page">Zones</a>
+        <a href="zones.html" aria-current="page">Rooms</a>
         <a href="reports.html">Reports</a>
         <a href="planner.html">Planner</a>
         <a href="alerts.html" id="alerts-link">Alerts <span class="badge count" id="alerts-count" hidden></span></a>
@@ -45,17 +45,17 @@
   </header>
 
   <main class="page">
-    <h1>Zones and devices</h1>
+    <h1>Rooms and devices</h1>
     <p class="message" id="message" role="status" hidden></p>
 
     <section class="panel" aria-labelledby="zones-title">
       <div class="panel-head">
-        <h2 id="zones-title">Zones</h2>
-        <button type="button" id="zone-add">Add zone</button>
+        <h2 id="zones-title">Rooms</h2>
+        <button type="button" id="zone-add">Add room</button>
       </div>
 
       <form class="card-form" id="zone-form" hidden novalidate>
-        <h3 id="zone-form-title">Add zone</h3>
+        <h3 id="zone-form-title">Add room</h3>
         <div class="form-grid">
           <div>
             <label for="zone-name">Name</label>
@@ -81,7 +81,7 @@
           </div>
         </div>
         <div class="actions">
-          <button type="submit" id="zone-save">Save zone</button>
+          <button type="submit" id="zone-save">Save room</button>
           <button class="secondary" type="button" id="zone-cancel">Cancel</button>
         </div>
       </form>
@@ -100,7 +100,7 @@
       <div class="panel-head">
         <h2 id="devices-title">Devices</h2>
         <label class="inline" for="zone-filter">Zone
-          <select id="zone-filter"><option value="">All zones</option></select>
+          <select id="zone-filter"><option value="">All rooms</option></select>
         </label>
         <button type="button" id="device-add">Add device</button>
       </div>
@@ -109,7 +109,7 @@
         <h3 id="device-form-title">Add device</h3>
         <div class="form-grid">
           <div>
-            <label for="device-zone">Zone</label>
+            <label for="device-zone">Room</label>
             <select id="device-zone" name="zone_id" required></select>
           </div>
           <div>
@@ -157,7 +157,7 @@
       <div class="table-wrap">
         <table class="stack">
           <thead>
-            <tr><th scope="col">Name</th><th scope="col">Zone</th><th scope="col">Category</th><th scope="col">Watts</th><th scope="col">State</th><th scope="col">Active hours</th><th scope="col">kWh</th><th scope="col">Actions</th><th scope="col" class="details-cell"><span class="sr-only">Details</span></th></tr>
+            <tr><th scope="col">Name</th><th scope="col">Room</th><th scope="col">Category</th><th scope="col">Watts</th><th scope="col">State</th><th scope="col">Active hours</th><th scope="col">kWh</th><th scope="col">Actions</th><th scope="col" class="details-cell"><span class="sr-only">Details</span></th></tr>
           </thead>
           <tbody id="device-rows"></tbody>
         </table>
@@ -227,11 +227,11 @@
             <label for="key-kind">Sensor for</label>
             <select id="key-kind">
               <option value="device">A device (watts)</option>
-              <option value="zone">A zone (occupancy)</option>
+              <option value="zone">A room (occupancy)</option>
             </select>
           </div>
           <div>
-            <label for="key-target">Device or zone name</label>
+            <label for="key-target">Device or room name</label>
             <input id="key-target" maxlength="100" required placeholder="AC-301">
           </div>
         </div>

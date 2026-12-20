@@ -18,7 +18,7 @@
     <div class="topbar-menu" id="topbar-menu">
       <nav class="nav" aria-label="Main">
         <a href="dashboard.html">Dashboard</a>
-        <a href="zones.html">Zones</a>
+        <a href="zones.html">Rooms</a>
         <a href="reports.html" aria-current="page">Reports</a>
         <a href="planner.html">Planner</a>
         <a href="alerts.html" id="alerts-link">Alerts <span class="badge count" id="alerts-count" hidden></span></a>
@@ -47,7 +47,8 @@
       <button type="button" id="run-savings">Run savings comparison</button>
       <span class="muted">Replays the scenario day with and without automation. Takes a few seconds.</span>
     </p>
-    <p class="muted" id="weekly-note">Need it on paper? Open the <a href="weekly.html">Weekly summary</a>, a one-page report to print or save as PDF, the <a href="monthly.html">Monthly summary</a> for a whole month, or the <a href="yearly.html">Yearly summary</a> month by month, with rooftop solar.</p>
+    <!-- SCRUM-129: the printable summaries as buttons, not links inside a sentence. -->
+    <p class="report-links" id="weekly-note"><span class="muted">Summaries to print or save as PDF:</span> <a class="button secondary" href="weekly.html">Weekly summary</a> <a class="button secondary" href="monthly.html">Monthly summary</a> <a class="button secondary" href="yearly.html">Yearly summary</a></p>
     <p class="message" id="message" role="status" hidden></p>
     <p class="message" id="note" hidden></p>
 
