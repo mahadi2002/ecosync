@@ -229,6 +229,18 @@ final class AfterHoursRepository
     }
 
     /**
+     * Puts an alert that close() claimed as $closedAs back to PENDING, when the switch that was to follow
+     * was refused, so it can be answered again (SCRUM-122).
+     */
+    public function reopen(int $alertId, string $closedAs): void
+    {
+        $this->pdo->prepare(
+            "UPDATE alerts SET action_status = 'PENDING', keep_until = NULL, answered_by = NULL, answered_at = NULL
+             WHERE id = ? AND action_status = ?"
+        )->execute([$alertId, $closedAs]);
+    }
+
+    /**
      * @param array<string, mixed> $r
      * @return array{id: int, name: string, category: string, state: string, safety_critical: int, auto_off_after_hours: int, site_id: ?int}
      */

@@ -193,7 +193,8 @@ final class SimulationEngine
     }
 
     /**
-     * Back to 00:00 of the same simulated day, paused, with that day's replay data cleared.
+     * Back to 00:00 of the same simulated day, paused, with that day's replay data cleared, and its
+     * after-hours alerts ended: unanswered ones resolved, Keep on answers expired (SCRUM-122).
      *
      * @return array<string, mixed>
      */
@@ -206,6 +207,11 @@ final class SimulationEngine
         return $this->inTransaction(function (array $s) use ($scenarioId): array {
             $day = substr($s['sim_time'], 0, 10);
             $this->repo->clearDay("$day 00:00:00", "$day 23:59:59");
+            if ($this->alerts !== null) {
+                // The replay never passes 23:59:59, so an unanswered after-hours alert or a Keep on until a
+                // later time would outlive the reset. The savings replays (no alerts) leave them alone.
+                $this->repo->endAfterHoursAlerts("$day 00:00:00");
+            }
             if ($scenarioId !== null) {
                 $s['scenario_id'] = $scenarioId;
                 $this->repo->saveState($scenarioId, $s['sim_time'], $s['speed'], false, null);
