@@ -131,7 +131,10 @@ What went over the wire:
 
 This proves EcoSync's side of the loop. It does not prove a particular plug model: that needs a real plug.
 
-## Checklist for a real plug (when one is bought)
+## Checklist for a real plug (after the course)
+
+SCRUM-114 closed on 20 December 2026 without a plug (no budget). The rehearsal above is its evidence. This checklist is
+for whoever buys one later.
 
 Choose a plug that runs Tasmota, either pre-flashed or flashable, with a power monitor, so it can report watts as
 well as switch. A plug without a power monitor can still be switched, but it can't meet AC 2.
