@@ -2679,7 +2679,7 @@
                   "    const b = pm.response.json();",
                   "    pm.expect(b.ok).to.eql(false);",
                   "    pm.expect(b.error).to.be.a('string').and.not.empty;",
-                  "    pm.expect(b.error).to.include(\"zone\");",
+                  "    pm.expect(b.error).to.include(\"room\");",
                   "});"
                 ]
               }
@@ -8864,6 +8864,1991 @@
           ]
         }
       ]
+    },
+    {
+      "id": "efd6e130-2e65-5f42-bcf9-3a563728c835",
+      "name": "20 platform: places, wizard, schedules, after-hours, solar, monthly, yearly",
+      "item": [
+        {
+          "id": "33eae912-b0a2-5408-b897-701842be325d",
+          "name": "me: fresh CSRF token (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/auth/me.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.collectionVariables.set('csrf', pm.response.json().data.csrf_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "05687064-7863-5667-b896-fd3f097f3aed",
+          "name": "appliances: logged out (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/appliances.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "appliances.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "id": "be8e2958-3b98-5466-9f50-3c06cb88e3ef",
+          "name": "login: Super Admin for the platform endpoints (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/login.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{sa_email}}\",\n  \"password\": \"{{sa_password}}\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "if (pm.response.code === 200 && pm.response.json().data && pm.response.json().data.csrf_token) {",
+                  "    pm.collectionVariables.set('csrf', pm.response.json().data.csrf_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "f63aa527-ef6b-5696-9595-a0e4ec229dc7",
+          "name": "me: CSRF token after login (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/auth/me.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.collectionVariables.set('csrf', pm.response.json().data.csrf_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "11fcdcf7-5245-5adf-9496-1c74d9e270b7",
+          "name": "appliances: the wizard's catalogue (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/appliances.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "appliances.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('Has the ceiling fan with typical watts', () => {",
+                  "    const d = pm.response.json().data;",
+                  "    const list = Array.isArray(d) ? d : d.appliances;",
+                  "    const fan = list.find((a) => a.key === 'ceiling_fan');",
+                  "    pm.expect(fan).to.be.an('object');",
+                  "    pm.expect(fan.typical_watts).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "e7064c74-e9e3-58a4-a7f4-d738d7993445",
+          "name": "setup: options for the wizard (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/setup.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "setup.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('Has the tariff and the place types', () => {",
+                  "    const d = pm.response.json().data;",
+                  "    pm.expect(d).to.have.property('tariff_bdt_per_kwh');",
+                  "    pm.expect(d).to.have.property('place_types');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "97646d90-bb44-5a00-af13-fe03106f5d3e",
+          "name": "setup: without CSRF (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/setup.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "setup.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"FLAT\",\n  \"name\": \"No token\",\n  \"rooms\": [\n    {\n      \"name\": \"Bedroom\"\n    }\n  ]\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "12bf2efb-c27d-5aae-8995-7e4e41063105",
+          "name": "setup: no name (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/setup.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "setup.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"FLAT\",\n  \"name\": \"  \",\n  \"rooms\": [\n    {\n      \"name\": \"Bedroom\"\n    }\n  ]\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "5a0f6f38-21b6-5ece-9a4a-c3918ec6508f",
+          "name": "setup: office floor with two floors (400, SCRUM-129 wording)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/setup.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "setup.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"OFFICE_FLOOR\",\n  \"name\": \"Two floors\",\n  \"floors\": [\n    {\n      \"label\": \"A\",\n      \"units\": [\n        {\n          \"name\": \"U\",\n          \"rooms\": [\n            {\n              \"name\": \"R\"\n            }\n          ]\n        }\n      ]\n    },\n    {\n      \"label\": \"B\",\n      \"units\": [\n        {\n          \"name\": \"U\",\n          \"rooms\": [\n            {\n              \"name\": \"R\"\n            }\n          ]\n        }\n      ]\n    }\n  ]\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "adcfe0a9-7f54-51ad-aa7e-4ce8ccb6aae9",
+          "name": "setup: a flat with one room and a fan (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/setup.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "setup.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"FLAT\",\n  \"name\": \"Postman flat {{run}}\",\n  \"rooms\": [\n    {\"name\": \"Bedroom\", \"type\": \"HOME_ROOM\", \"appliances\": [\n      {\"appliance_key\": \"ceiling_fan\", \"count\": 1, \"rated_watt\": 75, \"hours\": 8}\n    ]}\n  ]\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('One room, one device and an estimate', () => {",
+                  "    const d = pm.response.json().data;",
+                  "    pm.expect(d.rooms).to.eql(1);",
+                  "    pm.expect(d.devices).to.eql(1);",
+                  "    pm.expect(d.estimate.daily_kwh).to.be.closeTo(0.6, 0.001);",
+                  "});",
+                  "pm.collectionVariables.set('pm_site', pm.response.json().data.site.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "7771dd11-0da7-5fec-9ca5-1940649f3b47",
+          "name": "sites: the tree has the new flat (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/sites.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "sites.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('The flat is listed with a floor and can_manage', () => {",
+                  "    const site = pm.response.json().data.find((s) => s.id === Number(pm.collectionVariables.get('pm_site')));",
+                  "    pm.expect(site).to.be.an('object');",
+                  "    pm.expect(site.can_manage).to.eql(true);",
+                  "    pm.expect(site.floors.length).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "f22e18af-407b-5e25-b46c-bbbab35032a9",
+          "name": "sites: bad type (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/sites.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "sites.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bad type\",\n  \"type\": \"CASTLE\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "5974346f-6cc4-57d6-9a07-beb488b6fb8c",
+          "name": "sites: new office building (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/sites.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "sites.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman tower {{run}}\",\n  \"type\": \"OFFICE_BUILDING\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.collectionVariables.set('pm_site2', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "d2e9357a-c340-50ae-8fdb-3a5b14905f00",
+          "name": "floors: add Level 1 (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/floors.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "floors.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"site_id\": {{pm_site2}},\n  \"label\": \"Level 1\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.collectionVariables.set('pm_floor', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "355da8a9-80ac-58e1-984a-a65b8ba70cd0",
+          "name": "floors: the same label twice (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/floors.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "floors.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"site_id\": {{pm_site2}},\n  \"label\": \"Level 1\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "043fa529-1e7e-57c4-8e41-580bdafc3011",
+          "name": "units: add Office 1 (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/units.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "units.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"floor_id\": {{pm_floor}},\n  \"name\": \"Office 1\",\n  \"type\": \"OFFICE\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.collectionVariables.set('pm_unit', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "bf0e70ef-8a45-57f4-b292-cb39bd6c3a34",
+          "name": "units: rename (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/units.php?id={{pm_unit}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "units.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{pm_unit}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Office 101\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('New name', () => pm.expect(pm.response.json().data.name).to.eql('Office 101'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "2d29861a-357e-555d-bd61-c266e196f7ce",
+          "name": "floors: a floor with a unit is not empty (409)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/floors.php?id={{pm_floor}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "floors.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{pm_floor}}"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "b4807596-93d6-5f17-bcb9-445015aa74da",
+          "name": "units: delete (200)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/units.php?id={{pm_unit}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "units.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{pm_unit}}"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "81ceb041-b0e0-50c8-ab9d-155b76ad5182",
+          "name": "floors: delete (200)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/floors.php?id={{pm_floor}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "floors.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{pm_floor}}"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "6b36e3e9-6b1f-593a-87d8-406a9e253512",
+          "name": "sites: rename (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/sites.php?id={{pm_site2}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "sites.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{pm_site2}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman tower 2 {{run}}\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "6a2ca595-97cb-52e5-8859-eab1e44af754",
+          "name": "sites: delete the empty building (200)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/sites.php?id={{pm_site2}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "sites.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{pm_site2}}"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "f4c9dd53-59be-524a-8c2b-885dd88d6e07",
+          "name": "sites: unknown site (404)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/sites.php?id=999999",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "sites.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "999999"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nobody\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "060e06fb-6856-5844-9302-afa4d64a73e4",
+          "name": "sites: solar size on the flat (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/sites.php?id={{pm_site}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "sites.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{pm_site}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"solar_kw\": 3\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "efbdcecc-e159-588f-ae78-4e211f503cd3",
+          "name": "sites: negative solar size (400)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/sites.php?id={{pm_site}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "sites.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{pm_site}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"solar_kw\": -1\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "d6315b3c-c600-5d13-8f00-0f9fdfe7c692",
+          "name": "solar: the flat has 3 kW (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/solar.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "solar.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('The flat is listed with its solar size', () => {",
+                  "    const site = pm.response.json().data.sites.find((s) => s.site_id === Number(pm.collectionVariables.get('pm_site')));",
+                  "    pm.expect(site).to.be.an('object');",
+                  "    pm.expect(Number(site.solar_kw)).to.eql(3);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "b9208280-1ec9-5608-b2aa-23c0a697faa3",
+          "name": "dashboard: find the flat's fan (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/dashboard.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "dashboard.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('The flat has one device', () => {",
+                  "    const zones = pm.response.json().data.zones.filter((z) => z.site_id === Number(pm.collectionVariables.get('pm_site')));",
+                  "    pm.expect(zones.length).to.eql(1);",
+                  "    pm.expect(zones[0].devices.length).to.eql(1);",
+                  "    pm.expect(zones[0].can_manage).to.eql(true);",
+                  "    pm.collectionVariables.set('pm_device', zones[0].devices[0].id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "9cb35f86-48a0-5a22-8714-6c5b6c46c13f",
+          "name": "schedules: bad time (400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/schedules.php?device_id={{pm_device}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "schedules.php"
+              ],
+              "query": [
+                {
+                  "key": "device_id",
+                  "value": "{{pm_device}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"days\": [\n    \"MON\"\n  ],\n  \"on_at\": \"25:00\",\n  \"off_at\": \"DAWN\",\n  \"enabled\": true\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "9422283b-ed63-5b37-8372-f38909ad458d",
+          "name": "schedules: weekdays from 18:00 to dawn (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/schedules.php?device_id={{pm_device}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "schedules.php"
+              ],
+              "query": [
+                {
+                  "key": "device_id",
+                  "value": "{{pm_device}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"days\": [\n    \"MON\",\n    \"TUE\",\n    \"WED\",\n    \"THU\",\n    \"FRI\"\n  ],\n  \"on_at\": \"18:00\",\n  \"off_at\": \"DAWN\",\n  \"enabled\": true\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.collectionVariables.set('pm_schedule', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "cf053c8d-465d-5459-89bd-ba3c1b120f64",
+          "name": "schedules: the device's schedule (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/schedules.php?device_id={{pm_device}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "schedules.php"
+              ],
+              "query": [
+                {
+                  "key": "device_id",
+                  "value": "{{pm_device}}"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('One schedule, with dawn and dusk', () => {",
+                  "    const d = pm.response.json().data;",
+                  "    pm.expect(d.schedules.length).to.eql(1);",
+                  "    pm.expect(d.schedules[0].on_at).to.eql('18:00');",
+                  "    pm.expect(d).to.have.property('sun');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "65dbee86-b188-585c-aaa4-9fa823086cec",
+          "name": "schedules: delete (200)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/schedules.php?id={{pm_schedule}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "schedules.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{pm_schedule}}"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "66a4d776-68f4-5065-b42e-52b4673f71c9",
+          "name": "after-hours: pending alerts (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/after-hours.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "after-hours.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('A list', () => pm.expect(pm.response.json().data).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "9544c04c-cfe9-5c11-98a9-95eaf0ff2a20",
+          "name": "after-hours: the flat's working hours (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/after-hours.php?site_id={{pm_site}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "after-hours.php"
+              ],
+              "query": [
+                {
+                  "key": "site_id",
+                  "value": "{{pm_site}}"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('Hours and devices', () => {",
+                  "    const d = pm.response.json().data;",
+                  "    pm.expect(d).to.have.property('work_start');",
+                  "    pm.expect(d.devices).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "0101100a-8815-50e3-a383-48de2733f64e",
+          "name": "after-hours: set the flat's hours (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/after-hours.php?site_id={{pm_site}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "after-hours.php"
+              ],
+              "query": [
+                {
+                  "key": "site_id",
+                  "value": "{{pm_site}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"work_start\": \"08:00\",\n  \"work_end\": \"22:00\",\n  \"work_days\": [\n    \"SUN\",\n    \"MON\",\n    \"TUE\",\n    \"WED\",\n    \"THU\"\n  ],\n  \"grace_minutes\": 30\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "0aef5aa9-6a29-56df-b652-5cfbd9593c21",
+          "name": "after-hours: a time that does not exist (400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/after-hours.php?site_id={{pm_site}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "after-hours.php"
+              ],
+              "query": [
+                {
+                  "key": "site_id",
+                  "value": "{{pm_site}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"work_start\": \"25:00\",\n  \"work_end\": \"18:00\",\n  \"work_days\": [\n    \"MON\"\n  ],\n  \"grace_minutes\": 30\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "56799126-65ce-5ade-89c3-3a04a51c98a0",
+          "name": "after-hours: mark the fan safe to switch off (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/after-hours.php?device_id={{pm_device}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "after-hours.php"
+              ],
+              "query": [
+                {
+                  "key": "device_id",
+                  "value": "{{pm_device}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"auto_off\": true\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "83fa0803-9bf3-54ed-b46c-c25431743e51",
+          "name": "after-hours: answer an unknown alert (404)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/after-hours.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "after-hours.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"alert_id\": 999999,\n  \"action\": \"TURN_OFF\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "76283cf4-bae4-56b9-b96b-06c807e99825",
+          "name": "reports/monthly: month of the simulated day (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/reports/monthly.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "monthly.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('Has the month and totals', () => {",
+                  "    const d = pm.response.json().data;",
+                  "    pm.expect(d.month).to.match(/^\\d{4}-\\d{2}$/);",
+                  "    pm.expect(d).to.have.property('totals');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "0616d9ee-4b7f-501e-ab27-d413a688af90",
+          "name": "reports/monthly: bad month (400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/reports/monthly.php?month=2026-13",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "monthly.php"
+              ],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "2026-13"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "775f202c-9622-5422-b8d1-09c80a438081",
+          "name": "reports/yearly: year of the simulated day (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/reports/yearly.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "yearly.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('Twelve months', () => pm.expect(pm.response.json().data.months.length).to.eql(12));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "f2061758-662b-516f-871e-a65e89b76209",
+          "name": "reports/yearly: bad year (400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/reports/yearly.php?year=20x6",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "yearly.php"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "20x6"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "8fed7bfb-b4d9-56c3-bfad-71e6151e1757",
+          "name": "solar-readings: no sensor key (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/solar-readings.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "solar-readings.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"site\": \"Postman flat\",\n  \"watts\": 1200\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "id": "26255e62-db91-535e-924d-dc9637a8a991",
+          "name": "solar-readings: not JSON (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/solar-readings.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "solar-readings.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "watts=1200"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "id": "1227fc41-0c28-516a-8894-0d3e1ffc97af",
+          "name": "solar-readings: GET is not allowed (405)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/solar-readings.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "solar-readings.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 405', () => pm.response.to.have.status(405));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "id": "c8d2b755-58ad-53cf-b124-22ba70d2f021",
+          "name": "logout: Super Admin (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/logout.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
@@ -8933,6 +10918,30 @@
     },
     {
       "key": "sensor_key_id",
+      "value": ""
+    },
+    {
+      "key": "pm_site",
+      "value": ""
+    },
+    {
+      "key": "pm_site2",
+      "value": ""
+    },
+    {
+      "key": "pm_floor",
+      "value": ""
+    },
+    {
+      "key": "pm_unit",
+      "value": ""
+    },
+    {
+      "key": "pm_device",
+      "value": ""
+    },
+    {
+      "key": "pm_schedule",
       "value": ""
     }
   ]
