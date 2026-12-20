@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/mahadi2002/ecosync/actions/workflows/ci.yml/badge.svg)](https://github.com/mahadi2002/ecosync/actions/workflows/ci.yml)
 
-Carbon-aware building management system for a UIU campus floor.
+EcoSync is an energy-management platform for any building, office, home or society. You sign up, map your place as floors, units and rooms, add its appliances from a list with label watts, and connect sensors and smart plugs. EcoSync then switches off what empty rooms don't need, moves heavy loads to cleaner or sunnier hours, and reports energy, CO2 and cost by day, week and month. Its first pilot is one UIU campus floor, and the seed data, scenarios and demo are that floor. A separate view for each tenant, an always-on server and our own hardware come after the course.
 CSE 3422 Software Engineering Lab, UIU, Fall 2026, Section H.
 
 Team: Mahadi Hasan Tanmay (team lead and project architect; frontend and backend, with input on most of the work), Rohana Akter Nisha (backend), Masud Sarrowar (frontend and backend), Nushrat Shormi (testing and documentation).
