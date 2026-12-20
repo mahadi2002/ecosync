@@ -120,13 +120,14 @@ final class DeviceRepository
         int $ratedWatt,
         string $priority,
         int $safetyCritical,
-        string $wattSource = 'LABEL'
+        string $wattSource = 'LABEL',
+        string $state = 'OFF'
     ): int {
-        $sql = 'INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, priority, safety_critical)
-                VALUES (?, ?, ?, ?, ?, ?, ?)';
+        $sql = 'INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, priority, safety_critical, state)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
 
         $stmt = $this->pdo->prepare($sql);
-        $stmt->execute([$zoneId, $name, $category, $ratedWatt, $wattSource, $priority, $safetyCritical]);
+        $stmt->execute([$zoneId, $name, $category, $ratedWatt, $wattSource, $priority, $safetyCritical, $state]);
 
         return (int) $this->pdo->lastInsertId();
     }

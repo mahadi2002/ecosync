@@ -130,6 +130,7 @@ final class DeviceServiceTest extends DatabaseTestCase
         $created = $this->service()->create($this->input(['safety_critical' => true]), $this->superAdmin());
 
         self::assertTrue($created['safety_critical']);
+        self::assertSame('ON', $created['state'], 'a safety-critical device starts ON');
         self::assertTrue($this->id('Projector-B') > 0);
     }
 
