@@ -28,6 +28,27 @@ class DeviceStateRepository
     }
 
     /**
+     * The creator of the device's site and whether it is the default site (SCRUM-125), for the
+     * manual switch's permission check. Null when the device does not exist.
+     *
+     * @return array{created_by: ?int, is_default: bool}|null
+     */
+    public function placeAccess(int $deviceId): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT st.created_by, z.site_id = ' . SiteRepository::DEFAULT_SITE_SQL . ' AS is_default
+             FROM devices d JOIN zones z ON z.id = d.zone_id JOIN sites st ON st.id = z.site_id WHERE d.id = ?'
+        );
+        $stmt->execute([$deviceId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return is_array($row) ? [
+            'created_by' => $row['created_by'] === null ? null : (int) $row['created_by'],
+            'is_default' => (int) $row['is_default'] === 1,
+        ] : null;
+    }
+
+    /**
      * Moves the device from $from to $to and logs it, in one transaction.
      * False if the state was not $from any more (a click in another tab or a rule got there first),
      * or if the device is safety-critical and $mayStopSafetyCritical is false while $to is not ON.

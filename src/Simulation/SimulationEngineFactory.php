@@ -15,6 +15,8 @@ use App\Repositories\RuleEngineRepository;
 use App\Repositories\ScheduleRepository;
 use App\Repositories\SettingsRepository;
 use App\Repositories\SimulationRepository;
+use App\Repositories\AfterHoursRepository;
+use App\Services\AfterHoursService;
 use App\Schedules\ScheduleRunner;
 use App\Schedules\ScheduleWindow;
 use App\Schedules\SunTimes;
@@ -32,16 +34,17 @@ final class SimulationEngineFactory
     /** $live: null reads APP_MODE from .env (CR-001); tests pass it. */
     public static function create(PDO $pdo, ?bool $live = null): SimulationEngine
     {
-        $alerts = new AlertService(new AlertRepository($pdo), new SettingsRepository($pdo));
+        $alerts = new AlertService(new AlertRepository($pdo), self::afterHours($pdo));
         $schedules = self::schedules($pdo);
-        $comfort = self::comfort($pdo, static fn (string $now): array => $schedules->ownedAt($now));
+        $comfort = self::comfort($pdo, static fn (string $now): array => $schedules->keptOnAt($now)); // comfort leaves a device a schedule keeps on alone
         $rules = self::rules(
             $pdo,
             static function (int $deviceId, string $ruleName, DateTimeImmutable $simTime) use ($alerts): void {
                 $alerts->safetyBlocked($deviceId, $ruleName, $simTime->format('Y-m-d H:i:s'));
             },
             true,
-            ownedElsewhere: static fn (string $now): array => array_merge($schedules->ownedAt($now), $comfort->ownedAt($now)),
+            // A device a schedule (SCRUM-121) or a comfort rule (SCRUM-123) keeps on: no rule switches it off.
+            keptOn: static fn (string $now): array => array_merge($schedules->keptOnAt($now), $comfort->keptOnAt($now)),
         );
         return new SimulationEngine(
             new SimulationRepository($pdo),
@@ -58,14 +61,14 @@ final class SimulationEngineFactory
      */
     /**
      * @param list<int>|null $onlyRuleIds SCRUM-83 what-if: run exactly these rules
-     * @param (\Closure(string): list<int>)|null $ownedElsewhere devices the rules skip (those a schedule owns, SCRUM-121)
+     * @param (\Closure(string): list<int>)|null $keptOn devices a schedule keeps ON: no rule switches them OFF (SCRUM-121)
      */
     public static function rules(
         PDO $pdo,
         ?\Closure $onSafetyBlocked = null,
         bool $drive = false,
         ?array $onlyRuleIds = null,
-        ?\Closure $ownedElsewhere = null,
+        ?\Closure $keptOn = null,
     ): RuleEngine {
         $levels = self::levels($pdo);
         return new RuleEngine(
@@ -74,7 +77,7 @@ final class SimulationEngineFactory
             new DashboardRepository($pdo),
             $onSafetyBlocked,
             scenarioLevels: static fn (string $simTime): array => $levels->at($simTime),
-            ownedElsewhere: $ownedElsewhere,
+            keptOn: $keptOn,
         );
     }
 
@@ -89,11 +92,26 @@ final class SimulationEngineFactory
     }
 
     /**
+     * SCRUM-122: after-hours alerts and the switch-off when nobody answers. It switches real devices
+     * too (SCRUM-93). Answering an alert is done by api/after-hours.php, with its own service.
+     */
+    public static function afterHours(PDO $pdo): AfterHoursService
+    {
+        $schedules = self::schedules($pdo);
+        return new AfterHoursService(
+            new AfterHoursRepository($pdo),
+            new SettingsRepository($pdo),
+            new DeviceStateRepository($pdo, DeviceDrivers::listener($pdo)),
+            scheduledOn: static fn (string $now): array => $schedules->wantedOnAt($now), // SCRUM-121: on by schedule, on purpose
+        );
+    }
+
+    /**
      * SCRUM-123: fans, ACs and heaters on room temperature. It switches real devices too (SCRUM-93).
      *
-     * @param (\Closure(string): list<int>)|null $scheduleOwned devices a schedule owns, which comfort leaves alone
+     * @param (\Closure(string): list<int>)|null $scheduleKeptOn devices a schedule keeps on, which comfort leaves alone
      */
-    public static function comfort(PDO $pdo, ?\Closure $scheduleOwned = null): ComfortRunner
+    public static function comfort(PDO $pdo, ?\Closure $scheduleKeptOn = null): ComfortRunner
     {
         return new ComfortRunner(
             new ComfortRepository($pdo),
@@ -101,7 +119,7 @@ final class SimulationEngineFactory
             new RuleEngineRepository($pdo),
             new SettingsRepository($pdo),
             new DeviceStateRepository($pdo, DeviceDrivers::listener($pdo)),
-            $scheduleOwned,
+            $scheduleKeptOn,
         );
     }
 

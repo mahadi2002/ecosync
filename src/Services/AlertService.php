@@ -7,7 +7,6 @@ use App\Exceptions\ForbiddenException;
 use App\Exceptions\ValidationException;
 use App\Models\User;
 use App\Repositories\AlertRepository;
-use App\Repositories\SettingsRepository;
 
 /**
  * Raises and lists alerts (FR-14). scan() runs from the simulation tick.
@@ -18,6 +17,8 @@ use App\Repositories\SettingsRepository;
  * (API_DOWN: for the source). Read it, and the next scan may raise it again.
  * A safety-critical device (server rack, network switch) is meant to stay ON in an empty room and at
  * night, so it never gets EMPTY_ZONE or AFTER_HOURS (SCRUM-105); OVER_RATED and LONG_RUNTIME still apply.
+ * AFTER_HOURS comes from AfterHoursService (SCRUM-122): per-site working hours, one alert per device
+ * until it is answered (keep on, turn off) or no longer needed, and the switch-off when nobody answers.
  */
 final class AlertService
 {
@@ -32,12 +33,11 @@ final class AlertService
     /** SCRUM-111: categories that are meant to run overnight, so an empty room is no anomaly. */
     private const RUNS_OVERNIGHT = ['EV_CHARGER', 'REFRIGERATION'];
     public const MAX_LIMIT = 200;
-    private const DEFAULT_START = '09:00';
-    private const DEFAULT_END = '18:00';
 
+    /** @param AfterHoursService|null $afterHours raises and handles the AFTER_HOURS alerts in scan() (SCRUM-122) */
     public function __construct(
         private readonly AlertRepository $alerts,
-        private readonly SettingsRepository $settings,
+        private readonly ?AfterHoursService $afterHours = null,
     ) {
     }
 
@@ -60,10 +60,6 @@ final class AlertService
     {
         $devices = $this->alerts->devicesOn($simTime, substr($simTime, 0, 10) . ' 00:00:00');
         $failed = $this->alerts->failedSources();
-        $settings = $this->settings->all();
-        $hour = substr($simTime, 11, 5);
-        $afterHours = $hour < ($settings['working_hours_start'] ?? self::DEFAULT_START)
-            || $hour >= ($settings['working_hours_end'] ?? self::DEFAULT_END);
         $now = strtotime($simTime);
         $unread = $this->alerts->unreadKeys();
         $raised = 0;
@@ -95,13 +91,12 @@ final class AlertService
             if ($d['occupied'] === 0) {
                 $raise('EMPTY_ZONE', $id, 'INFO', sprintf('%s is ON but %s is empty', $name, $d['zone_name']));
             }
-            if ($afterHours) {
-                $raise('AFTER_HOURS', $id, 'INFO', sprintf('%s is ON outside working hours (%s)', $name, $hour));
-            }
         }
         foreach ($failed as $source) {
             $raise('API_DOWN', null, 'WARNING', "The $source API is not responding; showing the last good data");
         }
+        // SCRUM-122: after-hours alerts are answered (keep on, turn off), so they have their own service.
+        $raised += $this->afterHours?->tick($simTime)['raised'] ?? 0;
         return $raised + $this->anomalies($devices, $simTime);
     }
 
@@ -221,16 +216,30 @@ final class AlertService
         return $raised;
     }
 
-    /** @return list<array<string, mixed>> newest first */
-    public function list(int $limit, bool $unreadOnly): array
+    /**
+     * Newest first. Who answered an after-hours alert is named only to a viewer who may answer it
+     * (AfterHoursService::mayAnswer): a place a user set up shows the name to that user and the Super Admin.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function list(int $limit, bool $unreadOnly, ?User $viewer = null): array
     {
         if ($limit < 1 || $limit > self::MAX_LIMIT) {
             throw new ValidationException('limit must be from 1 to ' . self::MAX_LIMIT);
         }
-        return array_map(static function (array $r): array {
+        return array_map(static function (array $r) use ($viewer): array {
             $r['id'] = (int) $r['id'];
             $r['device_id'] = $r['device_id'] === null ? null : (int) $r['device_id'];
             $r['is_read'] = (int) $r['is_read'] === 1;
+            $place = [
+                'is_default' => (int) ($r['is_default_site'] ?? 0) === 1,
+                'created_by' => isset($r['site_created_by']) ? (int) $r['site_created_by'] : null,
+            ];
+            $mayAnswer = $viewer !== null ? AfterHoursService::mayAnswer($viewer, $place) : $place['is_default'];
+            if ($r['type'] === 'AFTER_HOURS' && !$mayAnswer) {
+                $r['answered_by'] = null;
+            }
+            unset($r['site_created_by'], $r['is_default_site']);
             return $r;
         }, $this->alerts->list($limit, $unreadOnly));
     }

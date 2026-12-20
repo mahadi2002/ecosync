@@ -570,6 +570,30 @@ dialog.schedule-dialog .edit-row input[type="time"] { flex: 0 0 8.5rem; }
 .device-info .link-button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 4px; }
 .badge.schedule { max-width: 100%; border-radius: 10px; background: var(--surface-2); white-space: normal; }
 
+/* SCRUM-122: after-hours banner (assets/js/nav-alerts.js) */
+.after-hours-banner { margin: 0 0 20px; padding: 16px 20px; border: 1px solid var(--mid); border-radius: 22px; background: var(--mid-soft); color: var(--text); }
+.after-hours-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.after-hours-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.after-hours-banner { padding: 12px 16px; }
+.after-hours-list[hidden] { display: none; }
+.after-hours-head h2 { margin: 0; font-size: 1rem; }
+.after-hours-list { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
+.after-hours-item { padding: 12px 14px; border-radius: 14px; background: var(--surface); }
+.after-hours-item p { margin: 0; }
+.after-hours-text { font-weight: 600; }
+.after-hours-note { margin-top: 2px; font-size: .875rem; }
+.after-hours-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.after-hours-actions .after-hours-until { margin: 0 0 0 8px; font-weight: 600; font-size: .875rem; }
+.after-hours-actions input[type="time"] { width: auto; }
+.after-hours-banner .form-message { min-height: 0; margin: 6px 0 0; color: var(--high); }
+.after-hours-banner .form-message:empty { display: none; }
+.after-hours-banner .link-button { padding: 0; border: 0; background: none; color: var(--text-2); font-size: .875rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.alert-answer { margin: 4px 0 0; font-size: .875rem; font-weight: 600; }
+.work-days { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 14px 0 0; padding: 0; border: 0; }
+.work-days legend { margin-bottom: 4px; padding: 0; font-weight: 600; }
+.work-days label.check, .auto-off-list label.check { margin-top: 6px; font-weight: 400; }
+.auto-off-list { display: grid; gap: 2px; margin: 8px 0 0; padding: 0; list-style: none; }
+
 /* SCRUM-123: room temperature, CO2 and PM2.5 on a zone card, and the comfort settings on Zones */
 .zone-climate { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 16px; border-bottom: 1px solid var(--border); font-size: .875rem; color: var(--text-2); }
 .climate-value { font-variant-numeric: tabular-nums; white-space: nowrap; }

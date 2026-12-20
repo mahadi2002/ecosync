@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace Tests\Integration;
 
 use App\Repositories\AlertRepository;
-use App\Repositories\SettingsRepository;
 use App\Services\AlertService;
 use PDO;
 
@@ -25,7 +24,7 @@ final class AnomalyAlertTest extends DatabaseTestCase
     private function service(?PDO $pdo = null): AlertService
     {
         $pdo ??= $this->pdo();
-        return new AlertService(new AlertRepository($pdo), new SettingsRepository($pdo));
+        return new AlertService(new AlertRepository($pdo));
     }
 
     private function on(string $name): int

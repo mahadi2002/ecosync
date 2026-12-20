@@ -290,6 +290,18 @@ class SimulationRepository
     }
 
     /**
+     * On a simulation reset (SCRUM-122): closes the unanswered AFTER_HOURS alerts as RESOLVED and ends
+     * every Keep on that runs past $at, so the replay from $at starts with no alert left over.
+     */
+    public function endAfterHoursAlerts(string $at): void
+    {
+        $this->pdo->exec("UPDATE alerts SET action_status = 'RESOLVED' WHERE type = 'AFTER_HOURS' AND action_status = 'PENDING'");
+        $this->pdo->prepare(
+            "UPDATE alerts SET keep_until = ? WHERE type = 'AFTER_HOURS' AND action_status = 'KEPT_ON' AND keep_until > ?"
+        )->execute([$at, $at]);
+    }
+
+    /**
      * Zone name => occupied for the default site's zones (the names the scenario uses), from the
      * latest log row at or before $simTime.
      *

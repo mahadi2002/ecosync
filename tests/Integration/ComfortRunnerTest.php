@@ -183,12 +183,13 @@ final class ComfortRunnerTest extends DatabaseTestCase
         self::assertSame('ON', $this->state('Test Fan-301'), 'the 60 minutes are over');
     }
 
-    public function testAZoneCanHaveItsOwnThresholdsOrNoComfortAndAScheduleWins(): void
+    public function testAZoneCanHaveItsOwnThresholdsOrNoComfortAndASchedulesWindowWins(): void
     {
         $this->addDevice('Test Fan-301', 'FAN', 1);
         $this->addDevice('Test Fan-302', 'FAN', 2);
         $this->addDevice('Test Fan-L4', 'FAN', 3);
-        foreach ([1, 2, 3] as $zone) {
+        $this->addDevice('Test Fan-FO', 'FAN', 4, 'ON');
+        foreach ([1, 2, 3, 4] as $zone) {
             $this->occupied($zone, 1, '08:00:00');
             $this->temperature($zone, 27.0, '09:55:00');
         }
@@ -196,16 +197,25 @@ final class ComfortRunnerTest extends DatabaseTestCase
         $comfort->saveThresholds(1, 26.0, 18.0, true);
         $comfort->saveThresholds(2, 26.0, 18.0, false);
         $comfort->saveThresholds(3, 26.0, 18.0, true);
-        // Lab 4's fan has a schedule that says off at 10:00: the schedule owns it.
-        (new ScheduleRepository($this->pdo()))->save($this->idOf('Test Fan-L4'), ['MON'], '18:00', '23:00', true, 1);
-        $schedules = SimulationEngineFactory::schedules($this->pdo());
-        $runner = SimulationEngineFactory::comfort($this->pdo(), static fn (string $now): array => $schedules->ownedAt($now));
+        $comfort->saveThresholds(4, 26.0, 18.0, true);
+        $schedules = new ScheduleRepository($this->pdo());
+        // Lab 4's fan: an evening schedule. Outside its window the schedule lets go, so comfort may run it.
+        $schedules->save($this->idOf('Test Fan-L4'), ['MON'], '18:00', '23:00', true, 1);
+        // The Faculty Office fan: a schedule keeps it on from 09:00 to 12:00, so comfort leaves it to the schedule.
+        $schedules->save($this->idOf('Test Fan-FO'), ['MON'], '09:00', '12:00', true, 1);
+        $runner = SimulationEngineFactory::schedules($this->pdo());
+        $comfortRunner = SimulationEngineFactory::comfort($this->pdo(), static fn (string $now): array => $runner->keptOnAt($now));
 
-        $runner->run($this->at('10:00:00'));
+        $comfortRunner->run($this->at('10:00:00'));
         self::assertSame('ON', $this->state('Test Fan-301'), 'its own threshold, 26 C');
         self::assertSame('OFF', $this->state('Test Fan-302'), 'comfort is off for Room 302');
-        self::assertSame('OFF', $this->state('Test Fan-L4'), 'the schedule decides');
-        self::assertSame([$this->idOf('Test Fan-301')], $runner->ownedAt(self::DAY . ' 10:00:00'));
+        self::assertSame('ON', $this->state('Test Fan-L4'), 'outside its schedule\'s window: comfort runs it');
+        self::assertSame(
+            [$this->idOf('Test Fan-301'), $this->idOf('Test Fan-L4')],
+            $comfortRunner->keptOnAt(self::DAY . ' 10:00:00'),
+            'the Faculty Office fan is the schedule\'s, not comfort\'s'
+        );
+        self::assertSame(0, (int) $this->pdo()->query("SELECT COUNT(*) FROM device_state_log WHERE device_id = {$this->idOf('Test Fan-FO')}")->fetchColumn());
     }
 
     public function testTheTickRunsComfortThroughTheEngineFromScenarioStyleReadings(): void

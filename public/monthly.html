@@ -48,6 +48,7 @@
         <input type="month" id="month" min="2020-01" max="2100-12" placeholder="2026-12" pattern="\d{4}-\d{2}">
         <button type="button" id="print">Print or save as PDF</button>
         <a class="button secondary" href="weekly.html">Weekly summary</a>
+        <a class="button secondary" href="yearly.html">Yearly summary</a>
         <a class="button secondary" href="reports.html">Savings report</a>
       </p>
       <p class="message" id="message" role="status" hidden></p>
@@ -126,6 +127,21 @@
           </div>
         </section>
       </div>
+
+      <section class="report-section" id="solar" hidden>
+        <h3 class="section-title">Rooftop solar</h3>
+        <p id="solar-summary"></p>
+        <div class="table-wrap">
+          <table class="stack compact">
+            <caption class="sr-only">Solar energy for each place with solar panels this month: what the panels gave, the grid energy it replaced, the money saved and the CO2 avoided, and whether it was measured or estimated</caption>
+            <thead>
+              <tr><th scope="col">Place</th><th scope="col" class="num">Solar kWh</th><th scope="col" class="num">Grid kWh avoided</th><th scope="col" class="num">BDT saved</th><th scope="col" class="num">CO2 avoided kg</th><th scope="col">Basis</th></tr>
+            </thead>
+            <tbody id="solar-rows"></tbody>
+          </table>
+        </div>
+        <p class="muted" id="solar-note"></p>
+      </section>
 
       <section class="report-section">
         <h3 class="section-title">Savings from automation</h3>

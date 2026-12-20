@@ -10,9 +10,11 @@
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
   <script src="assets/js/zones.js" defer></script>
+  <script src="assets/js/solar-settings.js" defer></script>
   <script src="assets/js/sensor-keys.js" defer></script>
   <script src="assets/js/schedules.js" defer></script>
   <script src="assets/js/schedule-list.js" defer></script>
+  <script src="assets/js/after-hours-settings.js" defer></script>
   <script src="assets/js/comfort-settings.js" defer></script>
 </head>
 <body>
@@ -179,6 +181,42 @@
       </div>
     </section>
 
+    <section class="panel" id="after-hours" aria-labelledby="after-hours-title" hidden>
+      <div class="panel-head">
+        <h2 id="after-hours-title">After hours</h2>
+        <label class="inline" for="after-hours-site">Place
+          <select id="after-hours-site"></select>
+        </label>
+      </div>
+      <p class="muted">Outside working hours, EcoSync asks about every device that is still on: <strong>Keep on</strong> or <strong>Turn off</strong>. If nobody answers in time, the devices ticked below are switched off. Safety-critical devices never are.</p>
+      <form class="card-form" id="after-hours-form" novalidate>
+        <div class="form-grid">
+          <div>
+            <label for="work-start">Work starts</label>
+            <input id="work-start" type="time" required>
+          </div>
+          <div>
+            <label for="work-end">Work ends</label>
+            <input id="work-end" type="time" required>
+          </div>
+          <div>
+            <label for="grace-minutes">Wait for an answer (minutes)</label>
+            <input id="grace-minutes" type="number" min="0" max="1440" step="1" required>
+            <p class="hint">0: never switch off on its own</p>
+          </div>
+          <fieldset class="wide work-days" id="work-days">
+            <legend>Working days</legend>
+          </fieldset>
+        </div>
+        <p class="hint" id="after-hours-own"></p>
+        <div class="actions">
+          <button type="submit" id="after-hours-save">Save working hours</button>
+        </div>
+      </form>
+      <h3 class="sub-title">Switch off if nobody answers</h3>
+      <ul class="auto-off-list" id="auto-off-list"></ul>
+    </section>
+
     <section class="panel" id="comfort" aria-labelledby="comfort-title" hidden>
       <div class="panel-head">
         <h2 id="comfort-title">Room comfort</h2>
@@ -227,6 +265,33 @@
         </table>
       </div>
       <p class="muted" id="key-empty">No keys yet.</p>
+    </section>
+
+    <section class="panel" id="solar-settings" aria-labelledby="solar-settings-title" hidden>
+      <div class="panel-head">
+        <h2 id="solar-settings-title">Rooftop solar</h2>
+        <label class="inline" for="solar-site">Place
+          <select id="solar-site"></select>
+        </label>
+      </div>
+      <p class="muted">The size of a place's solar panels lets EcoSync estimate what they give from the sunlight. An inverter that sends its own readings replaces the estimate (see docs/real-devices.md). The dashboard's Solar panel and the monthly and yearly reports show the results.</p>
+      <p class="message" id="solar-message" role="status" hidden></p>
+      <form class="card-form" id="solar-form" novalidate>
+        <div class="form-grid">
+          <div>
+            <label for="solar-kw">Solar size (kW)</label>
+            <input id="solar-kw" type="number" min="0" max="5000" step="0.01" inputmode="decimal">
+            <p class="hint">Empty or 0: no solar</p>
+          </div>
+          <div>
+            <label for="battery-kwh">Battery (kWh, optional)</label>
+            <input id="battery-kwh" type="number" min="0" max="5000" step="0.01" inputmode="decimal">
+            <p class="hint">Empty: no battery</p>
+          </div>
+        </div>
+        <p class="hint" id="solar-reading"></p>
+        <div class="actions"><button type="submit" id="solar-save">Save solar</button></div>
+      </form>
     </section>
   </main>
 </body>

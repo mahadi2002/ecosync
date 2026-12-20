@@ -53,7 +53,7 @@ final class LiveModeTest extends DatabaseTestCase
             new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'),
             SimulationEngineFactory::rules($pdo),
             fn (): DateTimeImmutable => $this->now,
-            alerts: new AlertService(new AlertRepository($pdo), new SettingsRepository($pdo)),
+            alerts: new AlertService(new AlertRepository($pdo)),
             live: $live,
         );
     }

@@ -23,7 +23,7 @@ use DateTimeImmutable;
  *    to normal (1 degree inside the threshold, so it does not flap at the edge), the room is empty, or the
  *    reading is stale. Only what a comfort rule did is undone; a person's change never is.
  * Nothing is switched on in an empty room. A device switched by hand (override_until later than now) and
- * a device a schedule owns at that moment are left alone. Every change goes through DeviceStateMachine
+ * a device a schedule keeps on at that moment are left alone. Every change goes through DeviceStateMachine
  * (a safety-critical device is never switched off) and is logged as source COMFORT with the reason, for
  * the activity feed.
  */
@@ -38,14 +38,14 @@ final class ComfortRunner
 
     private readonly DeviceStateMachine $machine;
 
-    /** @param (Closure(string): list<int>)|null $scheduleOwned devices a schedule owns at a moment (SCRUM-121) */
+    /** @param (Closure(string): list<int>)|null $scheduleKeptOn devices a schedule keeps on at a moment (SCRUM-121) */
     public function __construct(
         private readonly ComfortRepository $comfort,
         private readonly ClimateRepository $climate,
         private readonly RuleEngineRepository $rules,
         private readonly SettingsRepository $settings,
         private readonly DeviceStateRepository $states,
-        private readonly ?Closure $scheduleOwned = null,
+        private readonly ?Closure $scheduleKeptOn = null,
         ?DeviceStateMachine $machine = null,
     ) {
         $this->machine = $machine ?? new DeviceStateMachine();
@@ -82,7 +82,7 @@ final class ComfortRunner
      *
      * @return list<int>
      */
-    public function ownedAt(string $now): array
+    public function keptOnAt(string $now): array
     {
         return $this->plan($now)['owned'];
     }
@@ -98,13 +98,13 @@ final class ComfortRunner
         $own = $this->comfort->thresholds();
         $climate = $this->climate->latest($now);
         $occupied = array_fill_keys($this->rules->occupiedZoneIds($now), true);
-        $scheduled = $this->scheduleOwned === null ? [] : array_fill_keys(($this->scheduleOwned)($now), true);
+        $scheduled = $this->scheduleKeptOn === null ? [] : array_fill_keys(($this->scheduleKeptOn)($now), true);
 
         $changes = [];
         $owned = [];
         foreach ($this->comfort->devices() as $d) {
             if (isset($scheduled[$d['id']])) {
-                continue; // SCRUM-121: the schedule decides
+                continue; // SCRUM-121: the schedule keeps it on
             }
             $zone = $d['zone_id'];
             $cfg = $own[$zone] ?? ['hot_c' => $defaultHot, 'cold_c' => $defaultCold, 'enabled' => true];

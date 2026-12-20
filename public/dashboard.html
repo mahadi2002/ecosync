@@ -13,6 +13,7 @@
   <script src="assets/js/activity-feed.js" defer></script>
   <script src="assets/js/schedules.js" defer></script>
   <script src="assets/js/dashboard.js" defer></script>
+  <script src="assets/js/solar.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -105,6 +106,14 @@
         <p class="value" id="kpi-saved">-</p>
         <p class="sub" id="kpi-saved-sub" data-empty="Shown after the first simulation run"></p>
       </article>
+    </section>
+
+    <section class="panel" id="solar" aria-labelledby="solar-title" hidden>
+      <div class="panel-head">
+        <h2 id="solar-title">Solar</h2>
+        <span class="muted" id="solar-sub"></span>
+      </div>
+      <div id="solar-sites"></div>
     </section>
 
     <section class="feed" id="feed" aria-labelledby="feed-title" hidden>
