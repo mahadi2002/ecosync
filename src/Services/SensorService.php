@@ -7,6 +7,7 @@ use App\Exceptions\NotFoundException;
 use App\Exceptions\TooManyRequestsException;
 use App\Exceptions\UnauthorizedException;
 use App\Exceptions\ValidationException;
+use App\Repositories\ClimateRepository;
 use App\Repositories\SensorRepository;
 use DateTimeImmutable;
 
@@ -17,7 +18,8 @@ use DateTimeImmutable;
  * A key is "esk_" + 64 hex characters (32 random bytes); only its SHA-256 is stored. A key that
  * random cannot be guessed, so a fast hash is enough, and lookup is one index read per request.
  *
- * Readings: a device key sends {"device", "watts", "at"?}, a zone key {"zone", "occupied", "at"?}.
+ * Readings: a device key sends {"device", "watts", "at"?}, a zone key {"zone", "occupied"?, "at"?} with any of
+ * "temperature_c", "co2_ppm" and "pm25" too (SCRUM-123); a zone reading needs at least one value.
  * "at" is ISO 8601 with an offset, at most 1 minute ahead and 1 hour old; without it, now.
  * Watts are stored for the minute they fall in, replacing a reading already there, so the
  * dashboard, rules and reports read them like any other. 60 requests per key per minute.
@@ -30,7 +32,17 @@ final class SensorService
     public const WATTS_FACTOR = 3;
     private const KEY_PATTERN = '/^esk_[0-9a-f]{64}$/';
 
-    public function __construct(private readonly SensorRepository $sensors)
+    /** SCRUM-123: the accepted range of each room climate value (a value outside is a 400). */
+    public const CLIMATE_RANGES = [
+        'temperature_c' => [-20.0, 60.0, 'temperature_c must be a number from -20 to 60 (degrees C)'],
+        'co2_ppm' => [250.0, 10000.0, 'co2_ppm must be a number from 250 to 10000'],
+        'pm25' => [0.0, 1000.0, 'pm25 must be a number from 0 to 1000 (micrograms per m3)'],
+    ];
+
+    public function __construct(
+        private readonly SensorRepository $sensors,
+        private readonly ?ClimateRepository $climate = null,
+    )
     {
     }
 
@@ -106,12 +118,44 @@ final class SensorService
         if (($input['zone'] ?? null) !== $sensor['target']) {
             throw new UnauthorizedException('This key is not for that zone');
         }
-        if (!is_bool($input['occupied'] ?? null)) {
+        $climate = self::climateValues($input);
+        $hasOccupied = array_key_exists('occupied', $input);
+        if ($hasOccupied && !is_bool($input['occupied'])) {
             throw new ValidationException('occupied must be true or false');
         }
+        if (!$hasOccupied && $climate === []) {
+            throw new ValidationException('Send occupied, temperature_c, co2_ppm or pm25');
+        }
         $stamp = $at->format('Y-m-d H:i:s');
-        $this->sensors->storeOccupancy((int) $sensor['zone_id'], $input['occupied'], $stamp, $nowText);
+        if ($hasOccupied) {
+            $this->sensors->storeOccupancy((int) $sensor['zone_id'], $input['occupied'], $stamp, $nowText);
+        }
+        foreach ($climate as $key => $value) {
+            ($this->climate ?? new ClimateRepository())->record((int) $sensor['zone_id'], ClimateRepository::METRICS[$key], $value, 'SENSOR', $stamp);
+        }
         return ['target' => $sensor['target'], 'stored_at' => $stamp];
+    }
+
+    /**
+     * The room climate values in a zone reading, checked against CLIMATE_RANGES.
+     *
+     * @param array<string, mixed> $input
+     * @return array<string, float> only the values that were sent
+     */
+    public static function climateValues(array $input): array
+    {
+        $out = [];
+        foreach (self::CLIMATE_RANGES as $key => [$min, $max, $message]) {
+            if (!array_key_exists($key, $input)) {
+                continue;
+            }
+            $value = $input[$key];
+            if (!(is_int($value) || is_float($value)) || $value < $min || $value > $max) {
+                throw new ValidationException($message);
+            }
+            $out[$key] = (float) $value;
+        }
+        return $out;
     }
 
     /**

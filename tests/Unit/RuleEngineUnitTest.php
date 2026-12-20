@@ -655,6 +655,7 @@ final class FakeStates extends DeviceStateRepository
         bool $mayStopSafetyCritical,
         ?int $ruleId = null,
         ?string $simTime = null,
+        ?string $reason = null, // SCRUM-123: only comfort rules send one
     ): bool {
         $this->writes[] = [$deviceId, $from, $to, $source, $userId, $overrideMinutes, $mayStopSafetyCritical, $ruleId, $simTime];
         return $this->results === [] ? true : array_shift($this->results);

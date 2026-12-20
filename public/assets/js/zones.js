@@ -17,6 +17,7 @@ const CATEGORY_NAMES = {
   KITCHEN: 'Kitchen',
   WATER_PUMP: 'Water pump',
   OTHER: 'Other',
+  HEATER: 'Heater',
 };
 
 let me = null;

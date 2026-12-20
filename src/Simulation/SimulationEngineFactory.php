@@ -5,7 +5,10 @@ namespace App\Simulation;
 
 use App\AppMode;
 use App\Devices\DeviceDrivers;
+use App\Comfort\ComfortRunner;
 use App\Repositories\AlertRepository;
+use App\Repositories\ClimateRepository;
+use App\Repositories\ComfortRepository;
 use App\Repositories\DashboardRepository;
 use App\Repositories\DeviceStateRepository;
 use App\Repositories\RuleEngineRepository;
@@ -23,7 +26,8 @@ use PDO;
 
 /**
  * Builds the engine for the API files and the live tick. Each tick runs the device schedules
- * (SCRUM-121) and then the RuleEngine (SCRUM-26), and raises alerts (SCRUM-33).
+ * (SCRUM-121), the comfort rules on room temperature (SCRUM-123) and then the RuleEngine (SCRUM-26),
+ * and raises alerts (SCRUM-33).
  */
 final class SimulationEngineFactory
 {
@@ -32,18 +36,20 @@ final class SimulationEngineFactory
     {
         $alerts = new AlertService(new AlertRepository($pdo), self::afterHours($pdo));
         $schedules = self::schedules($pdo);
+        $comfort = self::comfort($pdo, static fn (string $now): array => $schedules->keptOnAt($now)); // comfort leaves a device a schedule keeps on alone
         $rules = self::rules(
             $pdo,
             static function (int $deviceId, string $ruleName, DateTimeImmutable $simTime) use ($alerts): void {
                 $alerts->safetyBlocked($deviceId, $ruleName, $simTime->format('Y-m-d H:i:s'));
             },
             true,
-            keptOn: static fn (string $now): array => $schedules->keptOnAt($now),
+            // A device a schedule (SCRUM-121) or a comfort rule (SCRUM-123) keeps on: no rule switches it off.
+            keptOn: static fn (string $now): array => array_merge($schedules->keptOnAt($now), $comfort->keptOnAt($now)),
         );
         return new SimulationEngine(
             new SimulationRepository($pdo),
             new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'),
-            new SchedulesThenRules($schedules, $rules),
+            new SchedulesThenRules($schedules, $rules, $comfort),
             alerts: $alerts,
             live: $live ?? AppMode::isLive(),
         );
@@ -97,6 +103,23 @@ final class SimulationEngineFactory
             new SettingsRepository($pdo),
             new DeviceStateRepository($pdo, DeviceDrivers::listener($pdo)),
             scheduledOn: static fn (string $now): array => $schedules->wantedOnAt($now), // SCRUM-121: on by schedule, on purpose
+        );
+    }
+
+    /**
+     * SCRUM-123: fans, ACs and heaters on room temperature. It switches real devices too (SCRUM-93).
+     *
+     * @param (\Closure(string): list<int>)|null $scheduleKeptOn devices a schedule keeps on, which comfort leaves alone
+     */
+    public static function comfort(PDO $pdo, ?\Closure $scheduleKeptOn = null): ComfortRunner
+    {
+        return new ComfortRunner(
+            new ComfortRepository($pdo),
+            new ClimateRepository($pdo),
+            new RuleEngineRepository($pdo),
+            new SettingsRepository($pdo),
+            new DeviceStateRepository($pdo, DeviceDrivers::listener($pdo)),
+            $scheduleKeptOn,
         );
     }
 
