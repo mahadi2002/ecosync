@@ -45,6 +45,17 @@ final class Migration014Test extends DatabaseTestCase
         $pdo->exec('DELETE FROM device_state_log');
     }
 
+    public function testKeepsAChangeSourceAnotherMigrationAdded(): void
+    {
+        // As if 015 (after-hours alerts, SCRUM-122) ran first.
+        $pdo = $this->pdo();
+        $pdo->exec('DELETE FROM device_state_log');
+        $pdo->exec("ALTER TABLE device_state_log MODIFY COLUMN source ENUM('MANUAL', 'RULE', 'SCENARIO', 'AFTER_HOURS') NOT NULL");
+        self::runSqlFile(dirname(__DIR__, 2) . '/database/migrations/014_device_schedules.sql');
+        self::assertSame("enum('MANUAL','RULE','SCENARIO','AFTER_HOURS','SCHEDULE')", $this->columnType('device_state_log', 'source'));
+        $pdo->exec("ALTER TABLE device_state_log MODIFY COLUMN source ENUM('MANUAL', 'RULE', 'SCENARIO', 'SCHEDULE') NOT NULL");
+    }
+
     public function testSchemaSqlAndTheMigrationAgree(): void
     {
         // schema.sql made this database; the migration must build the same table.
