@@ -23,13 +23,14 @@ CREATE TABLE IF NOT EXISTS device_schedules (
         ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
-    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'device_state_log' AND COLUMN_NAME = 'source'
-      AND COLUMN_TYPE LIKE '%SCHEDULE%');
+-- Adds SCHEDULE to the change sources the database already has (whatever other migrations added),
+-- so the order this and other migrations run in does not matter.
+SET @type := (SELECT COLUMN_TYPE FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'device_state_log' AND COLUMN_NAME = 'source');
 -- DO 0 is the no-op on the second run: unlike SELECT 1 it returns no result set.
-SET @sql := IF(@has = 0,
-    'ALTER TABLE device_state_log MODIFY COLUMN source ENUM(''MANUAL'', ''RULE'', ''SCENARIO'', ''SCHEDULE'') NOT NULL',
-    'DO 0');
+SET @sql := IF(@type LIKE '%SCHEDULE%',
+    'DO 0',
+    CONCAT('ALTER TABLE device_state_log MODIFY COLUMN source ', LEFT(@type, CHAR_LENGTH(@type) - 1), ',''SCHEDULE'') NOT NULL'));
 PREPARE s FROM @sql;
 EXECUTE s;
 DEALLOCATE PREPARE s;
