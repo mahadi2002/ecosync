@@ -59,6 +59,7 @@ final class ApplianceDeviceTest extends DatabaseTestCase
         self::assertSame(150, $fridge['rated_watt'], 'the typical watts');
         self::assertSame('TYPICAL', $fridge['watt_source']);
         self::assertSame(1, (int) $this->row($fridge['id'])['safety_critical']);
+        self::assertSame('ON', $fridge['state'], 'a fridge is running when it is added, and no rule switches it off');
     }
 
     public function testAnOperatorCannotLowerTheDefaultButTheSuperAdminCan(): void
@@ -80,6 +81,8 @@ final class ApplianceDeviceTest extends DatabaseTestCase
             $this->superAdmin()
         );
         self::assertFalse($bySuperAdmin['safety_critical']);
+        self::assertSame('ON', $byOperator['state'], 'safety-critical devices start ON');
+        self::assertSame('OFF', $bySuperAdmin['state'], 'not safety-critical: starts OFF like any other device');
     }
 
     public function testAnEntrySafeToSwitchOffIsNotSafetyCritical(): void
@@ -90,6 +93,7 @@ final class ApplianceDeviceTest extends DatabaseTestCase
         self::assertSame('FAN', $fan['category']);
         self::assertSame(80, $fan['rated_watt'], 'the label wins over the typical value');
         self::assertSame('LABEL', $fan['watt_source']);
+        self::assertSame('OFF', $fan['state'], 'a device that may be switched off starts OFF');
 
         $this->expectException(ForbiddenException::class);
         $this->service()->create(['zone_id' => 1, 'appliance_key' => 'ceiling_fan', 'name' => 'Test Fan 2', 'safety_critical' => true], $this->admin());
