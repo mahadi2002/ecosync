@@ -16,7 +16,8 @@ use App\Repositories\ZoneRepository;
  * Rooms of the default site (UIU campus) keep the rules they always had: any admin adds and edits
  * them, only the Super Admin deletes them, and a room sent with a floor number and no unit_id goes
  * to that floor's unit. Rooms of any other site are managed by the site's creator and the Super
- * Admin (SiteService::canManage).
+ * Admin (SiteService::canManage). SCRUM-125: only the Super Admin moves a room into or out of the
+ * default site; a move between two other sites needs the right to manage both.
  */
 final class ZoneService
 {
@@ -105,7 +106,8 @@ final class ZoneService
 
     /**
      * Site, unit and floor number for the zone.
-     *  - unit_id sent: that unit; the floor number defaults to the floor's sort order.
+     *  - unit_id sent: that unit; the floor number defaults to the floor's sort order. A unit of
+     *    another site moves the room to that site (SCRUM-125: see checkMove()).
      *  - no unit_id, a zone of another site being edited: it stays in its unit.
      *  - otherwise (the old way): the floor number picks the unit "Floor N" of the default site.
      *    An edit that keeps the floor number keeps the zone's unit.
@@ -126,6 +128,9 @@ final class ZoneService
             }
             $unit = $this->zones->unitPlacement($unitId) ?? throw new ValidationException('Unit not found.');
             $this->checkAccess($unit['created_by'], $unit['is_default'], $actor, false);
+            if ($existing !== null && $unit['site_id'] !== (int) $existing['site_id']) {
+                $this->checkMove((int) $existing['site_id'], $unit['is_default'], $actor);
+            }
             $floor = $floorSent ? self::floor($input) : $unit['sort_order'];
             return [$unit['site_id'], $unit['unit_id'], $floor];
         }
@@ -142,6 +147,23 @@ final class ZoneService
         }
         $place = $this->zones->defaultUnitForFloor($floor);
         return [$place['site_id'], $place['unit_id'], $floor];
+    }
+
+    /**
+     * SCRUM-125: a room that moves to another site. Into or out of the default site (UIU campus):
+     * the Super Admin only, so an Operator cannot take a campus room into a place of their own.
+     * Between two other sites: whoever may manage both, which update() and checkAccess() have
+     * already checked. No actor means an internal call.
+     */
+    private function checkMove(int $fromSiteId, bool $toDefault, ?User $actor): void
+    {
+        if ($actor === null || $actor->isSuperAdmin()) {
+            return;
+        }
+        $fromDefault = $this->zones->siteAccess($fromSiteId)['is_default'] ?? false;
+        if ($fromDefault || $toDefault) {
+            throw new ForbiddenException('Only the Super Admin can move a room into or out of UIU campus.');
+        }
     }
 
     private function requireSiteAccess(int $siteId, ?User $actor, bool $deleting): void

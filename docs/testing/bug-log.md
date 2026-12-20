@@ -57,6 +57,7 @@ Found before the formal test runs, by code review, the automated checks or the s
 | 19 Dec 2026 | Zones | The phone-only Details cell in the devices table had no column header | Accessibility audit (SCRUM-81), Lighthouse | Minor | SCRUM-118: a screen-reader-only "Details" header |
 | 19 Dec 2026 | Alerts | Read alerts were faded to 70%, so their grey text failed 4.5:1 contrast | Accessibility audit (SCRUM-81), Lighthouse and axe | Minor | SCRUM-119: read alerts keep full contrast; unread ones are bold and labelled |
 | 19 Dec 2026 | Rules | A charger paused at high carbon was never restarted, and a raised setpoint was never put back | Report review | Minor | Comfort rules 6 to 8 (SCRUM-90) |
+| 20 Dec 2026 | Zones, dashboard (places) | An Operator could move a UIU campus room or device into their own place, and switch devices in a place someone else created | Manual test TC-48 (SCRUM-60) | Major | SCRUM-125: moves into or out of UIU campus are Super Admin only, and manual switching follows the place's edit rule; test `PlaceMovesTest` |
 
 ## Accepted (known limitations)
 
