@@ -17,7 +17,7 @@ $('signup-form').addEventListener('submit', async (event) => {
   try {
     const user = await Api.post('api/auth/signup.php', Object.fromEntries(new FormData(form)));
     form.hidden = true;
-    $('intro').hidden = true;
+    if ($('intro')) $('intro').hidden = true; // the online demo has no intro line (SiteBuilder drops it)
     showMessage(user.status === 'ACTIVE'
       ? 'Account created. You can log in now.'
       : 'Account created. You can log in after a Super Admin approves it.', false);
