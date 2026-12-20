@@ -438,6 +438,8 @@ const Api = (() => {
         return whatIf(data, body ?? {});
       case 'GET api/setup.php': // SCRUM-112: the wizard saves places, so the online demo leaves its link hidden
         throw fail(404, 'Not in the online demo');
+      case 'GET api/comfort.php': // SCRUM-123: the recorded day has no room readings, so the Zones page hides comfort
+        throw fail(404, 'Not in the online demo');
       case 'GET api/schedules.php': // SCRUM-121: the recorded day has no schedules, and the visitor may not add one
         return { schedules: [], sun: null, can_manage_sites: [] };
       case 'GET api/sensor-keys.php': // CR-001: the demo visitor is an Operator, like the app answers it
@@ -445,7 +447,7 @@ const Api = (() => {
       default:
         break;
     }
-    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && /^api\/(zones|devices|rules|schedules|savings\/run|auth\/logout)\.php$/.test(path)) {
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && /^api\/(zones|devices|rules|schedules|comfort|savings\/run|auth\/logout)\.php$/.test(path)) {
       throw fail(403, 'Not available in the demo');
     }
     console.error(`demo-api: no recorded answer for ${route}`);

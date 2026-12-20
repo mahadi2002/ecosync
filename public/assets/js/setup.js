@@ -14,7 +14,7 @@ const HOME_ROOMS = [['Bedroom', 'HOME_ROOM'], ['Living room', 'HOME_ROOM'], ['Ki
 const OFFICE_ROOMS = [['Office room', 'OFFICE'], ['Meeting room', 'OFFICE'], ['Reception', 'OFFICE'], ['Server room', 'OFFICE']];
 // A starting guess for hours a day; the user changes it.
 const HOURS_BY_KEY = { refrigerator: 24, deep_freezer: 24, wifi_router: 24, cctv_dvr: 24, medical_equipment: 24, microwave: 0.5, electric_kettle: 0.5, clothes_iron: 0.5, rice_cooker: 1, geyser: 1, washing_machine: 1, water_pump: 1 };
-const HOURS_BY_CATEGORY = { FAN: 8, LIGHTING: 6, HVAC: 6, ENTERTAINMENT: 4, IT_LOAD: 8, REFRIGERATION: 24, KITCHEN: 1, WATER_PUMP: 1, EV_CHARGER: 3, OTHER: 2 };
+const HOURS_BY_CATEGORY = { FAN: 8, LIGHTING: 6, HVAC: 6, ENTERTAINMENT: 4, IT_LOAD: 8, REFRIGERATION: 24, KITCHEN: 1, WATER_PUMP: 1, EV_CHARGER: 3, OTHER: 2, HEATER: 4 };
 const LIMITS = { count: 50, hours: 24, minWatts: 1, maxWatts: 20000 };
 
 let me = null;

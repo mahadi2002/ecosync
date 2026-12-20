@@ -565,3 +565,10 @@ dialog.schedule-dialog .edit-row input[type="time"] { flex: 0 0 8.5rem; }
 .device-info .link-button:hover { color: var(--text); }
 .device-info .link-button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 4px; }
 .badge.schedule { max-width: 100%; border-radius: 10px; background: var(--surface-2); white-space: normal; }
+
+/* SCRUM-123: room temperature, CO2 and PM2.5 on a zone card, and the comfort settings on Zones */
+.zone-climate { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 16px; border-bottom: 1px solid var(--border); font-size: .875rem; color: var(--text-2); }
+.climate-value { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.climate-high { color: var(--high); font-weight: 700; }
+.badge.climate-warn { background: var(--high-soft); color: var(--high); border-color: transparent; white-space: normal; }
+.comfort-table input[type="number"] { width: 6rem; }

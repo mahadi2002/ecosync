@@ -19,7 +19,7 @@ const ActivityFeed = (() => {
     li.className = `feed-item feed-${item.kind === 'toggle' ? 'toggle' : 'rule'}`;
     const tag = document.createElement('span');
     tag.className = 'badge';
-    tag.textContent = { rule: 'Rule', schedule: 'Schedule' }[item.kind] || 'Toggle';
+    tag.textContent = { rule: 'Rule', schedule: 'Schedule', comfort: 'Comfort' }[item.kind] || 'Toggle';
     const text = document.createElement('span');
     text.className = 'feed-text';
     text.textContent = item.text;
