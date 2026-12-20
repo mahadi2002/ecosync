@@ -29,7 +29,7 @@ class DashboardRepository
                                         WHERE o.zone_id = z.id AND o.sim_time <= s.sim_time
                                         ORDER BY o.sim_time DESC, o.id DESC LIMIT 1), 0)
                     END AS occupied,
-                    z.site_id, st.name AS site_name, f.id AS floor_id, f.label AS floor_name,
+                    z.site_id, st.name AS site_name, st.type_label AS site_type_label, f.id AS floor_id, f.label AS floor_name,
                     z.unit_id, u.name AS unit_name
              FROM zones z
              LEFT JOIN sim_state s ON s.id = 1

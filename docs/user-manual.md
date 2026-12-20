@@ -116,8 +116,13 @@ dashboard. It is a guided wizard with five steps, and nothing is saved until the
 to the dashboard, and the dashboard's **Set up a place** button (next to "Zones and devices") opens it again later,
 for example to add a second place.
 
-1. **Type:** choose Home, Flat, Office floor, Office building or Society, then click **Next**. To look around first,
-   click **Try with a sample flat**: it fills every step with a two-room flat that you can change.
+1. **Type:** choose Home, Flat, Office floor, Office building, Society or **Something else**, then click **Next**.
+   - For a home or a flat, also choose **Whole home** or **One room**. One room asks only for the room's name, skips
+     the rooms step, and saves just that room.
+   - For something else, type what kind of place it is, for example "Mosque". The dashboard shows it next to the
+     place's name.
+   - To look around first, click **Try with a sample flat**: it fills every step with a two-room flat that you can
+     change.
 
 ![Step 1, the type of place, with Try with a sample flat boxed](user-manual/06-wizard-type.png)
 
@@ -134,6 +139,8 @@ for example to add a second place.
 
 4. **Appliances:** for each room, pick an appliance from the list. Then set **How many**, the **Watts (W)** and the
    **Hours a day** it runs.
+   - To find an appliance quickly, type in **Find an appliance**, for example "fan" or "ফ্যান". The list below then
+     shows only the matches. The list has more than 90 common household and office items.
    - The watts start at a typical value. Change them to the number on the appliance's label if you can. **Where do I
      find this?** shows where the label is.
    - If the label shows only amps, tick **My label shows amps (A), not watts**. EcoSync then uses 220 × A, marked as
