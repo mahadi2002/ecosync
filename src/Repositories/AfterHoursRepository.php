@@ -167,6 +167,20 @@ final class AfterHoursRepository
         return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
     }
 
+    /**
+     * One after-hours pass at a time: two dashboards ticking together must not both raise an alert
+     * for the same device (SCRUM-122). False when another pass holds the lock; it is not waited for.
+     */
+    public function tryLock(): bool
+    {
+        return (int) $this->pdo->query("SELECT GET_LOCK('ecosync_after_hours', 0)")->fetchColumn() === 1;
+    }
+
+    public function unlock(): void
+    {
+        $this->pdo->query("SELECT RELEASE_LOCK('ecosync_after_hours')");
+    }
+
     /** Sets the switch-off time of a pending alert that has none (its device was marked after the alert came). */
     public function setDeadline(int $alertId, string $deadline): void
     {
