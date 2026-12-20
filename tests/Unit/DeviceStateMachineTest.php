@@ -12,12 +12,12 @@ use PHPUnit\Framework\TestCase;
 final class DeviceStateMachineTest extends TestCase
 {
     private const STATES = ['ON', 'OFF', 'THROTTLED', 'PAUSED'];
-    private const SOURCES = ['MANUAL', 'RULE', 'SCENARIO'];
+    private const SOURCES = ['MANUAL', 'RULE', 'SCENARIO', 'SCHEDULE'];
 
     /** Sources allowed for an EV charger, by "from>to". */
     private const EV_ALLOWED = [
-        'OFF>ON' => ['MANUAL', 'RULE'],
-        'ON>OFF' => ['MANUAL', 'RULE'],
+        'OFF>ON' => ['MANUAL', 'RULE', 'SCHEDULE'],
+        'ON>OFF' => ['MANUAL', 'RULE', 'SCHEDULE'],
         'ON>THROTTLED' => ['RULE'],
         'ON>PAUSED' => ['RULE'],
         'THROTTLED>ON' => ['RULE'],
@@ -84,6 +84,21 @@ final class DeviceStateMachineTest extends TestCase
     public function testManualSwitchOfARuleOnlyTransitionSaysByHand(): void
     {
         $this->assertSame('A ON device cannot be switched THROTTLED by hand', DeviceStateMachine::refusal('ON', 'THROTTLED', 'EV_CHARGER', false, 'MANUAL'));
+    }
+
+    public function testAScheduleNeverSwitchesOffASafetyCriticalDevice(): void
+    {
+        // SCRUM-121: a schedule may switch a safety-critical device on, never off.
+        self::assertNull(DeviceStateMachine::refusal('OFF', 'ON', 'IT_LOAD', true, 'SCHEDULE'));
+        self::assertSame(
+            'A safety-critical device cannot be changed to OFF by SCHEDULE',
+            DeviceStateMachine::refusal('ON', 'OFF', 'IT_LOAD', true, 'SCHEDULE')
+        );
+        self::assertSame(
+            'A PAUSED device cannot be changed to ON by SCHEDULE',
+            DeviceStateMachine::refusal('PAUSED', 'ON', 'EV_CHARGER', false, 'SCHEDULE'),
+            'a paused EV charger belongs to the rules'
+        );
     }
 
     public function testScenarioSourceIsNamedInTheRefusal(): void
