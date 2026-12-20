@@ -114,9 +114,16 @@ const Schedules = (() => {
     dialog.append(form);
     document.body.append(dialog);
 
-    const close = () => { dialog.close(); dialog.remove(); };
+    // SCRUM-81 pattern: closing puts focus back on this device's Schedule button, even when the
+    // dashboard redrew it while the dialog was open (the button that opened it is then gone).
+    const opener = document.activeElement;
+    const returnFocus = () => {
+      const again = document.querySelector(`button[data-schedule-device="${device.id}"]`);
+      (opener?.isConnected ? opener : again)?.focus();
+    };
+    const close = () => { dialog.close(); dialog.remove(); returnFocus(); };
     cancel.addEventListener('click', close);
-    dialog.addEventListener('cancel', () => dialog.remove());
+    dialog.addEventListener('cancel', () => { dialog.remove(); setTimeout(returnFocus, 0); });
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
