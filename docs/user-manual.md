@@ -354,7 +354,9 @@ For a one-page summary, open **Weekly summary** from the link under the button. 
 
 The **Monthly summary** (the button next to Weekly summary) does the same for a whole month: the energy, CO2 and
 cost, a row for each week and each day, the busiest day, and the energy per device. A device's energy is marked
-**measured** when its sensor reported in that period, and **estimated** (from its label watts) otherwise.
+**measured** when its sensor reported in that period, and **estimated** (from its label watts) otherwise. On a phone,
+days with no energy are left out of the day list, with a note saying how many; the chart above it still shows every
+day, and a computer or a printout lists them all.
 
 ![Monthly summary, with Month and Print or save as PDF boxed](user-manual/30-monthly.png)
 
