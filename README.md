@@ -428,7 +428,7 @@ Devices have ten categories: `HVAC`, `LIGHTING`, `EV_CHARGER`, `IT_LOAD`, and fo
 - `amps`: for a label that shows only A, the watts are 220 x A, rounded (`AMPS_ESTIMATE`). 0.5 A is saved as 110 W. It is rough for motors such as fans, pumps and fridges.
 - neither, with `appliance_key`: the catalogue's typical watts (`TYPICAL`).
 
-`appliance_key` also fills in the name and category when they are left out. An entry with `auto_off_safe: false` (fridge, freezer, water pump, medical equipment and a few more) makes the new device safety-critical, so no rule switches it off. Only the Super Admin can turn that off, by sending `safety_critical: false`.
+`appliance_key` also fills in the name and category when they are left out. An entry with `auto_off_safe: false` (fridge, freezer, water pump, medical equipment and a few more) makes the new device safety-critical, so no rule switches it off. Only the Super Admin can turn that off, by sending `safety_critical: false`. A new device starts OFF, except a safety-critical one (from the catalogue or set by the Super Admin), which starts ON.
 
 ## Real devices (SCRUM-93)
 

@@ -50,6 +50,8 @@ final class DeviceService
      * category and typical watts that the request leaves out. An entry that is not safe to switch
      * off (a fridge, a medical device) makes the device safety-critical unless the Super Admin
      * says otherwise. Watts come from rated_watt (the label), or from amps as 220 x A.
+     * A new device starts OFF, except a safety-critical one, which starts ON: a fridge added in the
+     * set-up wizard is running already, and no rule may switch it off, so OFF would never be true.
      *
      * @param array<string, mixed> $input
      * @return array<string, mixed>
@@ -74,7 +76,8 @@ final class DeviceService
             ? (int) (bool) $input['safety_critical']
             : $safeByDefault;
 
-        $id = $this->devices->create($zoneId, $name, $category, $ratedWatt, $priority, $safetyCritical, $wattSource);
+        $state = $safetyCritical === 1 ? 'ON' : 'OFF';
+        $id = $this->devices->create($zoneId, $name, $category, $ratedWatt, $priority, $safetyCritical, $wattSource, $state);
 
         return $this->devices->findById($id) ?? [];
     }
