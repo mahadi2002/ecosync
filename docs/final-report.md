@@ -1,7 +1,7 @@
 # EcoSync: final report (draft)
 
 > SCRUM-45 draft, 2026-12-18. Owner: Mahadi Hasan Tanmay. Nushrat Shormi does evidence, formatting and proofreading (SCRUM-62).
-> Sections marked **TO FILL** wait for work that has not happened yet: the 7 manual cases that need a browser, phone or lab laptop (SCRUM-60), the student trial (SCRUM-43), the device run (SCRUM-71) and the checked references (SCRUM-72). Updated 19 December 2026: design decisions as ADRs (§3.3), the process with counts from GitHub (§8) and the evaluation against every requirement (§9).
+> Sections marked **TO FILL** wait for work that has not happened yet: the 13 manual cases that need a browser, phone, stopwatch or lab laptop (SCRUM-60), the student trial (SCRUM-43), the rest of the device run (phones, Firefox, the Eco Board at 3 m and the QR check-in from a phone camera, SCRUM-71), updated diagrams, the test and coverage totals from CI on the final `main`, the Jira sprint dates and screenshots, and the checked references (SCRUM-72). Updated 19 December 2026: design decisions as ADRs (§3.3), the process with counts from GitHub (§8) and the evaluation against every requirement (§9). Updated 20 December 2026: schedules (SCRUM-121), after-hours alerts (SCRUM-122), rooftop solar and the yearly report (SCRUM-124), the wizard's new choices (SCRUM-120), the place move and switching rule (SCRUM-125), and the manual and device test results (SCRUM-60, SCRUM-71).
 > If the instructor gives a template, move these sections into it. The content stays the same.
 > Savings numbers come from `main` on 19 December 2026, after SCRUM-76, SCRUM-77 and SCRUM-90.
 
@@ -22,13 +22,16 @@ The UIU campus floor is the first pilot place on the platform. Everything measur
 
 ### 1.3 Scope
 **Built in this course:**
-- Places: a site of type home, flat, office floor, office building, society or campus, with floors, units and rooms (SCRUM-110). A set-up wizard creates a place, its rooms and appliances in one step, with a kWh and bill estimate (SCRUM-112). The appliance list covers common Bangladeshi household and office items with typical label watts; a device's watts come from the label, from its amps, or from the typical value (SCRUM-111).
+- Places: a site of type home, flat, office floor, office building, society, campus or "something else" (the user types their own word for it, such as "Mosque"), with floors, units and rooms (SCRUM-110, SCRUM-120). A set-up wizard creates a place, its rooms and appliances in one step, with a kWh and bill estimate (SCRUM-112). A home or flat is set up as the whole home or as one room (SCRUM-120). The appliance catalogue has 93 common Bangladeshi household and office items with typical label watts, and each appliance row has a search box that finds an item by its English or Bangla name (SCRUM-120); a device's watts come from the label, from its amps, or from the typical value (SCRUM-111).
+- Schedules: a device switches on and off at set times on chosen days, or from dusk to dawn, with sunset and sunrise worked out offline from `LAT` and `LON` in `.env` (SCRUM-121).
+- After-hours alerts: outside a place's working hours, every device still on gets an alert that is answered with **Keep on** or **Turn off**. A device is switched off when nobody answers only if it is ticked on the Zones page, and a Keep on is never overruled (SCRUM-122).
+- Rooftop solar: a place's panel size in kW and an optional battery in kWh, with a solar estimate on the dashboard and in the monthly report, replaced by an inverter's own readings when it sends them (SCRUM-124). A yearly report adds up the twelve monthly reports (SCRUM-124).
 - The pilot: the site "UIU campus" with five seeded zones (Room 301, Room 302, Lab 4, Faculty Office and the Parking EV Bay) and 13 devices.
 - Devices are **simulated** by default: a scenario CSV plays one day minute by minute, and three pilot days ship (weekday, exam week, holiday). In live mode (CR-001) a device or zone with a real sensor uses its readings instead (HTTPS API with a key, or MQTT), and plugs with an MQTT driver are switched for real, tested with a local broker (SCRUM-93).
 - Occupancy comes from the scenario and from QR check-ins (a phone scans the room's QR code).
 - Weather (Open-Meteo) and grid carbon (Electricity Maps) are live when reachable. Otherwise the last known values are shown with their time.
-- Reports: the savings comparison per rule, the weekly and monthly reports, the what-if planner and the "best time to run" card.
-- Roles: **Super Admin** (one account, approves others) and **Admin/Operator**. A user who creates a place manages its devices.
+- Reports: the savings comparison per rule, the weekly, monthly and yearly reports, the what-if planner and the "best time to run" card.
+- Roles: **Super Admin** (one account, approves others) and **Admin/Operator**. A place is changed by the user who created it and by the Super Admin: its floors, units, rooms, devices, schedules, working hours and solar size. In the UIU campus any Admin/Operator adds and edits rooms and devices, as before. Moving a room or device into or out of the UIU campus is for the Super Admin only, and switching a device by hand follows the same rule as editing it (SCRUM-125).
 
 **Planned in January 2027, before the user trial:** room temperature, CO2 and air-quality sensors with comfort rules (SCRUM-123).
 
@@ -53,8 +56,8 @@ Roles confirmed by the team lead on 18 December 2026.
 
 | Role | Can |
 |---|---|
-| Super Admin | Everything. Approves sign-ups, edits rules, deletes zones and devices, runs the savings comparison, and is the only role that can switch off a safety-critical device by hand. |
-| Admin/Operator | Sees the dashboard, zones, reports, alerts and rules. Switches normal devices and runs the simulation. |
+| Super Admin | Everything. Approves sign-ups, edits rules, deletes zones and devices, runs the savings comparison, controls the simulation (play, pause, speed, step, reset), changes any place, and is the only role that can switch off a safety-critical device by hand, move a room or device into or out of the UIU campus, or set schedules and working hours for the UIU campus. |
+| Admin/Operator | Sees the dashboard, zones, reports, alerts and rules, and every place. Switches normal devices in the UIU campus and in the places they created, and answers the after-hours alerts for those devices. Sets up their own places with the wizard and changes them: floors, units, rooms, devices, schedules, working hours and solar size. Sees the simulation clock but cannot control it. |
 | Visitor (no login) | Sees the public Eco Board (totals only) and checks in to a room with its QR code. |
 
 ### 2.2 Functional requirements
@@ -79,7 +82,7 @@ Roles confirmed by the team lead on 18 December 2026.
 | FR-16 | A savings report: the same day with automation off and on, in kWh, kg CO2 and BDT. | `SavingsCalculator`, `reports.html` | Done |
 | FR-17 | Energy readings per device per simulated minute. | `energy_readings` | Done (PR #27) |
 | FR-18 | A public Eco Board: a read-only lobby screen that anyone can open without logging in. It shows totals only, with no emails, tokens or device names. | `api/public/ecoboard.php`, `EcoBoardService`, `ecoboard.html` | Done (PR #21) |
-| FR-19 | Places above rooms: a site has floors, a floor has units, and every room is in one unit. The user who created a place and the Super Admin change its floors, units, rooms and devices; everyone else gets 403. | `api/sites.php`, `api/floors.php`, `api/units.php`, `SiteService`, migration `012` | Done (SCRUM-110) |
+| FR-19 | Places above rooms: a site has floors, a floor has units, and every room is in one unit. The user who created a place and the Super Admin change its floors, units, rooms and devices; everyone else gets 403. Moving a room or device into or out of the UIU campus is for the Super Admin only, and switching a device by hand follows the same rule as editing it. | `api/sites.php`, `api/floors.php`, `api/units.php`, `SiteService`, `ZoneService`, `DeviceService`, `DeviceToggleService`, migration `012` | Done (SCRUM-110, SCRUM-125) |
 | FR-20 | Appliance categories for homes and offices, with the watts from the label, from amps (220 x A) or the catalogue's typical value, and a monthly energy report. | `DeviceCategories`, `DeviceService`, `api/reports/monthly.php`, `monthly.html`, migration `013` | Done (SCRUM-111) |
 | FR-21 | A set-up wizard: the type of place (home or flat, whole or one room; office floor or building; society; something else), its floors, units and rooms, and appliances from a searchable catalogue whose watts fill in and can be changed, saved in one go with an estimate. | `api/setup.php`, `SetupService`, `api/appliances.php`, `setup.html`, migration `017` | Done (SCRUM-112, SCRUM-120) |
 | FR-22 | Device schedules: on and off at set times on chosen days, or from dusk to dawn, with every change logged. | `api/schedules.php`, `ScheduleService`, `ScheduleRunner`, migration `014` | Done (SCRUM-121) |
@@ -121,6 +124,8 @@ How conflicts resolve, in order:
 2. **Lower priority number wins.**
 3. **A manual switch wins** for `override_minutes` (60) of simulated time.
 
+Schedules and after-hours alerts sit beside the rules (SCRUM-121, SCRUM-122). Each tick runs the schedules first and then the rules. While a schedule keeps a device on, no rule switches it off, and rule 5 also brings back a light that a schedule switched off. A manual switch wins over a schedule for the same 60 minutes. A device that its schedule wants on gets no after-hours alert. Neither a schedule nor an unanswered after-hours alert ever switches off a safety-critical device.
+
 Known limits:
 - Rule 2 raises each running AC from 24 °C to 26 °C once (`devices.setpoint_c`, migration 006). The saving is an estimate: 6 % less AC power per °C above 24 °C.
 - Rule 8 uses the outdoor temperature from the weather API as a stand-in for a room sensor.
@@ -141,15 +146,30 @@ MariaDB               schema.sql + seed.sql + migrations/
 
 CI (GitHub Actions) runs PHPUnit on PHP 8.1 and 8.2 with MariaDB for every pull request, plus a coverage job and PHPStan (§8.5).
 
+The platform features follow the same layers. Schedules: `api/schedules.php`, `ScheduleService`, `ScheduleRepository`, with `ScheduleRunner`, `ScheduleWindow` and `SunTimes` in `src/Schedules`; each tick runs them before the rules (`SchedulesThenRules`). After-hours alerts: `api/after-hours.php`, `AfterHoursService`, `AfterHoursRepository` and `WorkingHours` (`src/AfterHours`), called from `AlertService` on each tick. Solar and the yearly report: `api/solar.php`, `api/solar-readings.php`, `api/reports/yearly.php`, `SolarService`, `SolarReportService`, `YearlyReportService`, `SolarRepository` and `SolarMath` (`src/Solar`). New pages: `yearly.html`; the schedule form, the after-hours banner and the solar panel are parts of the existing pages.
+
 ### 3.2 Diagrams
 All diagrams are in `docs/diagrams/`. The `.mmd` Mermaid sources sit next to the PNGs.
 
-| Diagram | File |
-|---|---|
-| Use case | `docs/diagrams/use-case.png` |
-| Class | `docs/diagrams/class-diagram.png` |
-| ER | `docs/diagrams/er-diagram.png` (new in this draft, checked against the real columns) |
-| Device state | `docs/diagrams/device-state.png` (new in this draft) |
+| Diagram | File | Last changed |
+|---|---|---|
+| Use case | `docs/diagrams/use-case.png` | 17 December 2026: FR-01 to FR-18 only, and "4 rules" |
+| Class | `docs/diagrams/class-diagram.png` | 17 December 2026: no site, schedule, after-hours or solar classes |
+| ER | `docs/diagrams/er-diagram.png` | 19 December 2026 (SCRUM-110): has sites, floors and units, but not the tables and columns below |
+| Device state | `docs/diagrams/device-state.png` | 18 December 2026: shows the MANUAL and RULE sources only |
+
+All four diagrams are older than the platform features. **TO FILL: update the use case, class, ER and device state diagrams** for FR-19 to FR-25, the tables below and the SCHEDULE and AFTER_HOURS sources.
+
+Tables and columns added after the diagrams (`database/schema.sql`; an existing database gets them from the migration):
+
+| Migration | Ticket | Adds |
+|---|---|---|
+| `014_device_schedules.sql` | SCRUM-121 | table `device_schedules` (one per device: `days`, `on_at`, `off_at` as HH:MM, DUSK or DAWN, `enabled`, `handled_until`); change source `SCHEDULE` in `device_state_log` |
+| `015_after_hours.sql` | SCRUM-122 | table `site_hours` (a place's `work_start`, `work_end`, `work_days`, `grace_minutes`); `devices.auto_off_after_hours`; on `alerts`: `action_status`, `deadline`, `keep_until`, `answered_by`, `answered_at`; change source `AFTER_HOURS`; settings `working_days` and `after_hours_grace_minutes` |
+| `017_site_type_other.sql` | SCRUM-120 | site type `OTHER` and `sites.type_label` |
+| `018_site_solar.sql` | SCRUM-124 | `sites.solar_kw` and `sites.battery_kwh`; tables `site_solar_readings` (inverter watts per place) and `solar_radiation_hours` (the sunlight of each simulated hour, from the scenario or the weather API) |
+
+There is no migration 016. The ER diagram also leaves out `sensor_keys` and `demo_snapshot` (CR-001).
 
 ![Use case](diagrams/use-case.png)
 ![Class diagram](diagrams/class-diagram.png)
@@ -161,6 +181,7 @@ Device state rules, which the diagram cannot show:
 - A RULE never moves a safety-critical device away from ON.
 - A manual switch-off of a safety-critical device needs the Super Admin.
 - A SCENARIO source never changes a device state.
+- A SCHEDULE source switches between OFF and ON only (SCRUM-121). An AFTER_HOURS source only switches a device off (SCRUM-122). Neither switches off a safety-critical device.
 
 ### 3.3 Design decisions
 Each entry is a short architecture decision record (ADR): the context, the decision, and what follows from it. The source line names the files the entry is based on.
@@ -212,6 +233,7 @@ What EcoSync can detect about a room and the grid, and how each value gets in. R
 | Power per device (watts) | A meter or smart plug (`{"device": "AC-301", "watts": 1480}`, or MQTT `ecosync/<device>/watts`; Tasmota energy messages are understood) | A Tasmota or Shelly smart plug for small loads; a clamp meter for ACs |
 | Outside weather: temperature, cloud cover, sunlight | Open-Meteo (free, no key), cached for 5 minutes | None |
 | Grid carbon intensity | Electricity Maps, or a fixed sample value without a key; the scenario file in the simulation | None |
+| Rooftop solar output (watts) | An inverter posts its watts with the sensor key of any device or room in its place (`POST api/solar-readings.php`, SCRUM-124); without readings, an estimate from the panel size and the sunlight | A solar inverter that can send HTTP requests |
 
 Not measured: room temperature, humidity, light level and indoor CO2. Each would need a new reading type and a rule that uses it (section 10).
 
@@ -221,11 +243,15 @@ Not measured: room temperature, humidity, light level and indoor CO2. Each would
 - **Public pages** (Eco Board, check-in) show totals only: no emails, tokens or device names. A test checks the Eco Board JSON for each of these.
 - **Scenario-driven carbon and sunshine** (SCRUM-89). A scenario row such as `17:00,carbon,grid,680` wins over the live API while the simulation runs. The value is read from the file at the simulated time, so nothing is stored and Reset clears it.
 - **Savings per rule** (SCRUM-78). Each device's saving goes to the one rule that changed it in the automated replay; a device changed by two rules is reported as "Combined effects" instead of being guessed, so the rows always add up to the total.
+- **Schedules** (SCRUM-121). A schedule says what a device's state should be inside its window, not only when to switch, so a jump of the simulated clock past the on time still ends with the device on. At the end of a window it switches the device off once; `handled_until` keeps a window's switch-off from acting twice. The savings replay and the what-if planner run the rules alone, so schedules are not part of the saving.
+- **After-hours alerts** (SCRUM-122). The after-hours pass takes a database lock, so two dashboards ticking at once raise one alert per device (fix 0230a6d). An answer, or the pass that switches off a device nobody answered for, first claims the alert and only then switches the device, so a second answer gets 409; Reset closes unanswered alerts and ends every Keep on, because the simulated clock never passes midnight (fix d21588c). Turn off is a normal manual switch, so the log names the person.
+- **Solar** (SCRUM-124). Solar power (kW) = size (kW) x sunlight (W/m2) / 1000 x 0.75, the performance ratio for heat, dust, wiring and inverter losses (`SolarMath`). Only solar used on the place counts as grid energy avoided; a battery moves the surplus to the evening of the same day. An inverter reading counts until the next one for at most 10 minutes, and the minutes of an hour that no reading covers are estimated (fix 59dcbbd). The yearly report calls the monthly report for each month, so every yearly total is the sum of the months.
 
 ## 5. Testing
 
 ### 5.1 Automated tests (PHPUnit)
 - 1,087 tests, 3,506 assertions, 10 skipped. All pass on `main` (19 December 2026, GitHub Actions CI run 50530338582 on commit 489ab19).
+- Since that run, 19 test files were added for the platform features: `ScheduleWindowTest`, `ScheduleRunnerTest`, `ScheduleServiceTest`, `SchedulesApiTest` and `Migration014Test` (schedules); `WorkingHoursTest`, `AfterHoursServiceTest`, `AfterHoursKeepOnTest`, `AfterHoursFollowupsTest`, `AfterHoursApiTest` and `Migration015Test` (after-hours alerts); `SetupChoicesTest` and `Migration017Test` (the wizard's choices); `SolarMathTest`, `SolarReportTest`, `SolarFollowupsTest`, `SolarApiTest` and `Migration018Test` (solar and the yearly report); and `PlaceMovesTest` (SCRUM-125). Counted in the files on `main` at 572e39a: 104 test files under `tests/` with 810 test methods (`grep -c "public function test"` over every `*Test.php`), against 85 files and 690 methods at 489ab19. A method with a data provider runs once per data row, so CI's count of tests is higher than the count of methods. **TO FILL:** tests, assertions and skips from the CI run on the final `main`.
 - They run in CI on every pull request, on PHP 8.1 and 8.2 with MariaDB.
 - Every new feature is merged with a regression proof: the new test was shown to fail with the change removed.
 
@@ -245,7 +271,7 @@ Measured with PCOV on `main` (1,087 tests, the same CI run):
 | `RuleService` | 97.78% (44 / 45) |
 | `SavingsCalculator` | 97.51% (196 / 201) |
 
-Measured on 19 December 2026. CI fails a pull request when line coverage drops below 85%, or when `RuleEngine` or `DeviceStateMachine` loses a covered line (`bin/coverage-gate.php`, SCRUM-80). CI also runs PHPStan at level 6 on `src/` and `public/api/`, with no baseline.
+Measured on 19 December 2026, before the platform features of SCRUM-120 to SCRUM-125 were merged. **TO FILL:** the coverage from the CI coverage job on the final `main`. CI fails a pull request when line coverage drops below 85%, or when `RuleEngine` or `DeviceStateMachine` loses a covered line (`bin/coverage-gate.php`, SCRUM-80). CI also runs PHPStan at level 6 on `src/` and `public/api/`, with no baseline.
 
 NFR-06 is met: the rule engine and state machine are well above 80%.
 
@@ -281,10 +307,10 @@ Every page was checked with Playwright at 390x844 (phone) and 1920x1080 (lobby s
 ### 5.5a Security and live-mode checks
 [`docs/testing/live-site-checks.md`](testing/live-site-checks.md) (SCRUM-103): the app in live mode on the laptop (there is no live server) and the showcase site, on a fresh install on 19 December 2026. It covers the demo account's limits, the readings API (401 for a missing, wrong, revoked or other device's key, 413 over 2 KB, 429 over 60 a minute), the seeded password change, the login lockout, 401 without a session, 403 without the CSRF token, and the site's security headers.
 
-26 checks, 25 passed, 1 left for a person. One check failed at first: changing a password did not end sessions already signed in with the old one. That was fixed in SCRUM-108 (a session now keeps a digest of the password hash it logged in with, so the next call after a change gets 401) and the check passed on a rerun. The HTTP to HTTPS redirect and HSTS on the site's domain passed after SCRUM-106. The one left needs a browser: the securityheaders.com grade.
+26 checks, 25 passed, 1 left for a person. One check failed at first: changing a password did not end sessions already signed in with the old one. That was fixed in SCRUM-108 (a session now keeps a digest of the password hash it logged in with, so the next call after a change gets 401) and the check passed on a rerun. The HTTP to HTTPS redirect and HSTS on the site's domain passed after SCRUM-106. SCRUM-103 is Done: the site also sends `X-Frame-Options` and `Permissions-Policy` (PR #89). The one left needs a browser: the securityheaders.com grade (check S4).
 
 ### 5.6 Manual test cases
-[`docs/testing/manual-test-cases.md`](testing/manual-test-cases.md): 81 cases covering FR-01 to FR-25 and NFR-01 to NFR-07, 26 of them negative. The first 42 (FR-01 to FR-18 and the NFRs) were run through the API on a fresh install on 19 December 2026: 35 run, all 35 passed. TC-11 (a zone name sent as a list) failed at first with a server error; it was logged as SCRUM-107, fixed (PR #71) and passed when run again. The 39 cases for the platform features (FR-19 to FR-25) were run the same way on 20 December 2026: 33 run, 32 passed. TC-48 failed: an Operator could move a UIU campus room or device into their own place. It was logged as SCRUM-125. 13 cases need a browser, a phone, a stopwatch (NFR-02) or a lab laptop and are still to run. **TO FILL** after the UI pass: final pass/fail and bug keys.
+[`docs/testing/manual-test-cases.md`](testing/manual-test-cases.md): 82 cases (TC-01 to TC-82) covering FR-01 to FR-25 and NFR-01 to NFR-07, 27 of them negative. Summary: 82 cases, 69 run, 69 passed (TC-11 and TC-48 failed first and passed after the SCRUM-107 and SCRUM-125 fixes), 13 to run. The first 42 (FR-01 to FR-18 and the NFRs) were run through the API on a fresh install on 19 December 2026: 35 run, all 35 passed. TC-11 (a zone name sent as a list) failed at first with a server error; it was logged as SCRUM-107, fixed (PR #71) and passed when run again. The 40 cases for the platform features (TC-43 to TC-82, FR-19 to FR-25) were run the same way on 20 December 2026: 34 run, all 34 passed. TC-48 failed at first: an Operator could move a UIU campus room or device into their own place. It was logged as SCRUM-125, fixed (f41e599) and passed when run again, and TC-82 was added for the switching half of that fix. The 13 cases still to run need a browser, a phone, a stopwatch (NFR-02) or a lab laptop: TC-17, TC-19, TC-27, TC-34, TC-37, TC-41, TC-42, TC-49, TC-59, TC-64, TC-72, TC-77 and TC-81. **TO FILL** after the UI pass: their pass/fail, screenshots and any bug keys.
 
 Accessibility (SCRUM-81, [accessibility audit](testing/accessibility.md)), 19 December 2026: all 14 app pages were checked with Lighthouse (Accessibility, Mobile) and with axe-core for WCAG 2.2 A and AA, in light and dark theme and with the forms open. Each page's main task was also done by keyboard only, and each page was checked at 200% zoom. After the fixes, every page scores 100 in Lighthouse, axe finds no violations, every task works by keyboard with a visible focus indicator at every stop, and nothing scrolls sideways or is cut off at 200%. Four Minor problems were found and fixed (SCRUM-116 to 119):
 - Keyboard focus was lost after switching a device or pressing a simulation button.
@@ -292,15 +318,17 @@ Accessibility (SCRUM-81, [accessibility audit](testing/accessibility.md)), 19 De
 - A table cell had no header.
 - Read alerts failed the contrast check.
 
-No screen reader was used; a person should try NVDA or TalkBack once.
+No screen reader was used; a person should try NVDA or TalkBack once. The Yearly summary page (`yearly.html`, SCRUM-124) was added after the audit and has not been checked yet, and neither have the after-hours banner, the schedule form or the solar panel.
 
-Device run (SCRUM-71): [device matrix](testing/device-matrix.md). **TO FILL** after the run.
+Device run (SCRUM-71, [device matrix](testing/device-matrix.md)), partly run. On 20 December 2026, 6 of the 10 pages (dashboard, zones, reports, alerts, rules, check-in) were run on 2 of the 5 columns, Laptop Chrome at 1280 px and the 1920 px lobby width, in a cloud Chromium on the public live demo. 10 of those 12 cells passed. The 2 that failed were the reports page at both widths: the "Saved by rule" chart showed only 3 of the 8 rule names, so a bar could be read as the wrong rule. That was logged as SCRUM-126 and fixed the same day (572e39a); the two cells are to be run again. On the rules and reports pages the main button is for the Super Admin only and could not be pressed in the demo. Login, signup, users and the Eco Board need the local app. The acceptance criterion (10 pages on 4 of the 5 devices) is not met yet. **TO FILL** after the rest of the run: the Android, iPhone and Firefox columns and the landscape table on real devices, the four pages that need the local app, the Eco Board read from 3 m and its self-update, the QR check-in from a phone camera, and the rerun of the reports cells.
 
 ### 5.7 User trial
 **TO FILL** from SCRUM-43 (5+ students): the tasks given, completion, problems found, and what was fixed (SCRUM-44, [bug log](testing/bug-log.md)).
 
 ### 5.8 Bug log
-Every problem found by testing, the trial or a review is logged in [`docs/testing/bug-log.md`](testing/bug-log.md) (SCRUM-44), with its severity, status, fix and who verified it. Blocker and Major bugs are fixed; Minor bugs are fixed if time allows or listed in §10. The rows found before the formal test runs are already there; the trial and the test runs add the rest.
+Every problem found by testing, the trial or a review is logged in [`docs/testing/bug-log.md`](testing/bug-log.md) (SCRUM-44), with its severity, status, fix and who verified it. Blocker and Major bugs are fixed; Minor bugs are fixed if time allows or listed in §10. The rows found before the formal test runs are already there; the trial and the test runs add the rest. Two came from the test runs on 20 December 2026, and both are fixed:
+- SCRUM-125 (Major, found by manual case TC-48): an Operator could move a UIU campus room or device into their own place, and switch devices in a place someone else created. Moves into or out of the UIU campus are now for the Super Admin only, and switching by hand follows the place's edit rule (f41e599, test `PlaceMovesTest`).
+- SCRUM-126 (Minor, found by the device run): the reports "Saved by rule" chart hid most rule names. The chart now shows only the rules that saved something, with short names, and every rule stays in the table under it (572e39a).
 
 ## 6. Results: savings
 One savings run on the seeded "UIU weekday" scenario:
@@ -380,8 +408,8 @@ Work was planned in Jira sprints. Each sprint has a goal, and every member has w
 |---|---|---|---|
 | 1-2 | Foundation | PRs #1 to #10: database, security core, sign-up and login, user approval, dashboard and zones pages, live data, PHPUnit and CI. PR #1's schema commit names "Sprint 2 tables" (SCRUM-6). | 16-17 Dec |
 | 3 | Rules, alerts, showcase site | PR #11 ("Sprint 3 tables", SCRUM-25, 30) and #12, which was built on it; the 15 PRs integrated through the `integration/sprint3` branch (#17, #18, #20, #21, #22, #26, #27, #29, #30, #31, #32, #33, #34, #35, #36): state machine, rule engine, rules API and page, alerts, activity feed, energy readings, reports, Eco Board, research figures and the site workflow | 17-18 Dec |
-| 4 | Every rule live, test evidence, redesign | SCRUM-42 and 60 (Postman and manual tests, merged 19 Dec), 81 (accessibility audit, 19 Dec), 71 (device run, still to do). Work matching the goal: the Mono Yellow redesign, SCRUM-95 (PRs #50, #51, #52), and rules 1 and 2 acting, SCRUM-76 (PR #64) | 18-19 Dec |
-| 5 | Trial, report, presentation | SCRUM-43, 61, 62 and 63 (trial, manual, evidence, video; placed in Sprint 5 by `who-built-what.md`; not merged yet). PR #59 ("Sprint 5 presentation, viva, demo and report work"). The CR-001 tickets, proposed for Sprint 5 in `site/CR-001-live-app.md`: PRs #60, #61, #62 and #65 | 18-19 Dec, so far |
+| 4 | Every rule live, test evidence, redesign | SCRUM-42 and 60 (Postman and manual tests, merged 19 Dec), 81 (accessibility audit, 19 Dec), 71 (device run, partly run on 20 Dec). Work matching the goal: the Mono Yellow redesign, SCRUM-95 (PRs #50, #51, #52), and rules 1 and 2 acting, SCRUM-76 (PR #64) | 18-19 Dec |
+| 5 | Trial, report, presentation | SCRUM-43, 61, 62 and 63 (trial, manual, evidence, video; placed in Sprint 5 by `who-built-what.md`). The user manual (SCRUM-61) was merged on 19 and 20 Dec; the others are not merged yet. PR #59 ("Sprint 5 presentation, viva, demo and report work"). The CR-001 tickets, proposed for Sprint 5 in `site/CR-001-live-app.md`: PRs #60, #61, #62 and #65 | 18-19 Dec, so far |
 | 6 | Stretch, after submission | Nothing merged | |
 
 Pull requests not listed are not tied to a sprint in the repository; Jira holds their sprint. **TO FILL:** the Jira start and end date of each sprint (from the sprint report), and the board and burndown screenshots in the appendix.
@@ -468,11 +496,18 @@ Status is **Met** when the code is on `main` and a test or check shows it, **Par
 | FR-11 Super Admin edits, enables and disables rules | `RuleServiceTest`; `DemoAccountApiTest` (the demo account gets 403 on a rule change) | Met |
 | FR-12 Simulation controls | `SimulationEngineTest` (speeds 1, 10 and 60 only, step limits, reset), `SimulationControlApiTest` (an Admin/Operator sees the clock but cannot control it) | Met |
 | FR-13 Occupancy from the scenario and QR check-ins | `OccupancyServiceTest`, `ZoneOccupancyTest`, `SimulationEngineTest::testResetKeepsQrCheckIns` | Met |
-| FR-14 Alerts with read and unread | `AlertServiceTest` (25 tests: the six alert types, no duplicates while unread, mark read); `AnomalyAlertTest` (SCRUM-91: overnight and spike anomalies, one per device per day, safety-critical devices left out, two queries for all devices) | Met |
+| FR-14 Alerts with read and unread | `AlertServiceTest` (27 tests: the six alert types, no duplicates while unread, mark read); `AnomalyAlertTest` (SCRUM-91: overnight and spike anomalies, one per device per day, safety-critical devices left out, two queries for all devices) | Met |
 | FR-15 Live activity feed | `ActivityFeedTest` (newest first, `since`, no email or password hash in the output) | Met |
 | FR-16 Savings report in kWh, kg CO2 and BDT | `SavingsCalculatorTest`, `SavingsSplitTest`, `SavingsMathTest`; Reports page | Met |
 | FR-17 Energy readings per device per simulated minute | `EnergyReadingsTest::testATickWritesOneReadingPerOnDevicePerMinute` | Met |
 | FR-18 Public Eco Board, totals only | `EcoBoardServiceTest::testNothingSensitiveInTheJson`, `::testShapeHasExactlyTheAllowedKeys`; `EcoBoardApiTest` (405 and 400) | Met |
+| FR-19 Places with floors, units and rooms; only the creator and the Super Admin change a place | `SiteServiceTest` (`::testOnlyTheOwnerAndTheSuperAdminManageASite`, `::testTwoSitesMayEachHaveARoomCalledRoom1ButOneSiteOnlyOnce`), `SitesApiTest`, `PlaceMovesTest` (`::testAnOperatorCannotMoveACampusRoomIntoTheirOwnPlace`, `::testOnlyTheOwnerAndTheSuperAdminSwitchDevicesOfAPlace`), `Migration012Test`; manual TC-43 to TC-48 and TC-82 passed | Met. The browser view of places (TC-49) is still to run |
+| FR-20 Label, amps or typical watts; monthly report | `ApplianceDeviceTest::testHalfAnAmpIsSavedAs110WattsEstimated`, `RatedWattsTest`, `ApplianceCatalogueTest`, `MonthlyReportServiceTest::testTotalsAreTheSumOfTheDaysAndOfTheWeeks`, `MonthlyReportApiTest`, `Migration013Test`; manual TC-50 to TC-53 passed | Met |
+| FR-21 Set-up wizard with the new choices and a searchable catalogue | `SetupServiceTest::testAFailureHalfWayRollsEverythingBack`, `SetupApiTest`, `SetupChoicesTest` (`::testOneRoomMakesExactlyOneSiteFloorUnitAndRoom`, `::testSomethingElseKeepsItsOwnTypeNameAndTheDashboardShowsIt`), `ApplianceCatalogueTest::testItHasTheSCRUM120ItemsWithTheSafeDefaults`, `EnergyEstimateTest`, `EstimateJsTest`, `Migration017Test`; manual TC-54 to TC-58 passed | Met. The wizard in the browser, with the catalogue search (TC-59), is still to run |
+| FR-22 Device schedules, set times or dusk to dawn | `ScheduleWindowTest` (`::testDuskToDawnTurnsOnAtSunsetAndRunsThroughTheNight`), `ScheduleRunnerTest` (`::testAManualOffWinsForSixtyMinutesThenTheScheduleTakesOver`, `::testASafetyCriticalDeviceIsSwitchedOnButNeverOff`), `ScheduleServiceTest`, `SchedulesApiTest`, `Migration014Test`; manual TC-60 to TC-63 passed | Met. The schedule form in the browser (TC-64) is still to run |
+| FR-23 After-hours alerts with Keep on or Turn off | `AfterHoursServiceTest` (`::testNobodyAnswersThirtyMinutesSoMarkedDevicesGoOffAndTheRackStaysOn`, `::testKeepOnUntilNinePmThenANewAlertAppears`), `AfterHoursKeepOnTest::testKeepOnWinsOverASecondOpenAlertForTheSameDevice`, `AfterHoursFollowupsTest::testTurnOffClaimsTheAlertBeforeSwitchingSoASecondAnswerIsRefused`, `AfterHoursApiTest`, `WorkingHoursTest`, `Migration015Test`; manual TC-65 to TC-71 passed | Met. The banner, list and browser notification (TC-72) are still to run |
+| FR-24 Rooftop solar per place, on the dashboard and in the monthly report | `SolarMathTest` (`::testTwoKilowattsAt600WattsPerSquareMetreGive1Point2KilowattsTimesThePerformanceRatio`, `::testABatteryMovesSurplusToTheEveningOfTheSameDayOnly`), `SolarReportTest::testInverterReadingsReplaceTheEstimateForTheirHour`, `SolarFollowupsTest`, `SolarApiTest::testTheCreatorAndTheSuperAdminSetTheSizeAndNobodyElse`, `Migration018Test`; manual TC-73 to TC-76 passed | Met. The Solar panel and settings in the browser (TC-77) are still to run |
+| FR-25 Yearly report, the sum of its months | `SolarReportTest::testYearlyTotalsAreTheSumsOfTheMonthlyReports`, `::testABadYearIsRefused`, `SolarFollowupsTest::testAReadingAcrossMidnightIsSplitBetweenMonthsAndTheYearStillAddsUp`, `SolarApiTest::testTheYearlyReport`; manual TC-78 to TC-80 passed | Met. Printing on one page (TC-81) is still to run |
 
 ### 9.3 Non-functional requirements (§2.3)
 
@@ -493,7 +528,7 @@ Status is **Met** when the code is on `main` and a test or check shows it, **Par
 | CR-001: the website becomes the live app on a free server | App-side work merged (PRs #61, #62); server dropped on 19 December 2026 (`site/CR-001-live-app.md`) | Not met: no free Oracle capacity, and the team chose not to pay. The website stays the static showcase (ADR-5) |
 | Showcase website online | `https://ecosync.mahadihasantanmay.com` since 18 December 2026 (§7) | Met |
 
-In total, 16 of the 18 functional requirements are met and 2 are partly met (FR-03, FR-09). Of the 7 non-functional requirements, 5 are met, 1 is partly met (NFR-04) and 1 is not yet evaluated (NFR-02).
+In total, 23 of the 25 functional requirements are met and 2 are partly met (FR-03, FR-09). Of the 7 non-functional requirements, 5 are met, 1 is partly met (NFR-04) and 1 is not yet evaluated (NFR-02).
 
 ## 10. Limitations and future work
 - Real devices are supported but not yet installed: sensors can report over HTTPS or MQTT and plugs can be switched over MQTT, tested with a local broker only. The app is not hosted online: Oracle Always Free had no capacity in our home region, so the live app runs on the lab laptop and the website replays a recorded day. The server kit (`site/SERVER.md`) is ready for anyone who hosts it later.
@@ -502,8 +537,12 @@ In total, 16 of the 18 functional requirements are met and 2 are partly met (FR-
 - The platform holds any number of places, but only the UIU pilot has been run and measured. The simulation plays scenario rows for the pilot site only. There are three scenario days (weekday, exam week, holiday; SCRUM-82). Their occupancy and loads are modelled from the UIU calendar and routine, not measured (`docs/research-figures.md`).
 - The scenario's grid carbon and sunshine values are illustrative; their sources are being checked (SCRUM-72).
 - Live grid carbon needs an Electricity Maps API key, and the team has none: SCRUM-19 and SCRUM-20 record that the API is now paid-only. Without a key the app uses the sample value in `scenarios/fallback-external.json` (550 gCO2/kWh, marked as estimated and not live). Weather from Open-Meteo stays live.
-- Every approved user sees every place: a separate view for each tenant, where a tenant sees only their own unit and the manager the whole building, is not built.
-- Done since the first draft: the what-if planner (SCRUM-83, SCRUM-84), the "best time to run" card (SCRUM-85), comfort rules (SCRUM-90), anomaly alerts (SCRUM-91), places with floors and units (SCRUM-110), appliances with label watts and the monthly report (SCRUM-111) and the set-up wizard (SCRUM-112). The spike check needs readings from earlier days, so it only works once the app has run for more than one day.
+- Every approved user sees every place: a separate view for each tenant, where a tenant sees only their own unit and the manager the whole building, is not built. Only changes are limited to the place's creator and the Super Admin.
+- The dashboard still shows the ON/OFF switch for devices in a place another user created; pressing it is refused by the server with a message (SCRUM-125). The device form on the Zones page lists every room, including rooms the user may not add devices to; the server refuses those too.
+- Schedules use one sunset and sunrise for the whole app, from `LAT` and `LON` in `.env`, not each place's own location. Schedules are not part of the savings replay.
+- After-hours alerts reach a person only while an app page is open (the banner, or a browser notification with permission). A notification for a closed page (web push) is not built.
+- The solar figures are estimates unless an inverter sends readings, and no real inverter has been tried. Inverter readings are stored on the real clock, so they line up with the reports only in live mode.
+- Done since the first draft: the what-if planner (SCRUM-83, SCRUM-84), the "best time to run" card (SCRUM-85), comfort rules (SCRUM-90), anomaly alerts (SCRUM-91), places with floors and units (SCRUM-110), appliances with label watts and the monthly report (SCRUM-111), the set-up wizard (SCRUM-112) with whole home or one room, "something else" places and a searchable catalogue (SCRUM-120), device schedules (SCRUM-121), after-hours alerts with Keep on and Turn off (SCRUM-122), rooftop solar and the yearly report (SCRUM-124), the place move and switching rule (SCRUM-125) and the site's security headers (SCRUM-103). The spike check needs readings from earlier days, so it only works once the app has run for more than one day.
 - No real smart plug has been tried. The project had no budget for one, so SCRUM-114 closed under its fallback: the whole loop was rehearsed with a stand-in Tasmota plug on a local broker (`tests/rehearsal/plug-rehearsal.sh`). The rule switched the plug off, and its power came back as measured watts ([real-devices.md](real-devices.md)).
 - Planned in January 2027: room temperature, CO2 and air-quality sensors with comfort rules (SCRUM-123).
 - After the course: a real smart plug (the checklist is in `docs/real-devices.md`), the tenant view, an always-on server, brand clouds such as Tuya (devices are reached over MQTT today), and our own sensors and plugs.
@@ -513,7 +552,11 @@ See `docs/research-figures.md`, section "References". **TO FILL:** Nushrat verif
 
 ## Appendix
 - **User manual** ([`docs/user-manual.md`](user-manual.md), SCRUM-61): a step-by-step guide for the Super Admin, operators
-  and visitors, with 36 screenshots of every page in [`docs/user-manual/`](user-manual/), taken on 19 December 2026.
+  and visitors, with 36 screenshots in [`docs/user-manual/`](user-manual/), taken on 19 December 2026. Sections added on
+  20 December 2026: 4.4 device schedules, 4.7 after-hours alerts, 4.8 rooftop solar and 4.10 the yearly summary.
+  **TO FILL:** the 9 screenshots for those sections (`37-schedule-form.png` to `45-yearly.png`), new copies of
+  `06-wizard-type.png`, `09-wizard-appliances.png` and `10-wizard-summary.png` (taken before SCRUM-120 and SCRUM-124),
+  and Masud's accuracy check of the new sections.
 - Coverage summary (PCOV, 18 December 2026):
 
   ![Coverage summary](screenshots/coverage-summary.png)
