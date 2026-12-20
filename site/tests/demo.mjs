@@ -2,6 +2,9 @@
 // Drives the recorded demo in dist/demo/ in Chromium: the clock moves, a safety-critical toggle is refused with the
 // app's own message, a normal toggle changes the load, a check-in in one tab shows on the dashboard in another,
 // and no page logs a console error or scrolls sideways at 390 px.
+// SCRUM-127: a visitor signs up, sets up a place with two appliances and sees it on the dashboard after a reload.
+// SCRUM-128: a schedule, an after-hours alert answered both ways, rooftop solar, the monthly and yearly
+// summaries and the Eco Board.
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
@@ -34,8 +37,8 @@ function check(ok, what) {
 
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-function open() {
-  return context.newPage().then((page) => {
+function open(ctx = context) {
+  return ctx.newPage().then((page) => {
     page.on('console', (m) => m.type() === 'error' && problems.push(`console error: ${m.text()}`));
     page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
     page.on('requestfailed', (r) => problems.push(`request failed: ${r.url()}`));
@@ -229,8 +232,135 @@ try {
   check((await unread()) === unreadBefore - 1, 'mark read works in memory');
   await shot(alerts, 'alerts-1280');
 
+
+  // SCRUM-127: a first-time visitor signs up, logs in, sets up a place with two appliances and sees it on
+  // the dashboard next to the pilot floor, also after a reload. A fresh browser context, as for a new visitor.
+  const visitorContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const me = await open(visitorContext);
+  await me.goto(`${base}demo/signup.html`, { waitUntil: 'networkidle' });
+  check((await me.locator('.demo-note').textContent()).includes('Super Admin approves new accounts'), 'sign-up says the real app needs approval');
+  await me.fill('#full_name', 'Test Visitor');
+  await me.fill('#email', 'visitor@example.test');
+  await me.fill('#password', 'not-a-real-one');
+  await me.click('#signup-form button[type=submit]');
+  await me.locator('#message', { hasText: 'Account created. You can log in now.' }).waitFor({ timeout: 5000 });
+  check(true, 'sign-up is approved at once in the demo');
+  const storedText = await me.evaluate(() => JSON.stringify({ ...window.localStorage }));
+  check(!storedText.includes('not-a-real-one'), 'the password itself is not stored');
+  await me.goto(`${base}demo/login.html`, { waitUntil: 'networkidle' });
+  check(await me.locator('#demo-signin').isVisible(), '"Continue with the demo account" is still offered');
+  await me.fill('#email', 'visitor@example.test');
+  await me.fill('#password', 'wrong-password');
+  await me.click('#login-form button[type=submit]');
+  await me.locator('#message', { hasText: 'Invalid email or password' }).waitFor({ timeout: 5000 });
+  check(true, 'a wrong password gets the app message');
+  await me.fill('#password', 'not-a-real-one');
+  await me.click('#login-form button[type=submit]');
+  await me.waitForURL(/setup\.html/, { timeout: 5000 });
+  check(true, 'a new account starts in the set-up wizard');
+  await me.check('input[name="type"][value="HOME"]');
+  await me.click('#next');
+  await me.fill('#place-name', 'My test home');
+  await me.click('#next');
+  await me.getByRole('button', { name: '+ Bedroom' }).click();
+  await me.click('#next');
+  await me.getByRole('button', { name: 'Add an appliance to Bedroom' }).click();
+  await me.getByRole('button', { name: 'Add an appliance to Bedroom' }).click();
+  const rows = me.locator('.appliance-row');
+  check((await rows.count()) === 2, 'two appliance rows in the bedroom');
+  // SCRUM-129: a new row starts empty, so pick each appliance first.
+  await rows.nth(0).getByLabel('Appliance', { exact: true }).selectOption('ceiling_fan');
+  await rows.nth(1).getByLabel('Appliance', { exact: true }).selectOption('led_bulb');
+  await rows.nth(0).getByLabel('Hours a day').fill('8');
+  await rows.nth(1).getByLabel('Hours a day').fill('5');
+  await me.click('#next');
+  await me.locator('#save').waitFor();
+  await me.click('#save');
+  await me.locator('#done').waitFor({ timeout: 5000 });
+  check((await me.textContent('#done-line')).includes('My test home is saved with 1 room and 2 appliances'), `the wizard saves the place: "${await me.textContent('#done-line')}"`);
+  await me.click('#finish');
+  await me.waitForURL(/dashboard\.html/);
+  await me.locator('.site-title', { hasText: 'My test home' }).waitFor({ timeout: 5000 });
+  check((await me.locator('#who').textContent()) === 'Test Visitor', 'the dashboard greets the new account');
+  check((await me.locator('.site-title', { hasText: 'UIU campus' }).count()) === 1, 'the pilot floor is still there, under its own place');
+  await me.reload({ waitUntil: 'networkidle' });
+  await me.locator('.site-title', { hasText: 'My test home' }).waitFor({ timeout: 5000 });
+  check(true, 'the place is still there after a reload');
+  await shot(me, 'own-place-1280');
+
+  // SCRUM-128: a schedule. Projector-301 is off at 00:00 in the recording; a schedule from 00:00 to 06:00 switches it on.
+  const schedule = me.locator('button[data-schedule-device="3"]');
+  check(await schedule.isVisible(), 'the dashboard shows a Schedule button');
+  const loadBefore = await watts(me);
+  await schedule.click();
+  await me.fill('#schedule-on-time', '00:00');
+  await me.fill('#schedule-off-time', '06:00');
+  await me.getByRole('button', { name: 'Save schedule' }).click();
+  await me.locator('#message', { hasText: 'Projector-301: schedule saved.' }).waitFor({ timeout: 5000 });
+  await me.waitForFunction(() => document.querySelector('[aria-label="Projector-301 power"]')?.checked === true, null, { timeout: 5000 });
+  check(true, 'the scheduled projector is on in its window');
+  check((await me.locator('.badge.schedule').first().textContent()).startsWith('Scheduled: Every day, 00:00 to 06:00'), 'the device shows its schedule');
+  check((await watts(me)) !== loadBefore, 'the load takes in the scheduled projector');
+
+  // SCRUM-128: after hours at 00:00, the devices left on get the after-hours banner; Turn off and Keep on work.
+  const banner = me.locator('#after-hours-banner');
+  await banner.waitFor({ state: 'visible', timeout: 5000 });
+  check((await banner.locator('h2').textContent()).includes('still on after working hours'), 'the after-hours banner shows at 00:00');
+  if (await me.locator('#after-hours-list').isHidden()) await banner.locator('.after-hours-toggle').click();
+  check((await me.locator('#after-hours-list li').count()) >= 2, 'the banner lists the devices left on');
+  check(!(await me.locator('#after-hours-list').textContent()).includes('Projector-301'), 'a device its schedule keeps on gets no alert');
+  await me.getByRole('button', { name: 'Turn off Lights-301' }).click();
+  await me.waitForFunction(() => document.querySelector('[aria-label="Lights-301 power"]')?.checked === false, null, { timeout: 5000 });
+  check(true, 'Turn off switches the device off');
+  await me.getByRole('button', { name: 'Keep AC-Lab4 on until working hours start again' }).click();
+  await me.waitForFunction(() => !document.getElementById('after-hours-list')?.textContent.includes('AC-Lab4'), null, { timeout: 5000 });
+  check(await me.locator('[aria-label="AC-Lab4 power"]').isChecked(), 'Keep on leaves the device on and closes its alert');
+
+  // SCRUM-128: rooftop solar on the pilot floor, set on the Zones page, then shown on the dashboard.
+  const zonesMine = await open(visitorContext);
+  await zonesMine.goto(`${base}demo/zones.html`, { waitUntil: 'networkidle' });
+  check((await zonesMine.locator('#zone-rows tr').count()) === 6, 'the Zones page lists the pilot rooms and the visitor\'s bedroom');
+  check((await zonesMine.locator('#schedule-rows').textContent()).includes('Projector-301'), 'the Zones page lists the schedule');
+  await zonesMine.locator('#solar-settings').waitFor({ state: 'visible', timeout: 5000 });
+  await zonesMine.selectOption('#solar-site', { label: 'UIU campus' });
+  await zonesMine.fill('#solar-kw', '10');
+  await zonesMine.click('#solar-save');
+  await zonesMine.locator('#solar-message', { hasText: 'Saved for UIU campus.' }).waitFor({ timeout: 5000 });
+  check(true, 'the visitor sets a solar size');
+  await me.reload({ waitUntil: 'networkidle' });
+  await me.locator('#solar').waitFor({ state: 'visible', timeout: 7000 });
+  check((await me.locator('#solar').textContent()).includes('UIU campus: 10 kW system'), 'the dashboard shows the Solar panel for that size');
+  await zonesMine.close();
+
+  // SCRUM-128: the monthly and yearly summaries and the Eco Board, built from the recorded day.
+  const dayKwh = recorded.at(-1).dashboard.kpis.today_carbon.kwh;
+  const kwhText = `${dayKwh.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kWh`;
+  const month = await open(visitorContext);
+  await month.goto(`${base}demo/monthly.html`, { waitUntil: 'networkidle' });
+  await month.locator('#kpi-kwh').filter({ hasText: 'kWh' }).waitFor({ timeout: 5000 });
+  check((await month.locator('#kpi-kwh').textContent()).trim() === kwhText, `the month holds the recorded day's ${kwhText}`);
+  check((await month.locator('.demo-note').textContent()).includes('built from the recorded day'), 'the monthly page says what it is built from');
+  check((await month.locator('#device-rows tr').count()) >= 1, 'the month splits the energy per device');
+  check(await month.locator('#solar').isVisible(), 'the month shows the solar size the visitor set');
+  await shot(month, 'monthly-1280');
+  const year = await open(visitorContext);
+  await year.goto(`${base}demo/yearly.html`, { waitUntil: 'networkidle' });
+  await year.locator('#kpi-kwh').filter({ hasText: 'kWh' }).waitFor({ timeout: 5000 });
+  check((await year.locator('#kpi-kwh').textContent()).trim() === kwhText, 'the year adds up to the recorded day');
+  check((await year.locator('#month-rows tr').count()) === 12, 'the year lists twelve months');
+  check((await year.locator('.demo-note').textContent()).includes('built from the recorded day'), 'the yearly page says what it is built from');
+  const board = await open(visitorContext);
+  await board.goto(`${base}demo/ecoboard.html`, { waitUntil: 'networkidle' });
+  await board.waitForFunction(() => document.getElementById('load').textContent !== '-' && document.getElementById('load').textContent !== '', null, { timeout: 5000 });
+  check((await board.locator('#zones').textContent()).endsWith('/ 6'), 'the Eco Board counts the pilot rooms and the visitor\'s room');
+  const run = extras.savings.latest;
+  check((await board.locator('#saved-kwh').textContent()) === (run.baseline_kwh - run.automated_kwh).toFixed(1), 'the Eco Board shows the recorded savings');
+  check(await board.locator('#error').isHidden(), 'the Eco Board loads without an error');
+  await shot(board, 'ecoboard-1280');
+  await visitorContext.close();
+
   // No sideways scroll at phone width, no console errors anywhere above.
-  for (const page of ['dashboard', 'zones', 'checkin', 'reports', 'planner', 'alerts', 'rules']) {
+  for (const page of ['dashboard', 'zones', 'checkin', 'reports', 'planner', 'alerts', 'rules', 'monthly', 'yearly', 'setup']) {
     const p = await open();
     await p.setViewportSize({ width: 390, height: 844 });
     await p.goto(`${base}demo/${page}.html${page === 'checkin' ? `?token=${TOKEN_301}` : ''}`, { waitUntil: 'networkidle' });

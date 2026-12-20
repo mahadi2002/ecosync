@@ -85,6 +85,11 @@ try {
     await page.click('#next');
     await page.getByRole('button', { name: 'Add an appliance to Bedroom' }).click();
     const row = page.locator('.appliance-row').first();
+    // SCRUM-129: the new row starts empty, and Next refuses it until an appliance is chosen.
+    check((await row.getByLabel('Appliance', { exact: true }).inputValue()) === '', `${theme}: a new appliance row is not empty`);
+    await page.click('#next');
+    check(/choose an appliance/.test(await page.textContent('#message')), `${theme}: an empty appliance row is not refused`);
+    await row.getByLabel('Appliance', { exact: true }).selectOption('ceiling_fan');
     await row.getByLabel('Watts (W)').fill('75');
     await row.getByLabel('Hours a day').fill('8');
     check((await row.locator('.row-kwh').textContent()).trim() === '0.6 kWh a day', `${theme}: a 75 W fan for 8 hours is not 0.6 kWh a day`);

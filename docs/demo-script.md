@@ -66,17 +66,17 @@ Fallbacks:
 
 ## 0:55 to 1:30 Rohana: zones and devices
 
-Window 1, tab 2 (Zones and devices).
+Window 1, tab 2 (Rooms and devices).
 
-1. Click **Add zone**. Name `Room 303`, floor `3`, type Classroom, description `New classroom`.
-   Click **Save zone**. Audience sees "Room 303 was saved." and the new row.
-2. Click **Add device**. Zone `Room 303`, name `AC-303`, category HVAC, rated watts `1500`.
+1. Click **Add room**. Name `Room 303`, floor `3`, type Classroom, description `New classroom`.
+   Click **Save room**. Audience sees "Room 303 was saved." and the new row.
+2. Click **Add device**. Room `Room 303`, name `AC-303`, category HVAC, rated watts `1500`.
    Click **Save device**. Audience sees "AC-303 was saved."
 3. Click **Delete** on Lab 4 and OK on the confirm box. Nothing is deleted: the page says
-   "Cannot delete zone because it still has 4 device(s)." Say: "A zone with devices cannot be deleted."
+   "Cannot delete room because it still has 4 device(s)." Say: "A room with devices cannot be deleted."
 4. Point at the **Check-in page** link on each room row: "This link is printed as the room's QR code."
 
-Fallback: "A zone named Room 303 already exists": the cleanup was skipped. Use `Room 304` / `AC-304`.
+Fallback: "A room named Room 303 already exists": the cleanup was skipped. Use `Room 304` / `AC-304`.
 
 ## 1:30 to 3:05 Masud: dashboard, safety, simulation, QR check-in
 
@@ -103,7 +103,7 @@ Window 1, tab 1 (Dashboard). Press F5 once so Room 303 shows.
    (the Faculty Office lights came back on at 09:00).
 
 Fallbacks:
-- Phone cannot reach the laptop ("Cannot reach the server"): open the Check-in page from the Zones tab
+- Phone cannot reach the laptop ("Cannot reach the server"): open the Check-in page from the Rooms tab
   on the laptop instead (Room 302 row, **Check-in page** opens a new tab) and tap the same button.
 - The room badge did not change after a check-in while **paused**: press F5.
 - The panel shows a red message or the clock is wrong: click **Reset** (OK on the confirm),
@@ -114,7 +114,7 @@ Fallbacks:
 ## 3:05 to 4:10 Mahadi, Rohana, Masud: rules, alerts, savings
 
 1. **Rules** (Mahadi, 15 s). Window 1, tab 4. Each rule reads as one sentence, for example
-   "When a zone is empty for at least 30 minutes, then switch the lights off." Eight rules: pause EV chargers and raise
+   "When a room is empty for at least 30 minutes, then switch the lights off." Eight rules: pause EV chargers and raise
    the AC setpoint at high carbon, lights off in empty zones, start delayed loads at high solar.
    Optional (10 s): click **Add rule** and change "When" to show the preview sentence update, then **Cancel**.
    Point back at the dashboard's Live activity: "Lights off in empty zones" switched three lights off at 04:00.

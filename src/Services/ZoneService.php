@@ -33,11 +33,31 @@ final class ZoneService
     }
 
     /**
+     * SCRUM-129: with a $viewer, each room also says whether the viewer may add devices to it or edit
+     * its devices (can_manage, the rule of DeviceService) and whether it sits in the default site
+     * (site_is_default; only the Super Admin moves a device into or out of that site), so the device
+     * form lists only the rooms a device may go to.
+     *
      * @return list<array<string, mixed>>
      */
-    public function list(): array
+    public function list(?User $viewer = null): array
     {
-        return $this->zones->findAllWithDeviceCount();
+        $zones = $this->zones->findAllWithDeviceCount();
+        if ($viewer === null) {
+            return $zones;
+        }
+        $sites = [];
+        return array_map(function (array $zone) use ($viewer, &$sites): array {
+            $siteId = is_int($zone['site_id']) ? $zone['site_id'] : null;
+            if ($siteId !== null && !array_key_exists($siteId, $sites)) {
+                $sites[$siteId] = $this->zones->siteAccess($siteId);
+            }
+            $site = $siteId === null ? null : $sites[$siteId];
+            $zone['site_is_default'] = (bool) ($site['is_default'] ?? false);
+            $zone['can_manage'] = $viewer->isSuperAdmin()
+                || ($site !== null && ($site['is_default'] || SiteService::canManage($viewer, $site['created_by'])));
+            return $zone;
+        }, $zones);
     }
 
     /**
@@ -51,7 +71,7 @@ final class ZoneService
         [$siteId, $unitId, $floor] = $this->placement($input, null, $actor);
 
         if ($this->zones->findByName($name, $siteId) !== null) {
-            throw new ConflictException("A zone named \"{$name}\" already exists.");
+            throw new ConflictException("A room named \"{$name}\" already exists.");
         }
 
         $qrToken = bin2hex(random_bytes(16));
@@ -78,7 +98,7 @@ final class ZoneService
 
         $sameName = $this->zones->findByName($name, $siteId);
         if ($sameName !== null && (int) $sameName['id'] !== $id) {
-            throw new ConflictException("A zone named \"{$name}\" already exists.");
+            throw new ConflictException("A room named \"{$name}\" already exists.");
         }
 
         $this->zones->update($id, $name, $floor, $type, $description, $siteId, $unitId);
@@ -97,7 +117,7 @@ final class ZoneService
         $deviceCount = $this->zones->countDevices($id);
         if ($deviceCount > 0) {
             throw new ConflictException(
-                "Cannot delete zone because it still has {$deviceCount} device(s)."
+                "Cannot delete room because it still has {$deviceCount} device(s)."
             );
         }
 
@@ -184,7 +204,7 @@ final class ZoneService
         $allowed = $isDefault ? (!$deleting || $actor->isSuperAdmin()) : SiteService::canManage($actor, $createdBy);
         if (!$allowed) {
             throw new ForbiddenException($isDefault
-                ? 'Only the Super Admin can delete zones.'
+                ? 'Only the Super Admin can delete rooms.'
                 : 'Only the Super Admin and the user who created this site can change its rooms.');
         }
     }
@@ -207,10 +227,10 @@ final class ZoneService
     {
         $name = trim(TextInput::get($input, 'name'));
         if ($name === '') {
-            throw new ValidationException('Zone name is required.');
+            throw new ValidationException('Room name is required.');
         }
         if (mb_strlen($name) > 100) {
-            throw new ValidationException('Zone name must be 100 characters or fewer.');
+            throw new ValidationException('Room name must be 100 characters or fewer.');
         }
 
         $type = strtoupper(trim(TextInput::get($input, 'type')));

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 // GET: KPI cards, advisory banner, API status and zones with their devices (FR-07, FR-08). SA, AO.
+// SCRUM-129: each zone and device says whether this user may switch it (can_manage).
 require __DIR__ . '/../../src/bootstrap.php';
 
 use App\Database;
@@ -15,7 +16,7 @@ use App\Services\ExternalDataServiceFactory;
 use App\Simulation\SimulationEngineFactory;
 
 Guard::method('GET');
-Guard::requireLogin();
+$user = Guard::requireLogin();
 
 $pdo = Database::connection();
 $now = new DateTimeImmutable();
@@ -34,4 +35,4 @@ $service = new DashboardService(
     SimulationEngineFactory::levels($pdo),
     new ClimateRepository($pdo), // SCRUM-123: room temperature, CO2 and PM2.5 on each zone
 );
-Response::ok($service->build($now));
+Response::ok($service->build($now, $user)); // SCRUM-129: can_manage per room and device

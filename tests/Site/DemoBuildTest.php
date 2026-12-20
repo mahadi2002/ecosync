@@ -107,12 +107,62 @@ final class DemoBuildTest extends TestCase
         foreach (['dashboard.js', 'simulation.js', 'zones.js', 'checkin.js', 'reports.js', 'alerts.js', 'rules.js'] as $js) {
             $this->assertFileExists($this->out . "/demo/assets/js/$js");
         }
-        foreach (['login.js', 'signup.js', 'users.js'] as $js) {
-            $this->assertFileDoesNotExist($this->out . "/demo/assets/js/$js");
+        // SCRUM-127: the visitor's own account and place; SCRUM-128: the summaries and the Eco Board.
+        foreach (['login.js', 'signup.js', 'setup.js', 'monthly.js', 'yearly.js', 'ecoboard.js'] as $js) {
+            $this->assertFileExists($this->out . "/demo/assets/js/$js");
         }
+        $this->assertFileDoesNotExist($this->out . '/demo/assets/js/users.js');
         $this->assertFileExists($this->out . '/demo/assets/css/app.css');
-        $this->assertFileDoesNotExist($this->out . '/demo/login.html');
+        foreach (['login.html', 'signup.html', 'setup.html', 'monthly.html', 'yearly.html', 'ecoboard.html'] as $page) {
+            $this->assertFileExists($this->out . "/demo/$page");
+        }
         $this->assertFileDoesNotExist($this->out . '/demo/users.html');
+        $this->assertFileDoesNotExist($this->out . '/demo/weekly.html');
+    }
+
+    public function testLoginLeadsToTheDemoDashboardNotTheAppStartPage(): void
+    {
+        $this->assertSame([], $this->build());
+        $js = $this->out('demo/assets/js/login.js');
+        $this->assertStringNotContainsString("'./'", $js);
+        $this->assertSame(2, substr_count($js, "'dashboard.html'"));
+        // The app's own script is unchanged.
+        $this->assertStringContainsString("return './';", (string) file_get_contents($this->root . '/public/assets/js/login.js'));
+    }
+
+    public function testAChangedLoginScriptFailsTheBuild(): void
+    {
+        $this->put('public/assets/js/login.js', "'use strict';\nwindow.location.assign('elsewhere.html');\n");
+        $errors = $this->build();
+        $this->assertNotEmpty(array_filter($errors, static fn (string $e): bool => str_contains($e, 'login.js changed')));
+    }
+
+    public function testTheEcoBoardGetsDemoApiBeforeItsScript(): void
+    {
+        $this->assertSame([], $this->build());
+        $html = $this->out('demo/ecoboard.html');
+        $this->assertMatchesRegularExpression('~<script src="assets/demo-api\.js" defer></script>\s*<script src="assets/js/ecoboard\.js" defer></script>~', $html);
+    }
+
+    public function testSetUpDataComesFromTheAppClasses(): void
+    {
+        $this->assertSame([], $this->build());
+        $data = json_decode($this->out('demo/data/setup.json'), true);
+        $this->assertSame(\App\Services\SetupService::PLACE_TYPES, $data['options']['place_types']);
+        $this->assertSame(\App\Services\ZoneService::ALLOWED_TYPES, $data['options']['room_types']);
+        $this->assertSame((new \App\Devices\ApplianceCatalogue())->toArray(), $data['catalogue']);
+        $this->assertSame(8.0, (float) $data['tariff_bdt_per_kwh']);
+        $this->assertSame(0.55, (float) $data['carbon_factor_kg_per_kwh']);
+    }
+
+    public function testPagesBuiltFromTheRecordedDaySaySo(): void
+    {
+        $this->assertSame([], $this->build());
+        foreach (['monthly', 'yearly'] as $page) {
+            $this->assertStringContainsString('built from the recorded day', $this->out("demo/$page.html"), $page);
+        }
+        $this->assertStringContainsString('In the real app a Super Admin approves new accounts', $this->out('demo/signup.html'));
+        $this->assertStringContainsString('Do not use a real password', $this->out('demo/signup.html'));
     }
 
     public function testLinksAreRewritten(): void
@@ -131,9 +181,10 @@ final class DemoBuildTest extends TestCase
     public function testBannerIsInsertedOnceAsANoteWithoutScript(): void
     {
         $this->build();
-        foreach (['dashboard', 'zones', 'checkin', 'reports', 'alerts', 'rules'] as $page) {
+        foreach (['dashboard', 'zones', 'checkin', 'reports', 'alerts', 'rules', 'login', 'signup', 'setup', 'monthly', 'yearly', 'ecoboard'] as $page) {
             $html = $this->out("demo/$page.html");
             $this->assertSame(1, substr_count($html, 'class="demo-banner" role="region" aria-label="Demo notice"'), $page);
+            $this->assertStringContainsString('your data stays in this browser only. Sensor data is recorded.', $html, $page);
             $this->assertStringContainsString('reset when you reload', $html, $page);
             $this->assertStringContainsString('<link rel="stylesheet" href="assets/demo.css">', $html, $page);
             $this->assertMatchesRegularExpression('~<body[^>]*>\s*<div class="demo-banner" role="region" aria-label="Demo notice">~', $html, $page);
@@ -202,7 +253,7 @@ final class DemoBuildTest extends TestCase
     {
         $this->build();
         $html = $this->out('demo/dashboard.html');
-        $this->assertStringContainsString('<strong>Demo on a recorded day</strong>', $html);
+        $this->assertStringContainsString('<strong>Demo:</strong> your data stays in this browser only. Sensor data is recorded.', $html);
         $this->assertStringContainsString('<a href="../index.html">Back to site</a>', $html);
         $this->assertStringContainsString('class="demo-banner-note"', $html);
         $css = $this->out('demo/assets/demo.css');
@@ -254,12 +305,12 @@ final class DemoBuildTest extends TestCase
         $dash = (string) file_get_contents($this->root . '/public/dashboard.html');
         file_put_contents(
             $this->root . '/public/dashboard.html',
-            str_replace('<a href="zones.html">Zones</a>', '<a href="zones.html">Zones</a><a href="ecoboard.html">Eco Board</a>', $dash)
+            str_replace('<a href="zones.html">Rooms</a>', '<a href="zones.html">Rooms</a><a href="weekly.html">Weekly</a>', $dash)
         );
         $this->assertSame([], $this->build());
         $html = $this->out('demo/dashboard.html');
-        $this->assertStringContainsString('<a>Eco Board</a>', $html);
-        $this->assertStringContainsString('<a href="zones.html">Zones</a>', $html);
+        $this->assertStringContainsString('<a>Weekly</a>', $html);
+        $this->assertStringContainsString('<a href="zones.html">Rooms</a>', $html);
     }
 
     public function testTheAppFontsAreCopiedForTheDemoStylesheet(): void
@@ -275,12 +326,13 @@ final class DemoBuildTest extends TestCase
     {
         unlink($this->root . '/public/zones.html');
         unlink($this->root . '/public/assets/js/zones.js');
-        foreach (['dashboard', 'reports', 'planner', 'alerts', 'rules'] as $page) {
+        // Every demo page that links to the Zones page (SCRUM-127/128 added setup, monthly and yearly).
+        foreach (['dashboard', 'reports', 'planner', 'alerts', 'rules', 'setup', 'monthly', 'yearly'] as $page) {
             $html = (string) file_get_contents($this->root . "/public/$page.html");
-            file_put_contents($this->root . "/public/$page.html", preg_replace('~<a href="zones\.html"[^>]*>Zones</a>~', '', $html));
+            file_put_contents($this->root . "/public/$page.html", preg_replace('~<a\b[^>]*href="zones\.html[^"]*"[^>]*>[^<]*</a>~', '', $html));
         }
         $index = (string) file_get_contents($this->root . '/site/src/demo/index.html');
-        $index = (string) preg_replace('~<div class="card lift">\s*<h3><a href="zones\.html">Zones and devices</a></h3>.*?</div>~s', '', $index, -1, $removed);
+        $index = (string) preg_replace('~<div class="card lift">\s*<h3><a href="zones\.html">Rooms and devices</a></h3>.*?</div>~s', '', $index, -1, $removed);
         $this->assertSame(1, $removed, 'the demo index lists the zones page as one card');
         file_put_contents($this->root . '/site/src/demo/index.html', $index);
         $this->assertSame([], $this->build());
