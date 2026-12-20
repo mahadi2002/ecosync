@@ -547,3 +547,21 @@ details.help p { margin: 8px 0 0; }
   .phone-only:not([hidden]) { display: block; }
   tr.zero-day { display: none; }
 }
+
+/* SCRUM-121: device schedules (assets/js/schedules.js) */
+dialog.schedule-dialog { width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 0; border: 0; border-radius: 22px; background: transparent; color: var(--text); }
+dialog.schedule-dialog::backdrop { background: rgb(0 0 0 / .45); }
+dialog.schedule-dialog .card-form { margin: 0; }
+dialog.schedule-dialog .card-form > p { margin: 8px 0 0; }
+.schedule-days { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 16px 0 0; padding: 0; border: 0; }
+.schedule-days legend { margin-bottom: 4px; padding: 0; font-weight: 600; }
+.schedule-days label.check, dialog.schedule-dialog label.check { margin-top: 8px; font-weight: 400; }
+dialog.schedule-dialog .edit-row select { flex: 1; min-width: 0; }
+dialog.schedule-dialog .edit-row input[type="time"] { flex: 0 0 8.5rem; }
+.form-message { min-height: 1.25em; margin: 12px 0 0; color: var(--high); }
+.form-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.small-note { font-size: .875rem; }
+.device-info .link-button { padding: 0; border: 0; background: none; color: var(--text-2); font-size: .875rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.device-info .link-button:hover { color: var(--text); }
+.device-info .link-button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 4px; }
+.badge.schedule { max-width: 100%; border-radius: 10px; background: var(--surface-2); white-space: normal; }

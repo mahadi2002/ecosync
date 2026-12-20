@@ -42,7 +42,7 @@ Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS +
 
 Re-running `schema.sql` drops and recreates all tables, so it also wipes the data. Run `seed.sql` again after it.
 
-**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, the savings split per rule needs `004_savings_by_rule.sql`, real devices over MQTT (SCRUM-93) need `005_device_driver.sql`, the exam-week and holiday scenarios (SCRUM-82) need `009_scenario_days.sql`, sites, floors and units above rooms (SCRUM-110) need `012_sites_floors_units.sql`, which puts every existing room under the site "UIU campus", and the household appliance categories and amps entry (SCRUM-111) need `013_appliance_categories.sql`. Import them in number order.
+**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, the savings split per rule needs `004_savings_by_rule.sql`, real devices over MQTT (SCRUM-93) need `005_device_driver.sql`, the exam-week and holiday scenarios (SCRUM-82) need `009_scenario_days.sql`, sites, floors and units above rooms (SCRUM-110) need `012_sites_floors_units.sql`, which puts every existing room under the site "UIU campus", the household appliance categories and amps entry (SCRUM-111) need `013_appliance_categories.sql`, and device schedules (SCRUM-121) need `014_device_schedules.sql`. Import them in number order.
 
 ### Demo login
 
@@ -403,6 +403,31 @@ A one-page summary of one ISO week, for the facility manager to print or save as
 | `GET /api/reports/weekly.php?week=2026-W52` | SA, AO | The report for that week. Without `week`, the week of the simulated day (`sim_state.sim_time`, else today in Asia/Dhaka). 401 logged out, 405 for other methods, 400 for a bad week |
 
 The week is `YYYY-Www`, years 2020 to 2100, weeks 01 to 53 (a week 53 must exist in that year), and runs Monday 00:00 to Sunday 23:59:59 of simulated time. The answer has `totals` (kWh = SUM(watts) / 60000, kg CO2 and BDT from the settings `carbon_factor_kg_per_kwh` and `tariff_bdt_per_kwh`), `days` (7 entries, zero-filled), `busiest_day`, `savings` (`latest`: the newest savings comparison of all, whatever the week, with its `by_rule` split, or `null`; runs are stamped with the real clock, so they cannot be matched to a simulated week) and `alerts` (`total` and `by_type` for alerts whose `sim_time` is in the week).
+
+## Device schedules (SCRUM-121)
+
+A device can switch on and off at set times on chosen days, or from dusk to dawn. On the Dashboard, each device has a **Schedule** link (**Edit schedule** once it has one) that opens a short form: the days, the on time and the off time (a set time, **At dusk** or **At dawn**), and whether the schedule is on. The Zones page lists every schedule under **Device schedules**. A device has at most one schedule.
+
+**What a schedule does.** On a chosen day the device is wanted ON from the on time to the off time, and OFF for the rest of that day. An off time at or before the on time ends the next morning, so DUSK to DAWN runs through the night and belongs to the day it started on; the morning after counts as that day too. On a day that is not chosen (and is not the morning after a chosen night) the schedule has no say and the device is free. Because the schedule says what the state should be (not only "switch at 18:00"), a jump of the simulated clock past the on time still ends with the device on.
+
+**Every tick.** In the simulation and in live mode, each tick runs the schedules first and then the rules (`App\Simulation\SchedulesThenRules`, built in `SimulationEngineFactory::create`). A schedule switches through `DeviceStateMachine` and `DeviceStateRepository::changeState`, as the rules do, so every change is logged (source `SCHEDULE`, with the simulated time) and shows in Live activity as "Schedule changed Lamp: OFF to ON". Then:
+
+- **Manual change wins for 60 minutes.** A device switched by hand has `override_until` set (60 minutes, `override_minutes` in settings); the schedule leaves it alone until then and then puts the scheduled state back. Switched off by hand at 19:00 inside an 18:00 to 23:00 schedule, a lamp stays off until 20:00 and then comes back on.
+- **Safety first.** The state machine never lets a schedule switch a safety-critical device off, and the API does not let one have a schedule at all (400).
+- **Schedules and rules do not fight.** While a device's schedule has a say (ON or OFF), the rules skip that device (`RuleEngine`'s `ownedElsewhere`). An outdoor light on DUSK to DAWN stays on in an "empty" zone.
+- A paused or throttled EV charger is left to the rules. The savings replay and the what-if planner run the rules alone, so schedules are not part of the saving.
+
+**Dusk and dawn** are sunset and sunrise at the site, worked out by PHP's `date_sun_info()` from `LAT` and `LON` in `.env` (`App\Schedules\SunTimes`). It needs no network, works offline and for any simulated date; in Dhaka on 21 December it gives 06:34 and 17:17. (The ticket suggested the Open-Meteo daily forecast with a fixed Dhaka table when offline; the calculation gives the same times without either.)
+
+**Who.** Anyone logged in sees the schedules. Only the Super Admin and the user who created the device's site add, change or delete one (`SiteService::canManage`); the UIU pilot site has no creator, so there it is the Super Admin. The demo account cannot change schedules.
+
+| Call | Body | Who |
+|---|---|---|
+| `GET /api/schedules.php` | Optional `?site_id=` or `?device_id=` | Anyone logged in: `{schedules, sun: {date, dawn, dusk}, can_manage_sites}`; `sun` is for the simulated day |
+| `PUT /api/schedules.php?device_id=N` | `{"days": ["MON", "FRI"], "on_at": "18:00" \| "DUSK" \| "DAWN", "off_at": ..., "enabled": true}` | The site's creator and the Super Admin: 200 with the saved schedule (creates or replaces); 400 bad input or a safety-critical device; 403 anyone else; 404 unknown device |
+| `DELETE /api/schedules.php?id=N` | | The same; 404 unknown schedule |
+
+Tests: `tests/Unit/ScheduleWindowTest.php` (the windows, overnight and days, dusk and dawn), `tests/Integration/ScheduleRunnerTest.php` (the three acceptance cases, safety, the tick and the rules), `ScheduleServiceTest.php`, `SchedulesApiTest.php` and `Migration014Test.php`.
 
 ## Monthly report (SCRUM-111)
 
