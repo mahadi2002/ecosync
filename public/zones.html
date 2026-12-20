@@ -10,6 +10,7 @@
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
   <script src="assets/js/zones.js" defer></script>
+  <script src="assets/js/solar-settings.js" defer></script>
   <script src="assets/js/sensor-keys.js" defer></script>
   <script src="assets/js/schedules.js" defer></script>
   <script src="assets/js/schedule-list.js" defer></script>
@@ -210,6 +211,33 @@
         </table>
       </div>
       <p class="muted" id="key-empty">No keys yet.</p>
+    </section>
+
+    <section class="panel" id="solar-settings" aria-labelledby="solar-settings-title" hidden>
+      <div class="panel-head">
+        <h2 id="solar-settings-title">Rooftop solar</h2>
+        <label class="inline" for="solar-site">Place
+          <select id="solar-site"></select>
+        </label>
+      </div>
+      <p class="muted">The size of a place's solar panels lets EcoSync estimate what they give from the sunlight. An inverter that sends its own readings replaces the estimate (see docs/real-devices.md). The dashboard's Solar panel and the monthly and yearly reports show the results.</p>
+      <p class="message" id="solar-message" role="status" hidden></p>
+      <form class="card-form" id="solar-form" novalidate>
+        <div class="form-grid">
+          <div>
+            <label for="solar-kw">Solar size (kW)</label>
+            <input id="solar-kw" type="number" min="0" max="5000" step="0.01" inputmode="decimal">
+            <p class="hint">Empty or 0: no solar</p>
+          </div>
+          <div>
+            <label for="battery-kwh">Battery (kWh, optional)</label>
+            <input id="battery-kwh" type="number" min="0" max="5000" step="0.01" inputmode="decimal">
+            <p class="hint">Empty: no battery</p>
+          </div>
+        </div>
+        <p class="hint" id="solar-reading"></p>
+        <div class="actions"><button type="submit" id="solar-save">Save solar</button></div>
+      </form>
     </section>
   </main>
 </body>

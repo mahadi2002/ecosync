@@ -80,6 +80,21 @@ php bin/mqtt-bridge.php &
 mosquitto_pub -t ecosync/AC-301/watts -m 1480
 ```
 
+### A solar inverter (SCRUM-124)
+
+A place's solar inverter can report what its panels give, which replaces the estimate from the panel size and the sunlight. It uses the sensor key of any device or room in that place (made under **Sensor keys** as above) and posts to `api/solar-readings.php`, for example every minute:
+
+```
+curl -X POST https://<server>/api/solar-readings.php \
+  -H "Authorization: Bearer esk_..." -H "Content-Type: application/json" \
+  -d '{"site": "UIU campus", "watts": 1850}'
+```
+
+- `site` must be the name of the place the key's device or room belongs to, else 401.
+- `watts`: from 0 to 3 x the place's solar size (5 MW when no size is set), else 400. `at` is optional, as for `api/readings.php` (ISO 8601 with an offset, at most 1 minute ahead and 1 hour old).
+- No session and no CSRF; `X-Sensor-Key` works where a server strips `Authorization`. The same limits as `api/readings.php`: 2 KB body (413), 60 requests a minute per key (429), wrong or revoked key (401).
+- A reading from the last 10 minutes makes the dashboard's Solar panel **measured**. In the reports, each reading counts until the next one, for at most 10 minutes.
+
 ## Safety notes
 
 - **The database is the truth.** The state is saved first; the driver only mirrors it afterwards.

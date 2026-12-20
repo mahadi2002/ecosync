@@ -443,6 +443,29 @@ The month is `YYYY-MM`, years 2020 to 2100, and runs from the 1st 00:00 to the l
 
 Both reports also have `by_device` (kWh per device, biggest first) and `energy_basis` (`measured_kwh` and `estimated_kwh`). A device's energy is **measured** when its sensor last reported inside the period (or within 10 minutes after it), and **estimated** otherwise, because a label's watts are a maximum. Only the sensor's last report is kept, so an older period of a device whose sensor still reports reads as estimated: it errs on the side of "estimated". The dashboard marks each device the same way in `energy_basis`, against the last 10 minutes.
 
+## Solar and yearly report (SCRUM-124)
+
+A place can have rooftop solar. Its size in kW (and an optional battery in kWh) is set in the set-up wizard's summary step ("Rooftop solar (kW, optional)") or later on the Zones page under **Rooftop solar**. Only the place's creator and the Super Admin can change it. Existing databases need `database/migrations/018_site_solar.sql`, which adds `sites.solar_kw`, `sites.battery_kwh` and the tables `site_solar_readings` and `solar_radiation_hours`.
+
+**Estimate.** Solar power (kW) = size (kW) x radiation (W/m²) / 1000 x 0.75 (`App\Solar\SolarMath::PERFORMANCE_RATIO`, the usual PV "performance ratio" for losses from heat, dust, wiring and the inverter). A 2 kW system at 600 W/m² gives 2 x 0.6 x 0.75 = 0.9 kW. The radiation is the one the dashboard shows: the running scenario's `solar` rows, else Open-Meteo's `shortwave_radiation`.
+
+**Measured.** An inverter can post its own watts to `api/solar-readings.php` (see docs/real-devices.md). A reading from the last 10 minutes makes the dashboard's figures **measured** (the same window as `EnergyBasis`). In the reports, an hour with inverter readings uses them (each reading counts until the next, for at most 10 minutes); other hours are estimated.
+
+**Dashboard.** A **Solar** panel appears when a place has a size or inverter readings: solar now, used from solar, and taken from the grid (the place's active load, the rated watts of its devices that are ON, minus solar, never below 0), each marked measured or estimated. Used from solar and taken from the grid count as measured only when the solar is measured and every device that is on has a sensor reporting.
+
+**Reports.** The monthly report has a `solar` block (`sites` and `totals`): solar kWh, grid kWh avoided (solar used on the place, hour by hour, directly or from its battery, which starts each day empty; solar sent back to the grid is not counted), BDT saved and kg CO2 avoided at the report's own `tariff_bdt_per_kwh` and `carbon_factor_kg_per_kwh`, and `measured_kwh`, `estimated_kwh` and `basis` (`measured`, `estimated` or `mixed`). The estimate for past hours uses `solar_radiation_hours`, which `GET api/solar.php` (every dashboard reload) and `bin/live-tick.php` fill in: a scenario's whole curve up to the clock, in live mode the weather forecast's earlier hours, otherwise only the current hour's value. A Reset removes the hours the clock has not passed again. Hours that were never seen have no estimate.
+
+The yearly report (`yearly.html`, linked from Reports, the weekly and the monthly summary) lists the twelve months of a year. Each row is that month's monthly report (`YearlyReportService` calls `MonthlyReportService::report()` for each month), and every yearly total, energy and solar, is the sum of the month rows.
+
+| Call | Who | Does |
+|---|---|---|
+| `GET /api/solar.php` | Anyone logged in | `{radiation_w_m2, radiation_source, performance_ratio, sites: [{site_id, name, can_manage, solar_kw, battery_kwh, last_reading_at, now}]}`; `now` is null for a place with no size and no readings, else `{solar_kw, solar_basis, load_kw, used_from_solar_kw, grid_kw, flow_basis}` |
+| `PATCH /api/sites.php?id=N` | The place's creator and the Super Admin, not the demo account | `{"solar_kw": 3.5, "battery_kwh": 5}`; a key left out keeps its value; empty, null or 0 means none; 0 to 5000 each, else 400 |
+| `POST /api/setup.php` | As before | Takes an optional `solar_kw` |
+| `GET /api/reports/yearly.php?year=2026` | SA, AO | `{year, totals, energy_basis, months: [{month, kwh, co2_kg, bdt, solar}], solar: {totals, sites}}`. Without `year`, the year of the simulated day; 400 for a bad year |
+
+Tests: `tests/Unit/SolarMathTest.php` (the 2 kW at 600 W/m² case, readings, the battery, the dashboard figures), `tests/Integration/SolarReportTest.php` (estimated and measured months, the battery, the radiation history, and yearly totals equal to the sum of the monthly reports), `SolarApiTest.php` and `Migration018Test.php`.
+
 ## Appliances and label watts (SCRUM-111)
 
 Devices have ten categories: `HVAC`, `LIGHTING`, `EV_CHARGER`, `IT_LOAD`, and for homes and offices `FAN`, `REFRIGERATION`, `ENTERTAINMENT`, `KITCHEN`, `WATER_PUMP` and `OTHER` (`App\Devices\DeviceCategories`, migration `013_appliance_categories.sql`). The rules act on a category by name, so the new ones are left alone: lights off in empty zones still switches off `LIGHTING` only, and the AC rules act on `HVAC` only. The overnight anomaly check leaves out fridges and freezers as it does EV chargers.

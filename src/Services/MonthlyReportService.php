@@ -14,6 +14,8 @@ use DateTimeZone;
  * day 23:59:59 of simulated time; without a month, the month of the simulated day. The figures come
  * from WeeklyReportService::period(), the same code as the weekly report, so a week inside the month
  * shows the same kWh in both. Each week row covers only the days of that week that fall in the month.
+ * SCRUM-124: "solar" holds the rooftop solar figures for the month (SolarReportService), at the same
+ * tariff and carbon factor; null when the service is built without it.
  */
 final class MonthlyReportService
 {
@@ -22,12 +24,13 @@ final class MonthlyReportService
     public function __construct(
         private readonly WeeklyReportService $periods,
         private readonly SimulationRepository $simulation,
+        private readonly ?SolarReportService $solar = null,
     ) {
     }
 
     public static function create(): self
     {
-        return new self(WeeklyReportService::create(), new SimulationRepository(Database::connection()));
+        return new self(WeeklyReportService::create(), new SimulationRepository(Database::connection()), SolarReportService::create());
     }
 
     /**
@@ -107,6 +110,8 @@ final class MonthlyReportService
             'alerts' => $period['alerts'],
             'energy_basis' => $period['energy_basis'],
             'by_device' => $period['by_device'],
+            // SCRUM-124: added field only
+            'solar' => $this->solar?->period($period['start'] . ' 00:00:00', $period['end'] . ' 23:59:59', $tariff, $factor),
         ];
     }
 }

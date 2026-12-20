@@ -85,19 +85,8 @@ final class SensorService
      */
     public function record(string $authorization, array $input, DateTimeImmutable $now): array
     {
-        $key = preg_match('/^Bearer\s+(\S+)$/', trim($authorization), $m) === 1 ? $m[1] : '';
-        if (preg_match(self::KEY_PATTERN, $key) !== 1) {
-            throw new UnauthorizedException('Send a sensor key: Authorization: Bearer esk_...');
-        }
-        $sensor = $this->sensors->activeKey(hash('sha256', $key));
-        if ($sensor === null) {
-            throw new UnauthorizedException('Unknown or revoked sensor key');
-        }
+        $sensor = $this->authenticate($authorization, $now);
         $nowText = $now->format('Y-m-d H:i:s');
-        $count = $this->sensors->countRequest($sensor['id'], $nowText, $now->modify('-60 seconds')->format('Y-m-d H:i:s'));
-        if ($count > self::RATE_PER_MINUTE) {
-            throw new TooManyRequestsException('At most ' . self::RATE_PER_MINUTE . ' readings a minute per sensor', 60);
-        }
         $at = $this->readTime($input['at'] ?? null, $now);
 
         if ($sensor['device_id'] !== null) {
@@ -153,7 +142,31 @@ final class SensorService
         return ['target' => $zone['name'], 'stored_at' => $nowText];
     }
 
-    private function readTime(mixed $at, DateTimeImmutable $now): DateTimeImmutable
+    /**
+     * The active key in an Authorization header ("Bearer esk_..."), with this request counted against
+     * its per-minute limit. Also used by the solar inverter readings (SCRUM-124).
+     *
+     * @return array{id: int, device_id: ?int, zone_id: ?int, target: string, rated_watt: ?int}
+     */
+    public function authenticate(string $authorization, DateTimeImmutable $now): array
+    {
+        $key = preg_match('/^Bearer\s+(\S+)$/', trim($authorization), $m) === 1 ? $m[1] : '';
+        if (preg_match(self::KEY_PATTERN, $key) !== 1) {
+            throw new UnauthorizedException('Send a sensor key: Authorization: Bearer esk_...');
+        }
+        $sensor = $this->sensors->activeKey(hash('sha256', $key));
+        if ($sensor === null) {
+            throw new UnauthorizedException('Unknown or revoked sensor key');
+        }
+        $count = $this->sensors->countRequest($sensor['id'], $now->format('Y-m-d H:i:s'), $now->modify('-60 seconds')->format('Y-m-d H:i:s'));
+        if ($count > self::RATE_PER_MINUTE) {
+            throw new TooManyRequestsException('At most ' . self::RATE_PER_MINUTE . ' readings a minute per sensor', 60);
+        }
+        return $sensor;
+    }
+
+    /** A reading's "at" (ISO 8601 with an offset, at most 1 minute ahead and 1 hour old), or now without one. */
+    public function readTime(mixed $at, DateTimeImmutable $now): DateTimeImmutable
     {
         if ($at === null) {
             return $now;
