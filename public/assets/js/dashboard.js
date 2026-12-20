@@ -78,7 +78,7 @@ function renderKpis({ grid_carbon: carbon, weather, active_load: load, today_car
   $('kpi-saved-sub').textContent = saved.kg === null ? $('kpi-saved-sub').dataset.empty : 'Compared with automation off';
 }
 
-function deviceRow(device) {
+function deviceRow(device, zone) {
   const row = el('li', 'device');
   const info = el('div', 'device-info');
   const name = el('span', 'device-name', device.name);
@@ -86,6 +86,10 @@ function deviceRow(device) {
   if (device.safety_critical) info.append(el('span', 'badge safety', 'Safety-critical'));
   // CR-001: a real sensor reported in the last 10 minutes (live mode); the others follow the scenario.
   if (device.source === 'SENSOR') info.append(el('span', 'badge active', 'Sensor'));
+  // SCRUM-121: the device's schedule, and the button to set one where this user may.
+  const hasSchedules = typeof Schedules !== 'undefined';
+  const schedule = hasSchedules ? Schedules.of(device.id) : undefined;
+  if (schedule) info.append(el('span', 'badge schedule', `Scheduled: ${Schedules.describe(schedule, true)}`));
 
   const state = el('span', `badge state-${device.state.toLowerCase()}`, device.state);
 
@@ -99,6 +103,17 @@ function deviceRow(device) {
   input.addEventListener('change', () => toggle(device, input));
   label.append(input, el('span', 'slider'));
 
+  if (hasSchedules && !device.safety_critical && Schedules.canManage(zone.site_id)) {
+    const button = el('button', 'link-button', schedule ? 'Edit schedule' : 'Schedule');
+    button.type = 'button';
+    button.dataset.scheduleDevice = String(device.id);
+    button.setAttribute('aria-label', `${schedule ? 'Edit schedule' : 'Schedule'} for ${device.name}`);
+    button.addEventListener('click', () => Schedules.open(device, (text) => {
+      showMessage(text, false);
+      refreshForSim();
+    }));
+    info.append(button);
+  }
   row.append(info, state, label);
   return row;
 }
@@ -129,7 +144,7 @@ function zoneCard(zone, showFloor) {
   );
   const list = el('ul', 'devices');
   if (zone.devices.length === 0) list.append(el('li', 'muted', 'No devices in this zone yet.'));
-  else list.append(...zone.devices.map(deviceRow));
+  else list.append(...zone.devices.map((device) => deviceRow(device, zone)));
   card.append(head, list);
   return card;
 }
@@ -156,10 +171,13 @@ let refocusDevice = null;
 
 function renderZones(zones) {
   const active = document.activeElement?.dataset?.deviceId ?? refocusDevice;
+  const scheduleButton = document.activeElement?.dataset?.scheduleDevice; // SCRUM-121's button, same idea
   drawZones(zones);
   if (active !== null && active !== undefined) {
     document.querySelector(`#zones input[data-device-id="${active}"]`)?.focus();
     refocusDevice = null;
+  } else if (scheduleButton) {
+    document.querySelector(`#zones button[data-schedule-device="${scheduleButton}"]`)?.focus();
   }
 }
 
@@ -277,6 +295,9 @@ $('logout').addEventListener('click', async () => {
   $('users-link').hidden = me.role !== 'SUPER_ADMIN';
   // SCRUM-112: add another place later. Stays hidden where the set-up API is not there.
   Api.get('api/setup.php').then(() => { $('setup-link').hidden = false; }).catch(() => {});
+  // SCRUM-121: schedules first, so the first drawing has their badges. A server without the
+  // schedules API (an older copy, the recorded demo) just shows no Schedule buttons.
+  if (typeof Schedules !== 'undefined') await Schedules.load().catch(() => {});
   await refresh();
   ActivityFeed.start();
   await SimPanel.start({

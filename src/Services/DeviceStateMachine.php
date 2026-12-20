@@ -8,19 +8,19 @@ use App\Exceptions\ConflictException;
 
 /**
  * The only place that decides whether a device may change state (NFR-03, NFR-04).
- * THROTTLED and PAUSED exist for EV chargers only. AFTER_HOURS (SCRUM-122, nobody answered an
- * after-hours alert) only switches a device off. A refused change is logged to the
+ * THROTTLED and PAUSED exist for EV chargers only. A schedule (SCRUM-121) only switches ON and OFF.
+ * AFTER_HOURS (SCRUM-122, nobody answered an after-hours alert) only switches a device off. A refused change is logged to the
  * PHP error log, which is how NFR-04 is measured. No database access.
  */
 final class DeviceStateMachine
 {
     private const STATES = ['ON', 'OFF', 'THROTTLED', 'PAUSED'];
-    private const SOURCES = ['MANUAL', 'RULE', 'SCENARIO', 'AFTER_HOURS'];
+    private const SOURCES = ['MANUAL', 'RULE', 'SCENARIO', 'SCHEDULE', 'AFTER_HOURS'];
 
     /** Allowed transitions: "from>to" => sources that may make them. */
     private const TRANSITIONS = [
-        'OFF>ON' => ['MANUAL', 'RULE'],
-        'ON>OFF' => ['MANUAL', 'RULE', 'AFTER_HOURS'],
+        'OFF>ON' => ['MANUAL', 'RULE', 'SCHEDULE'],
+        'ON>OFF' => ['MANUAL', 'RULE', 'SCHEDULE', 'AFTER_HOURS'],
         'ON>THROTTLED' => ['RULE'],
         'ON>PAUSED' => ['RULE'],
         'THROTTLED>ON' => ['RULE'],
