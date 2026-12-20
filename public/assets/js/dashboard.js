@@ -277,6 +277,8 @@ async function refresh() {
 }
 
 $('refresh').addEventListener('click', () => refreshForSim()); // one reload at a time, so an older answer never lands last
+// SCRUM-122: Turn off on the after-hours banner changes a device and the load.
+document.addEventListener('ecosync:after-hours-answered', () => refreshForSim());
 
 $('logout').addEventListener('click', async () => {
   try {

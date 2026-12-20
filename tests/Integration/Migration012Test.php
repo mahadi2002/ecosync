@@ -41,6 +41,7 @@ final class Migration012Test extends DatabaseTestCase
     private function downgrade(): void
     {
         $pdo = $this->pdo();
+        $pdo->exec('DROP TABLE IF EXISTS site_hours'); // SCRUM-122, added after 012: refers to sites
         $pdo->exec('ALTER TABLE zones DROP FOREIGN KEY fk_zones_unit_site');
         $pdo->exec('ALTER TABLE zones DROP FOREIGN KEY fk_zones_site');
         $pdo->exec('ALTER TABLE zones DROP INDEX idx_zones_unit_site');

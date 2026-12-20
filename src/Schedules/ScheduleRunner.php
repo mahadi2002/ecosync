@@ -128,4 +128,21 @@ final class ScheduleRunner
         }
         return $ended['end'];
     }
+
+    /**
+     * Devices whose enabled schedule wants them ON at $now. After-hours alerts leave them alone
+     * (SCRUM-122): a light on from dusk to dawn is on after hours on purpose.
+     *
+     * @return list<int>
+     */
+    public function wantedOnAt(string $now): array
+    {
+        $on = [];
+        foreach ($this->schedules->enabledWithDevices() as $s) {
+            if ($this->window->wanted($s['days'], $s['on_at'], $s['off_at'], $now) === 'ON') {
+                $on[] = $s['device_id'];
+            }
+        }
+        return $on;
+    }
 }

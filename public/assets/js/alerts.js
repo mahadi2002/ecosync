@@ -23,12 +23,31 @@ function el(tag, className, text) {
   return node;
 }
 
+// SCRUM-122: what happened to an after-hours alert. The buttons to answer one are on the banner.
+function answerText(alert) {
+  const hhmm = (t) => (t ? t.slice(11, 16) : '');
+  const by = alert.answered_by ? ` by ${alert.answered_by}` : '';
+  switch (alert.action_status) {
+    case 'PENDING':
+      return alert.deadline
+        ? `Waiting for an answer: it switches off at ${hhmm(alert.deadline)} unless someone keeps it on.`
+        : 'Waiting for an answer: Keep on or Turn off on the banner above.';
+    case 'KEPT_ON': return `Kept on until ${alert.keep_until ? alert.keep_until.slice(0, 16) : 'later'}${by}.`;
+    case 'TURNED_OFF': return `Turned off${by}.`;
+    case 'AUTO_OFF': return 'Switched off: nobody answered in time.';
+    case 'RESOLVED': return 'No longer needed: switched off or back in working hours.';
+    default: return '';
+  }
+}
+
 function row(alert) {
   const li = el('li', `alert-row${alert.is_read ? ' read' : ''}`);
   const badge = el('span', `badge sev-${alert.severity.toLowerCase()}`, (SEVERITY_NAMES[alert.severity] || alert.severity).toUpperCase());
   const body = el('div', 'alert-body');
   if (TYPE_LABELS[alert.type]) body.append(el('span', 'badge type-label', TYPE_LABELS[alert.type]));
   body.append(el('p', 'alert-message', alert.message));
+  const answer = answerText(alert);
+  if (answer) body.append(el('p', 'alert-answer', answer));
   const meta = [];
   if (alert.device_name) meta.push(`Device: ${alert.device_name}`);
   if (alert.sim_time) meta.push(`Sim time ${alert.sim_time.slice(0, 16)}`);
@@ -101,3 +120,6 @@ $('logout').addEventListener('click', async () => {
   $('users-link').hidden = me.role !== 'SUPER_ADMIN';
   await load();
 })().catch((error) => showMessage(error.message, true));
+
+// SCRUM-122: an answer on the banner changes the alert's status here.
+document.addEventListener('ecosync:after-hours-answered', () => load().catch((error) => showMessage(error.message, true)));

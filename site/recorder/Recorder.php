@@ -264,7 +264,7 @@ final class Recorder
         $alerts = array_map(static function (array $alert): array {
             $alert['created_at'] = $alert['sim_time'] ?? self::FIXED_CREATED_AT;
             return $alert;
-        }, (new AlertService(new AlertRepository($pdo), new SettingsRepository($pdo)))->list(AlertService::MAX_LIMIT, false));
+        }, (new AlertService(new AlertRepository($pdo)))->list(AlertService::MAX_LIMIT, false));
         if (count($alerts) >= AlertService::MAX_LIMIT) {
             throw new RuntimeException('The recorded day raised ' . AlertService::MAX_LIMIT . '+ alerts: the demo would miss some.');
         }
