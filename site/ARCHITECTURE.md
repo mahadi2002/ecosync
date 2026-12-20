@@ -99,6 +99,8 @@ Visitor changes last until reset, reload or the next recorded change to the same
    - `X-Content-Type-Options: nosniff`
    - `Referrer-Policy: no-referrer`
    - `Strict-Transport-Security: max-age=31536000` (SCRUM-106: HSTS from the site itself, no dashboard setting needed)
+   - `X-Frame-Options: DENY` (SCRUM-103: the same as the CSP's `frame-ancestors 'none'`, for browsers that ignore it)
+   - `Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()` (SCRUM-103: the site uses none of these; the QR check-in uses the phone's own camera app, not the page)
 
    Cloudflare Pages reads `_headers` (⚠ to confirm on the first preview deploy); if it's missing, the fallback is a `<meta>` CSP.
 
