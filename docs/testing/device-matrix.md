@@ -134,7 +134,7 @@ back. Screenshots were taken but are not added to the repo; what they showed is 
 |---|---|---|---|
 | dashboard | Pass | Pass | Projector-301 switched ON ("Projector-301 switched ON. Rules leave it alone until 01:00."); Play ran the clock from 00:00 to 00:05, Pause stopped it. At 1920 also Step 15 min (00:00 to 00:15) and Play/Pause, and Server Rack OFF was refused with "Safety-critical devices can only be switched off by the Super Admin" and stayed ON. |
 | zones | Pass | Pass | Add zone opened the form, Cancel closed it. |
-| reports | Pass (rerun 21 Dec) | Pass (rerun 21 Dec) | 20 Dec: Fail, SCRUM-126. Rerun on 21 Dec 2026 after the production deploy, at 1280 and 1920 px: "Saved by rule" shows the 3 rules that saved, each bar with its full name, and the table lists all 8. The Monthly and Yearly summary buttons open their pages. (c) not shown in the demo, see above. |
+| reports | Pass (rerun 21 Dec) | Pass (rerun 21 Dec) | 20 Dec: Fail, SCRUM-126. Rerun on 21 Dec 2026 after the production deploy, at 1280 and 1920 px: "Saved by rule" shows the 3 rules that saved, each bar with its full name, and the table lists all 8. The Monthly and Yearly summary buttons link to their pages, which load. (c) not shown in the demo, see above. |
 | planner (not in the matrix) | Pass | Pass | Compare showed 30.99 kWh, 20.34 kg, BDT 247.92 and the per-rule table. |
 | alerts | Pass | Pass | Mark all read: 17 unread became 0 unread. |
 | rules | Pass, (c) not in demo | Pass, (c) not in demo | Nothing to press; read-only in the demo. |
