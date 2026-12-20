@@ -18,7 +18,7 @@
     <div class="topbar-menu" id="topbar-menu">
       <nav class="nav" aria-label="Main">
         <a href="dashboard.html">Dashboard</a>
-        <a href="zones.html">Zones</a>
+        <a href="zones.html">Rooms</a>
         <a href="reports.html">Reports</a>
         <a href="planner.html">Planner</a>
         <a href="alerts.html" id="alerts-link">Alerts <span class="badge count" id="alerts-count" hidden></span></a>
@@ -50,6 +50,7 @@
         <button type="button" id="rule-add" hidden>Add rule</button>
       </div>
       <p class="hint">Rules run in priority order, 1 first. "For at least" is how long the condition must hold before the action runs.</p>
+      <p class="hint" id="rules-read-only" hidden>Only the Super Admin adds or edits rules. You can read them here.</p>
 
       <form class="card-form" id="rule-form" hidden novalidate>
         <h3 id="rule-form-title">Add rule</h3>
