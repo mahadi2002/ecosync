@@ -66,7 +66,7 @@
           <li class="card"><span class="step-num">03</span><h3>Switch a device</h3><p>Use a device's switch. The rules leave your change alone for 60 minutes. A safety-critical device can't be switched off by you.</p></li>
           <li class="card"><span class="step-num">04</span><h3>Follow up</h3><p>Read and mark alerts on the Alerts page, see the saving on the Savings report, and print the weekly report.</p></li>
         </ol>
-        <p class="small muted">Staff can add and change zones and devices. The rules and the simulation clock are read-only for staff.</p>
+        <p class="small muted">Staff can add rooms and devices, and change them in the places they added and on the pilot floor. The rules and the simulation clock are read-only for staff.</p>
       </section>
 
       <section id="super-admin" class="doc-sec" aria-labelledby="super-admin-title">
@@ -122,7 +122,7 @@ Content-Type: application/json
 
 200 {"ok": true, "data": {"target": "AC-301", "stored_at": "2027-01-05 09:30:00"}}</code></pre>
         <p class="small muted">A reading is stored for the minute it falls in and replaces one already there. The dashboard, rules and reports use it from then on.</p>
-        <h3>Room key: occupancy</h3>
+        <h3>Room key: occupancy and climate</h3>
         <pre class="code-card" tabindex="0"><code>POST api/readings.php
 X-Sensor-Key: esk_[ROOM KEY]
 Content-Type: application/json
@@ -130,6 +130,7 @@ Content-Type: application/json
 { "zone": "Room 301", "occupied": true }
 
 200 {"ok": true, "data": {"target": "Room 301", "stored_at": "2027-01-05 09:31:12"}}</code></pre>
+        <p class="small muted">A room key can also send the room's climate, with or without <code>occupied</code>: <code>{ "zone": "Room 301", "temperature_c": 27.4, "co2_ppm": 1350, "pm25": 12.5 }</code>. Send at least one value. Temperature is -20 to 60 °C, CO2 250 to 10000 ppm and PM2.5 0 to 1000 µg/m³.</p>
       </section>
 
       <section id="api-answers" class="doc-sec" aria-labelledby="api-answers-title">
@@ -140,7 +141,7 @@ Content-Type: application/json
             <thead><tr><th scope="col">Status</th><th scope="col">When</th></tr></thead>
             <tbody>
               <tr><td>200</td><td data-label="When">Stored. <code>data</code> holds the device or room name and the time it was stored for.</td></tr>
-              <tr><td>400</td><td data-label="When">Not a JSON object, watts out of range, <code>occupied</code> not true or false, or <code>at</code> badly formed, in the future or more than an hour old.</td></tr>
+              <tr><td>400</td><td data-label="When">Not a JSON object, watts out of range, <code>occupied</code> not true or false, a climate value out of range, or <code>at</code> badly formed, in the future or more than an hour old.</td></tr>
               <tr><td>401</td><td data-label="When">No key, an unknown or revoked key, or a key for another device or room.</td></tr>
               <tr><td>405</td><td data-label="When">Any method but POST.</td></tr>
               <tr><td>413</td><td data-label="When">The body is over 2 KB.</td></tr>

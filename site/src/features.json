@@ -15,6 +15,6 @@
   {"id": "lights-back", "name": "Lights back on when a room fills", "status": "live", "text": "Lights that rule 3 switched off come back on when the room is in use again; a light someone switched off stays off."},
   {"id": "best-time", "name": "Best time to run", "status": "live", "text": "The dashboard suggests the best hours to run heavy loads, from the free solar forecast."},
   {"id": "planner", "name": "What-if planner", "status": "live", "text": "Try a set of rules on a scenario day and see the saving before you change anything."},
-  {"id": "room-sensors", "name": "Room temperature, CO2 and air quality", "status": "soon", "text": "Room sensors and comfort rules that act on them, planned for January 2027."},
+  {"id": "room-sensors", "name": "Room temperature, CO2 and air quality", "status": "live", "text": "Each room shows its temperature, CO2 and PM2.5, from the recorded day or a room sensor. In an occupied room that gets too hot, fans go on first and then the AC (in the app, not the online demo)."},
   {"id": "tenants", "name": "A view for each tenant", "status": "soon", "text": "Each tenant sees only their own unit and the manager sees the whole building. After the course, with an always-on server."}
 ]
