@@ -4,11 +4,12 @@
 --
 -- An existing database keeps its data with the files in migrations/ instead:
 -- 001 login_attempts, 002 external_cache.last_attempt_at, 003 Sprint 3 tables, 004 savings_runs.by_rule,
--- and so on up to 014 device schedules (SCRUM-121).
+-- and so on up to 015 after-hours alerts that can be answered (SCRUM-122).
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS site_hours;
 DROP TABLE IF EXISTS device_schedules;
 DROP TABLE IF EXISTS demo_snapshot;
 DROP TABLE IF EXISTS sensor_keys;
@@ -182,6 +183,7 @@ CREATE TABLE devices (
     setpoint_c DECIMAL(4,1) NULL DEFAULT NULL,
     priority        ENUM('HIGH', 'LOW') NOT NULL DEFAULT 'LOW',
     safety_critical TINYINT(1) NOT NULL DEFAULT 0,
+    auto_off_after_hours TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'SCRUM-122: may be switched off after hours when nobody answers',
     state           ENUM('ON', 'OFF', 'THROTTLED', 'PAUSED') NOT NULL DEFAULT 'OFF',
     override_until  DATETIME NULL DEFAULT NULL,
     driver          ENUM('mqtt') NULL DEFAULT NULL COMMENT 'SCRUM-93: how a real device is switched; NULL = simulated',
@@ -209,7 +211,7 @@ CREATE TABLE device_state_log (
     device_id  INT UNSIGNED NOT NULL,
     from_state ENUM('ON', 'OFF', 'THROTTLED', 'PAUSED') NOT NULL,
     to_state   ENUM('ON', 'OFF', 'THROTTLED', 'PAUSED') NOT NULL,
-    source     ENUM('MANUAL', 'RULE', 'SCENARIO', 'SCHEDULE') NOT NULL,
+    source     ENUM('MANUAL', 'RULE', 'SCENARIO', 'SCHEDULE', 'AFTER_HOURS') NOT NULL,
     user_id    INT UNSIGNED NULL DEFAULT NULL,
     rule_id    INT UNSIGNED NULL DEFAULT NULL,
     sim_time   DATETIME NULL DEFAULT NULL,
@@ -305,13 +307,22 @@ CREATE TABLE alerts (
     severity   ENUM('INFO', 'WARNING', 'CRITICAL') NOT NULL,
     message    VARCHAR(255) NOT NULL,
     is_read    TINYINT(1) NOT NULL DEFAULT 0,
+    -- SCRUM-122: the answer to an AFTER_HOURS alert. deadline and keep_until are simulated times.
+    action_status ENUM('PENDING', 'KEPT_ON', 'TURNED_OFF', 'AUTO_OFF', 'RESOLVED') NULL DEFAULT NULL,
+    deadline    DATETIME NULL DEFAULT NULL COMMENT 'simulated time it is switched off unless answered',
+    keep_until  DATETIME NULL DEFAULT NULL,
+    answered_by INT UNSIGNED NULL DEFAULT NULL,
+    answered_at DATETIME NULL DEFAULT NULL,
     sim_time   DATETIME NULL DEFAULT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY idx_alerts_unread (is_read, created_at),
     KEY idx_alerts_device (device_id, type, created_at),
+    KEY idx_alerts_action (type, action_status),
     CONSTRAINT fk_alerts_device FOREIGN KEY (device_id) REFERENCES devices (id)
         ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_alerts_answered_by FOREIGN KEY (answered_by) REFERENCES users (id)
+        ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT chk_alerts_read CHECK (is_read IN (0, 1))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -464,4 +475,21 @@ CREATE TABLE device_schedules (
         ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT fk_device_schedules_user FOREIGN KEY (created_by) REFERENCES users (id)
         ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- site_hours (SCRUM-122): a site's own working hours and days, and how long an after-hours alert
+-- waits for an answer before a device marked auto_off_after_hours is switched off. A site without a
+-- row uses the settings working_hours_start, working_hours_end, working_days, after_hours_grace_minutes.
+-- ---------------------------------------------------------------------------
+CREATE TABLE site_hours (
+    site_id       INT UNSIGNED NOT NULL,
+    work_start    CHAR(5) NOT NULL COMMENT 'HH:MM',
+    work_end      CHAR(5) NOT NULL COMMENT 'HH:MM; before work_start means the next day',
+    work_days     SET('MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN') NOT NULL,
+    grace_minutes SMALLINT UNSIGNED NOT NULL DEFAULT 30 COMMENT 'minutes to wait for an answer; 0 = never switch off',
+    updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (site_id),
+    CONSTRAINT fk_site_hours_site FOREIGN KEY (site_id) REFERENCES sites (id)
+        ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

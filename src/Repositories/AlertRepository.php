@@ -233,8 +233,10 @@ class AlertRepository
     {
         $stmt = $this->pdo->prepare(
             'SELECT a.id, a.device_id, d.name AS device_name, a.type, a.severity, a.message,
-                    a.is_read, a.sim_time, a.created_at
+                    a.is_read, a.sim_time, a.created_at,
+                    a.action_status, a.deadline, a.keep_until, u.full_name AS answered_by
              FROM alerts a LEFT JOIN devices d ON d.id = a.device_id
+             LEFT JOIN users u ON u.id = a.answered_by
              WHERE (? = 0 OR a.is_read = 0)
              ORDER BY a.created_at DESC, a.id DESC
              LIMIT ?'

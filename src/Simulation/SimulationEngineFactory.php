@@ -12,6 +12,8 @@ use App\Repositories\RuleEngineRepository;
 use App\Repositories\ScheduleRepository;
 use App\Repositories\SettingsRepository;
 use App\Repositories\SimulationRepository;
+use App\Repositories\AfterHoursRepository;
+use App\Services\AfterHoursService;
 use App\Schedules\ScheduleRunner;
 use App\Schedules\ScheduleWindow;
 use App\Schedules\SunTimes;
@@ -28,7 +30,7 @@ final class SimulationEngineFactory
     /** $live: null reads APP_MODE from .env (CR-001); tests pass it. */
     public static function create(PDO $pdo, ?bool $live = null): SimulationEngine
     {
-        $alerts = new AlertService(new AlertRepository($pdo), new SettingsRepository($pdo));
+        $alerts = new AlertService(new AlertRepository($pdo), self::afterHours($pdo));
         $schedules = self::schedules($pdo);
         $rules = self::rules(
             $pdo,
@@ -80,6 +82,21 @@ final class SimulationEngineFactory
             new ScheduleRepository($pdo),
             new DeviceStateRepository($pdo, DeviceDrivers::listener($pdo)),
             ScheduleWindow::withSun(SunTimes::fromEnv()),
+        );
+    }
+
+    /**
+     * SCRUM-122: after-hours alerts and the switch-off when nobody answers. It switches real devices
+     * too (SCRUM-93). Answering an alert is done by api/after-hours.php, with its own service.
+     */
+    public static function afterHours(PDO $pdo): AfterHoursService
+    {
+        $schedules = self::schedules($pdo);
+        return new AfterHoursService(
+            new AfterHoursRepository($pdo),
+            new SettingsRepository($pdo),
+            new DeviceStateRepository($pdo, DeviceDrivers::listener($pdo)),
+            scheduledOn: static fn (string $now): array => $schedules->wantedOnAt($now), // SCRUM-121: on by schedule, on purpose
         );
     }
 

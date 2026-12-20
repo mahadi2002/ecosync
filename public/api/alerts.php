@@ -9,7 +9,6 @@ use App\Http\Guard;
 use App\Http\Request;
 use App\Http\Response;
 use App\Repositories\AlertRepository;
-use App\Repositories\SettingsRepository;
 use App\Services\AlertService;
 
 Guard::method('GET', 'POST');
@@ -17,7 +16,7 @@ $user = Guard::requireLogin();
 AlertService::assertMayAccess($user);
 
 $pdo = Database::connection();
-$service = new AlertService(new AlertRepository($pdo), new SettingsRepository($pdo));
+$service = new AlertService(new AlertRepository($pdo));
 
 if (Request::method() === 'GET') {
     $limit = 50;

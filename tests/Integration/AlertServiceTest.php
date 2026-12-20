@@ -7,8 +7,8 @@ use App\Exceptions\ForbiddenException;
 use App\Exceptions\ValidationException;
 use App\Models\User;
 use App\Repositories\AlertRepository;
-use App\Repositories\SettingsRepository;
 use App\Services\AlertService;
+use App\Simulation\SimulationEngineFactory;
 use App\Simulation\NoRules;
 use App\Simulation\ScenarioLoader;
 use App\Simulation\SimulationEngine;
@@ -21,7 +21,7 @@ final class AlertServiceTest extends DatabaseTestCase
 
     private function service(): AlertService
     {
-        return new AlertService(new AlertRepository($this->pdo()), new SettingsRepository($this->pdo()));
+        return new AlertService(new AlertRepository($this->pdo()), SimulationEngineFactory::afterHours($this->pdo()));
     }
 
     protected function setUp(): void
@@ -348,7 +348,8 @@ final class AlertServiceTest extends DatabaseTestCase
         $unread = $this->service()->list(50, true);
         self::assertCount(2, $unread);
         self::assertSame([$ids['AC-302'], $ids['AC-301']], array_column($unread, 'device_id'));
-        self::assertSame(['id', 'device_id', 'device_name', 'type', 'severity', 'message', 'is_read', 'sim_time', 'created_at'], array_keys($all[0]));
+        self::assertSame(['id', 'device_id', 'device_name', 'type', 'severity', 'message', 'is_read', 'sim_time', 'created_at',
+            'action_status', 'deadline', 'keep_until', 'answered_by'], array_keys($all[0]), 'SCRUM-122: the answer to an after-hours alert');
     }
 
     public function testListLimitIsValidated(): void
