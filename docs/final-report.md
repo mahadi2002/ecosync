@@ -8,21 +8,31 @@
 ## 1. Introduction
 
 ### 1.1 Problem
-On a university campus, classroom ACs, lights and projectors often stay on in empty rooms. Nobody sees in real time how much power is in use, or how dirty the grid is at that hour. Bangladesh's grid runs mostly on gas, oil and coal, so each wasted kWh also costs CO2.
+In buildings, offices and homes, ACs, lights, fans and projectors often stay on in empty rooms. Nobody sees in real time how much power is in use, or how dirty the grid is at that hour. Bangladesh's grid runs mostly on gas, oil and coal, so each wasted kWh also costs CO2. A UIU campus floor shows the problem clearly: classrooms and labs empty between classes with their ACs still running.
 
 ### 1.2 Goal
-EcoSync is a web app for one building. It:
-- tracks zones (rooms) and the devices in them;
-- shows live load and grid carbon;
-- runs energy-saving rules automatically, without ever touching safety-critical equipment;
-- shows how much energy, CO2 and money the automation saves, compared with the same day without it.
+EcoSync is a platform for managing the energy of any place that uses power: a building with many floors and tenants, an office, a home or flat, or a housing society. Its owner or manager:
+- signs up and maps the place as a site with floors, units and rooms;
+- adds appliances from a list with the wattage on the label, and connects sensors and smart plugs;
+- sees live load and grid carbon;
+- lets energy-saving rules run automatically, without ever touching safety-critical equipment;
+- sees how much energy, CO2 and money the automation saves, compared with the same day without it, and the energy and cost by day, week and month.
+
+The UIU campus floor is the first pilot place on the platform. Everything measured in this report (section 6) comes from that pilot.
 
 ### 1.3 Scope
-- One building, four seeded zones (Room 301, Room 302, Faculty Office, Lab 4) and 12 devices.
-- Devices are **simulated** by default: a scenario CSV plays one working day minute by minute. In live mode (CR-001) a device or zone with a real sensor uses its readings instead (HTTPS API with a key, or MQTT), and plugs with an MQTT driver are switched for real (SCRUM-93).
+**Built in this course:**
+- Places: a site of type home, flat, office floor, office building, society or campus, with floors, units and rooms (SCRUM-110). A set-up wizard creates a place, its rooms and appliances in one step, with a kWh and bill estimate (SCRUM-112). The appliance list covers common Bangladeshi household and office items with typical label watts; a device's watts come from the label, from its amps, or from the typical value (SCRUM-111).
+- The pilot: the site "UIU campus" with five seeded zones (Room 301, Room 302, Lab 4, Faculty Office and the Parking EV Bay) and 13 devices.
+- Devices are **simulated** by default: a scenario CSV plays one day minute by minute, and three pilot days ship (weekday, exam week, holiday). In live mode (CR-001) a device or zone with a real sensor uses its readings instead (HTTPS API with a key, or MQTT), and plugs with an MQTT driver are switched for real, tested with a local broker (SCRUM-93).
 - Occupancy comes from the scenario and from QR check-ins (a phone scans the room's QR code).
 - Weather (Open-Meteo) and grid carbon (Electricity Maps) are live when reachable. Otherwise the last known values are shown with their time.
-- Roles: **Super Admin** (one account, approves others) and **Admin/Operator**.
+- Reports: the savings comparison per rule, the weekly and monthly reports, the what-if planner and the "best time to run" card.
+- Roles: **Super Admin** (one account, approves others) and **Admin/Operator**. A user who creates a place manages its devices.
+
+**Planned in January 2027, before the user trial:** one real smart plug in the demo (SCRUM-114) and room temperature, CO2 and air-quality sensors with comfort rules (SCRUM-123).
+
+**After the course:** a separate view for each tenant (today every approved user sees every place), an always-on server, brand clouds such as Tuya, and our own hardware.
 
 ### 1.4 Team
 
@@ -208,7 +218,7 @@ Not measured: room temperature, humidity, light level and indoor CO2. Each would
 ## 5. Testing
 
 ### 5.1 Automated tests (PHPUnit)
-- 872 tests, 2451 assertions. All pass on `main` (18 December 2026).
+- 1,087 tests, 3,506 assertions, 10 skipped. All pass on `main` (19 December 2026, GitHub Actions CI run 50530338582 on commit 489ab19).
 - They run in CI on every pull request, on PHP 8.1 and 8.2 with MariaDB.
 - Every new feature is merged with a regression proof: the new test was shown to fail with the change removed.
 
@@ -217,18 +227,18 @@ TEST_DB_USER=... TEST_DB_PASS=... TEST_DB_REQUIRED=1 vendor/bin/phpunit
 ```
 
 ### 5.2 Coverage (NFR-06)
-Measured with PCOV on `main` (872 tests):
+Measured with PCOV on `main` (1,087 tests, the same CI run):
 
 | Scope | Lines |
 |---|---|
-| Whole codebase | 90.84% (1885 / 2075) |
-| `RuleEngine` | 100% (87 / 87) |
+| Whole codebase | 93.12% (3250 / 3490) |
+| `RuleEngine` | 100% (144 / 144) |
 | `DeviceStateMachine` | 100% (31 / 31) |
-| `AlertService` | 96.15% (75 / 78) |
+| `AlertService` | 97.35% (110 / 113) |
 | `RuleService` | 97.78% (44 / 45) |
-| `SavingsCalculator` | 95.83% (115 / 120) |
+| `SavingsCalculator` | 97.51% (196 / 201) |
 
-Measured on 18 December 2026. CI fails a pull request when line coverage drops below 85%, or when `RuleEngine` or `DeviceStateMachine` loses a covered line (`bin/coverage-gate.php`, SCRUM-80). CI also runs PHPStan at level 6 on `src/` and `public/api/`, with no baseline.
+Measured on 19 December 2026. CI fails a pull request when line coverage drops below 85%, or when `RuleEngine` or `DeviceStateMachine` loses a covered line (`bin/coverage-gate.php`, SCRUM-80). CI also runs PHPStan at level 6 on `src/` and `public/api/`, with no baseline.
 
 NFR-06 is met: the rule engine and state machine are well above 80%.
 
@@ -482,10 +492,13 @@ In total, 16 of the 18 functional requirements are met and 2 are partly met (FR-
 - Real devices are supported but not yet installed: sensors can report over HTTPS or MQTT and plugs can be switched over MQTT, tested with a local broker only. The app is not hosted online: Oracle Always Free had no capacity in our home region, so the live app runs on the lab laptop and the website replays a recorded day. The server kit (`site/SERVER.md`) is ready for anyone who hosts it later.
 - Rule 2's saving is estimated from the setpoint (6 % per °C), not measured. Rule 1's saving is mostly charging moved out of the evening: the car leaves with less charge.
 - Rooms are sensed for occupancy and devices for power only: room temperature, humidity, light level and indoor CO2 are not read (section 3.5).
-- One building, and three scenario days (weekday, exam week, holiday; SCRUM-82). Their occupancy and loads are modelled from the UIU calendar and routine, not measured (`docs/research-figures.md`).
+- The platform holds any number of places, but only the UIU pilot has been run and measured. The simulation plays scenario rows for the pilot site only. There are three scenario days (weekday, exam week, holiday; SCRUM-82). Their occupancy and loads are modelled from the UIU calendar and routine, not measured (`docs/research-figures.md`).
 - The scenario's grid carbon and sunshine values are illustrative; their sources are being checked (SCRUM-72).
 - Live grid carbon needs an Electricity Maps API key, and the team has none: SCRUM-19 and SCRUM-20 record that the API is now paid-only. Without a key the app uses the sample value in `scenarios/fallback-external.json` (550 gCO2/kWh, marked as estimated and not live). Weather from Open-Meteo stays live.
-- Planned next: the what-if planner page (SCRUM-84; its API, SCRUM-83, is done). Done since the first draft: the "best time to run" card (SCRUM-85), comfort rules (SCRUM-90) and anomaly alerts (SCRUM-91). The spike check needs readings from earlier days, so it only works once the app has run for more than one day.
+- Every approved user sees every place: a separate view for each tenant, where a tenant sees only their own unit and the manager the whole building, is not built.
+- Done since the first draft: the what-if planner (SCRUM-83, SCRUM-84), the "best time to run" card (SCRUM-85), comfort rules (SCRUM-90), anomaly alerts (SCRUM-91), places with floors and units (SCRUM-110), appliances with label watts and the monthly report (SCRUM-111) and the set-up wizard (SCRUM-112). The spike check needs readings from earlier days, so it only works once the app has run for more than one day.
+- Planned in January 2027: one real smart plug in the demo (SCRUM-114), and room temperature, CO2 and air-quality sensors with comfort rules (SCRUM-123).
+- After the course: the tenant view, an always-on server, brand clouds such as Tuya (devices are reached over MQTT today), and our own sensors and plugs.
 
 ## 11. References
 See `docs/research-figures.md`, section "References". **TO FILL:** Nushrat verifies those links (SCRUM-72) before they are copied here.
