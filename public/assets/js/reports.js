@@ -110,23 +110,22 @@ function renderSplit(run) {
     ? 'Combined effects: devices that more than one rule changed. Their saving is not split between the rules.'
     : 'Each device saving belongs to the one rule that changed it.';
 
-  const data = {
-    labels: rows.map((r) => (r.note ? [r.name, r.note] : r.name)),
-    datasets: [{ label: 'Saved kWh', data: rows.map((r) => r.kwh), backgroundColor: cssVar('--primary') }],
-  };
-  if (ruleChart) {
-    ruleChart.data = data;
-    ruleChart.update();
-    return;
-  }
+  // SCRUM-126: the chart shows only the rules that saved something, with short names, as the planner
+  // does; with every rule on a 200 px chart the library skipped most labels. All rows stay in the table.
+  if (ruleChart) { ruleChart.destroy(); ruleChart = null; }
+  const bars = rows.filter((r) => r.kwh !== 0);
+  $('rule-chart').closest('.chart-box').hidden = bars.length === 0;
+  if (bars.length === 0 || typeof Chart === 'undefined') return;
+  const maxChars = window.innerWidth < 600 ? 22 : 40;
+  const short = (name) => (name.length > maxChars ? `${name.slice(0, maxChars - 1)}…` : name);
   ruleChart = new Chart($('rule-chart'), {
     type: 'bar',
-    data,
+    data: { labels: bars.map((r) => short(r.name)), datasets: [{ label: 'Saved kWh', data: bars.map((r) => r.kwh), backgroundColor: cssVar('--primary') }] },
     options: {
       indexAxis: 'y',
       responsive: true,
       maintainAspectRatio: false,
-      scales: { x: { beginAtZero: true, ...scaleStyle('kWh saved') } },
+      scales: { x: { beginAtZero: true, ...scaleStyle('kWh saved') }, y: { ...scaleStyle(''), title: { display: false }, ticks: { color: cssVar('--text-2'), autoSkip: false } } },
       plugins: { legend: { display: false } },
     },
   });
