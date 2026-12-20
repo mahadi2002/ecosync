@@ -116,7 +116,7 @@ final class SiteBuilder
         'kpi-saved-sub' => 'Shown when the day has played to 23:59. Press Play to start it.',
     ];
     /** Elements of the app pages the demo drops: the weekly report is not part of the demo. */
-    private const DEMO_DROP_IDS = ['weekly-note'];
+    private const DEMO_DROP_IDS = ['weekly-link', 'intro'];
     private const HEADERS = <<<'TXT'
 /*
   Content-Security-Policy: default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
@@ -938,7 +938,7 @@ TXT;
             );
         }
         foreach (self::DEMO_DROP_IDS as $id) {
-            $html = (string) preg_replace('~\n?[ \t]*<p\b[^>]*\bid="' . preg_quote($id, '~') . '"[^>]*>.*?</p>~s', '', $html);
+            $html = (string) preg_replace('~\n?[ \t]*<(p|a)\b[^>]*\bid="' . preg_quote($id, '~') . '"[^>]*>.*?</\1>\s?~s', '', $html);
         }
         return $html;
     }
