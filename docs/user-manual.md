@@ -187,7 +187,8 @@ Super Admin add, edit and delete its rooms and devices. A room name can be used 
 2. Choose the **Zone** and type the **Name** (for example "AC-303").
 3. Choose the **Category**: HVAC, Lighting, EV charger, IT load, Fan, Fridge or freezer, TV and entertainment,
    Kitchen, Water pump or Other. Then type the **Rated watts** from the device's label (1 to 20000). The rules act
-   by category: "lights off" switches only Lighting, and the AC rules act only on HVAC.
+   by category: "lights off" switches only Lighting, and the AC rules act only on HVAC. Choose the **Priority**:
+   **Low** (the default) or **High**. It is kept with the device for your own records; no rule acts on it yet.
 4. Tick **Safety-critical** for anything that must never be switched off by a rule, such as a server rack or a
    network switch. Only the Super Admin sees this box.
 5. Click **Save device**.
