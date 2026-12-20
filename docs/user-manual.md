@@ -437,8 +437,8 @@ them greyed out.
 
 **What happened.** The **Alerts** page shows the outcome under each after-hours alert:
 - "Waiting for an answer";
-- "Kept on until 2026-12-19 21:00 by Rafi Ahmed";
-- "Turned off by Rafi Ahmed";
+- "Kept on until 2026-12-19 21:00 by Night Manager";
+- "Turned off by Night Manager";
 - "Switched off: nobody answered in time.";
 - "No longer needed: switched off or back in working hours."
 
