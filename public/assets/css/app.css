@@ -539,3 +539,24 @@ details.help p { margin: 8px 0 0; }
   .steps .step-name { display: none; }
   .steps li[aria-current="step"] .step-name { display: inline; }
 }
+
+/* SCRUM-122: after-hours banner (assets/js/nav-alerts.js) */
+.after-hours-banner { margin: 0 0 20px; padding: 16px 20px; border: 1px solid var(--mid); border-radius: 22px; background: var(--mid-soft); color: var(--text); }
+.after-hours-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.after-hours-head h2 { margin: 0; font-size: 1rem; }
+.after-hours-list { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
+.after-hours-item { padding: 12px 14px; border-radius: 14px; background: var(--surface); }
+.after-hours-item p { margin: 0; }
+.after-hours-text { font-weight: 600; }
+.after-hours-note { margin-top: 2px; font-size: .875rem; }
+.after-hours-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.after-hours-actions .after-hours-until { margin: 0 0 0 8px; font-weight: 600; font-size: .875rem; }
+.after-hours-actions input[type="time"] { width: auto; }
+.after-hours-banner .form-message { min-height: 0; margin: 6px 0 0; color: var(--high); }
+.after-hours-banner .form-message:empty { display: none; }
+.after-hours-banner .link-button { padding: 0; border: 0; background: none; color: var(--text-2); font-size: .875rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.alert-answer { margin: 4px 0 0; font-size: .875rem; font-weight: 600; }
+.work-days { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 14px 0 0; padding: 0; border: 0; }
+.work-days legend { margin-bottom: 4px; padding: 0; font-weight: 600; }
+.work-days label.check, .auto-off-list label.check { margin-top: 6px; font-weight: 400; }
+.auto-off-list { display: grid; gap: 2px; margin: 8px 0 0; padding: 0; list-style: none; }
