@@ -324,6 +324,7 @@ Device run (SCRUM-71, [device matrix](testing/device-matrix.md)), partly run. On
 
 ### 5.7 User trial
 **TO FILL** from SCRUM-43 (5+ students): the tasks given, completion, problems found, and what was fixed (SCRUM-44, [bug log](testing/bug-log.md)).
+The tasks, setup, consent text and SUS questionnaire are in [trial-script.md](testing/trial-script.md), and the results go in [user-trial.md](testing/user-trial.md).
 
 ### 5.8 Bug log
 Every problem found by testing, the trial or a review is logged in [`docs/testing/bug-log.md`](testing/bug-log.md) (SCRUM-44), with its severity, status, fix and who verified it. Blocker and Major bugs are fixed; Minor bugs are fixed if time allows or listed in §10. The rows found before the formal test runs are already there; the trial and the test runs add the rest. Two came from the test runs on 20 December 2026, and both are fixed:
