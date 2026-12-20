@@ -664,6 +664,9 @@ function payload() {
     })),
   }));
   const base = { type: state.type, name: state.name, ...(state.type === 'OTHER' ? { type_label: state.typeLabel.trim() } : {}) };
+  // SCRUM-124: optional rooftop solar size; the server checks the range.
+  const solar = $('solar-kw').value.trim();
+  if (solar !== '') base.solar_kw = Number(solar);
   if (isSingle()) return { ...base, scope: state.scope, rooms: rooms(state.floors[0].units[0]) };
   return {
     ...base,

@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS device_schedules (
     on_at      VARCHAR(5) NOT NULL COMMENT 'HH:MM, DUSK or DAWN',
     off_at     VARCHAR(5) NOT NULL COMMENT 'HH:MM, DUSK or DAWN; at or before on_at means the next day',
     enabled    TINYINT(1) NOT NULL DEFAULT 1,
+    handled_until DATETIME NULL DEFAULT NULL COMMENT 'simulated time up to which ended windows were switched off',
     created_by INT UNSIGNED NULL DEFAULT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -22,6 +23,15 @@ CREATE TABLE IF NOT EXISTS device_schedules (
     CONSTRAINT fk_device_schedules_user FOREIGN KEY (created_by) REFERENCES users (id)
         ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- handled_until came after the first version of this migration: add it where the table exists without it.
+SET @sql := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'device_schedules' AND COLUMN_NAME = 'handled_until') > 0,
+    'DO 0',
+    'ALTER TABLE device_schedules ADD COLUMN handled_until DATETIME NULL DEFAULT NULL COMMENT ''simulated time up to which ended windows were switched off'' AFTER enabled');
+PREPARE s FROM @sql;
+EXECUTE s;
+DEALLOCATE PREPARE s;
 
 -- Adds SCHEDULE to the change sources the database already has (whatever other migrations added),
 -- so the order this and other migrations run in does not matter.

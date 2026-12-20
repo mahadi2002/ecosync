@@ -445,6 +445,8 @@ const Api = (() => {
       case 'GET api/after-hours.php': // SCRUM-122: nobody is asked in the recorded day; no per-place settings
         if (query.has('site_id')) throw fail(404, 'Not in the online demo');
         return [];
+      case 'GET api/solar.php': // SCRUM-124: the recorded campus has no rooftop solar, so both solar panels stay hidden
+        return { radiation_w_m2: null, radiation_source: null, performance_ratio: 0.75, sites: [] };
       case 'GET api/sensor-keys.php': // CR-001: the demo visitor is an Operator, like the app answers it
         throw fail(403, 'Only the Super Admin manages sensor keys');
       default:

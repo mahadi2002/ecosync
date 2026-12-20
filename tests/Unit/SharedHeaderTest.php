@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class SharedHeaderTest extends TestCase
 {
-    private const PAGES = ['dashboard', 'zones', 'reports', 'planner', 'alerts', 'rules', 'users', 'weekly', 'monthly'];
+    private const PAGES = ['dashboard', 'zones', 'reports', 'planner', 'alerts', 'rules', 'users', 'weekly', 'monthly', 'yearly'];
 
     private static function header(string $page): string
     {
@@ -47,7 +47,7 @@ final class SharedHeaderTest extends TestCase
     {
         $scripts = [
             'dashboard' => 'dashboard', 'zones' => 'zones', 'reports' => 'reports', 'alerts' => 'alerts',
-            'rules' => 'rules', 'users' => 'users', 'weekly' => 'weekly',
+            'rules' => 'rules', 'users' => 'users', 'weekly' => 'weekly', 'yearly' => 'yearly',
         ];
         foreach ($scripts as $page => $js) {
             $html = (string) file_get_contents(__DIR__ . "/../../public/$page.html");

@@ -12,14 +12,12 @@ use Closure;
  * An off time at or before the on time ends the next day, so DUSK to DAWN runs through the night
  * and belongs to the day it started on.
  *
- * At a moment the schedule wants:
- *  - ON inside a window: from the on time of a chosen day to its off time;
- *  - OFF outside the windows on a day it has a say: a chosen day, or the morning after a chosen
- *    day's overnight window;
- *  - nothing (null) on other days, so the device is free there.
- * Wanting a state is a level, not an edge: a device switched by hand gets the scheduled state
- * back once the manual change's override has run out, and a jump of the simulated clock past an
- * on time still ends with the device on.
+ * At a moment the schedule wants ON inside a window, from the on time of a chosen day to its off
+ * time, and nothing (null) outside the windows, where the device is free for the rules and people.
+ * Inside a window it is a level, not an edge: a device switched off by hand is switched on again
+ * once the manual change's override has run out, and a jump of the simulated clock past an on time
+ * still ends with the device on. Switching off at the end of a window is an edge, done once by
+ * ScheduleRunner (see lastEnded()), so a light switched on outside its window is not switched off.
  */
 final class ScheduleWindow
 {
@@ -55,32 +53,58 @@ final class ScheduleWindow
             return null;
         }
         $today = date('Y-m-d', $time);
-        $yesterday = date('Y-m-d', strtotime("$today -1 day"));
-        $minute = (int) date('G', $time) * 60 + (int) date('i', $time);
-
-        $todayChosen = in_array(self::dayOf($today), $days, true);
-        $yesterdayChosen = in_array(self::dayOf($yesterday), $days, true);
-
-        if ($todayChosen) {
-            $on = $this->minute($onAt, $today);
-            $off = $this->minute($offAt, $today);
-            if ($off > $on ? ($minute >= $on && $minute < $off) : $minute >= $on) {
+        foreach ([date('Y-m-d', strtotime("$today -1 day")), $today] as $start) {
+            $w = $this->window($days, $onAt, $offAt, $start);
+            if ($w !== null && $at >= $w['start'] && $at < $w['end']) {
                 return 'ON';
             }
         }
-        $yesterdayOvernight = false;
-        if ($yesterdayChosen) {
-            $on = $this->minute($onAt, $yesterday);
-            $off = $this->minute($offAt, $yesterday);
-            if ($off <= $on) {
-                $yesterdayOvernight = true;
-                // The window that started yesterday ends at today's off time.
-                if ($minute < $this->minute($offAt, $today)) {
-                    return 'ON';
-                }
+        return null;
+    }
+
+    /**
+     * The latest window that ended at or before $at, or null when none ended in the last two days.
+     *
+     * @param list<string> $days
+     * @return array{start: string, end: string}|null Y-m-d H:i:s
+     */
+    public function lastEnded(array $days, string $onAt, string $offAt, string $at): ?array
+    {
+        $time = strtotime($at);
+        if ($time === false) {
+            return null;
+        }
+        $today = date('Y-m-d', $time);
+        $best = null;
+        foreach ([-2, -1, 0] as $offset) {
+            $w = $this->window($days, $onAt, $offAt, date('Y-m-d', strtotime("$today $offset day")));
+            if ($w !== null && $w['end'] <= $at && ($best === null || $w['end'] > $best['end'])) {
+                $best = $w;
             }
         }
-        return $todayChosen || $yesterdayOvernight ? 'OFF' : null;
+        return $best;
+    }
+
+    /**
+     * The window that starts on $date, or null when $date is not a chosen day. An off time at or
+     * before the on time ends the next day.
+     *
+     * @param list<string> $days
+     * @return array{start: string, end: string}|null Y-m-d H:i:s
+     */
+    private function window(array $days, string $onAt, string $offAt, string $date): ?array
+    {
+        if (!in_array(self::dayOf($date), $days, true)) {
+            return null;
+        }
+        $on = $this->minute($onAt, $date);
+        $off = $this->minute($offAt, $date);
+        $endDate = $off > $on ? $date : date('Y-m-d', (int) strtotime("$date +1 day"));
+        if ($off <= $on) {
+            $off = $this->minute($offAt, $endDate);
+        }
+        $clock = static fn (string $d, int $m): string => sprintf('%s %02d:%02d:00', $d, intdiv($m, 60), $m % 60);
+        return ['start' => $clock($date, $on), 'end' => $clock($endDate, $off)];
     }
 
     /** MON to SUN for a Y-m-d date. */
