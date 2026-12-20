@@ -304,7 +304,7 @@ TXT;
             if ($schedule === false) {
                 return;
             }
-            $body = self::progressHtml($data, gmdate('Y-m-d'), $schedule, $this->readFeatures());
+            $body = self::progressHtml($data, (new DateTimeImmutable('now', new DateTimeZone(self::TIME_ZONE)))->format('Y-m-d'), $schedule, $this->readFeatures());
         }
         file_put_contents($page, str_replace(self::PROGRESS_MARKER, $body, $html));
     }
