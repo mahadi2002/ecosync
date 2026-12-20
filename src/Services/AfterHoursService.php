@@ -53,6 +53,19 @@ final class AfterHoursService
     /** @return array{raised: int, switched_off: int, resolved: int} */
     public function tick(string $simTime): array
     {
+        if (!$this->repo->tryLock()) {
+            return ['raised' => 0, 'switched_off' => 0, 'resolved' => 0]; // another tick is doing this pass
+        }
+        try {
+            return $this->pass($simTime);
+        } finally {
+            $this->repo->unlock();
+        }
+    }
+
+    /** @return array{raised: int, switched_off: int, resolved: int} */
+    private function pass(string $simTime): array
+    {
         $defaults = WorkingHours::fromSettings($this->settings->all());
         $custom = $this->repo->siteHours();
         $hoursFor = static fn (?int $siteId): WorkingHours => $siteId !== null && isset($custom[$siteId])
@@ -62,10 +75,14 @@ final class AfterHoursService
         $result = ['raised' => 0, 'switched_off' => 0, 'resolved' => 0];
         $scheduled = $this->scheduledOn === null ? [] : array_fill_keys(($this->scheduledOn)($simTime), true);
 
+        $kept = array_fill_keys($this->repo->keptOn($simTime), true);
         $pendingDevices = [];
         foreach ($this->repo->pending() as $p) {
             $d = $p['device'];
-            if ($d['state'] !== 'ON' || isset($scheduled[$d['id']]) || !$hoursFor($d['site_id'])->isAfterHours($simTime)) {
+            // Closed too: a second open alert for the same device, and one for a device someone chose
+            // to keep on, so a Keep on answer is never overruled by another alert's deadline.
+            if ($d['state'] !== 'ON' || isset($scheduled[$d['id']]) || isset($kept[$d['id']]) || isset($pendingDevices[$d['id']])
+                || !$hoursFor($d['site_id'])->isAfterHours($simTime)) {
                 $this->repo->close($p['alert_id'], 'RESOLVED');
                 $result['resolved']++;
                 continue;
@@ -91,7 +108,6 @@ final class AfterHoursService
             $pendingDevices[$d['id']] = true;
         }
 
-        $kept = array_fill_keys($this->repo->keptOn($simTime), true);
         foreach ($this->repo->devicesOn() as $d) {
             if ($d['safety_critical'] === 1 || isset($pendingDevices[$d['id']]) || isset($kept[$d['id']]) || isset($scheduled[$d['id']])) {
                 continue;

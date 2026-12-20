@@ -445,6 +445,8 @@ Outside working hours EcoSync asks about every device that is still ON (FR-14's 
 
 **Working hours per place.** The settings hold the defaults: `working_hours_start` 09:00, `working_hours_end` 18:00, `working_days` (every day, so the UIU pilot works as before) and `after_hours_grace_minutes` 30. On the Zones page, **After hours** sets a place's own start, end, working days and wait (`site_hours`), and ticks the devices that may be switched off. Only the place's creator and the Super Admin can change them. A day that is not a working day is after hours all day. An end before the start is a shift past midnight that belongs to the day it started on.
 
+**One pass at a time.** The after-hours pass takes a database lock, so two dashboards ticking at once cannot raise two alerts for one device. If a device still has a second open alert, or someone chose Keep on for it, the extra alert is closed, so another alert's deadline never switches off a device that was kept on.
+
 **A device on by its schedule is left alone.** A device that its schedule (SCRUM-121) wants ON at that moment, such as a light from dusk to dawn, is on after hours on purpose: it gets no after-hours alert, and the after-hours timer never switches it off.
 
 **Nothing is switched off on its own until a device is marked.** Every device starts unmarked, including the 13 seeded UIU devices, so the pilot, the demo script and the recorded demo behave as before. They get the alerts, but nothing goes off by itself.
