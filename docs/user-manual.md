@@ -11,6 +11,8 @@ are in [`user-manual/`](user-manual/).
 3. [For the Super Admin](#3-for-the-super-admin)
    (3.4 [Set up a place](#34-a-new-users-first-login-set-up-a-place))
 4. [For everyone signed in](#4-for-everyone-signed-in)
+   (4.4 [Device schedules](#44-device-schedules), 4.7 [After-hours alerts](#47-after-hours-alerts-keep-on-or-turn-off),
+   4.8 [Rooftop solar](#48-rooftop-solar), 4.10 [The yearly summary](#410-the-yearly-summary))
 5. [For visitors](#5-for-visitors)
 6. [Troubleshooting](#6-troubleshooting)
 7. [Glossary](#7-glossary)
@@ -120,7 +122,7 @@ for example to add a second place.
    - For a home or a flat, also choose **Whole home** or **One room**. One room asks only for the room's name, skips
      the rooms step, and saves just that room.
    - For something else, type what kind of place it is, for example "Mosque". The dashboard shows it next to the
-     place's name.
+     place's name. It is then set up like an office building, with floors and units.
    - To look around first, click **Try with a sample flat**: it fills every step with a two-room flat that you can
      change.
 
@@ -152,6 +154,8 @@ for example to add a second place.
 
 5. **Summary:** check the estimate (kWh a day, kWh a month, and the monthly bill at 8 BDT per kWh), then click
    **Save my place**. **Back** goes to any earlier step.
+   - If the place has solar panels, type their size in **Rooftop solar (kW, optional)**, for example 3 for 3 kW.
+     Leave it empty if there are none. You can change it later on the Zones page (section 4.8).
 
 ![Step 5, the summary, with Save my place boxed](user-manual/10-wizard-summary.png)
 
@@ -259,10 +263,14 @@ The **Dashboard** is the first page after login. From top to bottom it shows:
 - the grid-carbon banner;
 - the simulation clock;
 - the six cards;
+- the **Solar** panel, only when a place has rooftop solar (section 4.8);
 - the live activity feed;
 - every zone with its devices, grouped under its floor (and its place, when there is more than one).
 
 ![The dashboard](user-manual/19-dashboard.png)
+
+Outside working hours, a one-line banner about devices still on can appear above all of these, on every page
+(section 4.7).
 
 The banner says what to do now. "Grid carbon is moderate (550 g CO2/kWh). Run only what is needed" means power is
 neither clean nor dirty. **High** means put off anything that can wait.
@@ -314,13 +322,55 @@ Some switches can't be turned off:
 
 ![An operator refused: "Safety-critical devices can only be switched off by the Super Admin"](user-manual/23-safety-refused.png)
 
-### 4.4 Zones and QR codes
+### 4.4 Device schedules
+
+A schedule switches a device on and off at set times on chosen days, or from dusk to dawn. It suits an outdoor light,
+a corridor light or anything else that should run at the same times every day.
+
+1. On the **Dashboard**, find the device in its zone and click **Schedule** under its name. Once the device has a
+   schedule, the link reads **Edit schedule**.
+2. Under **Days**, tick the days it runs. All seven are ticked to start with.
+3. For **Switch on**, choose **At a set time** and type the time, or choose **At dusk** or **At dawn**. Do the same
+   for **Switch off**. The form shows today's dawn and dusk times. An off time before the on time ends the next
+   morning, so **At dusk** to **At dawn** runs through the night.
+4. Leave **Schedule is on** ticked. Untick it to pause the schedule without deleting it.
+5. Click **Save schedule**. **Cancel** closes the form, and **Delete schedule** removes it.
+
+<!-- ![The schedule form for a device, with Save schedule boxed](user-manual/37-schedule-form.png) -->
+
+The device card then shows a badge such as "Scheduled: Mon to Fri, 18:00 to 23:00", with "(paused)" when the
+schedule is off.
+
+What a schedule does:
+- **Inside its times** the device is kept on. No rule switches it off, even in an empty room. Other rules still act:
+  at high carbon a scheduled EV charger is still paused, and an AC's setpoint is still raised.
+- **At the off time** it switches the device off once.
+- **Outside its times** the schedule has no say: the rules and people decide, as before. A classroom light on dusk to
+  dawn still comes on in the day when a class fills the room.
+- **A switch you change by hand wins for 60 minutes** (section 4.3). Then the schedule puts the device back to what
+  it should be.
+- **Safety-critical devices can't have a schedule.** They have no Schedule link.
+
+Every change a schedule makes shows in **Live activity**, for example "Schedule changed Lamp: OFF to ON".
+
+**Who can change schedules.** The Super Admin, and the person who set up the device's place (section 3.4). On the UIU
+campus, only the Super Admin. Everyone else sees the badge but no **Schedule** link.
+
+**Device schedules** on the **Zones** page lists every schedule, with its device, room, place and times. **Edit**
+opens the same form.
+
+<!-- ![Device schedules on the Zones page](user-manual/38-device-schedules.png) -->
+
+### 4.5 Zones and QR codes
 
 Everyone signed in can see **Zones**. Admins and operators can add and edit zones and devices as in sections 3.5 and
 3.6. Only the Super Admin can delete them or create sensor keys. Each zone's **Check-in page** is the page its QR code
 opens (section 5.2).
 
-### 4.5 Alerts
+The Zones page also has **Device schedules** (section 4.4), **After hours** (section 4.7) and **Rooftop solar**
+(section 4.8).
+
+### 4.6 Alerts
 
 **Alerts** (the number in the menu is the unread count) lists what needs a look, each with its severity (INFO,
 WARNING, CRITICAL). For example:
@@ -335,7 +385,114 @@ WARNING, CRITICAL). For example:
 **All** and **Unread** filter the list. **Mark read** clears one alert, and **Mark all read** clears them all. Unread
 alerts have a bold message and say "Unread".
 
-### 4.6 Reports and the per-rule savings
+A device left on after working hours gets its own alert, which you answer with one click (section 4.7).
+
+### 4.7 After-hours alerts: Keep on or Turn off
+
+Outside working hours, EcoSync asks about every device that is still on. A one-line banner at the top of every page
+says how many, for example "3 devices are still on after working hours". It checks again every minute.
+
+1. Click **Show them** (**Show it** when there is one). The list opens. **Hide** closes it again.
+2. For each device, choose one:
+   - **Turn off** switches it off now. As with any switch you change, the rules leave it alone for 60 minutes.
+   - **Keep on**: type a time in **Keep on until**, then click **Keep on**. A time already past today means tomorrow.
+   - **Until tomorrow** keeps it on until working hours start again.
+
+<!-- ![The after-hours banner, open, with Turn off, Keep on and Until tomorrow boxed](user-manual/39-after-hours-banner.png) -->
+
+When a kept-on time ends and the device is still on, EcoSync asks again. The list starts open on the Alerts page and
+closed on the other pages. Once you show or hide it, that choice is kept for the browser tab.
+
+**Browser notifications.** Click **Get a browser notification for the next one** on the banner, then allow it in the
+browser. A new after-hours alert then also pops up as a notification while an EcoSync page is open. Nothing is sent
+when every EcoSync page is closed.
+
+**If nobody answers.** By default nothing is switched off on its own: you just get the alert. A device is switched off
+only if it is ticked under **Switch off if nobody answers** on the Zones page (below). Its alert then says "It switches
+off at 21:30 unless someone keeps it on". At that time it goes off, and **Live activity** says "After hours: nobody
+answered, so Lights-301 was switched off". A safety-critical device is never switched off, and can't be ticked.
+
+A device that its schedule keeps on (section 4.4), such as a light from dusk to dawn, is on after hours on purpose. It
+gets no after-hours alert.
+
+**Who can answer.** On the UIU campus, the Super Admin and admins/operators. In a place a user set up, that user and
+the Super Admin. The banner shows each person only the alerts they may answer. If someone else answered a moment
+before you, you get the message "This alert was already answered or is no longer needed." and nothing more is
+switched.
+
+**Working hours for each place.** On **Zones**, under **After hours**:
+
+1. Choose the **Place**.
+2. Set **Work starts**, **Work ends**, the **Working days**, and **Wait for an answer (minutes)**: how long an alert
+   waits before a ticked device is switched off. 0 means never switch off on its own.
+3. Click **Save working hours**.
+4. Under **Switch off if nobody answers**, tick the devices that may be switched off. Each tick is saved at once.
+
+<!-- ![After hours on the Zones page, with Save working hours and the device ticks boxed](user-manual/40-after-hours-settings.png) -->
+
+Until a place saves its own hours it uses the defaults: 09:00 to 18:00 every day, with a 30-minute wait. A day that is
+not a working day is after hours all day. An end time before the start time is a night shift that runs past
+midnight. Only the person who set up the place and the Super Admin can change its hours and ticks; everyone else sees
+them greyed out.
+
+**What happened.** The **Alerts** page shows the outcome under each after-hours alert:
+- "Waiting for an answer";
+- "Kept on until 2026-12-19 21:00 by Rafi Ahmed";
+- "Turned off by Rafi Ahmed";
+- "Switched off: nobody answered in time.";
+- "No longer needed: switched off or back in working hours."
+
+The name of who answered is shown only to people who may answer that alert.
+
+<!-- ![Alerts showing what happened to each after-hours alert](user-manual/41-after-hours-alerts.png) -->
+
+In the simulation, **Reset** (section 4.2) closes the unanswered after-hours alerts and ends every Keep on, so the
+replayed day asks again.
+
+### 4.8 Rooftop solar
+
+If a place has solar panels, EcoSync shows what they give and how much grid electricity they save.
+
+**Set the size.** Type it in the set-up wizard's summary (section 3.4), or later on **Zones** under **Rooftop solar**:
+
+1. Choose the **Place**.
+2. Type the **Solar size (kW)** printed on the system. Empty or 0 means no solar.
+3. If there is a battery, type its size in **Battery (kWh, optional)**. Empty means no battery.
+4. Click **Save solar**.
+
+Only the person who set up the place and the Super Admin can change it. The panel also says when the place's inverter
+last sent a reading, or "No inverter readings yet."
+
+<!-- ![Rooftop solar on the Zones page, with Save solar boxed](user-manual/42-rooftop-solar-settings.png) -->
+
+**On the dashboard.** The **Solar** panel, under the six cards, shows the sunlight now in W/m² and, for each place
+with solar:
+
+| Figure | What it means |
+|---|---|
+| **Solar now** | Power the panels give right now |
+| **Used from solar** | The part of the place's load that the solar covers |
+| **Taken from the grid** | The load minus the solar, never below 0 |
+
+<!-- ![The dashboard's Solar panel, with the measured and estimated badges boxed](user-manual/43-dashboard-solar.png) -->
+
+Each figure has a badge:
+- **estimated:** worked out as size × sunlight × 0.75 (0.75 allows for losses from heat, dust and wiring). A 2 kW
+  system in 600 W/m² sunlight gives about 0.9 kW.
+- **measured:** the place's inverter sent a reading in the last 10 minutes. **Used from solar** and **Taken from the
+  grid** are measured only when the solar is measured and every device that is on has a sensor reporting.
+
+Connecting an inverter is in [real-devices.md](real-devices.md).
+
+**In the reports.** The **Monthly summary** (section 4.9) and the **Yearly summary** (section 4.10) have a **Rooftop
+solar** part: the **Solar kWh** the panels gave, the **Grid kWh avoided**, the **BDT saved** and the **CO2 avoided
+kg**. **Basis** says **Measured by the inverter**, **Estimated from sunlight** or **Partly measured**. Grid energy
+avoided counts only the solar used in the place, directly or from its battery. Solar sent back to the grid is not
+counted.
+
+<!-- ![The Rooftop solar part of the monthly summary](user-manual/44-monthly-solar.png) -->
+
+### 4.9 Reports and the per-rule savings
 
 **Reports** compares the same day twice: once with no automation, and once with the rules. The difference is what the
 rules saved.
@@ -368,7 +525,30 @@ day, and a computer or a printout lists them all.
 
 ![Monthly summary, with Month and Print or save as PDF boxed](user-manual/30-monthly.png)
 
-### 4.7 The Planner: try rules before switching them on
+When a place has rooftop solar, the monthly summary also has a **Rooftop solar** part (section 4.8).
+
+### 4.10 The yearly summary
+
+The **Yearly summary** shows a whole year, month by month. Open it from the link on **Reports**, or the **Yearly
+summary** button on the weekly or monthly summary.
+
+1. Type the **Year**. It starts at the year of the simulated day.
+2. Read the report, or click **Print or save as PDF**.
+
+<!-- ![Yearly summary, with Year and Print or save as PDF boxed](user-manual/45-yearly.png) -->
+
+It shows:
+- three totals for the year: **Energy used**, **CO2 emitted** and **Electricity cost**;
+- **Energy per month**: a chart and a table with the kWh, CO2 kg and BDT of each month, and a **Year** row;
+- how much of the energy was measured by sensors and how much estimated from rated watts;
+- **Rooftop solar**, when a place has it: a row for each month and a table **By place**.
+
+Each month is that month's monthly summary, and the year is their sum, so the two pages always agree. Under the CO2
+and cost totals, the page gives the carbon factor and the tariff used. If they changed during the year, it says
+"Carbon factor varies by month" or "Tariff varies by month" instead. A year with no data says "No energy data for
+this year."
+
+### 4.11 The Planner: try rules before switching them on
 
 The **Planner** answers "what if we used these rules on this kind of day?" without changing anything.
 
@@ -386,12 +566,12 @@ rules on**. In this picture the ticked rules are already the ones that are on, s
 
 ![The Planner's answer](user-manual/32-planner-result.png)
 
-### 4.8 The best time to run
+### 4.12 The best time to run
 
 The **Best time to run heavy loads** card on the dashboard (section 4.1) shows today's sunniest 2 hours that are still
 ahead. Run heavy jobs that can wait, such as charging or big batch jobs, in that window.
 
-### 4.9 Light and dark theme, and the data status
+### 4.13 Light and dark theme, and the data status
 
 The moon (or sun) button at the top right switches between light and dark. The choice is remembered on this device.
 
@@ -459,6 +639,12 @@ leave, scan again and tap **The room is empty now**.
 | **Rule** | One "when ..., then ..." sentence that EcoSync acts on by itself |
 | **Baseline** | The same day replayed with no automation, used to measure what the rules saved |
 | **Scenario** | A recorded kind of day (weekday, exam week, holiday) that the simulation replays |
+| **Schedule** | Set days and times, or dusk to dawn, when a device is kept on. Outside them, the rules and people decide |
+| **After hours** | Outside a place's working hours, or a day that is not a working day. EcoSync asks about devices still on |
+| **Keep on** | An answer to an after-hours alert: leave the device on until a chosen time, or until working hours start |
+| **Rooftop solar** | Solar panels on a place, set by their size in kW, with an optional battery |
+| **Measured / estimated** | Measured comes from a sensor or inverter reading. Estimated is worked out from label watts or the panel size and the sunlight |
+| **Yearly report** | The Yearly summary: the twelve monthly summaries of a year and their totals |
 
 ## Review status
 
@@ -469,3 +655,29 @@ leave, scan again and tap **The room is empty now**.
   merged, so they show those pages.
 - **Windows install screenshots:** not taken. The pictures above are of the app itself, and section 2 follows the
   README step by step. Add screenshots of the XAMPP steps on the lab laptop if the report needs them.
+- **New sections added on 20 December 2026:** device schedules (4.4, SCRUM-121), after-hours alerts (4.7, SCRUM-122),
+  rooftop solar (4.8) and the yearly summary (4.10, SCRUM-124), and the wizard's "Something else" floors and solar
+  field in 3.4 (SCRUM-120, SCRUM-124). Sections 4.5, 4.6, 4.9 and 4.11 to 4.13 were renumbered. Labels were copied
+  from the app's pages, not from a running copy, so these sections need an accuracy check and a screenshot pass.
+
+### Screenshots still to take
+
+The new sections have their image lines commented out until these files exist. Take them as the others were (fresh
+install, seed data, red boxes on what to click), save them in `user-manual/`, and remove the `<!--` and `-->` around
+each line.
+
+| File | What it should show |
+|---|---|
+| `37-schedule-form.png` | The schedule form for a device opened from the dashboard, with **Save schedule** boxed |
+| `38-device-schedules.png` | **Device schedules** on the Zones page with at least one schedule |
+| `39-after-hours-banner.png` | The after-hours banner with the list open, **Turn off**, **Keep on** and **Until tomorrow** boxed |
+| `40-after-hours-settings.png` | **After hours** on the Zones page, with **Save working hours** and the **Switch off if nobody answers** ticks boxed |
+| `41-after-hours-alerts.png` | The Alerts page with after-hours alerts showing what happened (kept on, turned off, nobody answered) |
+| `42-rooftop-solar-settings.png` | **Rooftop solar** on the Zones page with a size and battery filled in, **Save solar** boxed |
+| `43-dashboard-solar.png` | The dashboard's **Solar** panel with its three figures and their measured or estimated badges boxed |
+| `44-monthly-solar.png` | The **Rooftop solar** part of the monthly summary |
+| `45-yearly.png` | The Yearly summary, with **Year** and **Print or save as PDF** boxed |
+
+These existing pictures were taken before SCRUM-120 and SCRUM-124 and should be taken again:
+`06-wizard-type.png` (no **Something else** choice), `09-wizard-appliances.png` (no **Find an appliance** box) and
+`10-wizard-summary.png` (no **Rooftop solar** field).
