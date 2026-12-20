@@ -280,6 +280,9 @@ final class DemoBuildTest extends TestCase
         $this->assertStringNotContainsString('Weekly summary', $html);
         $this->assertStringContainsString('href="monthly.html">Monthly summary</a>', $html);
         $this->assertStringContainsString('href="yearly.html">Yearly summary</a>', $html);
+        foreach (['monthly', 'yearly'] as $page) {
+            $this->assertStringNotContainsString('Weekly summary', $this->out("demo/$page.html"), $page);
+        }
     }
 
     /** The demo approves a sign-up at once, so the app's "a Super Admin approves" line is dropped. */
