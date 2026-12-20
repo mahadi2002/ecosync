@@ -5,6 +5,7 @@ namespace App\Services;
 
 use App\AppMode;
 use App\Devices\EnergyBasis;
+use App\Models\User;
 use App\Repositories\DashboardRepository;
 use App\Repositories\SettingsRepository;
 use App\Simulation\ScenarioLevels;
@@ -36,8 +37,13 @@ final class DashboardService
     ) {
     }
 
-    /** @return array<string, mixed> the GET /api/dashboard.php shape */
-    public function build(DateTimeImmutable $now): array
+    /**
+     * SCRUM-129: with a $viewer, every room and device carries can_manage, true when the viewer may
+     * switch its devices (the place rule of DeviceToggleService), so the page can lock the others.
+     *
+     * @return array<string, mixed> the GET /api/dashboard.php shape
+     */
+    public function build(DateTimeImmutable $now, ?User $viewer = null): array
     {
         $settings = $this->settings->all();
         $cache = $this->dashboard->externalCache();
@@ -87,9 +93,32 @@ final class DashboardService
                 'today_carbon' => ['kwh' => $todayKwh, 'kg' => round($todayKwh * $factor, 2)],
                 'carbon_saved' => self::carbonSaved($this->dashboard->latestSavingsRun()),
             ],
-            'zones' => self::zonesWithDevices($this->dashboard->zones(), $devices),
+            'zones' => $this->withAccess(self::zonesWithDevices($this->dashboard->zones(), $devices), $viewer),
             'best_window' => $this->bestWindowNow($weatherRow['payload'] ?? null, $now),
         ];
+    }
+
+    /**
+     * SCRUM-129: may $viewer switch the devices of each room? The Super Admin everywhere; anyone in the
+     * default site (UIU campus); in another site only its creator. A room with no site: the Super Admin only.
+     *
+     * @param list<array<string, mixed>> $zones
+     * @return list<array<string, mixed>>
+     */
+    private function withAccess(array $zones, ?User $viewer): array
+    {
+        if ($viewer === null) {
+            return $zones;
+        }
+        $sites = $viewer->isSuperAdmin() ? [] : $this->dashboard->siteAccess();
+        return array_map(static function (array $zone) use ($viewer, $sites): array {
+            $site = is_int($zone['site_id']) ? ($sites[$zone['site_id']] ?? null) : null;
+            $canManage = $viewer->isSuperAdmin()
+                || ($site !== null && ($site['is_default'] || SiteService::canManage($viewer, $site['created_by'])));
+            $zone['can_manage'] = $canManage;
+            $zone['devices'] = array_map(static fn (array $d): array => $d + ['can_manage' => $canManage], (array) $zone['devices']);
+            return $zone;
+        }, $zones);
     }
 
     /** The window ends by 18:00: after that there is no sun worth planning for (SCRUM-85). */
