@@ -30,9 +30,9 @@ The UIU campus floor is the first pilot place on the platform. Everything measur
 - Reports: the savings comparison per rule, the weekly and monthly reports, the what-if planner and the "best time to run" card.
 - Roles: **Super Admin** (one account, approves others) and **Admin/Operator**. A user who creates a place manages its devices.
 
-**Planned in January 2027, before the user trial:** one real smart plug in the demo (SCRUM-114) and room temperature, CO2 and air-quality sensors with comfort rules (SCRUM-123).
+**Planned in January 2027, before the user trial:** room temperature, CO2 and air-quality sensors with comfort rules (SCRUM-123).
 
-**After the course:** a separate view for each tenant (today every approved user sees every place), an always-on server, brand clouds such as Tuya, and our own hardware.
+**After the course:** a real smart plug in the demo (the loop is rehearsed with a stand-in plug, SCRUM-114), a separate view for each tenant (today every approved user sees every place), an always-on server, brand clouds such as Tuya, and our own hardware.
 
 ### 1.4 Team
 
@@ -497,8 +497,9 @@ In total, 16 of the 18 functional requirements are met and 2 are partly met (FR-
 - Live grid carbon needs an Electricity Maps API key, and the team has none: SCRUM-19 and SCRUM-20 record that the API is now paid-only. Without a key the app uses the sample value in `scenarios/fallback-external.json` (550 gCO2/kWh, marked as estimated and not live). Weather from Open-Meteo stays live.
 - Every approved user sees every place: a separate view for each tenant, where a tenant sees only their own unit and the manager the whole building, is not built.
 - Done since the first draft: the what-if planner (SCRUM-83, SCRUM-84), the "best time to run" card (SCRUM-85), comfort rules (SCRUM-90), anomaly alerts (SCRUM-91), places with floors and units (SCRUM-110), appliances with label watts and the monthly report (SCRUM-111) and the set-up wizard (SCRUM-112). The spike check needs readings from earlier days, so it only works once the app has run for more than one day.
-- Planned in January 2027: one real smart plug in the demo (SCRUM-114), and room temperature, CO2 and air-quality sensors with comfort rules (SCRUM-123).
-- After the course: the tenant view, an always-on server, brand clouds such as Tuya (devices are reached over MQTT today), and our own sensors and plugs.
+- No real smart plug has been tried. The project had no budget for one, so SCRUM-114 closed under its fallback: the whole loop was rehearsed with a stand-in Tasmota plug on a local broker (`tests/rehearsal/plug-rehearsal.sh`). The rule switched the plug off, and its power came back as measured watts ([real-devices.md](real-devices.md)).
+- Planned in January 2027: room temperature, CO2 and air-quality sensors with comfort rules (SCRUM-123).
+- After the course: a real smart plug (the checklist is in `docs/real-devices.md`), the tenant view, an always-on server, brand clouds such as Tuya (devices are reached over MQTT today), and our own sensors and plugs.
 
 ## 11. References
 See `docs/research-figures.md`, section "References". **TO FILL:** Nushrat verifies those links (SCRUM-72) before they are copied here.
