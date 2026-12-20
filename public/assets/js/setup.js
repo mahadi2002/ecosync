@@ -59,6 +59,9 @@ function showMessage(text, isError) {
 
 // ---------- The place's shape ----------
 
+// SCRUM-129: an "Add an appliance" row starts empty, so nobody saves a ceiling fan they did not pick.
+const emptyAppliance = () => ({ key: '', name: '', count: 1, watts: '', useAmps: false, amps: '', hours: '' });
+
 function newAppliance(key) {
   const entry = byKey(key) || catalogue[0];
   return {
@@ -226,7 +229,8 @@ function checkStep(step) {
   }
   if (step === 4) {
     for (const room of allRooms()) {
-      for (const a of room.appliances) {
+      for (const [i, a] of room.appliances.entries()) {
+        if (!byKey(a.key)) return fail(`${room.name}, appliance ${i + 1}: choose an appliance from the list.`, $(a.keyId));
         const where = `${room.name}, ${a.name || 'appliance'}`;
         if (!Number.isInteger(a.count) || a.count < 1 || a.count > LIMITS.count) return fail(`${where}: how many must be from 1 to ${LIMITS.count}.`, $(a.countId));
         if (!Number.isFinite(a.hours) || a.hours < 0 || a.hours > LIMITS.hours) return fail(`${where}: hours a day must be from 0 to 24.`, $(a.hoursId));
@@ -464,7 +468,7 @@ function renderAppliances() {
         showMessage('A room can have up to 30 appliance rows.', true);
         return;
       }
-      room.appliances.push(newAppliance('ceiling_fan'));
+      room.appliances.push(emptyAppliance());
       renderAppliances();
       $(room.appliances[room.appliances.length - 1].keyId).focus();
     });
@@ -533,8 +537,8 @@ function applianceRow(room, a, i) {
   const fill = (query) => {
     const list = query === '' ? catalogue : catalogue.filter((c) => matchesAppliance(c, query));
     const options = [];
-    if (query !== '' && !list.some((c) => c.key === a.key)) {
-      const pick = el('option', '', list.length === 0 ? 'No match' : `Pick one of ${list.length} ${list.length === 1 ? 'match' : 'matches'}`);
+    if ((query !== '' || !a.key) && !list.some((c) => c.key === a.key)) {
+      const pick = el('option', '', query === '' ? 'Choose an appliance' : list.length === 0 ? 'No match' : `Pick one of ${list.length} ${list.length === 1 ? 'match' : 'matches'}`);
       pick.value = '';
       pick.disabled = true;
       options.push(pick);
@@ -587,7 +591,7 @@ function applianceRow(room, a, i) {
   const foot = el('div', 'row-foot');
   const remove = el('button', 'secondary small', 'Remove');
   remove.type = 'button';
-  remove.setAttribute('aria-label', `Remove ${a.name} from ${room.name}`);
+  remove.setAttribute('aria-label', `Remove ${a.name || `appliance ${i + 1}`} from ${room.name}`);
   remove.addEventListener('click', () => {
     room.appliances.splice(i, 1);
     renderAppliances();

@@ -305,12 +305,12 @@ final class DemoBuildTest extends TestCase
         $dash = (string) file_get_contents($this->root . '/public/dashboard.html');
         file_put_contents(
             $this->root . '/public/dashboard.html',
-            str_replace('<a href="zones.html">Zones</a>', '<a href="zones.html">Zones</a><a href="weekly.html">Weekly</a>', $dash)
+            str_replace('<a href="zones.html">Rooms</a>', '<a href="zones.html">Rooms</a><a href="weekly.html">Weekly</a>', $dash)
         );
         $this->assertSame([], $this->build());
         $html = $this->out('demo/dashboard.html');
         $this->assertStringContainsString('<a>Weekly</a>', $html);
-        $this->assertStringContainsString('<a href="zones.html">Zones</a>', $html);
+        $this->assertStringContainsString('<a href="zones.html">Rooms</a>', $html);
     }
 
     public function testTheAppFontsAreCopiedForTheDemoStylesheet(): void
@@ -332,7 +332,7 @@ final class DemoBuildTest extends TestCase
             file_put_contents($this->root . "/public/$page.html", preg_replace('~<a\b[^>]*href="zones\.html[^"]*"[^>]*>[^<]*</a>~', '', $html));
         }
         $index = (string) file_get_contents($this->root . '/site/src/demo/index.html');
-        $index = (string) preg_replace('~<div class="card lift">\s*<h3><a href="zones\.html">Zones and devices</a></h3>.*?</div>~s', '', $index, -1, $removed);
+        $index = (string) preg_replace('~<div class="card lift">\s*<h3><a href="zones\.html">Rooms and devices</a></h3>.*?</div>~s', '', $index, -1, $removed);
         $this->assertSame(1, $removed, 'the demo index lists the zones page as one card');
         file_put_contents($this->root . '/site/src/demo/index.html', $index);
         $this->assertSame([], $this->build());

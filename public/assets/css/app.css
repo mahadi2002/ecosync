@@ -113,6 +113,9 @@ input, select {
 .auth form button { width: 100%; margin-top: 24px; }
 .auth .switch { margin: 20px 0 0; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+/* SCRUM-129: the Reports page's links to the printable summaries, as buttons that wrap on a phone */
+.report-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; }
+.report-links .muted { flex-basis: 100%; }
 
 /* Theme toggle: 44px round, sun in dark mode (switch to light), moon in light mode (switch to dark) */
 .icon-btn {

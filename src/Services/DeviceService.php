@@ -159,7 +159,7 @@ final class DeviceService
      */
     private function requireZoneAccess(int $zoneId, User $actor, bool $deleting): array
     {
-        $zone = $this->devices->zoneAccess($zoneId) ?? throw new NotFoundException('Selected zone does not exist.');
+        $zone = $this->devices->zoneAccess($zoneId) ?? throw new NotFoundException('Selected room does not exist.');
         $allowed = $zone['is_default']
             ? (!$deleting || $actor->isSuperAdmin())
             : SiteService::canManage($actor, $zone['created_by']);

@@ -126,6 +126,17 @@ final class SetupChoicesTest extends DatabaseTestCase
         }
     }
 
+    /** SCRUM-129: the type-name message reads as one sentence, with no "it is is". */
+    public function testTheMissingTypeNameMessageReadsWell(): void
+    {
+        $input = ['type' => 'OTHER', 'name' => 'Some place', 'floors' => [['label' => 'G', 'units' => [
+            ['name' => 'Area', 'type' => 'OTHER', 'rooms' => [['name' => 'Hall', 'type' => 'OFFICE']]],
+        ]]]];
+        $this->expectException(ValidationException::class);
+        $this->expectExceptionMessage('The kind of place is required.');
+        (new SetupService($this->pdo()))->save($input, $this->owner);
+    }
+
     public function testOnlyOtherKeepsATypeName(): void
     {
         $sites = new SiteService(new SiteRepository($this->pdo()));

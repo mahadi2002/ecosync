@@ -268,6 +268,9 @@ try {
   await me.getByRole('button', { name: 'Add an appliance to Bedroom' }).click();
   const rows = me.locator('.appliance-row');
   check((await rows.count()) === 2, 'two appliance rows in the bedroom');
+  // SCRUM-129: a new row starts empty, so pick each appliance first.
+  await rows.nth(0).getByLabel('Appliance', { exact: true }).selectOption('ceiling_fan');
+  await rows.nth(1).getByLabel('Appliance', { exact: true }).selectOption('led_bulb');
   await rows.nth(0).getByLabel('Hours a day').fill('8');
   await rows.nth(1).getByLabel('Hours a day').fill('5');
   await me.click('#next');

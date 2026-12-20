@@ -89,6 +89,7 @@ async function load() {
 function render() {
   const canWrite = isSuperAdmin();
   $('rule-add').hidden = !canWrite;
+  $('rules-read-only').hidden = canWrite; // SCRUM-129: say why an Admin/Operator sees no Add or Edit
   $('rule-rows').replaceChildren(...rules.map((rule) => {
     const li = el('li', `rule-card${rule.enabled ? '' : ' off'}`);
     li.id = `rule-${rule.id}`;

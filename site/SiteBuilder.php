@@ -52,7 +52,7 @@ final class SiteBuilder
     /** The demo copies of the app pages get these descriptions; the app's own pages are not changed. */
     private const DEMO_DESCRIPTIONS = [
         'dashboard.html' => 'The EcoSync dashboard on a recorded UIU weekday: grid carbon, power in use, rooms and devices. Press Play to run the day.',
-        'zones.html' => 'The zones and devices on the recorded EcoSync floor, with each device\'s rated power and state.',
+        'zones.html' => 'The rooms and devices on the recorded EcoSync floor, with each device\'s rated power and state.',
         'checkin.html' => 'Check in to a room the way a student does with the QR code on the door. Demo only: nothing leaves your browser.',
         'reports.html' => 'The savings report for the recorded day: energy, CO2 and money saved with automation on, and the split per rule.',
         'alerts.html' => 'The alerts and activity feed for the recorded day: every rule decision and manual change with its time.',

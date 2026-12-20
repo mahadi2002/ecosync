@@ -210,7 +210,7 @@ final class ZoneServiceTest extends DatabaseTestCase
             $this->zones()->update($id, $this->input(['name' => 'Room 301']));
             self::fail('Expected ConflictException');
         } catch (ConflictException $e) {
-            self::assertSame('A zone named "Room 301" already exists.', $e->getMessage());
+            self::assertSame('A room named "Room 301" already exists.', $e->getMessage());
         }
         self::assertSame('Seminar 1', $this->repository()->findById($id)['name']);
     }
@@ -246,7 +246,7 @@ final class ZoneServiceTest extends DatabaseTestCase
             $this->zones()->delete($labId);
             self::fail('Expected ConflictException');
         } catch (ConflictException $e) {
-            self::assertSame('Cannot delete zone because it still has 4 device(s).', $e->getMessage());
+            self::assertSame('Cannot delete room because it still has 4 device(s).', $e->getMessage());
         }
         self::assertNotNull($this->repository()->findById($labId));
     }

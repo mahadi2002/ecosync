@@ -274,6 +274,6 @@ final class SiteService
         if (!array_key_exists('type_label', $input) && $current !== null) {
             return $current;
         }
-        return self::name($input, 'type_label', 'What kind of place it is', 50);
+        return self::name($input, 'type_label', 'The kind of place', 50);
     }
 }
