@@ -42,7 +42,7 @@ Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS +
 
 Re-running `schema.sql` drops and recreates all tables, so it also wipes the data. Run `seed.sql` again after it.
 
-**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, the savings split per rule needs `004_savings_by_rule.sql`, real devices over MQTT (SCRUM-93) need `005_device_driver.sql`, the exam-week and holiday scenarios (SCRUM-82) need `009_scenario_days.sql`, sites, floors and units above rooms (SCRUM-110) need `012_sites_floors_units.sql`, which puts every existing room under the site "UIU campus", the household appliance categories and amps entry (SCRUM-111) need `013_appliance_categories.sql`, device schedules (SCRUM-121) need `014_device_schedules.sql`, after-hours alerts that can be answered (SCRUM-122) need `015_after_hours.sql`, and "something else" places in the set-up wizard (SCRUM-120) need `017_site_type_other.sql`, and rooftop solar and the yearly report (SCRUM-124) need `018_site_solar.sql`. Import them in number order.
+**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, the savings split per rule needs `004_savings_by_rule.sql`, real devices over MQTT (SCRUM-93) need `005_device_driver.sql`, the exam-week and holiday scenarios (SCRUM-82) need `009_scenario_days.sql`, sites, floors and units above rooms (SCRUM-110) need `012_sites_floors_units.sql`, which puts every existing room under the site "UIU campus", the household appliance categories and amps entry (SCRUM-111) need `013_appliance_categories.sql`, device schedules (SCRUM-121) need `014_device_schedules.sql`, after-hours alerts that can be answered (SCRUM-122) need `015_after_hours.sql`, room temperature, CO2 and PM2.5 with comfort rules (SCRUM-123) need `016_room_climate.sql`, "something else" places in the set-up wizard (SCRUM-120) need `017_site_type_other.sql`, and rooftop solar and the yearly report (SCRUM-124) need `018_site_solar.sql`. Import them in number order.
 
 ### Demo login
 
@@ -464,6 +464,32 @@ Outside working hours EcoSync asks about every device that is still ON (FR-14's 
 | `PUT /api/after-hours.php?device_id=N` | `{"auto_off": true}` | The same; 400 for a safety-critical device |
 
 Migration `015_after_hours.sql` adds `site_hours`, `devices.auto_off_after_hours`, the answer columns on `alerts` (`action_status`, `deadline`, `keep_until`, `answered_by`, `answered_at`), the `AFTER_HOURS` change source (added to whatever sources the database already has) and the two settings. Tests: `tests/Unit/WorkingHoursTest.php`, `tests/Integration/AfterHoursServiceTest.php` (the three acceptance cases, resolving, per-place hours, permissions, the engine tick), `AfterHoursKeepOnTest.php`, `AfterHoursFollowupsTest.php` (reset, answer claimed before the switch, names on the Alerts page), `AfterHoursApiTest.php` and `Migration015Test.php`.
+
+## Room temperature, CO2 and PM2.5, and comfort rules (SCRUM-123)
+
+**Readings.** A zone's sensor key now also takes the room's climate through `POST api/readings.php`: `{"zone": "Room 301", "temperature_c": 27.4, "co2_ppm": 1350, "pm25": 12.5, "at"?: ...}`. Any of them, with or without `occupied`; at least one value. Out of range is a 400: temperature -20 to 60 °C, CO2 250 to 10000 ppm, PM2.5 0 to 1000 µg/m³ (200 °C is refused). Scenario files take the same values as rows `HH:MM,temperature,Room 301,27.5`, `HH:MM,co2,Room 301,1250` and `HH:MM,pm25,Room 301,12`. `uiu-weekday.csv` now has the four rooms' temperature and CO2 through the day. The temperatures stay between 24 and 28 °C, so no comfort rule acts on the pilot day and the savings figures are unchanged. CO2 rises in the occupied classrooms in the morning, which shows the warning.
+
+Each reading is a row in `climate_readings` at its simulated time (like `occupancy_log`). The value that counts is the latest at or before the clock, while it is at most an hour old. A Reset and the savings replay clear the scenario's rows the way they clear its occupancy.
+
+**On the dashboard** each room card shows its temperature, CO2 and PM2.5. When CO2 is over `co2_high_ppm` (1000) the card says "CO2 high: open a window"; when PM2.5 is over `pm25_high` (35) it says "Dusty air: keep windows shut".
+
+**Comfort rules** (`App\Comfort\ComfortRunner`) run on every tick after the schedules and before the rules, for each room with a fresh temperature and comfort on:
+
+- **Occupied and above the hot threshold** (`comfort_hot_c`, 29 °C): its fans (`FAN`) go on. At 2 °C hotter its ACs (`HVAC`) go on too.
+- **Occupied and below the cold threshold** (`comfort_cold_c`, 18 °C): its heaters go on. `HEATER` is a new device category; the appliance list files "Room heater" and "Oil-filled heater" under it (an aquarium or water heater is not a room heater and stays `OTHER`).
+- **Backing off:** what a comfort rule switched on goes off again once the reading is 1 °C back inside the threshold, the room is empty, or there has been no reading for an hour. A device a person or a rule switched is never switched off by comfort.
+- **Limits:** nothing is switched on in an empty room. A manual change still wins for 60 minutes. A device a schedule owns at that moment is left to the schedule. The rules skip the devices comfort is running. Every change goes through the state machine (a safety-critical device is never switched off) and is logged as source `COMFORT` with the reason. Live activity says, for example, "Comfort: Room 301 is 31.0 °C, above 29.0 °C, so Fan-301 was switched on".
+
+The savings replay and the what-if planner run the rules alone, so comfort is not part of the saving. Smoke and fire are out of scope: they need certified standalone alarms.
+
+**Thresholds per room.** The Zones page's **Room comfort** section lists every room with its latest readings, and sets its own "cool above" and "heat below" (5 to 45 °C, at least 3 °C apart) or turns comfort off for it (`zone_comfort`). Only the room's site creator and the Super Admin can change them; on the UIU pilot that is the Super Admin.
+
+| Call | Body | Who |
+|---|---|---|
+| `GET /api/comfort.php` | | Anyone logged in: `{defaults: {hot_c, cold_c}, zones: [{id, name, site, own, hot_c, cold_c, enabled, climate, can_manage}]}` |
+| `PUT /api/comfort.php?zone_id=N` | `{"hot_c": 28, "cold_c": 17, "enabled": true}` | The site's creator and the Super Admin |
+
+Migration `016_room_climate.sql` adds `climate_readings`, `zone_comfort`, the `HEATER` category, the `COMFORT` source with `device_state_log.reason`, and the settings `comfort_hot_c`, `comfort_cold_c`, `co2_high_ppm` and `pm25_high`. The category and source are appended to whatever the database already has. Tests: `tests/Integration/ComfortRunnerTest.php` (the acceptance cases: fan at 31 °C with the reason in the feed, heater at 15 °C; also backing off, the manual override, per-room thresholds, schedules and the engine tick), `ClimateApiTest.php` (200 °C is a 400; the dashboard warning; permissions), `Migration016Test.php` and `ScenarioLoaderTest`.
 
 ## Monthly report (SCRUM-111)
 
