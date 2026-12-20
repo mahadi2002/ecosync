@@ -5,9 +5,18 @@
 // SCRUM-122: also shows the unanswered after-hours alerts as a banner at the top of the page, with
 // Turn off and Keep on, and sends a browser notification for a new one while the page is open (once
 // the user allows it). After an answer it fires "ecosync:after-hours-answered" so the page reloads.
+// The banner is one line with a Show button, so many alerts never push the page down; the list is open
+// on the Alerts page, and the choice to show or hide it is kept for the browser tab.
 const NavAlerts = (() => {
   const POLL_MS = 60 * 1000;
   const NOTIFIED_KEY = 'ecosync-after-hours-notified';
+  const OPEN_KEY = 'ecosync-after-hours-open';
+  const onAlertsPage = () => /(^|\/)alerts\.html$/.test(window.location.pathname);
+
+  function isOpen() {
+    const stored = sessionStorage.getItem(OPEN_KEY);
+    return stored === null ? onAlertsPage() : stored === '1';
+  }
 
   function set(count) {
     const badge = document.getElementById('alerts-count');
@@ -130,15 +139,33 @@ const NavAlerts = (() => {
       box.replaceChildren();
       return;
     }
-    const head = node('div', 'after-hours-head');
-    head.append(node('h2', '', items.length === 1 ? 'A device is still on after working hours' : `${items.length} devices are still on after working hours`));
-    const ask = permissionButton();
-    if (ask) head.append(ask);
-    const list = node('ul', 'after-hours-list');
-    list.append(...items.map(itemNode));
-    // Keep a typed time when the same alerts come back on the next poll.
+    // Keep a typed time and the open or closed list when the same alerts come back on the next poll.
     const same = box.dataset.ids === items.map((i) => i.id).join(',');
     if (!same) {
+      const head = node('div', 'after-hours-head');
+      head.append(node('h2', '', items.length === 1 ? 'A device is still on after working hours' : `${items.length} devices are still on after working hours`));
+      const list = node('ul', 'after-hours-list');
+      list.id = 'after-hours-list';
+      list.append(...items.map(itemNode));
+      const toggle = node('button', 'secondary after-hours-toggle');
+      toggle.type = 'button';
+      toggle.setAttribute('aria-controls', list.id);
+      const show = (open) => {
+        list.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.textContent = open ? 'Hide' : (items.length === 1 ? 'Show it' : 'Show them');
+      };
+      toggle.addEventListener('click', () => {
+        const open = list.hidden;
+        sessionStorage.setItem(OPEN_KEY, open ? '1' : '0');
+        show(open);
+      });
+      show(isOpen());
+      const tools = node('div', 'after-hours-tools');
+      tools.append(toggle);
+      const ask = permissionButton();
+      if (ask) tools.append(ask);
+      head.append(tools);
       box.replaceChildren(head, list);
       box.dataset.ids = items.map((i) => i.id).join(',');
     }
