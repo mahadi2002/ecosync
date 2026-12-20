@@ -74,10 +74,41 @@ CREATE TABLE sites (
     created_by INT UNSIGNED NULL DEFAULT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     type_label VARCHAR(50) NULL DEFAULT NULL COMMENT 'SCRUM-120: the user''s own type name when type is OTHER',
+    solar_kw    DECIMAL(6,2) NULL DEFAULT NULL COMMENT 'SCRUM-124: rooftop solar size in kW (peak); NULL = none',
+    battery_kwh DECIMAL(6,2) NULL DEFAULT NULL COMMENT 'SCRUM-124: battery size in kWh; NULL = none',
     PRIMARY KEY (id),
     KEY idx_sites_created_by (created_by),
     CONSTRAINT fk_sites_created_by FOREIGN KEY (created_by) REFERENCES users (id)
         ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- site_solar_readings (SCRUM-124): watts from a site's own solar inverter (POST api/solar-readings.php).
+-- solar_radiation_hours (SCRUM-124): the solar radiation EcoSync saw for each simulated hour, so the
+-- reports can estimate what a site's panels gave on past days. Migration 018 adds both.
+-- ---------------------------------------------------------------------------
+DROP TABLE IF EXISTS site_solar_readings;
+CREATE TABLE site_solar_readings (
+    id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    site_id     INT UNSIGNED NOT NULL,
+    watts       DECIMAL(9,1) NOT NULL,
+    recorded_at DATETIME NOT NULL COMMENT 'when the inverter measured it (its "at", or the time it arrived)',
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_solar_readings_site_time (site_id, recorded_at),
+    CONSTRAINT fk_solar_readings_site FOREIGN KEY (site_id) REFERENCES sites (id)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT chk_solar_readings_watts CHECK (watts >= 0 AND watts <= 10000000)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS solar_radiation_hours;
+CREATE TABLE solar_radiation_hours (
+    hour_start DATETIME NOT NULL COMMENT 'simulated time, on the hour',
+    w_m2       DECIMAL(6,1) NOT NULL COMMENT 'solar radiation in W/m2 for that hour',
+    minutes    TINYINT UNSIGNED NOT NULL COMMENT 'how many minutes of the hour the clock has passed (1 to 60)',
+    source     ENUM('SCENARIO', 'API') NOT NULL,
+    PRIMARY KEY (hour_start),
+    CONSTRAINT chk_radiation_minutes CHECK (minutes BETWEEN 1 AND 60)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE floors (

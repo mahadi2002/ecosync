@@ -130,6 +130,11 @@
           </table>
         </div>
         <p class="hint">These are estimates from the label watts and your hours. Sensors replace them with measured values later.</p>
+        <div class="solar-field">
+          <label for="solar-kw">Rooftop solar (kW, optional)</label>
+          <input id="solar-kw" type="number" min="0" max="5000" step="0.01" inputmode="decimal" aria-describedby="solar-kw-hint">
+          <p class="hint" id="solar-kw-hint">The size printed on your solar system, such as 3 for 3 kW. Leave it empty if there are no panels. You can change it later on the Zones page.</p>
+        </div>
         <p class="message" id="save-note" hidden></p>
       </section>
 
