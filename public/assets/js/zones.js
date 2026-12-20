@@ -1,6 +1,7 @@
 'use strict';
 
-// Zones and devices page (FR-04, FR-05). Uses the P2 APIs: api/zones.php and api/devices.php.
+// Rooms and devices page (FR-04, FR-05). Uses the P2 APIs: api/zones.php and api/devices.php.
+// SCRUM-129: users see "rooms"; the code keeps the name zone.
 // Every check here is for convenience; the server validates again (rated_watt 1-20000, enums, roles).
 const $ = (id) => document.getElementById(id);
 const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
@@ -58,7 +59,7 @@ function button(label, className, ariaLabel, onClick) {
 }
 
 const isSuperAdmin = () => me.role === 'SUPER_ADMIN';
-const zoneName = (id) => zones.find((zone) => zone.id === id)?.name ?? `Zone ${id}`;
+const zoneName = (id) => zones.find((zone) => zone.id === id)?.name ?? `Room ${id}`;
 
 // Runs a write, shows the outcome and keeps the button from being pressed twice.
 async function run(trigger, action, successText) {
@@ -89,7 +90,7 @@ function closeForm(formId, fallbackId) {
 function openZoneForm(zone) {
   openers['zone-form'] = document.activeElement;
   editingZoneId = zone ? zone.id : null;
-  $('zone-form-title').textContent = zone ? `Edit ${zone.name}` : 'Add zone';
+  $('zone-form-title').textContent = zone ? `Edit ${zone.name}` : 'Add room';
   $('zone-name').value = zone?.name ?? '';
   $('zone-floor').value = zone?.floor ?? '';
   $('zone-type').value = zone?.type ?? 'CLASSROOM';
@@ -119,8 +120,8 @@ function renderZones() {
     }
     if (isSuperAdmin()) {
       actions.append(button('Delete', 'danger', `Delete ${zone.name}`, async (event) => {
-        if (!window.confirm(`Delete the zone "${zone.name}"?`)) return;
-        // 409 while the zone still has devices, so no device history is lost.
+        if (!window.confirm(`Delete the room "${zone.name}"?`)) return;
+        // 409 while the room still has devices, so no device history is lost.
         if (await run(event.target, () => Api.delete(`api/zones.php?id=${zone.id}`), `${zone.name} was deleted.`)) await reload();
       }));
     }
@@ -137,24 +138,40 @@ function renderZones() {
   }));
   if (zones.length === 0) {
     const row = el('tr');
-    const td = cell('No zones yet. Add the first one.');
+    const td = cell('No rooms yet. Add the first one.');
     td.colSpan = 6;
     row.append(td);
     $('zone-rows').append(row);
   }
 
-  // Zone pickers in the device form and the filter.
-  const options = () => zones.map((zone) => {
+  // The room filter lists every room; the device form fills its own list when it opens (SCRUM-129).
+  const filtered = $('zone-filter').value;
+  const all = el('option', '', 'All rooms');
+  all.value = '';
+  $('zone-filter').replaceChildren(all, ...zoneOptions(zones));
+  $('zone-filter').value = zones.some((zone) => String(zone.id) === filtered) ? filtered : '';
+}
+
+function zoneOptions(list) {
+  return list.map((zone) => {
     const option = el('option', '', zone.name);
     option.value = String(zone.id);
     return option;
   });
-  const filtered = $('zone-filter').value;
-  const all = el('option', '', 'All zones');
-  all.value = '';
-  $('zone-filter').replaceChildren(all, ...options());
-  $('zone-filter').value = zones.some((zone) => String(zone.id) === filtered) ? filtered : '';
-  $('device-zone').replaceChildren(...options());
+}
+
+// SCRUM-129: the rooms a device may be added to or moved into, so the form never offers a room the
+// server would refuse (403). The Super Admin: every room. Anyone else: rooms they may manage
+// (can_manage), and no move into or out of the default site (UIU campus) from another site.
+// A device being edited always keeps its own room in the list. Older answers have no flags.
+function deviceRooms(device) {
+  if (isSuperAdmin()) return zones;
+  const from = device ? zones.find((zone) => zone.id === device.zone_id) : undefined;
+  return zones.filter((zone) => {
+    if (device && zone.id === device.zone_id) return true;
+    if (zone.can_manage === false) return false;
+    return !from || from.site_id === zone.site_id || !(from.site_is_default || zone.site_is_default);
+  });
 }
 
 // After a write: a failed reload is shown, never left as an unhandled error.
@@ -194,14 +211,17 @@ $('zone-form').addEventListener('submit', async (event) => {
 /* Devices */
 
 function openDeviceForm(device) {
-  if (zones.length === 0) {
-    showMessage('Add a zone first.', true);
+  const rooms = deviceRooms(device);
+  if (rooms.length === 0) {
+    showMessage(zones.length === 0 ? 'Add a room first.' : 'You cannot add devices to these rooms. Only the person who added a place and the Super Admin can.', true);
     return;
   }
   editingDeviceId = device ? device.id : null;
   openers['device-form'] = document.activeElement;
   $('device-form-title').textContent = device ? `Edit ${device.name}` : 'Add device';
-  $('device-zone').value = String(device?.zone_id ?? ($('zone-filter').value || zones[0].id));
+  $('device-zone').replaceChildren(...zoneOptions(rooms));
+  const filter = rooms.some((zone) => String(zone.id) === $('zone-filter').value) ? $('zone-filter').value : '';
+  $('device-zone').value = String(device?.zone_id ?? (filter || rooms[0].id));
   $('device-name').value = device?.name ?? '';
   $('device-category').value = device?.category ?? 'HVAC';
   $('device-watt').value = device?.rated_watt ?? '';
@@ -264,7 +284,7 @@ function renderDevices(devices) {
     const extra = (td) => { td.classList.add('extra'); return td; }; // behind Details on a phone
     row.append(
       cell(nameCell),
-      extra(cell(zoneName(device.zone_id), 'Zone')),
+      extra(cell(zoneName(device.zone_id), 'Room')),
       extra(cell(CATEGORY_NAMES[device.category] ?? device.category, 'Category')),
       cell(`${device.rated_watt} W`, 'Watts'),
       cell(el('span', `badge state-${String(device.state).toLowerCase()}`, device.state), 'State'),
@@ -275,7 +295,7 @@ function renderDevices(devices) {
     );
     return { zoneId: device.zone_id, row };
   });
-  // Zones in the order of the zones list; a device whose zone is not listed goes last.
+  // Rooms in the order of the room list; a device whose room is not listed goes last.
   const order = [...zones.map((zone) => zone.id), ...rows.map((r) => r.zoneId)];
   const groups = [...new Set(order)].map((zoneId) => rows.filter((r) => r.zoneId === zoneId).map((r) => r.row))
     .filter((group) => group.length > 0);

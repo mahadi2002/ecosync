@@ -40,6 +40,25 @@ class DashboardRepository
         )->fetchAll();
     }
 
+    /**
+     * SCRUM-129: for each site, who created it and whether it is the default site (UIU campus), so
+     * the dashboard can tell which rooms' devices the viewer may switch (DeviceToggleService).
+     *
+     * @return array<int, array{created_by: ?int, is_default: bool}> site id => access
+     */
+    public function siteAccess(): array
+    {
+        $rows = $this->pdo->query('SELECT id, created_by, id = ' . SiteRepository::DEFAULT_SITE_SQL . ' AS is_default FROM sites')->fetchAll();
+        $access = [];
+        foreach ($rows as $row) {
+            $access[(int) $row['id']] = [
+                'created_by' => $row['created_by'] === null ? null : (int) $row['created_by'],
+                'is_default' => (int) $row['is_default'] === 1,
+            ];
+        }
+        return $access;
+    }
+
     /** @return list<array<string, mixed>> every device, by zone and name */
     public function devices(): array
     {

@@ -174,7 +174,7 @@ final class SetupService
             throw new ValidationException('Choose the type of place: ' . implode(', ', self::PLACE_TYPES) . '.');
         }
         $name = self::text($input, 'name', 'The name of the place', 100);
-        $typeLabel = $type === 'OTHER' ? self::text($input, 'type_label', 'What kind of place it is', 50) : null;
+        $typeLabel = $type === 'OTHER' ? self::text($input, 'type_label', 'The kind of place', 50) : null;
         $budget = self::MAX_DEVICES;
 
         if (in_array($type, self::SINGLE_UNIT_TYPES, true)) {
@@ -388,7 +388,8 @@ final class SetupService
             throw new ValidationException("Add at least one $what.");
         }
         if (count($value) > $max) {
-            throw new ValidationException("Add up to $max of each $what.");
+            // SCRUM-129: "Add only one floor." and "Add up to 30 appliances in Bedroom.", not "Add up to 1 of each floor."
+            throw new ValidationException($max === 1 ? "Add only one $what." : 'Add up to ' . $max . ' ' . (string) preg_replace('/^(\w+)/', '$1s', $what) . '.');
         }
         return $value;
     }

@@ -4,11 +4,11 @@
 // Planner (SCRUM-84). A key the server knows but this map does not reads as an unknown setting.
 const CONDITIONS = {
   CARBON_HIGH: 'grid carbon is high',
-  ZONE_EMPTY: 'a zone is empty',
+  ZONE_EMPTY: 'a room is empty',
   SOLAR_HIGH: 'solar output is high',
-  ZONE_OCCUPIED: 'a zone is in use',
+  ZONE_OCCUPIED: 'a room is in use',
   CARBON_NOT_HIGH: 'grid carbon is not high',
-  ZONE_OCCUPIED_AND_HOT: 'a zone is in use and it is 28 °C or more outside',
+  ZONE_OCCUPIED_AND_HOT: 'a room is in use and it is 28 °C or more outside',
 };
 const ACTIONS = {
   PAUSE_EV_CHARGERS: 'pause the EV chargers',
@@ -18,7 +18,7 @@ const ACTIONS = {
   LIGHTS_ON_OCCUPIED: 'switch back on the lights a rule switched off',
   RESUME_EV_CHARGERS: 'restart the EV chargers a rule paused',
   RESTORE_AC_SETPOINT: 'put back to 24 °C the AC setpoints a rule raised',
-  AC_ON_OCCUPIED: 'switch on the zone\'s ACs',
+  AC_ON_OCCUPIED: 'switch on the room\'s ACs',
 };
 
 const ruleWords = (labels, key) => labels[key] ?? 'an unknown setting (contact the developers)';

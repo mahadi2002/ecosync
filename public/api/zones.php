@@ -19,7 +19,7 @@ $service = new ZoneService();
 $method = Request::method();
 
 if ($method === 'GET') {
-    Response::ok($service->list());
+    Response::ok($service->list($user)); // SCRUM-129: with can_manage for the device form
 }
 
 Guard::requireCsrf();
