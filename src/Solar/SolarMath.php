@@ -16,7 +16,8 @@ use App\Devices\EnergyBasis;
  * Well-kept rooftop systems commonly sit around 0.7 to 0.8, so 0.75 is used.
  *
  * Measured: an inverter's watts. Each reading counts until the next one, for at most
- * EnergyBasis::WINDOW_MINUTES (10): a gap longer than that is not filled in.
+ * EnergyBasis::WINDOW_MINUTES (10). In the reports the minutes of an hour that no reading covers
+ * are estimated, so a gap is filled in by the estimate rather than lost.
  */
 final class SolarMath
 {
@@ -38,26 +39,62 @@ final class SolarMath
     }
 
     /**
-     * kWh per hour ("Y-m-d H:00:00") from an inverter's readings, oldest first. A reading counts from
-     * its time until the next reading, at most WINDOW_MINUTES, and never past $to. All of it goes to the
-     * hour the reading falls in.
+     * kWh per hour ("Y-m-d H:00:00") from an inverter's readings, oldest first. See measuredByHour().
      *
-     * @param list<array{at: string, watts: float}> $readings "Y-m-d H:i:s", inside $from..$to
+     * @param list<array{at: string, watts: float}> $readings "Y-m-d H:i:s"
      * @return array<string, float>
      */
-    public static function measuredKwhByHour(array $readings, string $to): array
+    public static function measuredKwhByHour(array $readings, string $to, ?string $from = null): array
+    {
+        return array_map(static fn (array $h): float => $h['kwh'], self::measuredByHour($readings, $to, $from));
+    }
+
+    /**
+     * The energy of an inverter's readings per hour ("Y-m-d H:00:00"), and how many seconds of each
+     * hour the readings cover. A reading counts from its time until the next reading, at most
+     * WINDOW_MINUTES, and only inside $from..$to. A span that crosses the hour is split between the two
+     * hours, so a reading at 10:55 gives 5 minutes to 10:00 and 5 minutes to 11:00.
+     *
+     * @param list<array{at: string, watts: float}> $readings "Y-m-d H:i:s", oldest first; may start up to
+     *        WINDOW_MINUTES before $from (that reading's span into the period counts)
+     * @param string $to "Y-m-d H:i:s", the last second of the period
+     * @param string|null $from "Y-m-d H:i:s", the first second; null for no lower limit
+     * @return array<string, array{kwh: float, seconds: int}>
+     */
+    public static function measuredByHour(array $readings, string $to, ?string $from = null): array
     {
         $window = EnergyBasis::WINDOW_MINUTES * 60;
         $end = strtotime($to) + 1;
+        $begin = $from === null ? PHP_INT_MIN : strtotime($from);
         $out = [];
         foreach ($readings as $i => $r) {
-            $start = strtotime($r['at']);
+            $at = strtotime($r['at']);
             $next = isset($readings[$i + 1]) ? strtotime($readings[$i + 1]['at']) : PHP_INT_MAX;
-            $seconds = max(0, min($next, $start + $window, $end) - $start);
-            $hour = substr($r['at'], 0, 13) . ':00:00';
-            $out[$hour] = ($out[$hour] ?? 0.0) + $r['watts'] * $seconds / 3_600_000;
+            $stop = min($next, $at + $window, $end);
+            $start = max($at, $begin);
+            while ($start < $stop) {
+                $hourStart = strtotime(date('Y-m-d H:00:00', $start));
+                $chunkEnd = min($stop, $hourStart + 3600);
+                $hour = date('Y-m-d H:00:00', $hourStart);
+                $seconds = $chunkEnd - $start;
+                $out[$hour] ??= ['kwh' => 0.0, 'seconds' => 0];
+                $out[$hour]['kwh'] += $r['watts'] * $seconds / 3_600_000;
+                $out[$hour]['seconds'] += $seconds;
+                $start = $chunkEnd;
+            }
         }
         return $out;
+    }
+
+    /**
+     * The estimate for the part of an hour the readings do not cover: the hour's radiation for the
+     * minutes the clock passed, less the seconds the readings cover. An hour with no readings gets
+     * its whole estimate; a fully covered hour gets none.
+     */
+    public static function uncoveredEstimateKwh(float $sizeKw, float $wattsPerM2, int $minutes, int $coveredSeconds): float
+    {
+        $seconds = max(0, max(0, min(60, $minutes)) * 60 - max(0, $coveredSeconds));
+        return (self::estimateKw($sizeKw, $wattsPerM2) ?? 0.0) * $seconds / 3600;
     }
 
     /**

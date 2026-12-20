@@ -13,7 +13,8 @@ use DateTimeZone;
  * Yearly energy report (SCRUM-124): the twelve monthly reports of a year side by side. Each month
  * row is taken from MonthlyReportService::report() for that month, and every yearly total is the sum
  * of the month rows, so the year always agrees with its months. Without a year, the year of the
- * simulated day.
+ * simulated day. The header's tariff and carbon factor are the months' common value, or null with
+ * tariff_varies / carbon_factor_varies true when the months use different ones.
  */
 final class YearlyReportService
 {
@@ -52,12 +53,12 @@ final class YearlyReportService
 
         $months = [];
         $sites = [];
-        $factor = null;
-        $tariff = null;
+        $factors = [];
+        $tariffs = [];
         foreach (range(1, 12) as $m) {
             $month = $this->months->report(sprintf('%04d-%02d', $y, $m));
-            $factor ??= $month['carbon_factor_kg_per_kwh'];
-            $tariff ??= $month['tariff_bdt_per_kwh'];
+            $factors[] = $month['carbon_factor_kg_per_kwh'];
+            $tariffs[] = $month['tariff_bdt_per_kwh'];
             $months[] = [
                 'month' => $month['month'],
                 'has_data' => $month['has_data'],
@@ -74,6 +75,8 @@ final class YearlyReportService
             }
         }
 
+        [$factor, $factorVaries] = self::commonValue($factors);
+        [$tariff, $tariffVaries] = self::commonValue($tariffs);
         $sum = static fn (string $key, int $digits): float => round(array_sum(array_column($months, $key)), $digits);
         $solarMonths = array_values(array_filter(array_column($months, 'solar')));
         return [
@@ -82,7 +85,9 @@ final class YearlyReportService
             'end' => sprintf('%04d-12-31', $y),
             'has_data' => in_array(true, array_column($months, 'has_data'), true),
             'carbon_factor_kg_per_kwh' => $factor,
+            'carbon_factor_varies' => $factorVaries,
             'tariff_bdt_per_kwh' => $tariff,
+            'tariff_varies' => $tariffVaries,
             'totals' => ['kwh' => $sum('kwh', 3), 'co2_kg' => $sum('co2_kg', 3), 'bdt' => $sum('bdt', 2)],
             'energy_basis' => ['measured_kwh' => $sum('measured_kwh', 3), 'estimated_kwh' => $sum('estimated_kwh', 3)],
             'months' => $months,
@@ -94,5 +99,24 @@ final class YearlyReportService
                 ),
             ],
         ];
+    }
+
+    /**
+     * The value every month shares, and whether the months differ. When they differ the value is null
+     * and the header says "varies by month".
+     *
+     * @param list<float|int|null> $values one per month
+     * @return array{0: ?float, 1: bool} the common value, whether it varies
+     */
+    public static function commonValue(array $values): array
+    {
+        $distinct = array_values(array_unique(array_map(
+            static fn ($v): string => $v === null ? 'null' : (string) (float) $v,
+            $values
+        )));
+        if (count($distinct) !== 1) {
+            return [null, count($distinct) > 1];
+        }
+        return [$values[0] === null ? null : (float) $values[0], false];
     }
 }
