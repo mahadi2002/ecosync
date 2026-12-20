@@ -77,7 +77,7 @@ ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; widt
     <div>
       <div class="eyebrow">CSE 3422 Software Engineering Lab · UIU · Fall 2026 · Section H</div>
       <h1>EcoSync</h1>
-      <p class="lead" style="font-size: 44px; max-width: 1200px;">Carbon-aware energy management for one university floor: see the load, act on the grid, prove the saving.</p>
+      <p class="lead" style="font-size: 44px; max-width: 1200px;">Energy management for any building, office, home or society: see the load, act on the grid, prove the saving. Piloted on one UIU floor.</p>
     </div>
     <div class="qr"><img src="img/qr-site.svg" alt="QR code to ecosync.mahadihasantanmay.com"></div>
   </div>
@@ -111,8 +111,9 @@ ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; widt
   <div class="cols wide-right">
     <div>
       <div class="eyebrow">The solution</div>
-      <h2>One dashboard for the floor</h2>
+      <h2>Map your place. EcoSync runs it.</h2>
       <ul class="points">
+        <li>Sign up and map a home, office or building: floors, units, rooms and appliances.</li>
         <li>Live load and grid carbon, room by room.</li>
         <li>Rules switch off what empty rooms do not need, and never a safety device.</li>
         <li>Every saving is measured in kWh, kg CO2 and taka.</li>
@@ -176,14 +177,14 @@ ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; widt
   <div class="cols wide-right" style="align-items: start;">
     <div>
       <div class="eyebrow">Results</div>
-      <h2>8.6% less energy on a UIU weekday</h2>
-      <p class="lead" style="font-size: 32px;">The same day replayed twice, rules off and rules on: 170.33 → 155.71 kWh.</p>
+      <h2>15% less energy on a UIU weekday</h2>
+      <p class="lead" style="font-size: 32px;">The same day replayed twice, rules off and rules on: 204.33 → 173.34 kWh.</p>
       <div class="stats" style="grid-template-columns: 1fr;">
-        <div class="stat hl"><div class="label">Energy saved per day</div><div class="big">14.62<span class="unit">kWh</span></div><div class="sub">About 3.7 kWh per room</div></div>
+        <div class="stat hl"><div class="label">Energy saved per day</div><div class="big">30.99<span class="unit">kWh</span></div><div class="sub">20.4 kWh of it from moving EV charging out of the dirty evening</div></div>
       </div>
       <div class="stats" style="grid-template-columns: 1fr 1fr; margin-top: 24px;">
-        <div class="stat"><div class="label">CO2 avoided</div><div class="big" style="font-size: 72px;">8.04<span class="unit">kg</span></div></div>
-        <div class="stat"><div class="label">Money saved</div><div class="big" style="font-size: 72px;">116.96<span class="unit">BDT</span></div></div>
+        <div class="stat"><div class="label">CO2 avoided</div><div class="big" style="font-size: 72px;">20.34<span class="unit">kg</span></div></div>
+        <div class="stat"><div class="label">Money saved</div><div class="big" style="font-size: 72px;">247.92<span class="unit">BDT</span></div></div>
       </div>
     </div>
     <img class="shot crop" src="img/reports.png" alt="Savings report with the saving per rule" style="height: 820px;">
@@ -215,8 +216,8 @@ ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; widt
   <div class="eyebrow">Quality evidence</div>
   <h2>Tested before it is shown</h2>
   <div class="grid-q">
-    <div class="q"><div class="v">872</div><div class="t">PHPUnit tests on every pull request, PHP 8.1 and 8.2</div><span class="chip ok">passing</span></div>
-    <div class="q"><div class="v">90.8%</div><div class="t">line coverage; 100% on the rule engine and state machine</div><span class="chip ok">gate at 85%</span></div>
+    <div class="q"><div class="v">1,087</div><div class="t">PHPUnit tests on every pull request, PHP 8.1 and 8.2</div><span class="chip ok">passing</span></div>
+    <div class="q"><div class="v">93.1%</div><div class="t">line coverage; 100% on the rule engine and state machine</div><span class="chip ok">gate at 85%</span></div>
     <div class="q"><div class="v">Level 6</div><div class="t">PHPStan static analysis, no baseline</div><span class="chip ok">clean</span></div>
     <div class="q"><div class="v">4 / 4</div><div class="t">Selenium browser tests: login and the safety switch</div><span class="chip ok">passing</span></div>
     <div class="q"><div class="v">37 s</div><div class="t">automated run of the whole demo script, offline</div><span class="chip ok">PASS</span></div>
@@ -246,18 +247,18 @@ ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; widt
       <div class="eyebrow">Honest limits</div>
       <h2>What it does not do yet</h2>
       <ul class="points">
-        <li>Devices are simulated; real switching is a proof of concept.</li>
-        <li>One building and one scenario day so far.</li>
-        <li>The scenario's carbon and sun values are illustrative.</li>
+        <li>Devices are simulated; real switching is tested with a local broker only.</li>
+        <li>Only the UIU pilot has been run and measured, on three scenario days.</li>
+        <li>Every approved user sees every place: no tenant view yet.</li>
       </ul>
     </div>
     <div>
       <div class="eyebrow">Next</div>
       <h2>Where it goes</h2>
       <ul class="points">
-        <li>A what-if planner: try rules on a day before turning them on.</li>
-        <li>"Best time to run" from the solar forecast.</li>
-        <li>Comfort and anomaly rules.</li>
+        <li>January: one real smart plug, and room climate sensors.</li>
+        <li>After the course: a view for each tenant and an always-on server.</li>
+        <li>Then brand clouds such as Tuya, and our own hardware.</li>
       </ul>
     </div>
   </div>

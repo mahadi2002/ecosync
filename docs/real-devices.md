@@ -91,8 +91,93 @@ mosquitto_pub -t ecosync/AC-301/watts -m 1480
 - Errors that are not a driver failure (a database error, a missing migration) are written to the PHP error log, not reported as "did not answer".
 - Nothing connects to a broker unless a device has `driver = 'mqtt'`.
 
+## Rehearsal without a plug (SCRUM-114)
+
+`tests/rehearsal/plug-rehearsal.sh` runs the whole loop on one machine. `tests/rehearsal/tasmota-plug.php` stands in for
+the plug and speaks the same MQTT as a Tasmota plug set up as below:
+- it obeys `cmnd/ecosync-<id>/POWER`;
+- it answers on `stat/ecosync-<id>/POWER`;
+- it reports `{"ENERGY":{"Power":W}}` on `ecosync/<device>/watts` (0 W while off).
+
+```
+DB_USER=ecotest DB_PASS=ecotest bash tests/rehearsal/plug-rehearsal.sh
+```
+
+It builds a throwaway database (`ecosync_plug`) and starts its own broker on port 18830. It does not touch `.env`.
+
+1. **Simulation (SCRUM-114 AC 1).** Lights-301 gets `driver = 'mqtt'`. The script steps the clock until the "Lights
+   off in empty zones" rule switches it off, then checks that the plug got `OFF`.
+2. **Live mode (AC 2).** It runs one live tick (the clock moves to real time) and starts `bin/mqtt-bridge.php`. It
+   switches Lights-301 on by hand, then checks that the plug got `ON`, that its watts were stored for the live day,
+   and that the dashboard marks Lights-301 `"source":"SENSOR"` with `"energy_basis":"measured"`.
+
+Run on 20 December 2026 (three runs in a row, all passed):
+
+```
+Lights-301 is OFF, changed at simulated 00:30 by RULE Lights off in empty zones
+The plug got: POWER OFF
+PASS AC 1: the empty-room rule switched the plug off over MQTT
+Part 2: live mode. Switching Lights-301 on by hand, as on the dashboard
+Dashboard: Lights-301 {"state":"ON","source":"SENSOR","energy_basis":"measured"}
+Latest reading stored from the plug, live day 2026-12-20: 240.00 W at 09:34
+What went over the wire:
+    cmnd/ecosync-2/POWER OFF
+    stat/ecosync-2/POWER OFF
+    ecosync/Lights-301/watts {"ENERGY":{"Power":0}}
+    cmnd/ecosync-2/POWER ON
+    stat/ecosync-2/POWER ON
+    ecosync/Lights-301/watts {"ENERGY":{"Power":240}}
+```
+
+This proves EcoSync's side of the loop. It does not prove a particular plug model: that needs a real plug.
+
+## Checklist for a real plug (when one is bought)
+
+Choose a plug that runs Tasmota, either pre-flashed or flashable, with a power monitor, so it can report watts as
+well as switch. A plug without a power monitor can still be switched, but it can't meet AC 2.
+
+1. Put the plug and the demo laptop on the same Wi-Fi, and run the broker on the laptop (`mosquitto -p 1883`).
+2. In the plug's web page (Tasmota **Console**), give the commands one at a time. `2` is the device's
+   `devices.id` and `192.168.x.y` is the laptop's address:
+
+   ```
+   Topic ecosync-2
+   ```
+
+   ```
+   MqttHost 192.168.x.y
+   ```
+
+   ```
+   MqttPort 1883
+   ```
+
+3. Have the plug send its power where the bridge listens. **Check this on the plug: these rule commands are from the
+   Tasmota rules documentation and were not tried on hardware.**
+
+   ```
+   Rule1 ON Energy#Power DO Publish ecosync/Lights-301/watts %value% ENDON
+   ```
+
+   ```
+   Rule1 1
+   ```
+
+   ```
+   TelePeriod 10
+   ```
+
+4. Mark the device: `UPDATE devices SET driver = 'mqtt' WHERE name = 'Lights-301';`.
+5. Watch the traffic with `mosquitto_sub -v -t 'cmnd/#' -t 'stat/#' -t 'ecosync/#'`. Then:
+   - switch Lights-301 on the dashboard, and the plug should click and answer on `stat/ecosync-2/POWER`;
+   - start `php bin/mqtt-bridge.php` with `APP_MODE=live`, and the dashboard should show Lights-301 with the
+     **Sensor** tag;
+   - for AC 1 in simulation mode, Step the clock to 00:30 on the UIU weekday, and the lights rule should switch the
+     plug off.
+6. Record a 30-second clip of the plug switching, for the demo and the report.
+
 ## Not done
 
-- Reading power or state back from the plug (the energy numbers stay simulated).
+- A real plug: everything above was rehearsed with the stand-in, not with hardware (SCRUM-114).
 - Broker login and TLS. `mosquitto_pub` runs without credentials on a plain port. **A real deployment must enable broker authentication and TLS** (and keep the broker off the open internet) before any device is trusted with it.
 - Retained messages, a command queue or retry when the broker is down (one attempt, then an alert).
