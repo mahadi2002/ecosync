@@ -18,7 +18,8 @@ use App\Repositories\ActivityRepository;
  * older ones in the gap are not delivered (next_since still jumps to the newest).
  *
  * Sources: device_state_log (toggles, rule decisions = source RULE with the
- * rule name, and switch-offs when nobody answered an after-hours alert = source AFTER_HOURS, SCRUM-122). There is no separate rule-decision table in the schema.
+ * rule name, device schedules = source SCHEDULE, SCRUM-121, and switch-offs when nobody answered an
+ * after-hours alert = source AFTER_HOURS, SCRUM-122). There is no separate rule-decision table in the schema.
  * energy_readings is left out on purpose: it has no real-time column to order or
  * cursor by (only sim_time, which can jump or replay), and one row per device per
  * tick would flood a feed. Totals are on the dashboard and savings endpoints.
@@ -91,6 +92,9 @@ final class ActivityService
             $kind = 'rule';
             $rule = $row['rule_name'] !== null ? (string) $row['rule_name'] : 'a rule';
             $text = "Rule \"$rule\" changed $device: $change";
+        } elseif ($source === 'SCHEDULE') {
+            $kind = 'schedule';
+            $text = "Schedule changed $device: $change";
         } elseif ($source === 'AFTER_HOURS') {
             $kind = 'after_hours';
             $text = "After hours: nobody answered, so $device was switched off";
