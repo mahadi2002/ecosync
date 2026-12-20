@@ -23,6 +23,8 @@ use DateTimeImmutable;
  *     first rule that wants a device owns it for this run, even if the device is already
  *     in the wanted state, so a lower-priority rule cannot undo it.
  *  3. A device with override_until later than the simulated time is left alone.
+ *  4. A device a schedule has a say over at this moment ($ownedElsewhere, SCRUM-121) is left alone:
+ *     the schedule ran first in this tick and owns it.
  * Every change goes through DeviceStateMachine and is logged as source RULE with rule_id
  * and sim_time. A condition with grace_minutes must have held that long (the empty-zone
  * time comes from occupancy_log at the simulated time).
@@ -57,6 +59,8 @@ final class RuleEngine implements RuleRunner
      * @param (Closure(int, string, DateTimeImmutable): void)|null $onSafetyBlocked deviceId, ruleName, simTime
      * @param (Closure(string): array{carbon: int|null, solar: float|null})|null $scenarioLevels
      *        carbon and solar the scenario sets at a simulated time (SCRUM-89); they win over the live cache
+     * @param (Closure(string): list<int>)|null $ownedElsewhere device ids the rules must skip at a simulated
+     *        time (Y-m-d H:i:s): the devices a schedule owns then (SCRUM-121)
      */
     public function __construct(
         private readonly RuleEngineRepository $rules,
@@ -65,6 +69,7 @@ final class RuleEngine implements RuleRunner
         private readonly ?Closure $onSafetyBlocked = null,
         ?DeviceStateMachine $machine = null,
         private readonly ?Closure $scenarioLevels = null,
+        private readonly ?Closure $ownedElsewhere = null,
     ) {
         $this->machine = $machine ?? new DeviceStateMachine();
     }
@@ -83,7 +88,7 @@ final class RuleEngine implements RuleRunner
         }
         $context = ['now' => $now, 'devices' => $deviceRows, 'levels' => null];
 
-        $owned = [];
+        $owned = $this->ownedElsewhere === null ? [] : array_fill_keys(($this->ownedElsewhere)($now), true);
         $decisions = [];
         foreach ($rules as $rule) {
             $zones = $this->condition($rule, $context);

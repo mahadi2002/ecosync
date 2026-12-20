@@ -4,11 +4,12 @@
 --
 -- An existing database keeps its data with the files in migrations/ instead:
 -- 001 login_attempts, 002 external_cache.last_attempt_at, 003 Sprint 3 tables, 004 savings_runs.by_rule,
--- and so on up to 012 sites, floors and units (SCRUM-110).
+-- and so on up to 014 device schedules (SCRUM-121).
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS device_schedules;
 DROP TABLE IF EXISTS demo_snapshot;
 DROP TABLE IF EXISTS sensor_keys;
 DROP TABLE IF EXISTS savings_runs;
@@ -176,7 +177,7 @@ CREATE TABLE device_state_log (
     device_id  INT UNSIGNED NOT NULL,
     from_state ENUM('ON', 'OFF', 'THROTTLED', 'PAUSED') NOT NULL,
     to_state   ENUM('ON', 'OFF', 'THROTTLED', 'PAUSED') NOT NULL,
-    source     ENUM('MANUAL', 'RULE', 'SCENARIO') NOT NULL,
+    source     ENUM('MANUAL', 'RULE', 'SCENARIO', 'SCHEDULE') NOT NULL,
     user_id    INT UNSIGNED NULL DEFAULT NULL,
     rule_id    INT UNSIGNED NULL DEFAULT NULL,
     sim_time   DATETIME NULL DEFAULT NULL,
@@ -406,4 +407,28 @@ CREATE TABLE demo_snapshot (
     PRIMARY KEY (device_id),
     CONSTRAINT fk_demo_snapshot_device FOREIGN KEY (device_id) REFERENCES devices (id)
         ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- device_schedules (SCRUM-121): at most one schedule per device. on_at and off_at are HH:MM or
+-- DUSK / DAWN (sunset and sunrise at the site, worked out from LAT and LON). An off_at at or
+-- before on_at ends the next morning. The schedule switches through the state machine as
+-- source SCHEDULE; a manual change still wins until override_until.
+-- ---------------------------------------------------------------------------
+CREATE TABLE device_schedules (
+    id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    device_id  INT UNSIGNED NOT NULL,
+    days       SET('MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN') NOT NULL COMMENT 'days the schedule starts on',
+    on_at      VARCHAR(5) NOT NULL COMMENT 'HH:MM, DUSK or DAWN',
+    off_at     VARCHAR(5) NOT NULL COMMENT 'HH:MM, DUSK or DAWN; at or before on_at means the next day',
+    enabled    TINYINT(1) NOT NULL DEFAULT 1,
+    created_by INT UNSIGNED NULL DEFAULT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_device_schedules_device (device_id),
+    CONSTRAINT fk_device_schedules_device FOREIGN KEY (device_id) REFERENCES devices (id)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_device_schedules_user FOREIGN KEY (created_by) REFERENCES users (id)
+        ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
