@@ -29,7 +29,8 @@ use App\Repositories\SiteRepository;
  *     A marked device's alert has a deadline: now + the site's grace minutes (0: none).
  * An answer: TURN_OFF switches the device off as a manual change (the log names who did it);
  * KEEP_ON keeps it on until a chosen time or until working hours next begin, and no new alert is
- * raised for it before then. Answering needs the alerts role (Super Admin or Admin) and is not for the
+ * raised for it before then. A device its schedule wants ON at that moment (SCRUM-121, such as a
+ * light from dusk to dawn) is on after hours on purpose: it gets no alert, and an open one is closed. Answering needs the alerts role (Super Admin or Admin) and is not for the
  * demo account.
  */
 final class AfterHoursService
@@ -44,6 +45,8 @@ final class AfterHoursService
         private readonly ?SimulationRepository $simulation = null,
         private readonly ?SiteRepository $sites = null,
         private readonly ?DeviceStateMachine $machine = null,
+        /** @var (\Closure(string): list<int>)|null devices a schedule wants ON at a moment (Y-m-d H:i:s) */
+        private readonly ?\Closure $scheduledOn = null,
     ) {
     }
 
@@ -57,11 +60,12 @@ final class AfterHoursService
             : $defaults;
         $machine = $this->machine ?? new DeviceStateMachine();
         $result = ['raised' => 0, 'switched_off' => 0, 'resolved' => 0];
+        $scheduled = $this->scheduledOn === null ? [] : array_fill_keys(($this->scheduledOn)($simTime), true);
 
         $pendingDevices = [];
         foreach ($this->repo->pending() as $p) {
             $d = $p['device'];
-            if ($d['state'] !== 'ON' || !$hoursFor($d['site_id'])->isAfterHours($simTime)) {
+            if ($d['state'] !== 'ON' || isset($scheduled[$d['id']]) || !$hoursFor($d['site_id'])->isAfterHours($simTime)) {
                 $this->repo->close($p['alert_id'], 'RESOLVED');
                 $result['resolved']++;
                 continue;
@@ -83,7 +87,7 @@ final class AfterHoursService
 
         $kept = array_fill_keys($this->repo->keptOn($simTime), true);
         foreach ($this->repo->devicesOn() as $d) {
-            if ($d['safety_critical'] === 1 || isset($pendingDevices[$d['id']]) || isset($kept[$d['id']])) {
+            if ($d['safety_critical'] === 1 || isset($pendingDevices[$d['id']]) || isset($kept[$d['id']]) || isset($scheduled[$d['id']])) {
                 continue;
             }
             $hours = $hoursFor($d['site_id']);
