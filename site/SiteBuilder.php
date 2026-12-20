@@ -40,7 +40,15 @@ final class SiteBuilder
         '~github_pat_[A-Za-z0-9_]{20,}~',
     ];
     /** App pages copied into dist/demo/ (a page that does not exist yet is skipped). */
-    private const DEMO_PAGES = ['dashboard.html', 'zones.html', 'checkin.html', 'reports.html', 'planner.html', 'alerts.html', 'rules.html'];
+    private const DEMO_PAGES = [
+        'dashboard.html', 'zones.html', 'checkin.html', 'reports.html', 'planner.html', 'alerts.html', 'rules.html',
+        // SCRUM-127: a visitor signs up, logs in and sets up a place of their own (kept in their browser).
+        'login.html', 'signup.html', 'setup.html',
+        // SCRUM-128: the monthly and yearly summaries and the public Eco Board, built from the recorded day.
+        'monthly.html', 'yearly.html', 'ecoboard.html',
+    ];
+    /** Demo pages that load no api.js (the Eco Board reads its public API with fetch): demo-api.js goes in before their first script. */
+    private const DEMO_PAGES_WITHOUT_API = ['ecoboard.html'];
     /** The demo copies of the app pages get these descriptions; the app's own pages are not changed. */
     private const DEMO_DESCRIPTIONS = [
         'dashboard.html' => 'The EcoSync dashboard on a recorded UIU weekday: grid carbon, power in use, rooms and devices. Press Play to run the day.',
@@ -50,6 +58,12 @@ final class SiteBuilder
         'alerts.html' => 'The alerts and activity feed for the recorded day: every rule decision and manual change with its time.',
         'planner.html' => 'The EcoSync what-if planner: tick rules, pick a kind of day, and see what they would save before turning them on.',
         'rules.html' => 'The eight EcoSync rules in priority order, each written as one sentence.',
+        'login.html' => 'Log in to the EcoSync demo with the account you made here, or continue with the demo account.',
+        'signup.html' => 'Make a demo account for EcoSync. It stays in your browser: nothing is sent anywhere.',
+        'setup.html' => 'Set up your own home, office or building in the EcoSync demo: rooms, appliances and an energy estimate.',
+        'monthly.html' => 'The EcoSync monthly summary, built from the recorded day: energy, CO2, money and the split per device.',
+        'yearly.html' => 'The EcoSync yearly summary, built from the recorded day: energy, CO2 and money month by month.',
+        'ecoboard.html' => 'The public EcoSync Eco Board for a lobby screen: power in use, rooms in use, grid carbon and the greenest rooms.',
     ];
     /** The live site's address, for canonical links, social previews and the sitemap. */
     public const SITE_URL = 'https://ecosync.mahadihasantanmay.com';
@@ -57,6 +71,8 @@ final class SiteBuilder
     private const SITEMAP_PAGES = ['index.html', 'how-it-works.html', 'demo/index.html', 'faq.html', 'docs.html', 'progress.html'];
     private const SOCIAL_IMAGE = 'og-image.png';
     private const DEMO_DATA = ['timeline.json', 'refusals.json', 'checkin.json', 'extras.json'];
+    /** SCRUM-127: what the set-up wizard needs, written by the build from the app's own classes (no database). */
+    private const DEMO_SETUP_FILE = 'setup.json';
     /**
      * Vendored browser libraries a demo page may load, and where they go in dist/demo/.
      * They move out of a "vendor" folder because the output check refuses that name
@@ -66,9 +82,31 @@ final class SiteBuilder
         'assets/vendor/chartjs/chart.umd.js' => ['assets/lib/chart.umd.js', 'assets/vendor/chartjs/LICENSE.md', 'assets/lib/chart.LICENSE.md'],
     ];
     /** One line on a phone (SCRUM-105): the note about local changes only shows on wider screens (demo.css). */
-    private const DEMO_BANNER = '<div class="demo-banner" role="region" aria-label="Demo notice"><strong>Demo on a recorded day</strong>'
-        . '<span class="demo-banner-note"> · Changes stay in your browser and reset when you reload</span>'
+    private const DEMO_BANNER = '<div class="demo-banner" role="region" aria-label="Demo notice"><strong>Demo:</strong> your data stays in this browser only. Sensor data is recorded.'
+        . '<span class="demo-banner-note"> The clock and switches reset when you reload.</span>'
         . ' · <a href="../index.html">Back to site</a></div>';
+    /**
+     * A short note under the first heading of some demo pages, saying what the page is built from (SCRUM-127, SCRUM-128).
+     * Plain text, escaped by the build.
+     */
+    private const DEMO_PAGE_NOTES = [
+        'signup.html' => 'Demo: your account is approved at once and kept in this browser only. In the real app a Super Admin approves new accounts. Do not use a real password here.',
+        'login.html' => 'Demo: log in with an account you made on this site, in this browser. Nothing is sent anywhere.',
+        'setup.html' => 'Demo: your place is saved in this browser only. Its devices have no sensors, so they show on the dashboard without energy readings.',
+        'monthly.html' => 'Demo: this month is built from the recorded day, the one day the online demo holds, so it is the only day with energy. Your switches are not counted.',
+        'yearly.html' => 'Demo: this year is built from the recorded day, the one day the online demo holds, so only December has energy. Your switches are not counted.',
+        'ecoboard.html' => 'Demo: the board follows the dashboard clock of the recorded day. Open the dashboard and press Play to move it.',
+    ];
+    /**
+     * Small changes to the copied page scripts, so a page leads to a demo page instead of the app's start page
+     * (index.php is not in the demo). Each search text must be found, so a change in the app fails the build.
+     */
+    private const DEMO_JS_REWRITES = [
+        'login.js' => [
+            "return './'; // index.php picks the page" => "return 'dashboard.html'; // demo: the dashboard (index.php is not in the demo)",
+            "await Api.post('api/auth/demo.php');\n    window.location.assign('./');" => "await Api.post('api/auth/demo.php');\n    window.location.assign('dashboard.html');",
+        ],
+    ];
     /**
      * Empty-state words of the app pages, reworded for the replayed day (SCRUM-105): element id => text.
      * An id that is a data-empty holder gets its attribute replaced; the others get their text replaced.
@@ -736,7 +774,12 @@ TXT;
                 continue;
             }
             $html = (string) file_get_contents($from);
-            $swapped = preg_replace('~<script src="assets/js/api\.js" defer></script>~', '<script src="assets/demo-api.js" defer></script>', $html, -1, $count);
+            if (in_array($page, self::DEMO_PAGES_WITHOUT_API, true)) {
+                // The Eco Board reads its public API with fetch(); demo-api.js answers that call too (SCRUM-128).
+                $swapped = preg_replace('~(<script src="assets/js/[a-z0-9-]+\.js" defer></script>)~', '<script src="assets/demo-api.js" defer></script>' . "\n  " . '$1', $html, 1, $count);
+            } else {
+                $swapped = preg_replace('~<script src="assets/js/api\.js" defer></script>~', '<script src="assets/demo-api.js" defer></script>', $html, -1, $count);
+            }
             if ($count !== 1 || $swapped === null) {
                 $this->errors[] = "public/$page has no assets/js/api.js script to swap for demo-api.js";
                 continue;
@@ -763,12 +806,17 @@ TXT;
             if ($page === 'checkin.html') {
                 $html = $this->demoRoomList($html);
             }
+            if (isset(self::DEMO_PAGE_NOTES[$page])) {
+                $note = '<p class="demo-note">' . htmlspecialchars(self::DEMO_PAGE_NOTES[$page], ENT_QUOTES | ENT_HTML5) . '</p>';
+                $html = (string) preg_replace('~(<h1\b[^>]*>[^<]*</h1>)~', '$1' . "\n    " . $note, $html, 1);
+            }
             $html = (string) preg_replace('~(<body\b[^>]*>)~', '$1' . "\n  " . self::DEMO_BANNER, $html, 1);
             $this->makeDir($this->out . '/demo');
             file_put_contents($this->out . "/demo/$page", $html);
             $built++;
         }
         if ($built > 0) {
+            $this->writeSetupData($dataOut);
             $this->copyDemoFonts();
             foreach (['assets/demo-api.js', 'assets/demo.css'] as $file) {
                 if (!is_file($this->out . "/demo/$file")) {
@@ -976,8 +1024,71 @@ TXT;
                 continue;
             }
             $this->makeDir($this->out . "/demo/assets/$kind");
+            if (isset(self::DEMO_JS_REWRITES[$name])) {
+                $this->writeRewritten($from, $this->out . "/demo/assets/$kind/$name", self::DEMO_JS_REWRITES[$name]);
+                continue;
+            }
             $this->copyFile($from, $this->out . "/demo/assets/$kind/$name");
         }
+    }
+
+    /** @param array<string, string> $changes search => replacement; each search text must be in the file exactly once */
+    private function writeRewritten(string $from, string $to, array $changes): void
+    {
+        $body = (string) file_get_contents($from);
+        foreach ($changes as $search => $replace) {
+            if (substr_count($body, $search) !== 1) {
+                $this->errors[] = 'public/assets/js/' . basename($from) . ' changed: the demo build cannot find "' . strtok($search, "\n") . '" (see DEMO_JS_REWRITES)';
+                continue;
+            }
+            $body = str_replace($search, $replace, $body);
+        }
+        file_put_contents($to, $body);
+    }
+
+    /**
+     * SCRUM-127: the set-up wizard's options and the appliance catalogue, from the app's own classes,
+     * so the demo offers the same place types, limits and appliances as the app. Tariff and carbon
+     * factor come from the seed settings, as on a fresh install.
+     */
+    private function writeSetupData(string $dataOut): void
+    {
+        if (!class_exists(\App\Services\SetupService::class) || !class_exists(\App\Devices\ApplianceCatalogue::class)) {
+            $this->errors[] = 'the app classes are not loaded: run composer install (or composer dump-autoload)';
+            return;
+        }
+        $seed = (string) @file_get_contents(dirname(__DIR__) . '/database/seed.sql');
+        $setting = static function (string $key, float $default) use ($seed): float {
+            return preg_match("~\\('" . preg_quote($key, '~') . "',\\s*'([0-9.]+)'~", $seed, $m) === 1 ? (float) $m[1] : $default;
+        };
+        $data = [
+            'options' => [
+                'place_types' => \App\Services\SetupService::PLACE_TYPES,
+                'scopes' => \App\Services\SetupService::SCOPES,
+                'unit_types' => \App\Services\SiteService::UNIT_TYPES,
+                'room_types' => \App\Services\ZoneService::ALLOWED_TYPES,
+                'days_per_month' => \App\Devices\EnergyEstimate::DAYS_PER_MONTH,
+                'limits' => [
+                    'floors' => \App\Services\SetupService::MAX_FLOORS,
+                    'units_per_floor' => \App\Services\SetupService::MAX_UNITS_PER_FLOOR,
+                    'rooms_per_unit' => \App\Services\SetupService::MAX_ROOMS_PER_UNIT,
+                    'appliances_per_room' => \App\Services\SetupService::MAX_APPLIANCES_PER_ROOM,
+                    'count' => \App\Services\SetupService::MAX_COUNT,
+                    'hours' => \App\Services\SetupService::MAX_HOURS,
+                    'devices' => \App\Services\SetupService::MAX_DEVICES,
+                ],
+            ],
+            'tariff_bdt_per_kwh' => $setting('tariff_bdt_per_kwh', 8.0),
+            'carbon_factor_kg_per_kwh' => $setting('carbon_factor_kg_per_kwh', 0.55),
+            'catalogue' => (new \App\Devices\ApplianceCatalogue())->toArray(),
+        ];
+        $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
+        if ($json === false || str_contains($json, '@')) {
+            $this->errors[] = 'the demo set-up data could not be written (or holds an @)';
+            return;
+        }
+        $this->makeDir($dataOut);
+        file_put_contents("$dataOut/" . self::DEMO_SETUP_FILE, $json);
     }
 
     private function check(): void

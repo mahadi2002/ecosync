@@ -69,7 +69,11 @@ The engine is wired with `NoRules` until SCRUM-26 lands (`src/Simulation/Simulat
 | GET `dashboard.php`, `zones.php`, `devices.php` | the entry at or before the visitor's minute, with the visitor's toggles and check-ins laid on top; `generated_at` set from the visitor's clock; active load recomputed with a JS copy of `activeLoadWatts` (5 lines, parity test) |
 | POST `devices/toggle.php` | `refusals.json` decides: a refusal returns its own status and message; an allowed move changes the visitor's copy and returns the device with `override_until` |
 | GET/POST `occupancy.php?token=` | `checkin.json`; check-in state stored in `localStorage`; the dashboard listens to the `storage` event, so another tab updates too |
-| zones/devices POST, PUT, DELETE; logout | 403 "Not available in the demo" |
+| zones/devices POST, PUT, DELETE | 403 "Not available in the demo" |
+| auth `signup`, `login`, `logout`, `demo` (SCRUM-127) | accounts in `localStorage` (`ecosync-demo-accounts`, a SHA-256 of the password, never the password); approved at once; `ecosync-demo-session` holds who is logged in; nobody logged in = the demo account |
+| GET/POST `setup.php`, GET `appliances.php`, GET `sites.php` (SCRUM-127) | `SetupService`'s checks in JS; options and catalogue from `data/setup.json`, which the build writes from the app's classes; the place is kept in `localStorage` (`ecosync-demo-places`) and its rooms join the dashboard, Zones and the device list |
+| `schedules.php`, `after-hours.php`, `solar.php`, PATCH `sites.php` (SCRUM-128) | `ScheduleService`, `AfterHoursService` and `SolarService` rules on the visitor's clock; schedules and settings in `localStorage`; dawn 06:34 and dusk 17:17 (the app's `SunTimes` for the recorded day); in the demo the visitor may change the pilot floor's settings too |
+| GET `reports/monthly.php`, `reports/yearly.php`, the Eco Board's `public/ecoboard.php` (SCRUM-128) | built from the recorded day: its energy counted like `kwhOfDay` (one reading per ON device per minute), so the month equals the dashboard's day; the page says so; the Eco Board follows the dashboard's published minute |
 | anything else | 404 plus `console.error`; the Playwright test fails on any console error |
 
 Visitor changes last until reset, reload or the next recorded change to the same device. The banner says changes are local and reset on reload.
@@ -77,7 +81,7 @@ Visitor changes last until reset, reload or the next recorded change to the same
 ## Build (`build.php`)
 
 1. Copy `site/src/` into `dist/`.
-2. **Copy the app pages** from an allowlist (`dashboard.html`, `zones.html`, `checkin.html`, `reports.html`, `alerts.html`, `rules.html`; Eco Board later) into `dist/demo/`, with only the scripts and style sheets those pages name (never `api.js`, `login.js`, `signup.js` or `users.js`). Vendored libraries are copied only from an allowlist (Chart.js, with its licence) into `assets/lib/`, because the output check refuses a `vendor` folder.
+2. **Copy the app pages** from an allowlist (`dashboard.html`, `zones.html`, `checkin.html`, `reports.html`, `planner.html`, `alerts.html`, `rules.html`, and since SCRUM-127/128 `login.html`, `signup.html`, `setup.html`, `monthly.html`, `yearly.html`, `ecoboard.html`) into `dist/demo/`, with only the scripts and style sheets those pages name (never `api.js`, `login.js`, `signup.js` or `users.js`). Vendored libraries are copied only from an allowlist (Chart.js, with its licence) into `assets/lib/`, because the output check refuses a `vendor` folder.
    - Swap the `api.js` script tag for `assets/demo-api.js` (from `site/src/demo/assets/`, next to `demo.css` for the banner; CSP forbids inline style).
    - Insert a static banner (`role="note"`, no script), one line on a phone (SCRUM-105).
    - Reword the empty states for the replayed day (`DEMO_TEXTS`: the feed's "No activity yet", the carbon-saved KPI's `data-empty`), drop `#weekly-note` (the weekly report is not in the demo), and list the rooms of `checkin.json` as links on the check-in page.
