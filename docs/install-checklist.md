@@ -37,8 +37,13 @@ the `mysql` imports.
      C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\009_scenario_days.sql
      C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\010_comfort_rules.sql
      C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\011_anomaly_alert.sql
+     C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\012_sites_floors_units.sql
+     C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\013_appliance_categories.sql
+     C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\014_device_schedules.sql
+     C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\017_site_type_other.sql
      ```
-     In phpMyAdmin: select `ecosync`, **Import**, one file at a time in that order.
+     In phpMyAdmin: select `ecosync`, **Import**, one file at a time in that order. Numbers 015, 016 and 018 are
+     reserved for tickets still in progress; import them too when they appear in `database/migrations/`.
 5. **`.env`.** `C:\xampp\htdocs\ecosync\.env` exists (copy of `.env.example`) with
    `DB_NAME=ecosync`, `DB_USER=root`, `DB_PASS=` (empty on a default XAMPP) and `APP_DEBUG=0`.
    In Notepad, check it was not saved as `.env.txt` (turn on "File name extensions" in Explorer's View menu).
