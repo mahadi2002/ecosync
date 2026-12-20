@@ -23,7 +23,7 @@ const HOURS_BY_KEY = {
   oven_otg: 0.5, air_fryer: 0.5, toaster: 0.25, sandwich_maker: 0.25, coffee_maker: 0.5, blender: 0.25, mixer_grinder: 0.25, juicer: 0.25,
   deep_tube_well_pump: 2, booster_pump: 2, photocopier: 2,
 };
-const HOURS_BY_CATEGORY = { FAN: 8, LIGHTING: 6, HVAC: 6, ENTERTAINMENT: 4, IT_LOAD: 8, REFRIGERATION: 24, KITCHEN: 1, WATER_PUMP: 1, EV_CHARGER: 3, OTHER: 2 };
+const HOURS_BY_CATEGORY = { FAN: 8, LIGHTING: 6, HVAC: 6, ENTERTAINMENT: 4, IT_LOAD: 8, REFRIGERATION: 24, KITCHEN: 1, WATER_PUMP: 1, EV_CHARGER: 3, OTHER: 2, HEATER: 4 };
 const LIMITS = { count: 50, hours: 24, minWatts: 1, maxWatts: 20000 };
 
 let me = null;

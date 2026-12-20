@@ -45,7 +45,7 @@ class SavingsRepository
      * Everything a replay changes, so it can be put back afterwards.
      *
      * @return array{devices: list<array<string, mixed>>, readings: list<array<string, mixed>>,
-     *               occupancy: list<array<string, mixed>>, last_state_log_id: int}
+     *               occupancy: list<array<string, mixed>>, climate: list<array<string, mixed>>, last_state_log_id: int}
      */
     public function snapshot(string $dayStart, string $dayEnd): array
     {
@@ -64,7 +64,15 @@ class SavingsRepository
 
         $lastLogId = (int) $this->pdo->query('SELECT COALESCE(MAX(id), 0) FROM device_state_log')->fetchColumn();
 
-        return ['devices' => $devices, 'readings' => $readings, 'occupancy' => $occupancy, 'last_state_log_id' => $lastLogId];
+        // SCRUM-123: the scenario's room climate rows, put back after the replay like its occupancy.
+        $stmt = $this->pdo->prepare(
+            "SELECT zone_id, metric, value, source, sim_time FROM climate_readings
+             WHERE source = 'SCENARIO' AND sim_time BETWEEN ? AND ? ORDER BY id"
+        );
+        $stmt->execute([$dayStart, $dayEnd]);
+        $climate = $stmt->fetchAll();
+
+        return ['devices' => $devices, 'readings' => $readings, 'occupancy' => $occupancy, 'climate' => $climate, 'last_state_log_id' => $lastLogId];
     }
 
     /**
@@ -73,7 +81,7 @@ class SavingsRepository
      * those decisions never happened in the building.
      *
      * @param array{devices: list<array<string, mixed>>, readings: list<array<string, mixed>>,
-     *              occupancy: list<array<string, mixed>>, last_state_log_id: int} $snapshot
+     *              occupancy: list<array<string, mixed>>, climate?: list<array<string, mixed>>, last_state_log_id: int} $snapshot
      */
     public function restore(array $snapshot, string $dayStart, string $dayEnd): void
     {
@@ -95,6 +103,13 @@ class SavingsRepository
         );
         foreach ($snapshot['occupancy'] as $row) {
             $occupancy->execute([$row['zone_id'], $row['occupied'], $row['source'], $row['sim_time'], $row['created_at']]);
+        }
+
+        $this->pdo->prepare("DELETE FROM climate_readings WHERE source = 'SCENARIO' AND sim_time BETWEEN ? AND ?")
+            ->execute([$dayStart, $dayEnd]);
+        $climate = $this->pdo->prepare('INSERT INTO climate_readings (zone_id, metric, value, source, sim_time) VALUES (?, ?, ?, ?, ?)');
+        foreach ($snapshot['climate'] ?? [] as $row) {
+            $climate->execute([$row['zone_id'], $row['metric'], $row['value'], $row['source'], $row['sim_time']]);
         }
 
         $this->pdo->prepare("DELETE FROM device_state_log WHERE id > ? AND source = 'RULE'")

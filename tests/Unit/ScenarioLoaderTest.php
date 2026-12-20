@@ -46,7 +46,7 @@ final class ScenarioLoaderTest extends TestCase
             'hour 24'          => [self::HEAD . "24:00,reading,AC-301,10\n", 'HH:MM'],
             'no leading zero'  => [self::HEAD . "8:00,reading,AC-301,10\n", 'HH:MM'],
             'out of order'     => [self::HEAD . "09:00,reading,AC-301,10\n08:00,reading,AC-301,10\n", 'time order'],
-            'unknown type'     => [self::HEAD . "08:00,power,AC-301,10\n", 'occupancy, reading, carbon or solar'],
+            'unknown type'     => [self::HEAD . "08:00,power,AC-301,10\n", 'occupancy, reading, carbon, solar, temperature, co2 or pm25'],
             'carbon target'    => [self::HEAD . "17:00,carbon,AC-301,680\n", 'target grid'],
             'solar target'     => [self::HEAD . "11:00,solar,grid,600\n", 'target sky'],
             'carbon too high'  => [self::HEAD . "17:00,carbon,grid,1501\n", 'at most 1500'],
@@ -57,6 +57,8 @@ final class ScenarioLoaderTest extends TestCase
             'text value'       => [self::HEAD . "08:00,reading,AC-301,abc\n", 'number'],
             'occupancy 2'      => [self::HEAD . "08:00,occupancy,Room 301,2\n", '0 or 1'],
             'reading too high' => [self::HEAD . "08:00,reading,AC-301,20001\n", 'at most'],
+            'room too hot'     => [self::HEAD . "08:00,temperature,Room 301,61\n", 'temperature value must be at most 60'], // SCRUM-123
+            'co2 too high'     => [self::HEAD . "08:00,co2,Room 301,10001\n", 'co2 value must be at most 10000'],
         ];
     }
 
@@ -66,6 +68,16 @@ final class ScenarioLoaderTest extends TestCase
         $this->expectException(ScenarioException::class);
         $this->expectExceptionMessageMatches('/' . preg_quote($expected, '/') . '/');
         ScenarioLoader::parse($text);
+    }
+
+    public function testParsesRoomClimateRowsAndChecksTheirZones(): void
+    {
+        // SCRUM-123: temperature, co2 and pm25 rows name a zone.
+        $rows = ScenarioLoader::parse(self::HEAD . "08:30,temperature,Room 301,27.5\n08:30,co2,Room 301,1250\n09:00,pm25,Lab 4,12.5\n");
+        self::assertSame(['temperature', 'co2', 'pm25'], array_map(static fn ($r) => $r->type, $rows));
+        self::assertSame([27.5, 1250.0, 12.5], array_map(static fn ($r) => $r->value, $rows));
+        self::assertSame([], ScenarioLoader::unknownTargets($rows, ['Room 301', 'Lab 4'], []));
+        self::assertSame(['Line 2: no zone named "Room 301"'], ScenarioLoader::unknownTargets(array_slice($rows, 0, 1), ['Lab 4'], []));
     }
 
     public function testParsesCarbonAndSolarRows(): void

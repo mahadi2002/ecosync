@@ -15,6 +15,7 @@
   <script src="assets/js/schedules.js" defer></script>
   <script src="assets/js/schedule-list.js" defer></script>
   <script src="assets/js/after-hours-settings.js" defer></script>
+  <script src="assets/js/comfort-settings.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -128,6 +129,7 @@
               <option value="ENTERTAINMENT">TV and entertainment</option>
               <option value="KITCHEN">Kitchen</option>
               <option value="WATER_PUMP">Water pump</option>
+              <option value="HEATER">Heater</option>
               <option value="OTHER">Other</option>
             </select>
           </div>
@@ -213,6 +215,21 @@
       </form>
       <h3 class="sub-title">Switch off if nobody answers</h3>
       <ul class="auto-off-list" id="auto-off-list"></ul>
+    </section>
+
+    <section class="panel" id="comfort" aria-labelledby="comfort-title" hidden>
+      <div class="panel-head">
+        <h2 id="comfort-title">Room comfort</h2>
+      </div>
+      <p class="muted">With a temperature reading, an occupied room that gets too hot turns on its fans, and its AC from 2 °C hotter; one that gets too cold turns on its heater. They go off again once the room is back to normal or empty. Nothing happens in an empty room, and switching a device by hand still wins for 60 minutes.</p>
+      <div class="table-wrap">
+        <table class="stack comfort-table">
+          <thead>
+            <tr><th scope="col">Room</th><th scope="col">Place</th><th scope="col">Now</th><th scope="col">Cool above (°C)</th><th scope="col">Heat below (°C)</th><th scope="col">On</th><th scope="col">Actions</th></tr>
+          </thead>
+          <tbody id="comfort-rows"></tbody>
+        </table>
+      </div>
     </section>
 
     <section class="panel" id="sensor-keys" aria-labelledby="keys-title" hidden>

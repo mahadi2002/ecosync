@@ -22,7 +22,7 @@ class ActivityRepository
     public function stateChangesAfter(int $afterId, int $limit): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT l.id, l.from_state, l.to_state, l.source, l.sim_time, l.created_at,
+            'SELECT l.id, l.from_state, l.to_state, l.source, l.sim_time, l.created_at, l.reason,
                     d.name AS device_name, u.full_name AS user_name, r.name AS rule_name
              FROM device_state_log l
              JOIN devices d ON d.id = l.device_id

@@ -119,13 +119,17 @@ final class SolarFollowupsTest extends DatabaseTestCase
     }
 
     /** @param array<string, mixed>|null $current */
-    private function weather(string $fetchedAgo, int $ok, ?array $current = null): void
+    /**
+     * The fetch time is counted back from $now on PHP's clock, not the database's NOW(): a run in the
+     * first minute after midnight would otherwise fetch "1 minute ago" yesterday and fail the date check.
+     */
+    private function weather(string $fetchedAgo, int $ok, \DateTimeImmutable $now, ?array $current = null): void
     {
         $payload = json_encode(['current' => $current ?? ['temperature_2m' => 25, 'shortwave_radiation' => 450],
             'forecast' => [['hour' => '10:00', 'solar_w_m2' => 300]]]);
         $this->pdo()->exec('DELETE FROM external_cache');
-        $this->pdo()->prepare("INSERT INTO external_cache (source, payload, fetched_at, ok) VALUES ('WEATHER', ?, NOW() - INTERVAL $fetchedAgo, ?)")
-            ->execute([$payload, $ok]);
+        $this->pdo()->prepare("INSERT INTO external_cache (source, payload, fetched_at, ok) VALUES ('WEATHER', ?, ?, ?)")
+            ->execute([$payload, $now->modify("-$fetchedAgo")->format('Y-m-d H:i:s'), $ok]);
     }
 
     /** @return array<string, array{w_m2: float, minutes: int}> */
@@ -139,21 +143,23 @@ final class SolarFollowupsTest extends DatabaseTestCase
         $this->pdo()->exec("UPDATE sim_state SET sim_time = '2026-12-21 13:20:00', scenario_id = NULL WHERE id = 1");
         $this->radiation('2026-12-21 15:00:00', 500.0); // a later hour a reset should still remove
 
-        $this->weather('2 HOUR', 1);
-        $this->solarService(true)->recordRadiation(new \DateTimeImmutable());
+        // A fixed midday "now", so the run never straddles midnight.
+        $now = new \DateTimeImmutable('today 12:00');
+        $this->weather('2 hours', 1, $now);
+        $this->solarService(true)->recordRadiation($now);
         self::assertSame([], $this->savedHours(), 'two hours old: nothing saved, and the later hour is gone');
 
-        $this->weather('1 MINUTE', 0);
-        $this->solarService(true)->recordRadiation(new \DateTimeImmutable());
+        $this->weather('1 minute', 0, $now);
+        $this->solarService(true)->recordRadiation($now);
         self::assertSame([], $this->savedHours(), 'the last fetch failed');
 
-        $yesterday = (new \DateTimeImmutable('-1 day'))->format('Y-m-d\TH:i');
-        $this->weather('1 MINUTE', 1, ['temperature_2m' => 25, 'shortwave_radiation' => 450, 'time' => $yesterday]);
-        $this->solarService(false)->recordRadiation(new \DateTimeImmutable());
+        $yesterday = $now->modify('-1 day')->format('Y-m-d\TH:i');
+        $this->weather('1 minute', 1, $now, ['temperature_2m' => 25, 'shortwave_radiation' => 450, 'time' => $yesterday]);
+        $this->solarService(false)->recordRadiation($now);
         self::assertSame([], $this->savedHours(), 'the answer is for another day');
 
-        $this->weather('1 MINUTE', 1);
-        $this->solarService(false)->recordRadiation(new \DateTimeImmutable());
+        $this->weather('1 minute', 1, $now);
+        $this->solarService(false)->recordRadiation($now);
         self::assertSame(['2026-12-21 13:00:00' => ['w_m2' => 450.0, 'minutes' => 21]], $this->savedHours(), 'fresh weather is saved');
     }
 
