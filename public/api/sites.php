@@ -9,11 +9,13 @@ use App\Http\Request;
 use App\Http\Response;
 use App\Services\DemoAccountService;
 use App\Services\SiteService;
+use App\Services\SolarService;
 
 // SCRUM-110. GET: every site with its floors and units, for anyone logged in.
 // POST {name, type}: any active user creates a site. PUT ?id=N {name, type?}: rename.
 // DELETE ?id=N: only an empty site. PUT and DELETE: the site's creator or the Super Admin.
-Guard::method('GET', 'POST', 'PUT', 'DELETE');
+// PATCH ?id=N {solar_kw?, battery_kwh?}: rooftop solar size and battery (SCRUM-124); same people.
+Guard::method('GET', 'POST', 'PUT', 'PATCH', 'DELETE');
 $user = Guard::requireLogin();
 
 $service = new SiteService();
@@ -37,6 +39,10 @@ $id = Request::queryId();
 
 if ($method === 'PUT') {
     Response::ok($service->updateSite($id, Request::json(), $user));
+}
+
+if ($method === 'PATCH') {
+    Response::ok(SolarService::create()->updateSettings($id, Request::json(), $user));
 }
 
 $service->deleteSite($id, $user);
