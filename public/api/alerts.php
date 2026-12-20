@@ -27,7 +27,7 @@ if (Request::method() === 'GET') {
         }
     }
     $unreadOnly = ($_GET['unread'] ?? '') === '1';
-    Response::ok($service->list($limit, $unreadOnly));
+    Response::ok($service->list($limit, $unreadOnly, $user));
 }
 
 // POST marks alerts read: {"ids": [1, 2]} or {"all": true}.

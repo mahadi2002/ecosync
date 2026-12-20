@@ -216,16 +216,30 @@ final class AlertService
         return $raised;
     }
 
-    /** @return list<array<string, mixed>> newest first */
-    public function list(int $limit, bool $unreadOnly): array
+    /**
+     * Newest first. Who answered an after-hours alert is named only to a viewer who may answer it
+     * (AfterHoursService::mayAnswer): a place a user set up shows the name to that user and the Super Admin.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function list(int $limit, bool $unreadOnly, ?User $viewer = null): array
     {
         if ($limit < 1 || $limit > self::MAX_LIMIT) {
             throw new ValidationException('limit must be from 1 to ' . self::MAX_LIMIT);
         }
-        return array_map(static function (array $r): array {
+        return array_map(static function (array $r) use ($viewer): array {
             $r['id'] = (int) $r['id'];
             $r['device_id'] = $r['device_id'] === null ? null : (int) $r['device_id'];
             $r['is_read'] = (int) $r['is_read'] === 1;
+            $place = [
+                'is_default' => (int) ($r['is_default_site'] ?? 0) === 1,
+                'created_by' => isset($r['site_created_by']) ? (int) $r['site_created_by'] : null,
+            ];
+            $mayAnswer = $viewer !== null ? AfterHoursService::mayAnswer($viewer, $place) : $place['is_default'];
+            if ($r['type'] === 'AFTER_HOURS' && !$mayAnswer) {
+                $r['answered_by'] = null;
+            }
+            unset($r['site_created_by'], $r['is_default_site']);
             return $r;
         }, $this->alerts->list($limit, $unreadOnly));
     }

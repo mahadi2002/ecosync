@@ -55,6 +55,17 @@ final class WorkingHoursTest extends TestCase
         self::assertSame(1440, WorkingHours::fromSettings(['after_hours_grace_minutes' => '99999'])->graceMinutes);
     }
 
+    public function testAStartEqualToTheEndFallsBackToNineToSix(): void
+    {
+        $h = WorkingHours::fromSettings(['working_hours_start' => '09:00', 'working_hours_end' => '09:00']);
+        self::assertSame(['09:00', '18:00'], [$h->start, $h->end], 'equal times would never be after hours');
+        self::assertTrue($h->isAfterHours('2026-12-21 20:00:00'));
+        $onlyEnd = WorkingHours::fromSettings(['working_hours_end' => '09:00']); // start falls back to 09:00 too
+        self::assertSame(['09:00', '18:00'], [$onlyEnd->start, $onlyEnd->end]);
+        $eightToFour = WorkingHours::fromSettings(['working_hours_start' => '08:00', 'working_hours_end' => '16:00']);
+        self::assertSame(['08:00', '16:00'], [$eightToFour->start, $eightToFour->end], 'different times are kept');
+    }
+
     public function testNextStartSkipsDaysWithoutWork(): void
     {
         $sunToThu = new WorkingHours('09:00', '17:00', ['SUN', 'MON', 'TUE', 'WED', 'THU'], 30);
