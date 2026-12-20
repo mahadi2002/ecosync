@@ -540,6 +540,14 @@ details.help p { margin: 8px 0 0; }
   .steps li[aria-current="step"] .step-name { display: inline; }
 }
 
+/* Monthly report on a phone: days with no energy are left out of the day table, which the chart
+   above covers, and a note says how many. Wider screens and print list every day. */
+.phone-only { display: none; }
+@media screen and (max-width: 560px) {
+  .phone-only:not([hidden]) { display: block; }
+  tr.zero-day { display: none; }
+}
+
 /* SCRUM-121: device schedules (assets/js/schedules.js) */
 dialog.schedule-dialog { width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 0; border: 0; border-radius: 22px; background: transparent; color: var(--text); }
 dialog.schedule-dialog::backdrop { background: rgb(0 0 0 / .45); }
