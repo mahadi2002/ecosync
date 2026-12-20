@@ -270,13 +270,25 @@ final class DemoBuildTest extends TestCase
         $this->assertStringContainsString('id="feed-empty">No activity yet</p>', (string) file_get_contents($this->root . '/public/dashboard.html'));
     }
 
-    public function testTheWeeklyReportLineIsDroppedFromTheDemoReports(): void
+    /** The weekly report is not in the demo, but the monthly and yearly summaries are (SCRUM-128, SCRUM-129). */
+    public function testTheDemoReportsLinkTheMonthlyAndYearlySummariesOnly(): void
     {
         $this->assertSame([], $this->build());
-        $this->assertStringContainsString('id="weekly-note"', (string) file_get_contents($this->root . '/public/reports.html'));
+        $this->assertStringContainsString('id="weekly-link"', (string) file_get_contents($this->root . '/public/reports.html'));
         $html = $this->out('demo/reports.html');
-        $this->assertStringNotContainsString('weekly-note', $html);
-        $this->assertStringNotContainsString('Need it on paper', $html);
+        $this->assertStringNotContainsString('weekly-link', $html);
+        $this->assertStringNotContainsString('Weekly summary', $html);
+        $this->assertStringContainsString('href="monthly.html">Monthly summary</a>', $html);
+        $this->assertStringContainsString('href="yearly.html">Yearly summary</a>', $html);
+    }
+
+    /** The demo approves a sign-up at once, so the app's "a Super Admin approves" line is dropped. */
+    public function testTheDemoSignUpDoesNotSayASuperAdminApproves(): void
+    {
+        $this->assertSame([], $this->build());
+        $html = $this->out('demo/signup.html');
+        $this->assertStringNotContainsString('A Super Admin approves new accounts before the first login.', $html);
+        $this->assertStringContainsString('In the real app a Super Admin approves new accounts', $html);
     }
 
     public function testCheckinListsTheDemoRoomsAsLinks(): void
