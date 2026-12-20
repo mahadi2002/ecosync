@@ -106,6 +106,7 @@ function deviceRow(device, zone) {
   if (hasSchedules && !device.safety_critical && Schedules.canManage(zone.site_id)) {
     const button = el('button', 'link-button', schedule ? 'Edit schedule' : 'Schedule');
     button.type = 'button';
+    button.dataset.scheduleDevice = String(device.id);
     button.setAttribute('aria-label', `${schedule ? 'Edit schedule' : 'Schedule'} for ${device.name}`);
     button.addEventListener('click', () => Schedules.open(device, (text) => {
       showMessage(text, false);
@@ -170,10 +171,13 @@ let refocusDevice = null;
 
 function renderZones(zones) {
   const active = document.activeElement?.dataset?.deviceId ?? refocusDevice;
+  const scheduleButton = document.activeElement?.dataset?.scheduleDevice; // SCRUM-121's button, same idea
   drawZones(zones);
   if (active !== null && active !== undefined) {
     document.querySelector(`#zones input[data-device-id="${active}"]`)?.focus();
     refocusDevice = null;
+  } else if (scheduleButton) {
+    document.querySelector(`#zones button[data-schedule-device="${scheduleButton}"]`)?.focus();
   }
 }
 
