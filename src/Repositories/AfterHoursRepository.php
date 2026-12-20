@@ -84,7 +84,8 @@ final class AfterHoursRepository
     public function deviceAccess(int $deviceId): ?array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT d.id, d.name, d.safety_critical, z.site_id, s.created_by
+            'SELECT d.id, d.name, d.safety_critical, z.site_id, s.created_by,
+                    z.site_id = ' . SiteRepository::DEFAULT_SITE_SQL . ' AS is_default
              FROM devices d JOIN zones z ON z.id = d.zone_id LEFT JOIN sites s ON s.id = z.site_id WHERE d.id = ?'
         );
         $stmt->execute([$deviceId]);
@@ -98,6 +99,7 @@ final class AfterHoursRepository
             'safety_critical' => (bool) $r['safety_critical'],
             'site_id' => $r['site_id'] !== null ? (int) $r['site_id'] : null,
             'created_by' => $r['created_by'] !== null ? (int) $r['created_by'] : null,
+            'is_default' => (int) $r['is_default'] === 1,
         ];
     }
 
@@ -134,7 +136,8 @@ final class AfterHoursRepository
     {
         $rows = $this->pdo->query(
             "SELECT a.id, a.device_id, d.name AS device, z.name AS zone, s.name AS site, a.message, a.sim_time,
-                    a.deadline, d.auto_off_after_hours
+                    a.deadline, d.auto_off_after_hours, s.created_by,
+                    z.site_id = " . SiteRepository::DEFAULT_SITE_SQL . " AS is_default
              FROM alerts a JOIN devices d ON d.id = a.device_id JOIN zones z ON z.id = d.zone_id
              LEFT JOIN sites s ON s.id = z.site_id
              WHERE a.type = 'AFTER_HOURS' AND a.action_status = 'PENDING' ORDER BY a.id DESC"
@@ -149,6 +152,8 @@ final class AfterHoursRepository
             'sim_time' => $r['sim_time'] !== null ? (string) $r['sim_time'] : null,
             'deadline' => $r['deadline'] !== null ? (string) $r['deadline'] : null,
             'auto_off' => (bool) $r['auto_off_after_hours'],
+            'created_by' => $r['created_by'] !== null ? (int) $r['created_by'] : null,
+            'is_default' => (int) $r['is_default'] === 1,
         ], $rows);
     }
 
@@ -160,6 +165,13 @@ final class AfterHoursRepository
         );
         $stmt->execute([$now]);
         return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    /** Sets the switch-off time of a pending alert that has none (its device was marked after the alert came). */
+    public function setDeadline(int $alertId, string $deadline): void
+    {
+        $this->pdo->prepare("UPDATE alerts SET deadline = ? WHERE id = ? AND action_status = 'PENDING' AND deadline IS NULL")
+            ->execute([$deadline, $alertId]);
     }
 
     public function insertPending(int $deviceId, string $message, string $simTime, ?string $deadline): void

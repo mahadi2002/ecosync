@@ -359,4 +359,61 @@ final class AfterHoursServiceTest extends DatabaseTestCase
         self::assertSame(['AUTO_OFF'], array_column($this->alerts(), 'action_status'));
         self::assertSame('ON', $this->state('Server Rack'));
     }
+
+    /** A place set up by $owner with one device, Test Shop sign, ON. Returns the device id. */
+    private function shopOf(User $owner): int
+    {
+        $pdo = $this->pdo();
+        $sites = new SiteRepository($pdo);
+        $site = $sites->createSite('Owner shop', 'OFFICE_FLOOR', $owner->id);
+        $unit = $sites->createUnit($sites->createFloor($site, 'Ground', 1), 'Shop', 'SHOP');
+        $pdo->prepare("INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) VALUES (?, ?, 'Test Shop floor', 'G', 'OFFICE', '', MD5(RAND()))")
+            ->execute([$site, $unit]);
+        $pdo->prepare("INSERT INTO devices (zone_id, name, category, rated_watt, state) VALUES (?, 'Test Shop sign', 'LIGHTING', 50, 'ON')")
+            ->execute([(int) $pdo->lastInsertId()]);
+        return (int) $pdo->lastInsertId();
+    }
+
+    public function testOnlyThePlacesOwnerAndTheSuperAdminSeeAndAnswerItsAlerts(): void
+    {
+        $this->onlyTheLightAndTheRack();
+        $owner = $this->user('owner@after-hours.test');
+        $this->shopOf($owner);
+        $this->service()->tick($this->at('18:30:00'));
+        $byDevice = array_column($this->alerts(), 'id', 'device');
+        $shopAlert = (int) $byDevice['Test Shop sign'];
+
+        // Another staff member sees the campus alert but not the shop's, and may not answer for the shop.
+        self::assertSame(['Lights-301'], array_column($this->service()->pending($this->admin), 'device'));
+        self::assertArrayNotHasKey('created_by', $this->service()->pending($this->admin)[0], 'no internal fields in the answer');
+        try {
+            $this->service()->answer($shopAlert, 'TURN_OFF', null, $this->admin);
+            self::fail('another user switched off the shop sign');
+        } catch (ForbiddenException) {
+        }
+        self::assertSame('ON', $this->state('Test Shop sign'));
+
+        // The owner and the Super Admin see it; the owner answers.
+        self::assertContains('Test Shop sign', array_column($this->service()->pending($owner), 'device'));
+        self::assertContains('Test Shop sign', array_column($this->service()->pending($this->superAdmin), 'device'));
+        self::assertSame('KEPT_ON', $this->service()->answer($shopAlert, 'KEEP_ON', '21:00', $owner)['action_status']);
+        // Campus alerts stay open to staff, as switching campus devices is.
+        self::assertSame('TURNED_OFF', $this->service()->answer((int) $byDevice['Lights-301'], 'TURN_OFF', null, $this->admin)['action_status']);
+    }
+
+    public function testMarkingADeviceAfterItsAlertCameStartsTheWaitThen(): void
+    {
+        $light = $this->onlyTheLightAndTheRack();
+        $this->service()->tick($this->at('18:30:00'));
+        self::assertNull($this->alerts()[0]['deadline'], 'not marked yet: no switch-off');
+
+        $this->service()->setAutoOff($light, true, $this->superAdmin);
+        $this->service()->tick($this->at('19:00:00'));
+        self::assertSame($this->at('19:30:00'), $this->alerts()[0]['deadline'], 'the 30-minute wait starts when it was marked');
+        self::assertSame('ON', $this->state('Lights-301'));
+
+        $this->service()->tick($this->at('19:30:00'));
+        self::assertSame('OFF', $this->state('Lights-301'));
+        self::assertSame('AUTO_OFF', $this->alerts()[0]['action_status']);
+    }
 }

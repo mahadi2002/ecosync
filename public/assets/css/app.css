@@ -568,7 +568,10 @@ dialog.schedule-dialog .edit-row input[type="time"] { flex: 0 0 8.5rem; }
 
 /* SCRUM-122: after-hours banner (assets/js/nav-alerts.js) */
 .after-hours-banner { margin: 0 0 20px; padding: 16px 20px; border: 1px solid var(--mid); border-radius: 22px; background: var(--mid-soft); color: var(--text); }
-.after-hours-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.after-hours-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.after-hours-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.after-hours-banner { padding: 12px 16px; }
+.after-hours-list[hidden] { display: none; }
 .after-hours-head h2 { margin: 0; font-size: 1rem; }
 .after-hours-list { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
 .after-hours-item { padding: 12px 14px; border-radius: 14px; background: var(--surface); }
