@@ -71,7 +71,7 @@ const Schedules = (() => {
     const form = node('form', { method: 'dialog', class: 'card-form' });
     form.append(node('h3', { id: 'schedule-title' }, `Schedule for ${device.name}`));
     form.append(node('p', { class: 'muted' },
-      'The device switches on and off at these times. Switching it by hand still wins for the next 60 minutes.'));
+      'Between the on and off time the device stays on: no rule switches it off, though an EV charger can still pause at high carbon. At the off time it switches off once, and outside these times the usual rules and switches apply. Switching it by hand still wins for the next 60 minutes.'));
 
     const days = node('fieldset', { class: 'schedule-days' });
     days.append(node('legend', {}, 'Days'));
