@@ -100,7 +100,7 @@
             <canvas id="day-chart" role="img" aria-label="Bar chart of kWh used on each day of the month. The same figures are in the table below."></canvas>
           </div>
           <div class="table-wrap">
-            <table class="stack compact">
+            <table class="compact">
               <caption class="sr-only">kWh used on each day of the month</caption>
               <thead>
                 <tr><th scope="col">Day</th><th scope="col" class="num">kWh</th></tr>
@@ -108,6 +108,7 @@
               <tbody id="day-rows"></tbody>
             </table>
           </div>
+          <p class="muted phone-only" id="zero-days" hidden></p>
           <p class="muted" id="busiest"></p>
         </section>
 
@@ -147,7 +148,7 @@
         <h3 class="section-title">Alerts</h3>
         <p id="alerts-summary"></p>
         <div class="table-wrap">
-          <table class="stack compact">
+          <table class="compact">
             <caption class="sr-only">Alerts raised in the month, by type</caption>
             <thead>
               <tr><th scope="col">Type</th><th scope="col" class="num">Alerts</th></tr>
