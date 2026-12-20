@@ -31,10 +31,10 @@ final class SiteRepository
         return $id === null || $id === false ? null : (int) $id;
     }
 
-    /** @return list<array{id: int, name: string, type: string, created_by: ?int, created_at: string}> */
+    /** @return list<array{id: int, name: string, type: string, type_label: ?string, created_by: ?int, created_at: string}> */
     public function sites(): array
     {
-        $rows = $this->pdo->query('SELECT id, name, type, created_by, created_at FROM sites ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $this->pdo->query('SELECT id, name, type, type_label, created_by, created_at FROM sites ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
         return array_map([self::class, 'castSite'], $rows);
     }
 
@@ -57,10 +57,10 @@ final class SiteRepository
         return array_map([self::class, 'castUnit'], $rows);
     }
 
-    /** @return array{id: int, name: string, type: string, created_by: ?int, created_at: string}|null */
+    /** @return array{id: int, name: string, type: string, type_label: ?string, created_by: ?int, created_at: string}|null */
     public function findSite(int $id): ?array
     {
-        $stmt = $this->pdo->prepare('SELECT id, name, type, created_by, created_at FROM sites WHERE id = ?');
+        $stmt = $this->pdo->prepare('SELECT id, name, type, type_label, created_by, created_at FROM sites WHERE id = ?');
         $stmt->execute([$id]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         return $row === false ? null : self::castSite($row);
@@ -88,15 +88,15 @@ final class SiteRepository
         return $row === false ? null : self::castUnit($row);
     }
 
-    public function createSite(string $name, string $type, ?int $createdBy): int
+    public function createSite(string $name, string $type, ?int $createdBy, ?string $typeLabel = null): int
     {
-        $this->run('INSERT INTO sites (name, type, created_by) VALUES (?, ?, ?)', [$name, $type, $createdBy], 'The site could not be saved.');
+        $this->run('INSERT INTO sites (name, type, type_label, created_by) VALUES (?, ?, ?, ?)', [$name, $type, $typeLabel, $createdBy], 'The site could not be saved.');
         return (int) $this->pdo->lastInsertId();
     }
 
-    public function updateSite(int $id, string $name, string $type): void
+    public function updateSite(int $id, string $name, string $type, ?string $typeLabel = null): void
     {
-        $this->run('UPDATE sites SET name = ?, type = ? WHERE id = ?', [$name, $type, $id], 'The site could not be saved.');
+        $this->run('UPDATE sites SET name = ?, type = ?, type_label = ? WHERE id = ?', [$name, $type, $typeLabel, $id], 'The site could not be saved.');
     }
 
     public function deleteSite(int $id): void
@@ -208,7 +208,7 @@ final class SiteRepository
 
     /**
      * @param array<string, mixed> $row
-     * @return array{id: int, name: string, type: string, created_by: ?int, created_at: string}
+     * @return array{id: int, name: string, type: string, type_label: ?string, created_by: ?int, created_at: string}
      */
     private static function castSite(array $row): array
     {
@@ -216,6 +216,7 @@ final class SiteRepository
             'id' => (int) $row['id'],
             'name' => (string) $row['name'],
             'type' => (string) $row['type'],
+            'type_label' => isset($row['type_label']) ? (string) $row['type_label'] : null,
             'created_by' => $row['created_by'] === null ? null : (int) $row['created_by'],
             'created_at' => (string) $row['created_at'],
         ];
