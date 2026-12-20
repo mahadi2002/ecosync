@@ -41,13 +41,14 @@ final class ApplianceCatalogueTest extends TestCase
         $catalogue = new ApplianceCatalogue();
         self::assertGreaterThanOrEqual(1, $catalogue->version());
         $all = $catalogue->all();
-        self::assertGreaterThanOrEqual(25, count($all));
+        self::assertGreaterThanOrEqual(80, count($all), 'SCRUM-120: at least 80 common household and office items');
         foreach ($all as $item) {
             self::assertTrue(DeviceCategories::isKnown($item['category']), $item['key']);
             self::assertGreaterThanOrEqual(1, $item['typical_watts'], $item['key']);
             self::assertLessThanOrEqual(20000, $item['typical_watts'], $item['key']);
             self::assertSame(0, $item['typical_watts'] % 5, "{$item['key']}: typical watts are round numbers");
             self::assertNotSame('', trim($item['label_hint']), $item['key']);
+            self::assertTrue($item['name_bn'] === null || trim($item['name_bn']) !== '', "{$item['key']}: a Bangla name is either missing or filled in");
         }
         $shape = $catalogue->toArray();
         self::assertSame(['version', 'note', 'volts', 'appliances'], array_keys($shape));
@@ -119,5 +120,21 @@ final class ApplianceCatalogueTest extends TestCase
         }
         $this->expectException(UnexpectedValueException::class);
         new ApplianceCatalogue(__DIR__ . '/no-such-catalogue.json');
+    }
+
+    /** SCRUM-120: the items the ticket names, and the ones that must never be switched off by a rule. */
+    public function testItHasTheSCRUM120ItemsWithTheSafeDefaults(): void
+    {
+        $catalogue = new ApplianceCatalogue();
+        foreach (['room_heater', 'hair_dryer', 'blender', 'induction_cooker', 'air_cooler', 'exhaust_fan', 'ips_inverter', 'aquarium_pump'] as $key) {
+            self::assertNotNull($catalogue->find($key), $key);
+        }
+        foreach (['ips_inverter', 'ups', 'aquarium_pump', 'aquarium_heater', 'oxygen_concentrator', 'cpap', 'incubator',
+            'mini_fridge', 'double_door_fridge', 'network_switch', 'cctv_camera', 'deep_tube_well_pump'] as $key) {
+            self::assertFalse($catalogue->find($key)['auto_off_safe'] ?? true, "$key keeps running: never switched off by a rule");
+        }
+        self::assertSame('সিলিং ফ্যান', $catalogue->find('ceiling_fan')['name_bn'] ?? null, 'Bangla names for search');
+        $fans = array_filter($catalogue->all(), static fn (array $a): bool => stripos($a['name'], 'fan') !== false);
+        self::assertGreaterThanOrEqual(7, count($fans));
     }
 }

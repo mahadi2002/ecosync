@@ -32,8 +32,10 @@ use Throwable;
  */
 final class SetupService
 {
-    public const PLACE_TYPES = ['HOME', 'FLAT', 'OFFICE_BUILDING', 'OFFICE_FLOOR', 'SOCIETY'];
+    public const PLACE_TYPES = ['HOME', 'FLAT', 'OFFICE_BUILDING', 'OFFICE_FLOOR', 'SOCIETY', 'OTHER'];
     private const SINGLE_UNIT_TYPES = ['HOME', 'FLAT'];
+    /** SCRUM-120: a home or flat is managed whole, or as just one room. */
+    public const SCOPES = ['WHOLE', 'ROOM'];
     public const MAX_FLOORS = 50;
     public const MAX_UNITS_PER_FLOOR = 50;
     public const MAX_ROOMS_PER_UNIT = 30;
@@ -90,6 +92,7 @@ final class SetupService
             'tariff_bdt_per_kwh' => $this->tariff(),
             'days_per_month' => EnergyEstimate::DAYS_PER_MONTH,
             'place_types' => self::PLACE_TYPES,
+            'scopes' => self::SCOPES,
             'unit_types' => SiteService::UNIT_TYPES,
             'room_types' => ZoneService::ALLOWED_TYPES,
             'limits' => [
@@ -121,7 +124,7 @@ final class SetupService
         $dailyKwh = 0.0;
         $this->pdo->beginTransaction();
         try {
-            $site = $this->siteService->createSite(['name' => $plan['name'], 'type' => $plan['type']], $actor);
+            $site = $this->siteService->createSite(['name' => $plan['name'], 'type' => $plan['type'], 'type_label' => $plan['type_label']], $actor);
             foreach ($plan['floors'] as $floor) {
                 $savedFloor = $this->siteService->createFloor(['site_id' => $site['id'], 'label' => $floor['label']], $actor);
                 $counts['floors']++;
@@ -155,7 +158,7 @@ final class SetupService
      * appliance row turned into the devices to create, numbered when there are several.
      *
      * @param array<string, mixed> $input
-     * @return array{name: string, type: string, floors: list<array{label: string, units: list<array{name: string, type: string, rooms: list<array{name: string, type: string, devices: list<array{input: array<string, mixed>, hours: float}>}>}>}>}
+     * @return array{name: string, type: string, type_label: ?string, floors: list<array{label: string, units: list<array{name: string, type: string, rooms: list<array{name: string, type: string, devices: list<array{input: array<string, mixed>, hours: float}>}>}>}>}
      */
     public function plan(array $input): array
     {
@@ -164,14 +167,23 @@ final class SetupService
             throw new ValidationException('Choose the type of place: ' . implode(', ', self::PLACE_TYPES) . '.');
         }
         $name = self::text($input, 'name', 'The name of the place', 100);
+        $typeLabel = $type === 'OTHER' ? self::text($input, 'type_label', 'What kind of place it is', 50) : null;
         $budget = self::MAX_DEVICES;
 
         if (in_array($type, self::SINGLE_UNIT_TYPES, true)) {
             if (array_key_exists('floors', $input)) {
                 throw new ValidationException('A home or a flat sends its rooms, not floors.');
             }
+            $scope = strtoupper(trim(TextInput::get($input, 'scope', 'WHOLE')));
+            if (!in_array($scope, self::SCOPES, true)) {
+                throw new ValidationException('Choose the whole home or one room.');
+            }
+            if ($scope === 'ROOM' && is_array($input['rooms'] ?? null) && count($input['rooms']) !== 1) {
+                throw new ValidationException('One room means exactly one room. Choose the whole home to add more.');
+            }
             $unitType = $type === 'FLAT' ? 'FLAT' : 'OTHER';
-            $rooms = $this->rooms($input, $name, $budget);
+            // One room: exactly one site, floor, unit and room (SCRUM-120).
+            $rooms = $this->rooms($input, $name, $budget, $scope === 'ROOM' ? 1 : self::MAX_ROOMS_PER_UNIT);
             $floors = [['label' => self::SINGLE_FLOOR_LABEL, 'units' => [['name' => $name, 'type' => $unitType, 'rooms' => $rooms]]]];
         } else {
             if (array_key_exists('rooms', $input)) {
@@ -210,18 +222,18 @@ final class SetupService
             }
         }
 
-        return ['name' => $name, 'type' => $type, 'floors' => self::uniqueRoomNames($floors)];
+        return ['name' => $name, 'type' => $type, 'type_label' => $typeLabel, 'floors' => self::uniqueRoomNames($floors)];
     }
 
     /**
      * @param array<string, mixed> $parent
      * @return list<array{name: string, type: string, devices: list<array{input: array<string, mixed>, hours: float}>}>
      */
-    private function rooms(array $parent, string $where, int &$budget): array
+    private function rooms(array $parent, string $where, int &$budget, int $maxRooms = self::MAX_ROOMS_PER_UNIT): array
     {
         $rooms = [];
         $names = [];
-        foreach (self::list($parent, 'rooms', "room in $where", 1, self::MAX_ROOMS_PER_UNIT) as $r => $rawRoom) {
+        foreach (self::list($parent, 'rooms', "room in $where", 1, $maxRooms) as $r => $rawRoom) {
             $roomWhere = "$where, room " . ($r + 1);
             $room = self::object($rawRoom, $roomWhere);
             $name = self::text($room, 'name', "$roomWhere: the name", 100);
