@@ -19,7 +19,7 @@ use App\Repositories\SiteRepository;
  */
 final class SiteService
 {
-    public const SITE_TYPES = ['HOME', 'FLAT', 'OFFICE_BUILDING', 'OFFICE_FLOOR', 'SOCIETY', 'CAMPUS'];
+    public const SITE_TYPES = ['HOME', 'FLAT', 'OFFICE_BUILDING', 'OFFICE_FLOOR', 'SOCIETY', 'CAMPUS', 'OTHER'];
     public const UNIT_TYPES = ['OFFICE', 'FLAT', 'SHOP', 'LAB', 'COMMON_AREA', 'OTHER'];
     private const MIN_SORT_ORDER = -20;
     private const MAX_SORT_ORDER = 300;
@@ -71,7 +71,7 @@ final class SiteService
         }
         $name = self::name($input, 'name', 'Site name', 100);
         $type = self::choice($input, 'type', self::SITE_TYPES, 'site type');
-        $id = $this->sites->createSite($name, $type, $actor->id);
+        $id = $this->sites->createSite($name, $type, $actor->id, self::typeLabel($input, $type, null));
         return $this->sites->findSite($id) ?? [];
     }
 
@@ -86,7 +86,7 @@ final class SiteService
         $site = $this->managedSite($id, $actor);
         $name = self::name($input, 'name', 'Site name', 100);
         $type = array_key_exists('type', $input) ? self::choice($input, 'type', self::SITE_TYPES, 'site type') : $site['type'];
-        $this->sites->updateSite($id, $name, $type);
+        $this->sites->updateSite($id, $name, $type, self::typeLabel($input, $type, $site['type_label']));
         return $this->sites->findSite($id) ?? [];
     }
 
@@ -200,7 +200,7 @@ final class SiteService
      * The site, if it exists and the actor may manage it. A site id sent in the body that does
      * not exist is a 400 ($asInput), one in the query string a 404.
      *
-     * @return array{id: int, name: string, type: string, created_by: ?int, created_at: string}
+     * @return array{id: int, name: string, type: string, type_label: ?string, created_by: ?int, created_at: string}
      */
     private function managedSite(int $id, User $actor, string $missing = 'Site not found.', bool $asInput = false): array
     {
@@ -258,5 +258,22 @@ final class SiteService
             throw new ValidationException('sort_order must be a whole number from ' . self::MIN_SORT_ORDER . ' to ' . self::MAX_SORT_ORDER . '.');
         }
         return $value;
+    }
+
+    /**
+     * SCRUM-120: a place of type OTHER needs the user's own word for it ("Mosque", 1 to 50 characters);
+     * every other type has none. On an update without type_label the current one is kept.
+     *
+     * @param array<string, mixed> $input
+     */
+    public static function typeLabel(array $input, string $type, ?string $current): ?string
+    {
+        if ($type !== 'OTHER') {
+            return null;
+        }
+        if (!array_key_exists('type_label', $input) && $current !== null) {
+            return $current;
+        }
+        return self::name($input, 'type_label', 'What kind of place it is', 50);
     }
 }

@@ -346,6 +346,7 @@ final class DashboardService
                 // SCRUM-110: where the zone sits, for the floor and unit headings.
                 'site_id' => self::idOrNull($zone['site_id'] ?? null),
                 'site_name' => $zone['site_name'] ?? null,
+                'site_type_label' => $zone['site_type_label'] ?? null, // SCRUM-120: "Mosque" for a place of type OTHER
                 'floor_id' => self::idOrNull($zone['floor_id'] ?? null),
                 'floor_name' => $zone['floor_name'] ?? null,
                 'unit_id' => self::idOrNull($zone['unit_id'] ?? null),

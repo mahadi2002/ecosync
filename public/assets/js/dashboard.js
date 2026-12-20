@@ -174,7 +174,7 @@ function groupZones(zones) {
   zones.forEach((zone) => {
     const key = `${zone.site_id}|${zone.floor_id}|${zone.unit_id}`;
     if (!last || last.key !== key) {
-      last = { key, site: zone.site_name, siteId: zone.site_id, floor: zone.floor_name, floorId: zone.floor_id, unit: zone.unit_name, zones: [] };
+      last = { key, site: zone.site_name, siteLabel: zone.site_type_label, siteId: zone.site_id, floor: zone.floor_name, floorId: zone.floor_id, unit: zone.unit_name, zones: [] };
       groups.push(last);
     }
     last.zones.push(zone);
@@ -210,7 +210,8 @@ function drawZones(zones) {
   let floor = null;
   groupZones(zones).forEach((group) => {
     if (manySites && group.siteId !== site) {
-      nodes.push(el('h3', 'site-title', group.site ?? 'Unplaced rooms'));
+      // SCRUM-120: a place of type OTHER shows the user's own word for it: "Central Mosque · Mosque".
+      nodes.push(el('h3', 'site-title', group.site ? (group.siteLabel ? `${group.site} · ${group.siteLabel}` : group.site) : 'Unplaced rooms'));
       floor = null;
     }
     site = group.siteId;

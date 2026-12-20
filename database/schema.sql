@@ -72,9 +72,10 @@ CREATE TABLE users (
 CREATE TABLE sites (
     id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
     name       VARCHAR(100) NOT NULL,
-    type       ENUM('HOME', 'FLAT', 'OFFICE_BUILDING', 'OFFICE_FLOOR', 'SOCIETY', 'CAMPUS') NOT NULL,
+    type       ENUM('HOME', 'FLAT', 'OFFICE_BUILDING', 'OFFICE_FLOOR', 'SOCIETY', 'CAMPUS', 'OTHER') NOT NULL,
     created_by INT UNSIGNED NULL DEFAULT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    type_label VARCHAR(50) NULL DEFAULT NULL COMMENT 'SCRUM-120: the user''s own type name when type is OTHER',
     PRIMARY KEY (id),
     KEY idx_sites_created_by (created_by),
     CONSTRAINT fk_sites_created_by FOREIGN KEY (created_by) REFERENCES users (id)
