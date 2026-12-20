@@ -7,6 +7,7 @@ require __DIR__ . '/../../src/bootstrap.php';
 use App\Database;
 use App\Http\Guard;
 use App\Http\Response;
+use App\Repositories\ClimateRepository;
 use App\Repositories\DashboardRepository;
 use App\Repositories\SettingsRepository;
 use App\Services\DashboardService;
@@ -27,5 +28,10 @@ try {
     error_log('EcoSync: external refresh error: ' . $e->getMessage());
 }
 
-$service = new DashboardService(new DashboardRepository($pdo), new SettingsRepository($pdo), SimulationEngineFactory::levels($pdo));
+$service = new DashboardService(
+    new DashboardRepository($pdo),
+    new SettingsRepository($pdo),
+    SimulationEngineFactory::levels($pdo),
+    new ClimateRepository($pdo), // SCRUM-123: room temperature, CO2 and PM2.5 on each zone
+);
 Response::ok($service->build($now));

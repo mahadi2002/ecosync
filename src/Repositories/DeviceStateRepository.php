@@ -51,6 +51,7 @@ class DeviceStateRepository
         bool $mayStopSafetyCritical,
         ?int $ruleId = null,
         ?string $simTime = null,
+        ?string $reason = null,
     ): bool {
         $this->pdo->beginTransaction();
         try {
@@ -65,9 +66,9 @@ class DeviceStateRepository
                 return false;
             }
             $this->pdo->prepare(
-                'INSERT INTO device_state_log (device_id, from_state, to_state, source, user_id, rule_id, sim_time)
-                 VALUES (?, ?, ?, ?, ?, ?, COALESCE(?, (SELECT sim_time FROM sim_state WHERE id = 1)))'
-            )->execute([$deviceId, $from, $to, $source, $userId, $ruleId, $simTime]);
+                'INSERT INTO device_state_log (device_id, from_state, to_state, source, user_id, rule_id, sim_time, reason)
+                 VALUES (?, ?, ?, ?, ?, ?, COALESCE(?, (SELECT sim_time FROM sim_state WHERE id = 1)), ?)'
+            )->execute([$deviceId, $from, $to, $source, $userId, $ruleId, $simTime, $reason]);
             $this->pdo->commit();
         } catch (Throwable $e) {
             $this->pdo->rollBack();

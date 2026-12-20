@@ -18,24 +18,65 @@ sim_time,type,target,value
 08:30,reading,AC-Lab4,1900
 08:30,reading,Lights-Lab4,360
 08:30,reading,PCs-Lab4,4100
+08:30,temperature,Room 301,25.5
+08:30,co2,Room 301,600
+08:30,temperature,Lab 4,24.0
+08:30,co2,Lab 4,550
 09:00,occupancy,Faculty Office,1
 09:00,reading,AC-Faculty,1150
 09:00,reading,Lights-Faculty,160
+09:00,co2,Room 301,800
+09:00,temperature,Faculty Office,25.0
+09:00,co2,Faculty Office,500
 09:30,reading,Server Rack,1180
+09:30,temperature,Room 301,26.5
+09:30,co2,Room 301,1050
+09:30,temperature,Lab 4,24.5
+09:30,co2,Lab 4,700
 10:00,occupancy,Room 301,0
 10:00,solar,sky,420
+10:00,temperature,Room 301,26.0
+10:00,co2,Room 301,900
+10:00,temperature,Faculty Office,25.5
+10:00,co2,Faculty Office,600
 10:10,occupancy,Room 301,1
+10:30,temperature,Room 301,27.0
+10:30,co2,Room 301,1100
+10:30,temperature,Lab 4,24.5
+10:30,co2,Lab 4,800
 11:00,solar,sky,620
+11:00,temperature,Room 301,27.5
+11:00,co2,Room 301,1250
+11:00,temperature,Faculty Office,25.5
+11:00,co2,Faculty Office,650
 11:30,occupancy,Lab 4,0
 11:30,reading,PCs-Lab4,600
+11:30,temperature,Room 301,27.5
+11:30,co2,Room 301,1300
+11:30,temperature,Lab 4,24.0
+11:30,co2,Lab 4,600
 11:40,occupancy,Room 301,0
+11:40,temperature,Room 301,27.0
+11:40,co2,Room 301,850
 11:50,occupancy,Room 302,1
 11:50,reading,AC-302,1480
 11:50,reading,Lights-302,240
+11:50,temperature,Room 302,26.0
+11:50,co2,Room 302,600
 12:00,reading,Server Rack,1210
 12:00,reading,Network Switch,150
+12:00,temperature,Faculty Office,26.0
+12:00,co2,Faculty Office,700
+12:20,temperature,Room 302,26.5
+12:20,co2,Room 302,850
+12:50,temperature,Room 302,27.0
+12:50,co2,Room 302,1050
 13:00,occupancy,Faculty Office,0
+13:00,temperature,Faculty Office,26.0
+13:00,co2,Faculty Office,650
 13:20,occupancy,Room 302,0
+13:20,temperature,Room 302,26.5
+13:20,co2,Room 302,700
 14:00,occupancy,Faculty Office,1
 14:00,occupancy,Room 301,1
 14:00,reading,AC-301,1500
@@ -43,18 +84,50 @@ sim_time,type,target,value
 14:00,reading,AC-Lab4,1950
 14:00,reading,PCs-Lab4,4300
 14:00,solar,sky,380
+14:00,temperature,Room 301,27.5
+14:00,co2,Room 301,650
+14:00,temperature,Lab 4,24.5
+14:00,co2,Lab 4,600
+14:00,temperature,Faculty Office,26.0
+14:00,co2,Faculty Office,550
+14:30,temperature,Room 301,27.5
+14:30,co2,Room 301,950
 15:00,reading,AC-Lab4,2250
+15:00,temperature,Room 301,28.0
+15:00,co2,Room 301,1150
+15:00,temperature,Lab 4,24.5
+15:00,co2,Lab 4,750
+15:00,temperature,Faculty Office,26.0
+15:00,co2,Faculty Office,650
 15:30,occupancy,Room 301,0
+15:30,temperature,Room 301,27.5
+15:30,co2,Room 301,800
 15:40,occupancy,Room 302,1
+15:40,temperature,Room 302,27.5
+15:40,co2,Room 302,650
 16:00,reading,AC-Lab4,1980
 16:00,occupancy,Parking EV Bay,1
 16:00,reading,EV-Charger-1,6800
+16:00,temperature,Lab 4,25.0
+16:00,co2,Lab 4,900
+16:00,temperature,Faculty Office,26.5
+16:00,co2,Faculty Office,700
+16:10,temperature,Room 302,28.0
+16:10,co2,Room 302,900
+16:40,temperature,Room 302,28.0
+16:40,co2,Room 302,1100
 17:00,occupancy,Lab 4,0
 17:00,reading,PCs-Lab4,650
 17:00,carbon,grid,680
 17:00,solar,sky,60
 17:00,reading,EV-Charger-1,6800
+17:00,temperature,Lab 4,24.5
+17:00,co2,Lab 4,650
+17:00,temperature,Faculty Office,26.0
+17:00,co2,Faculty Office,650
 17:10,occupancy,Room 302,0
+17:10,temperature,Room 302,27.5
+17:10,co2,Room 302,700
 17:30,occupancy,Faculty Office,0
 18:00,solar,sky,0
 18:00,reading,EV-Charger-1,6800

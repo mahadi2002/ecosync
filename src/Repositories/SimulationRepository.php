@@ -145,6 +145,17 @@ class SimulationRepository
      * True if a zone with that name exists in the default site and the row was written. Zone
      * names are unique per site (SCRUM-110), and the scenario files describe the default site.
      */
+    /** SCRUM-123: a scenario's room temperature, CO2 or PM2.5 for a default-site zone. True if a row was written. */
+    public function logClimate(string $zoneName, string $metric, float $value, string $simTime): bool
+    {
+        $stmt = $this->pdo->prepare(
+            "INSERT INTO climate_readings (zone_id, metric, value, source, sim_time)
+             SELECT id, ?, ?, 'SCENARIO', ? FROM zones WHERE name = ? AND site_id = " . self::SITE
+        );
+        $stmt->execute([$metric, round($value, 1), $simTime, $zoneName]);
+        return $stmt->rowCount() === 1;
+    }
+
     public function logOccupancy(string $zoneName, bool $occupied, string $simTime): bool
     {
         $stmt = $this->pdo->prepare(
@@ -273,6 +284,8 @@ class SimulationRepository
     {
         $this->pdo->prepare('DELETE FROM energy_readings WHERE sim_time BETWEEN ? AND ?')->execute([$dayStart, $dayEnd]);
         $this->pdo->prepare("DELETE FROM occupancy_log WHERE source = 'SCENARIO' AND sim_time BETWEEN ? AND ?")
+            ->execute([$dayStart, $dayEnd]);
+        $this->pdo->prepare("DELETE FROM climate_readings WHERE source = 'SCENARIO' AND sim_time BETWEEN ? AND ?")
             ->execute([$dayStart, $dayEnd]);
     }
 

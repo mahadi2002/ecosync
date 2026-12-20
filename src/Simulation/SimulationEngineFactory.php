@@ -5,7 +5,10 @@ namespace App\Simulation;
 
 use App\AppMode;
 use App\Devices\DeviceDrivers;
+use App\Comfort\ComfortRunner;
 use App\Repositories\AlertRepository;
+use App\Repositories\ClimateRepository;
+use App\Repositories\ComfortRepository;
 use App\Repositories\DashboardRepository;
 use App\Repositories\DeviceStateRepository;
 use App\Repositories\RuleEngineRepository;
@@ -21,7 +24,8 @@ use PDO;
 
 /**
  * Builds the engine for the API files and the live tick. Each tick runs the device schedules
- * (SCRUM-121) and then the RuleEngine (SCRUM-26), and raises alerts (SCRUM-33).
+ * (SCRUM-121), the comfort rules on room temperature (SCRUM-123) and then the RuleEngine (SCRUM-26),
+ * and raises alerts (SCRUM-33).
  */
 final class SimulationEngineFactory
 {
@@ -30,18 +34,19 @@ final class SimulationEngineFactory
     {
         $alerts = new AlertService(new AlertRepository($pdo), new SettingsRepository($pdo));
         $schedules = self::schedules($pdo);
+        $comfort = self::comfort($pdo, static fn (string $now): array => $schedules->ownedAt($now));
         $rules = self::rules(
             $pdo,
             static function (int $deviceId, string $ruleName, DateTimeImmutable $simTime) use ($alerts): void {
                 $alerts->safetyBlocked($deviceId, $ruleName, $simTime->format('Y-m-d H:i:s'));
             },
             true,
-            ownedElsewhere: static fn (string $now): array => $schedules->ownedAt($now),
+            ownedElsewhere: static fn (string $now): array => array_merge($schedules->ownedAt($now), $comfort->ownedAt($now)),
         );
         return new SimulationEngine(
             new SimulationRepository($pdo),
             new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'),
-            new SchedulesThenRules($schedules, $rules),
+            new SchedulesThenRules($schedules, $rules, $comfort),
             alerts: $alerts,
             live: $live ?? AppMode::isLive(),
         );
@@ -80,6 +85,23 @@ final class SimulationEngineFactory
             new ScheduleRepository($pdo),
             new DeviceStateRepository($pdo, DeviceDrivers::listener($pdo)),
             ScheduleWindow::withSun(SunTimes::fromEnv()),
+        );
+    }
+
+    /**
+     * SCRUM-123: fans, ACs and heaters on room temperature. It switches real devices too (SCRUM-93).
+     *
+     * @param (\Closure(string): list<int>)|null $scheduleOwned devices a schedule owns, which comfort leaves alone
+     */
+    public static function comfort(PDO $pdo, ?\Closure $scheduleOwned = null): ComfortRunner
+    {
+        return new ComfortRunner(
+            new ComfortRepository($pdo),
+            new ClimateRepository($pdo),
+            new RuleEngineRepository($pdo),
+            new SettingsRepository($pdo),
+            new DeviceStateRepository($pdo, DeviceDrivers::listener($pdo)),
+            $scheduleOwned,
         );
     }
 

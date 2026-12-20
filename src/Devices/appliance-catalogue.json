@@ -26,6 +26,7 @@
     {"key": "electric_kettle", "name": "Electric kettle", "category": "KITCHEN", "typical_watts": 1500, "label_hint": "Look for W under the kettle or on its base.", "auto_off_safe": true},
     {"key": "clothes_iron", "name": "Clothes iron", "category": "OTHER", "typical_watts": 1000, "label_hint": "Look for W on the handle or the heel of the iron.", "auto_off_safe": true},
     {"key": "water_pump", "name": "Water pump", "category": "WATER_PUMP", "typical_watts": 750, "label_hint": "Look for W, kW or HP on the motor plate (1 HP is about 750 W).", "auto_off_safe": false},
+    {"key": "room_heater", "name": "Room heater", "category": "HEATER", "typical_watts": 1500, "label_hint": "Look for W on the sticker at the back or the base. Many have two settings, such as 800 W and 1500 W: use the higher.", "auto_off_safe": true},
     {"key": "geyser", "name": "Geyser (water heater)", "category": "OTHER", "typical_watts": 2000, "label_hint": "Look for W on the rating plate on the side of the tank.", "auto_off_safe": true},
     {"key": "washing_machine", "name": "Washing machine", "category": "OTHER", "typical_watts": 500, "label_hint": "Look for W on the sticker at the back. Models that heat water draw more.", "auto_off_safe": false},
     {"key": "medical_equipment", "name": "Medical equipment (oxygen concentrator, CPAP)", "category": "OTHER", "typical_watts": 300, "label_hint": "Look for W or A on the rating sticker. EcoSync never switches it off by a rule.", "auto_off_safe": false},

@@ -12,12 +12,12 @@ use PHPUnit\Framework\TestCase;
 final class DeviceStateMachineTest extends TestCase
 {
     private const STATES = ['ON', 'OFF', 'THROTTLED', 'PAUSED'];
-    private const SOURCES = ['MANUAL', 'RULE', 'SCENARIO', 'SCHEDULE'];
+    private const SOURCES = ['MANUAL', 'RULE', 'SCENARIO', 'SCHEDULE', 'COMFORT'];
 
     /** Sources allowed for an EV charger, by "from>to". */
     private const EV_ALLOWED = [
-        'OFF>ON' => ['MANUAL', 'RULE', 'SCHEDULE'],
-        'ON>OFF' => ['MANUAL', 'RULE', 'SCHEDULE'],
+        'OFF>ON' => ['MANUAL', 'RULE', 'SCHEDULE', 'COMFORT'],
+        'ON>OFF' => ['MANUAL', 'RULE', 'SCHEDULE', 'COMFORT'],
         'ON>THROTTLED' => ['RULE'],
         'ON>PAUSED' => ['RULE'],
         'THROTTLED>ON' => ['RULE'],
@@ -98,6 +98,16 @@ final class DeviceStateMachineTest extends TestCase
             'A PAUSED device cannot be changed to ON by SCHEDULE',
             DeviceStateMachine::refusal('PAUSED', 'ON', 'EV_CHARGER', false, 'SCHEDULE'),
             'a paused EV charger belongs to the rules'
+        );
+    }
+
+    public function testAComfortRuleNeverSwitchesOffASafetyCriticalDevice(): void
+    {
+        // SCRUM-123: comfort rules switch fans, ACs and heaters on and off; safety rules are unchanged.
+        self::assertNull(DeviceStateMachine::refusal('OFF', 'ON', 'HEATER', false, 'COMFORT'));
+        self::assertSame(
+            'A safety-critical device cannot be changed to OFF by COMFORT',
+            DeviceStateMachine::refusal('ON', 'OFF', 'HVAC', true, 'COMFORT')
         );
     }
 

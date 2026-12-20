@@ -56,7 +56,11 @@ INSERT INTO settings (setting_key, setting_value, description) VALUES
 ('tariff_bdt_per_kwh',       '8',     'Electricity price in BDT per kWh'),
 ('working_hours_start',      '09:00', 'Start of working hours'),
 ('working_hours_end',        '18:00', 'End of working hours'),
-('override_minutes',         '60',    'How long a manual switch beats the rules');
+('override_minutes',         '60',    'How long a manual switch beats the rules'),
+('comfort_hot_c',            '29',    'Comfort: cool an occupied room above this many degrees C (fans, then the AC 2 degrees higher)'),
+('comfort_cold_c',           '18',    'Comfort: heat an occupied room below this many degrees C'),
+('co2_high_ppm',             '1000',  'CO2 above this many ppm shows a warning: open a window'),
+('pm25_high',                '35',    'PM2.5 above this many micrograms per m3 shows a warning');
 
 -- The rules of FR-10, plus rule 5 (SCRUM-77) and comfort rules 6 to 8 (SCRUM-90). created_by is the Super Admin from this seed.
 INSERT INTO rules (name, condition_key, action_key, priority, grace_minutes, enabled, created_by)

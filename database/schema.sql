@@ -4,11 +4,13 @@
 --
 -- An existing database keeps its data with the files in migrations/ instead:
 -- 001 login_attempts, 002 external_cache.last_attempt_at, 003 Sprint 3 tables, 004 savings_runs.by_rule,
--- and so on up to 014 device schedules (SCRUM-121).
+-- and so on up to 016 room temperature, CO2 and PM2.5 with comfort rules (SCRUM-123).
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS zone_comfort;
+DROP TABLE IF EXISTS climate_readings;
 DROP TABLE IF EXISTS device_schedules;
 DROP TABLE IF EXISTS demo_snapshot;
 DROP TABLE IF EXISTS sensor_keys;
@@ -144,7 +146,7 @@ CREATE TABLE devices (
     zone_id         INT UNSIGNED NOT NULL,
     name            VARCHAR(100) NOT NULL,
     category        ENUM('HVAC', 'LIGHTING', 'EV_CHARGER', 'IT_LOAD', 'FAN', 'REFRIGERATION',
-                         'ENTERTAINMENT', 'KITCHEN', 'WATER_PUMP', 'OTHER') NOT NULL,
+                         'ENTERTAINMENT', 'KITCHEN', 'WATER_PUMP', 'OTHER', 'HEATER') NOT NULL,
     rated_watt      INT UNSIGNED NOT NULL,
     watt_source     ENUM('LABEL', 'AMPS_ESTIMATE', 'TYPICAL') NOT NULL DEFAULT 'LABEL' COMMENT 'SCRUM-111: rated_watt from the label in W, estimated as 220 x A, or the catalogue typical value',
     setpoint_c DECIMAL(4,1) NULL DEFAULT NULL,
@@ -177,10 +179,11 @@ CREATE TABLE device_state_log (
     device_id  INT UNSIGNED NOT NULL,
     from_state ENUM('ON', 'OFF', 'THROTTLED', 'PAUSED') NOT NULL,
     to_state   ENUM('ON', 'OFF', 'THROTTLED', 'PAUSED') NOT NULL,
-    source     ENUM('MANUAL', 'RULE', 'SCENARIO', 'SCHEDULE') NOT NULL,
+    source     ENUM('MANUAL', 'RULE', 'SCENARIO', 'SCHEDULE', 'COMFORT') NOT NULL,
     user_id    INT UNSIGNED NULL DEFAULT NULL,
     rule_id    INT UNSIGNED NULL DEFAULT NULL,
     sim_time   DATETIME NULL DEFAULT NULL,
+    reason     VARCHAR(255) NULL DEFAULT NULL COMMENT 'SCRUM-123: why a comfort rule switched it',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY idx_state_log_device_time (device_id, created_at),
@@ -431,4 +434,36 @@ CREATE TABLE device_schedules (
         ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT fk_device_schedules_user FOREIGN KEY (created_by) REFERENCES users (id)
         ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- climate_readings (SCRUM-123): room temperature, CO2 and PM2.5, one row per reading at its simulated
+-- time, from the scenario or a sensor. The latest at or before the clock counts, if it is at most an
+-- hour old. The scenario's rows are cleared on Reset, like its occupancy.
+-- ---------------------------------------------------------------------------
+CREATE TABLE climate_readings (
+    id       BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    zone_id  INT UNSIGNED NOT NULL,
+    metric   ENUM('TEMPERATURE', 'CO2', 'PM25') NOT NULL COMMENT 'degrees C, ppm, micrograms per m3',
+    value    DECIMAL(7, 1) NOT NULL,
+    source   ENUM('SCENARIO', 'SENSOR') NOT NULL,
+    sim_time DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_climate_zone_metric_time (zone_id, metric, sim_time),
+    CONSTRAINT fk_climate_zone FOREIGN KEY (zone_id) REFERENCES zones (id)
+        ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- zone_comfort (SCRUM-123): a zone's own comfort thresholds. A zone without a row uses the settings
+-- comfort_hot_c and comfort_cold_c.
+-- ---------------------------------------------------------------------------
+CREATE TABLE zone_comfort (
+    zone_id INT UNSIGNED NOT NULL,
+    hot_c   DECIMAL(4, 1) NOT NULL COMMENT 'cool an occupied room above this',
+    cold_c  DECIMAL(4, 1) NOT NULL COMMENT 'heat an occupied room below this',
+    enabled TINYINT(1) NOT NULL DEFAULT 1,
+    PRIMARY KEY (zone_id),
+    CONSTRAINT fk_zone_comfort_zone FOREIGN KEY (zone_id) REFERENCES zones (id)
+        ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
