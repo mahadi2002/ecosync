@@ -29,12 +29,12 @@ final class ScheduleRepository
      * Enabled schedules with what the runner needs of their device.
      *
      * @return list<array{id: int, device_id: int, days: list<string>, on_at: string, off_at: string,
-     *     name: string, category: string, safety_critical: int, state: string, override_until: ?string}>
+     *     handled_until: ?string, name: string, category: string, safety_critical: int, state: string, override_until: ?string}>
      */
     public function enabledWithDevices(): array
     {
         $rows = $this->pdo->query(
-            'SELECT s.id, s.device_id, s.days, s.on_at, s.off_at,
+            'SELECT s.id, s.device_id, s.days, s.on_at, s.off_at, s.handled_until,
                     d.name, d.category, d.safety_critical, d.state, d.override_until
              FROM device_schedules s JOIN devices d ON d.id = s.device_id
              WHERE s.enabled = 1 ORDER BY s.device_id'
@@ -47,6 +47,7 @@ final class ScheduleRepository
                 'days' => self::days((string) $r['days']),
                 'on_at' => (string) $r['on_at'],
                 'off_at' => (string) $r['off_at'],
+                'handled_until' => $r['handled_until'] !== null ? (string) $r['handled_until'] : null,
                 'name' => (string) $r['name'],
                 'category' => (string) $r['category'],
                 'safety_critical' => (int) $r['safety_critical'],
@@ -120,18 +121,37 @@ final class ScheduleRepository
 
     /**
      * Creates the device's schedule or replaces it (one per device). Returns the schedule id.
+     * Windows that ended before now (the simulated clock) count as handled: saving a schedule never
+     * switches a device off for a window that was over before the schedule existed.
      *
      * @param list<string> $days
      */
     public function save(int $deviceId, array $days, string $onAt, string $offAt, bool $enabled, ?int $userId): int
     {
         $this->pdo->prepare(
-            'INSERT INTO device_schedules (device_id, days, on_at, off_at, enabled, created_by)
-             VALUES (?, ?, ?, ?, ?, ?)
+            'INSERT INTO device_schedules (device_id, days, on_at, off_at, enabled, created_by, handled_until)
+             VALUES (?, ?, ?, ?, ?, ?, COALESCE((SELECT sim_time FROM sim_state WHERE id = 1), NOW()))
              ON DUPLICATE KEY UPDATE days = VALUES(days), on_at = VALUES(on_at), off_at = VALUES(off_at),
-                                     enabled = VALUES(enabled), id = LAST_INSERT_ID(id)'
+                                     enabled = VALUES(enabled), handled_until = VALUES(handled_until),
+                                     id = LAST_INSERT_ID(id)'
         )->execute([$deviceId, implode(',', $days), $onAt, $offAt, (int) $enabled, $userId]);
         return (int) $this->pdo->lastInsertId();
+    }
+
+    /** The windows that ended up to $end (simulated time) are done: the runner does not look at them again. */
+    public function markHandled(int $id, string $end): void
+    {
+        $this->pdo->prepare('UPDATE device_schedules SET handled_until = ? WHERE id = ? AND (handled_until IS NULL OR handled_until < ?)')
+            ->execute([$end, $id, $end]);
+    }
+
+    /** Simulated time (Y-m-d H:i:s) of the device's latest logged state change, or null. */
+    public function lastChangeAt(int $deviceId): ?string
+    {
+        $stmt = $this->pdo->prepare('SELECT MAX(sim_time) FROM device_state_log WHERE device_id = ?');
+        $stmt->execute([$deviceId]);
+        $value = $stmt->fetchColumn();
+        return $value === false || $value === null ? null : (string) $value;
     }
 
     public function delete(int $id): void

@@ -36,7 +36,7 @@ final class SimulationEngineFactory
                 $alerts->safetyBlocked($deviceId, $ruleName, $simTime->format('Y-m-d H:i:s'));
             },
             true,
-            ownedElsewhere: static fn (string $now): array => $schedules->ownedAt($now),
+            keptOn: static fn (string $now): array => $schedules->keptOnAt($now),
         );
         return new SimulationEngine(
             new SimulationRepository($pdo),
@@ -53,14 +53,14 @@ final class SimulationEngineFactory
      */
     /**
      * @param list<int>|null $onlyRuleIds SCRUM-83 what-if: run exactly these rules
-     * @param (\Closure(string): list<int>)|null $ownedElsewhere devices the rules skip (those a schedule owns, SCRUM-121)
+     * @param (\Closure(string): list<int>)|null $keptOn devices a schedule keeps ON: no rule switches them OFF (SCRUM-121)
      */
     public static function rules(
         PDO $pdo,
         ?\Closure $onSafetyBlocked = null,
         bool $drive = false,
         ?array $onlyRuleIds = null,
-        ?\Closure $ownedElsewhere = null,
+        ?\Closure $keptOn = null,
     ): RuleEngine {
         $levels = self::levels($pdo);
         return new RuleEngine(
@@ -69,7 +69,7 @@ final class SimulationEngineFactory
             new DashboardRepository($pdo),
             $onSafetyBlocked,
             scenarioLevels: static fn (string $simTime): array => $levels->at($simTime),
-            ownedElsewhere: $ownedElsewhere,
+            keptOn: $keptOn,
         );
     }
 
