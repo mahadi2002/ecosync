@@ -13,6 +13,7 @@ final class DeviceCategories
     public const ALL = [
         'HVAC', 'LIGHTING', 'EV_CHARGER', 'IT_LOAD',
         'FAN', 'REFRIGERATION', 'ENTERTAINMENT', 'KITCHEN', 'WATER_PUMP', 'OTHER',
+        'HEATER', // SCRUM-123: comfort rules switch it on in a cold occupied room
     ];
 
     public static function isKnown(string $category): bool

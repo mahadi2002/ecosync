@@ -16,6 +16,7 @@ const CATEGORY_NAMES = {
   KITCHEN: 'Kitchen',
   WATER_PUMP: 'Water pump',
   OTHER: 'Other',
+  HEATER: 'Heater',
 };
 
 
@@ -134,6 +135,17 @@ function renderBestWindow(best) {
     : 'No good solar window left today';
 }
 
+function climateLine(c) {
+  if (!c || (c.temperature_c === null && c.co2_ppm === null && c.pm25 === null)) return null;
+  const line = el('div', 'zone-climate');
+  if (c.temperature_c !== null) line.append(el('span', 'climate-value', `${c.temperature_c.toFixed(1)} °C`));
+  if (c.co2_ppm !== null) line.append(el('span', `climate-value${c.co2_high ? ' climate-high' : ''}`, `CO2 ${c.co2_ppm} ppm`));
+  if (c.pm25 !== null) line.append(el('span', `climate-value${c.pm25_high ? ' climate-high' : ''}`, `PM2.5 ${c.pm25}`));
+  if (c.co2_high) line.append(el('span', 'badge climate-warn', 'CO2 high: open a window'));
+  else if (c.pm25_high) line.append(el('span', 'badge climate-warn', 'Dusty air: keep windows shut'));
+  return line;
+}
+
 function zoneCard(zone, showFloor) {
   const card = el('article', 'zone');
   const head = el('header', 'zone-head');
@@ -145,10 +157,14 @@ function zoneCard(zone, showFloor) {
     el('span', `badge ${occupied ? 'active' : ''}`, occupied ? 'Occupied' : 'Empty'),
     el('span', 'zone-load', watts(zone.load_watts)),
   );
+  // SCRUM-123: the room's temperature, CO2 and PM2.5, with a warning when the air needs changing.
+  const climate = climateLine(zone.climate);
   const list = el('ul', 'devices');
   if (zone.devices.length === 0) list.append(el('li', 'muted', 'No devices in this room yet.'));
   else list.append(...zone.devices.map((device) => deviceRow(device, zone)));
-  card.append(head, list);
+  card.append(head);
+  if (climate) card.append(climate);
+  card.append(list);
   return card;
 }
 

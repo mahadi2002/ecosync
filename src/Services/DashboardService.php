@@ -6,6 +6,7 @@ namespace App\Services;
 use App\AppMode;
 use App\Devices\EnergyBasis;
 use App\Models\User;
+use App\Repositories\ClimateRepository;
 use App\Repositories\DashboardRepository;
 use App\Repositories\SettingsRepository;
 use App\Simulation\ScenarioLevels;
@@ -34,6 +35,8 @@ final class DashboardService
         private readonly DashboardRepository $dashboard,
         private readonly SettingsRepository $settings,
         private readonly ?ScenarioLevels $scenarioLevels = null,
+        /** SCRUM-123: room climate on each zone; without it the answer has no climate key (the recorded demo) */
+        private readonly ?ClimateRepository $climate = null,
     ) {
     }
 
@@ -93,7 +96,7 @@ final class DashboardService
                 'today_carbon' => ['kwh' => $todayKwh, 'kg' => round($todayKwh * $factor, 2)],
                 'carbon_saved' => self::carbonSaved($this->dashboard->latestSavingsRun()),
             ],
-            'zones' => $this->withAccess(self::zonesWithDevices($this->dashboard->zones(), $devices), $viewer),
+            'zones' => $this->withAccess($this->withClimate(self::zonesWithDevices($this->dashboard->zones(), $devices), $settings, $now), $viewer),
             'best_window' => $this->bestWindowNow($weatherRow['payload'] ?? null, $now),
         ];
     }
@@ -320,6 +323,32 @@ final class DashboardService
     private static function idOrNull(mixed $id): ?int
     {
         return $id === null ? null : (int) $id;
+    }
+
+    /**
+     * SCRUM-123: each zone's latest temperature, CO2 and PM2.5 at the simulated time (null when there is
+     * none from the last hour), and whether CO2 or PM2.5 is high (settings co2_high_ppm, pm25_high).
+     *
+     * @param list<array<string, mixed>> $zones
+     * @param array<string, string> $settings
+     * @return list<array<string, mixed>>
+     */
+    private function withClimate(array $zones, array $settings, DateTimeImmutable $now): array
+    {
+        if ($this->climate === null) {
+            return $zones;
+        }
+        $latest = $this->climate->latest($this->dashboard->simTime() ?? $now->format('Y-m-d H:i:s'));
+        $co2High = is_numeric($settings['co2_high_ppm'] ?? null) ? (float) $settings['co2_high_ppm'] : 1000.0;
+        $pm25High = is_numeric($settings['pm25_high'] ?? null) ? (float) $settings['pm25_high'] : 35.0;
+        return array_map(static function (array $zone) use ($latest, $co2High, $pm25High): array {
+            $c = $latest[$zone['id']] ?? null;
+            $zone['climate'] = $c === null ? null : $c + [
+                'co2_high' => $c['co2_ppm'] !== null && $c['co2_ppm'] > $co2High,
+                'pm25_high' => $c['pm25'] !== null && $c['pm25'] > $pm25High,
+            ];
+            return $zone;
+        }, $zones);
     }
 
     /**

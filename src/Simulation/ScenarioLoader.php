@@ -87,8 +87,9 @@ final class ScenarioLoader
             if ($minute < $lastMinute) {
                 throw new ScenarioException("Line $lineNo: rows must be in time order ($time comes after an earlier row)");
             }
-            if ($type !== ScenarioRow::OCCUPANCY && $type !== ScenarioRow::READING && !isset(ScenarioRow::LEVELS[$type])) {
-                throw new ScenarioException("Line $lineNo: type must be occupancy, reading, carbon or solar");
+            if ($type !== ScenarioRow::OCCUPANCY && $type !== ScenarioRow::READING && !isset(ScenarioRow::LEVELS[$type])
+                && !isset(ScenarioRow::CLIMATE[$type])) {
+                throw new ScenarioException("Line $lineNo: type must be occupancy, reading, carbon, solar, temperature, co2 or pm25");
             }
             if ($target === '' || mb_strlen($target) > 100) {
                 throw new ScenarioException("Line $lineNo: target must be a zone or device name of 1 to 100 characters");
@@ -102,6 +103,9 @@ final class ScenarioLoader
             }
             if ($type === ScenarioRow::READING && $number > self::MAX_WATTS) {
                 throw new ScenarioException("Line $lineNo: reading must be at most " . self::MAX_WATTS . ' W');
+            }
+            if (isset(ScenarioRow::CLIMATE[$type]) && $number > ScenarioRow::CLIMATE[$type][1]) {
+                throw new ScenarioException("Line $lineNo: $type value must be at most " . ScenarioRow::CLIMATE[$type][1]);
             }
             if (isset(ScenarioRow::LEVELS[$type])) {
                 [$wantTarget, $max] = ScenarioRow::LEVELS[$type];
@@ -180,9 +184,10 @@ final class ScenarioLoader
             if (isset(ScenarioRow::LEVELS[$r->type])) {
                 continue; // the target was checked when parsing
             }
-            $known = $r->type === ScenarioRow::OCCUPANCY ? isset($zones[$r->target]) : isset($devices[$r->target]);
+            $isZone = $r->type === ScenarioRow::OCCUPANCY || isset(ScenarioRow::CLIMATE[$r->type]);
+            $known = $isZone ? isset($zones[$r->target]) : isset($devices[$r->target]);
             if (!$known) {
-                $kind = $r->type === ScenarioRow::OCCUPANCY ? 'zone' : 'device';
+                $kind = $isZone ? 'zone' : 'device';
                 $problems[] = "Line {$r->line}: no $kind named \"{$r->target}\"";
             }
         }

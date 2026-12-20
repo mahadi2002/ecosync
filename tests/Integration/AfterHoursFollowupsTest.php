@@ -145,11 +145,11 @@ final class AfterHoursFollowupsTest extends DatabaseTestCase
             }
 
             public function changeState(int $deviceId, string $from, string $to, string $source, ?int $userId, ?int $overrideMinutes,
-                bool $mayStopSafetyCritical, ?int $ruleId = null, ?string $simTime = null): bool
+                bool $mayStopSafetyCritical, ?int $ruleId = null, ?string $simTime = null, ?string $reason = null): bool
             {
                 ($this->before)();
                 return !$this->refuse
-                    && parent::changeState($deviceId, $from, $to, $source, $userId, $overrideMinutes, $mayStopSafetyCritical, $ruleId, $simTime);
+                    && parent::changeState($deviceId, $from, $to, $source, $userId, $overrideMinutes, $mayStopSafetyCritical, $ruleId, $simTime, $reason);
             }
         };
     }

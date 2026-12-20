@@ -41,7 +41,11 @@ final class Migration013Test extends DatabaseTestCase
 
     public function testSchemaAndCodeAgreeOnTheCategories(): void
     {
-        preg_match_all("/'([A-Z_]+)'/", (string) $this->columnType('devices', 'category'), $m);
+        // schema.sql, not the live column: the test above set the column to 013's list (later
+        // migrations such as 016, SCRUM-123, add more).
+        $schema = (string) file_get_contents(dirname(__DIR__, 2) . '/database/schema.sql');
+        self::assertSame(1, preg_match("/\\n\\s+category\\s+ENUM\\(([^)]*)\\)/", $schema, $column));
+        preg_match_all("/'([A-Z_]+)'/", $column[1], $m);
         self::assertSame(\App\Devices\DeviceCategories::ALL, $m[1]);
     }
 }

@@ -1529,12 +1529,14 @@ const Api = (() => {
         return monthly(data, query.get('month'));
       case 'GET api/reports/yearly.php':
         return yearly(data, query.get('year'));
+      case 'GET api/comfort.php': // SCRUM-123: the recorded day has no room readings, so the Rooms page hides comfort
+        throw fail(404, 'Not in the online demo');
       case 'GET api/sensor-keys.php': // CR-001: the demo visitor is an Operator, like the app answers it
         throw fail(403, 'Only the Super Admin manages sensor keys');
       default:
         break;
     }
-    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && /^api\/(zones|devices|rules|savings\/run)\.php$/.test(path)) {
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && /^api\/(zones|devices|rules|comfort|savings\/run)\.php$/.test(path)) {
       throw fail(403, 'Not available in the demo');
     }
     console.error(`demo-api: no recorded answer for ${route}`);
