@@ -74,11 +74,18 @@ function renderDays(report) {
       plugins: { legend: { display: false } },
     },
   });
+  // On a phone, days with no energy are left out of the table (the chart above still shows every
+  // day), so a month with a few busy days is not 31 rows long. Screens wider than a phone and print
+  // keep every day.
+  const anyUse = report.days.some((d) => d.kwh > 0);
   $('day-rows').replaceChildren(...report.days.map((d) => {
-    const row = el('tr');
+    const row = el('tr', anyUse && d.kwh === 0 ? 'zero-day' : '');
     row.append(cell('', `${d.weekday} ${longDate(d.date)}`), cell('num', fmt(d.kwh, 3), 'kWh'));
     return row;
   }));
+  const zeroDays = report.days.filter((d) => d.kwh === 0).length;
+  $('zero-days').hidden = zeroDays === 0 || zeroDays === report.days.length;
+  $('zero-days').textContent = `${zeroDays} ${zeroDays === 1 ? 'day' : 'days'} with no energy used are not listed here; the chart shows every day.`;
   $('busiest').textContent = report.busiest_day
     ? `Busiest day: ${report.busiest_day.weekday} ${longDate(report.busiest_day.date)}, ${fmt(report.busiest_day.kwh, 2)} kWh.`
     : '';
