@@ -185,6 +185,9 @@ Super Admin add, edit and delete its rooms and devices. A room name can be used 
    network switch. Only the Super Admin sees this box.
 5. Click **Save device**.
 
+A new device starts **OFF**, except a safety-critical one, which starts **ON**: it is meant to be running, and no rule
+switches it off. A fridge or freezer added from the set-up wizard is safety-critical, so it starts ON too.
+
 ![The Add device form, with Save device boxed](user-manual/14-add-device.png)
 
 ### 3.7 Print a room's QR code
@@ -351,7 +354,9 @@ For a one-page summary, open **Weekly summary** from the link under the button. 
 
 The **Monthly summary** (the button next to Weekly summary) does the same for a whole month: the energy, CO2 and
 cost, a row for each week and each day, the busiest day, and the energy per device. A device's energy is marked
-**measured** when its sensor reported in that period, and **estimated** (from its label watts) otherwise.
+**measured** when its sensor reported in that period, and **estimated** (from its label watts) otherwise. On a phone,
+days with no energy are left out of the day list, with a note saying how many; the chart above it still shows every
+day, and a computer or a printout lists them all.
 
 ![Monthly summary, with Month and Print or save as PDF boxed](user-manual/30-monthly.png)
 
