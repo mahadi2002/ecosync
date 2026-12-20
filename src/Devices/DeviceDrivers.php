@@ -6,7 +6,6 @@ namespace App\Devices;
 use App\Env;
 use App\Repositories\AlertRepository;
 use App\Repositories\DeviceDriverRepository;
-use App\Repositories\SettingsRepository;
 use App\Repositories\StateChangeListener;
 use App\Services\AlertService;
 use PDO;
@@ -30,7 +29,7 @@ final class DeviceDrivers
         return new DriverDispatcher(
             new DeviceDriverRepository($pdo),
             self::resolver($pdo, $publisher),
-            new AlertService(new AlertRepository($pdo), new SettingsRepository($pdo)),
+            new AlertService(new AlertRepository($pdo)),
         );
     }
 }

@@ -15,11 +15,11 @@ const ActivityFeed = (() => {
   function describe(item) {
     const when = item.sim_time ? item.sim_time.slice(11, 16) : item.at.slice(11, 16);
     const li = document.createElement('li');
-    // A schedule (SCRUM-121) is automatic like a rule, so it shares the rule style.
+    // A schedule (SCRUM-121) or an after-hours switch-off (SCRUM-122) is automatic like a rule, so it shares the rule style.
     li.className = `feed-item feed-${item.kind === 'toggle' ? 'toggle' : 'rule'}`;
     const tag = document.createElement('span');
     tag.className = 'badge';
-    tag.textContent = { rule: 'Rule', schedule: 'Schedule' }[item.kind] || 'Toggle';
+    tag.textContent = { rule: 'Rule', schedule: 'Schedule', after_hours: 'After hours' }[item.kind] || 'Toggle';
     const text = document.createElement('span');
     text.className = 'feed-text';
     text.textContent = item.text;

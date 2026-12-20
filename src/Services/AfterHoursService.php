@@ -1,0 +1,291 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\AfterHours\WorkingHours;
+use App\Exceptions\ConflictException;
+use App\Exceptions\ForbiddenException;
+use App\Exceptions\NotFoundException;
+use App\Exceptions\ValidationException;
+use App\Models\User;
+use App\Repositories\AfterHoursRepository;
+use App\Repositories\DeviceStateRepository;
+use App\Repositories\SettingsRepository;
+use App\Repositories\SimulationRepository;
+use App\Repositories\SiteRepository;
+
+/**
+ * After-hours alerts that can be answered (SCRUM-122, extends FR-14).
+ *
+ * tick() runs on every simulation or live tick, from AlertService::scan:
+ *  1. An unanswered alert whose device is no longer ON, or whose site is back inside working hours,
+ *     is closed as RESOLVED.
+ *  2. An unanswered alert past its deadline switches its device off, if the device is marked
+ *     auto_off_after_hours, through the state machine as source AFTER_HOURS (logged), and is closed
+ *     as AUTO_OFF. A safety-critical device is never switched off (the state machine refuses it).
+ *  3. Every ON device that is not safety-critical, at a site that is after hours, gets one alert,
+ *     unless it already has an unanswered one or someone chose to keep it on until later.
+ *     A marked device's alert has a deadline: now + the site's grace minutes (0: none).
+ * An answer: TURN_OFF switches the device off as a manual change (the log names who did it);
+ * KEEP_ON keeps it on until a chosen time or until working hours next begin, and no new alert is
+ * raised for it before then. A device its schedule wants ON at that moment (SCRUM-121, such as a
+ * light from dusk to dawn) is on after hours on purpose: it gets no alert, and an open one is closed. Answering needs the alerts role (Super Admin or Admin) and is not for the
+ * demo account.
+ */
+final class AfterHoursService
+{
+    public const KEEP_TOMORROW = 'TOMORROW';
+
+    public function __construct(
+        private readonly AfterHoursRepository $repo,
+        private readonly SettingsRepository $settings,
+        private readonly DeviceStateRepository $states,
+        private readonly ?DeviceToggleService $toggle = null,
+        private readonly ?SimulationRepository $simulation = null,
+        private readonly ?SiteRepository $sites = null,
+        private readonly ?DeviceStateMachine $machine = null,
+        /** @var (\Closure(string): list<int>)|null devices a schedule wants ON at a moment (Y-m-d H:i:s) */
+        private readonly ?\Closure $scheduledOn = null,
+    ) {
+    }
+
+    /** @return array{raised: int, switched_off: int, resolved: int} */
+    public function tick(string $simTime): array
+    {
+        $defaults = WorkingHours::fromSettings($this->settings->all());
+        $custom = $this->repo->siteHours();
+        $hoursFor = static fn (?int $siteId): WorkingHours => $siteId !== null && isset($custom[$siteId])
+            ? self::fromRow($custom[$siteId])
+            : $defaults;
+        $machine = $this->machine ?? new DeviceStateMachine();
+        $result = ['raised' => 0, 'switched_off' => 0, 'resolved' => 0];
+        $scheduled = $this->scheduledOn === null ? [] : array_fill_keys(($this->scheduledOn)($simTime), true);
+
+        $pendingDevices = [];
+        foreach ($this->repo->pending() as $p) {
+            $d = $p['device'];
+            if ($d['state'] !== 'ON' || isset($scheduled[$d['id']]) || !$hoursFor($d['site_id'])->isAfterHours($simTime)) {
+                $this->repo->close($p['alert_id'], 'RESOLVED');
+                $result['resolved']++;
+                continue;
+            }
+            $grace = $hoursFor($d['site_id'])->graceMinutes;
+            if ($p['deadline'] === null && $d['auto_off_after_hours'] === 1 && $grace > 0) {
+                // Marked "switch off if nobody answers" after this alert came: the wait starts now.
+                $p['deadline'] = date('Y-m-d H:i:s', (int) strtotime("$simTime +$grace minutes"));
+                $this->repo->setDeadline($p['alert_id'], $p['deadline']);
+            }
+            if ($p['deadline'] !== null && $p['deadline'] <= $simTime && $d['auto_off_after_hours'] === 1) {
+                try {
+                    $machine->assertAllowed($d, 'OFF', 'AFTER_HOURS'); // never a safety-critical device
+                    if ($this->states->changeState($d['id'], 'ON', 'OFF', 'AFTER_HOURS', null, null, false, null, $simTime)) {
+                        $this->repo->close($p['alert_id'], 'AUTO_OFF');
+                        $result['switched_off']++;
+                        continue;
+                    }
+                } catch (ConflictException) {
+                    // refused and logged by the state machine; the alert stays open
+                }
+            }
+            $pendingDevices[$d['id']] = true;
+        }
+
+        $kept = array_fill_keys($this->repo->keptOn($simTime), true);
+        foreach ($this->repo->devicesOn() as $d) {
+            if ($d['safety_critical'] === 1 || isset($pendingDevices[$d['id']]) || isset($kept[$d['id']]) || isset($scheduled[$d['id']])) {
+                continue;
+            }
+            $hours = $hoursFor($d['site_id']);
+            if (!$hours->isAfterHours($simTime)) {
+                continue;
+            }
+            $deadline = $d['auto_off_after_hours'] === 1 && $hours->graceMinutes > 0
+                ? date('Y-m-d H:i:s', (int) strtotime("$simTime +{$hours->graceMinutes} minutes"))
+                : null;
+            $this->repo->insertPending(
+                $d['id'],
+                sprintf('%s is ON outside working hours (%s)', $d['name'], substr($simTime, 11, 5)),
+                $simTime,
+                $deadline
+            );
+            $result['raised']++;
+        }
+        return $result;
+    }
+
+    /** @return list<array<string, mixed>> the unanswered alerts, newest first */
+    public function pending(User $viewer): array
+    {
+        AlertService::assertMayAccess($viewer);
+        $mine = array_filter($this->repo->pendingForDisplay(), static fn (array $a): bool => self::mayAnswer($viewer, $a));
+        return array_values(array_map(static function (array $a): array {
+            unset($a['created_by'], $a['is_default']);
+            return $a;
+        }, $mine));
+    }
+
+    /**
+     * Who may answer an alert, and so see it in the banner: for a device on the UIU campus, the staff
+     * who see the alerts (as for switching it); for a device in a place a user set up, that user and
+     * the Super Admin, as for changing its devices.
+     *
+     * @param array{is_default: bool, created_by: ?int} $place
+     */
+    public static function mayAnswer(User $user, array $place): bool
+    {
+        return $place['is_default'] || SiteService::canManage($user, $place['created_by']);
+    }
+
+    /**
+     * Answers an unanswered AFTER_HOURS alert.
+     *
+     * @param mixed $action TURN_OFF or KEEP_ON
+     * @param mixed $until for KEEP_ON: HH:MM (the next time it is that time) or TOMORROW (when work next begins)
+     * @return array{id: int, action_status: string, keep_until: ?string}
+     */
+    public function answer(int $alertId, mixed $action, mixed $until, User $user): array
+    {
+        AlertService::assertMayAccess($user);
+        if (DemoAccountService::isDemo($user)) {
+            throw new ForbiddenException('The demo account cannot answer alerts');
+        }
+        $alert = $this->repo->findAlert($alertId) ?? throw new NotFoundException('There is no alert with this id.');
+        if ($alert['type'] !== 'AFTER_HOURS' || $alert['device_id'] === null) {
+            throw new ValidationException('Only an after-hours alert can be answered.');
+        }
+        $place = $this->repo->deviceAccess($alert['device_id']) ?? throw new NotFoundException('There is no device with this id.');
+        if (!self::mayAnswer($user, $place)) {
+            throw new ForbiddenException('Only the Super Admin and the user who set up this place can answer its alerts.');
+        }
+        if ($alert['action_status'] !== 'PENDING') {
+            throw new ConflictException('This alert was already answered or is no longer needed.');
+        }
+        $deviceId = $alert['device_id'];
+
+        if ($action === 'TURN_OFF') {
+            $toggle = $this->toggle ?? throw new \LogicException('AfterHoursService needs a DeviceToggleService to switch devices');
+            $toggle->toggle($user, $deviceId, 'OFF'); // a manual change: the log names $user
+            if (!$this->repo->close($alertId, 'TURNED_OFF', $user->id)) {
+                throw new ConflictException('This alert was answered a moment ago.');
+            }
+            return ['id' => $alertId, 'action_status' => 'TURNED_OFF', 'keep_until' => null];
+        }
+        if ($action !== 'KEEP_ON') {
+            throw new ValidationException('action must be TURN_OFF or KEEP_ON.');
+        }
+
+        $now = $this->now();
+        $access = $this->repo->deviceAccess($deviceId) ?? throw new NotFoundException('There is no device with this id.');
+        if ($until === self::KEEP_TOMORROW) {
+            $keepUntil = $this->hoursFor($access['site_id'])->nextStart($now);
+        } elseif (is_string($until) && WorkingHours::isTime($until)) {
+            $keepUntil = substr($now, 0, 10) . " $until:00";
+            if ($keepUntil <= $now) {
+                $keepUntil = date('Y-m-d H:i:s', (int) strtotime("$keepUntil +1 day"));
+            }
+        } else {
+            throw new ValidationException('until must be a time such as 21:00, or TOMORROW.');
+        }
+        if (!$this->repo->close($alertId, 'KEPT_ON', $user->id, $keepUntil)) {
+            throw new ConflictException('This alert was answered a moment ago.');
+        }
+        return ['id' => $alertId, 'action_status' => 'KEPT_ON', 'keep_until' => $keepUntil];
+    }
+
+    /**
+     * A site's working hours (its own, or the defaults), and its devices with their auto-off mark.
+     *
+     * @return array<string, mixed>
+     */
+    public function siteSettings(int $siteId, User $viewer): array
+    {
+        $site = $this->siteRepo()->findSite($siteId) ?? throw new NotFoundException('There is no site with this id.');
+        $custom = $this->repo->siteHours()[$siteId] ?? null;
+        $hours = $this->hoursFor($siteId);
+        return [
+            'site_id' => $siteId,
+            'site' => $site['name'],
+            'own_hours' => $custom !== null,
+            'work_start' => $hours->start,
+            'work_end' => $hours->end,
+            'work_days' => $hours->days,
+            'grace_minutes' => $hours->graceMinutes,
+            'can_manage' => SiteService::canManage($viewer, $site['created_by']),
+            'devices' => $this->repo->siteDevices($siteId),
+        ];
+    }
+
+    /**
+     * Sets a site's own working hours.
+     *
+     * @param array<string, mixed> $input work_start, work_end (HH:MM), work_days (list of MON..SUN), grace_minutes (0 to 1440)
+     * @return array<string, mixed>
+     */
+    public function saveSiteHours(int $siteId, array $input, User $actor): array
+    {
+        $site = $this->siteRepo()->findSite($siteId) ?? throw new NotFoundException('There is no site with this id.');
+        if (!SiteService::canManage($actor, $site['created_by'])) {
+            throw new ForbiddenException('Only the Super Admin and the user who created this site can change its working hours.');
+        }
+        $start = $input['work_start'] ?? null;
+        $end = $input['work_end'] ?? null;
+        if (!is_string($start) || !WorkingHours::isTime($start) || !is_string($end) || !WorkingHours::isTime($end)) {
+            throw new ValidationException('Working hours must be times such as 09:00 and 18:00.');
+        }
+        if ($start === $end) {
+            throw new ValidationException('Working hours must start and end at different times.');
+        }
+        $days = $input['work_days'] ?? null;
+        if (!is_array($days) || $days === [] || !array_is_list($days)
+            || array_diff($days, WorkingHours::DAYS) !== [] || count(array_filter($days, 'is_string')) !== count($days)) {
+            throw new ValidationException('Choose at least one working day: MON, TUE, WED, THU, FRI, SAT or SUN.');
+        }
+        $grace = $input['grace_minutes'] ?? WorkingHours::DEFAULT_GRACE_MINUTES;
+        if (!is_int($grace) || $grace < 0 || $grace > WorkingHours::MAX_GRACE_MINUTES) {
+            throw new ValidationException('The wait must be a whole number of minutes from 0 to 1440 (0: never switch off).');
+        }
+        $this->repo->saveSiteHours($siteId, $start, $end, WorkingHours::parseDays(implode(',', $days)), $grace);
+        return $this->siteSettings($siteId, $actor);
+    }
+
+    /** Marks a device as one that may be switched off when nobody answers. */
+    public function setAutoOff(int $deviceId, mixed $autoOff, User $actor): void
+    {
+        if (!is_bool($autoOff)) {
+            throw new ValidationException('auto_off must be true or false.');
+        }
+        $device = $this->repo->deviceAccess($deviceId) ?? throw new NotFoundException('There is no device with this id.');
+        if (!SiteService::canManage($actor, $device['created_by'])) {
+            throw new ForbiddenException('Only the Super Admin and the user who created this site can change its devices.');
+        }
+        if ($autoOff && $device['safety_critical']) {
+            throw new ValidationException("{$device['name']} is safety-critical, so it is never switched off after hours.");
+        }
+        $this->repo->setAutoOff($deviceId, $autoOff);
+    }
+
+    private function hoursFor(?int $siteId): WorkingHours
+    {
+        $custom = $siteId === null ? null : ($this->repo->siteHours()[$siteId] ?? null);
+        return $custom !== null ? self::fromRow($custom) : WorkingHours::fromSettings($this->settings->all());
+    }
+
+    /** @param array{work_start: string, work_end: string, work_days: string, grace_minutes: int} $row */
+    private static function fromRow(array $row): WorkingHours
+    {
+        return new WorkingHours($row['work_start'], $row['work_end'], WorkingHours::parseDays($row['work_days']), $row['grace_minutes']);
+    }
+
+    /** The simulated time (the real time in live mode, which the live tick keeps there). */
+    private function now(): string
+    {
+        $simulation = $this->simulation ?? new SimulationRepository(\App\Database::connection());
+        return $simulation->scenarioAndTime()['sim_time'] ?? date('Y-m-d H:i:s');
+    }
+
+    private function siteRepo(): SiteRepository
+    {
+        return $this->sites ?? new SiteRepository();
+    }
+}

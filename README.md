@@ -42,7 +42,7 @@ Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS +
 
 Re-running `schema.sql` drops and recreates all tables, so it also wipes the data. Run `seed.sql` again after it.
 
-**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, the savings split per rule needs `004_savings_by_rule.sql`, real devices over MQTT (SCRUM-93) need `005_device_driver.sql`, the exam-week and holiday scenarios (SCRUM-82) need `009_scenario_days.sql`, sites, floors and units above rooms (SCRUM-110) need `012_sites_floors_units.sql`, which puts every existing room under the site "UIU campus", the household appliance categories and amps entry (SCRUM-111) need `013_appliance_categories.sql`, device schedules (SCRUM-121) need `014_device_schedules.sql`, and "something else" places in the set-up wizard (SCRUM-120) need `017_site_type_other.sql`. Import them in number order.
+**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, the savings split per rule needs `004_savings_by_rule.sql`, real devices over MQTT (SCRUM-93) need `005_device_driver.sql`, the exam-week and holiday scenarios (SCRUM-82) need `009_scenario_days.sql`, sites, floors and units above rooms (SCRUM-110) need `012_sites_floors_units.sql`, which puts every existing room under the site "UIU campus", the household appliance categories and amps entry (SCRUM-111) need `013_appliance_categories.sql`, device schedules (SCRUM-121) need `014_device_schedules.sql`, after-hours alerts that can be answered (SCRUM-122) need `015_after_hours.sql`, and "something else" places in the set-up wizard (SCRUM-120) need `017_site_type_other.sql`. Import them in number order.
 
 ### Demo login
 
@@ -430,6 +430,34 @@ A device can switch on and off at set times on chosen days, or from dusk to dawn
 | `DELETE /api/schedules.php?id=N` | | The same; 404 unknown schedule |
 
 Tests: `tests/Unit/ScheduleWindowTest.php` (the windows, overnight and days, dusk and dawn), `tests/Integration/ScheduleRunnerTest.php` (the three acceptance cases, safety, the tick and the rules, a dusk-to-dawn light coming on for a class, a scheduled EV charger paused at high carbon, and each switch-off acting once), `ScheduleServiceTest.php`, `SchedulesApiTest.php` and `Migration014Test.php`.
+
+## After-hours alerts: Keep on or Turn off (SCRUM-122)
+
+Outside working hours EcoSync asks about every device that is still ON (FR-14's `AFTER_HOURS` alert), and the answer is one tap. A one-line banner at the top of every app page says how many are unanswered; **Show them** opens the list, each with **Turn off**, **Keep on** until a time, and **Until tomorrow**. The list is open on the Alerts page, and the choice to show or hide it is kept for the browser tab, so many alerts at night never push a page down. The page checks every minute, and with the browser's permission (the banner's link asks) it also shows a browser notification for a new one while the page is open. A notification for a closed page (web push) is future work. The Alerts page shows what happened to each: kept on until when and by whom, turned off by whom, switched off because nobody answered, or no longer needed.
+
+**Each tick** (simulation and live), `AlertService::scan` hands the after-hours part to `App\Services\AfterHoursService::tick`:
+
+1. An unanswered alert whose device is no longer ON, or whose place is back in working hours, is closed as no longer needed.
+2. An unanswered alert past its deadline switches its device off, **only if the device is marked** "switch off if nobody answers". It goes through the state machine as source `AFTER_HOURS`, is logged with the simulated time, and shows in Live activity as "After hours: nobody answered, so Lights-301 was switched off". A safety-critical device is never switched off and cannot be marked.
+3. Every ON device that is not safety-critical, at a place that is after hours, gets one alert. It gets none while it has an unanswered one, or while someone chose to keep it on. A marked device's alert has a deadline: now plus the place's wait (default 30 minutes; 0 means never). A device marked after its alert came gets the deadline then: the wait starts when it was marked.
+
+**Answers.** **Turn off** is a normal manual switch (`DeviceToggleService`), so the log names the person, and the rules leave the device alone for the override time. **Keep on** keeps the device on until the chosen time (a time already past today means tomorrow) or until working hours next begin. After that, if it is still on, a new alert appears. For a device on the UIU campus, anyone who sees alerts (Super Admin, Admin) may answer, as for switching it. For a device in a place a user set up, only that user and the Super Admin may answer, as for changing its devices, and the banner shows each person only the alerts they may answer. The demo account may not answer.
+
+**Working hours per place.** The settings hold the defaults: `working_hours_start` 09:00, `working_hours_end` 18:00, `working_days` (every day, so the UIU pilot works as before) and `after_hours_grace_minutes` 30. On the Zones page, **After hours** sets a place's own start, end, working days and wait (`site_hours`), and ticks the devices that may be switched off. Only the place's creator and the Super Admin can change them. A day that is not a working day is after hours all day. An end before the start is a shift past midnight that belongs to the day it started on.
+
+**A device on by its schedule is left alone.** A device that its schedule (SCRUM-121) wants ON at that moment, such as a light from dusk to dawn, is on after hours on purpose: it gets no after-hours alert, and the after-hours timer never switches it off.
+
+**Nothing is switched off on its own until a device is marked.** Every device starts unmarked, including the 13 seeded UIU devices, so the pilot, the demo script and the recorded demo behave as before. They get the alerts, but nothing goes off by itself.
+
+| Call | Body | Who |
+|---|---|---|
+| `GET /api/after-hours.php` | | SA, AO: the unanswered after-hours alerts the viewer may answer, newest first (`id`, `device`, `zone`, `site`, `message`, `sim_time`, `deadline`, `auto_off`) |
+| `POST /api/after-hours.php` | `{"alert_id": 12, "action": "TURN_OFF"}` or `{"alert_id": 12, "action": "KEEP_ON", "until": "21:00" \| "TOMORROW"}` | SA, AO, not the demo account; 403 for a device in someone else's place; 409 when it was already answered or is no longer needed |
+| `GET /api/after-hours.php?site_id=N` | | SA, AO: the place's hours (its own or the defaults, `own_hours`), `can_manage`, and its devices with `auto_off_after_hours` |
+| `PUT /api/after-hours.php?site_id=N` | `{"work_start": "09:00", "work_end": "17:00", "work_days": ["SUN", "MON", "TUE", "WED", "THU"], "grace_minutes": 30}` | The place's creator and the Super Admin |
+| `PUT /api/after-hours.php?device_id=N` | `{"auto_off": true}` | The same; 400 for a safety-critical device |
+
+Migration `015_after_hours.sql` adds `site_hours`, `devices.auto_off_after_hours`, the answer columns on `alerts` (`action_status`, `deadline`, `keep_until`, `answered_by`, `answered_at`), the `AFTER_HOURS` change source (added to whatever sources the database already has) and the two settings. Tests: `tests/Unit/WorkingHoursTest.php`, `tests/Integration/AfterHoursServiceTest.php` (the three acceptance cases, resolving, per-place hours, permissions, the engine tick), `AfterHoursApiTest.php` and `Migration015Test.php`.
 
 ## Monthly report (SCRUM-111)
 

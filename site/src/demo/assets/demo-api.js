@@ -440,6 +440,11 @@ const Api = (() => {
         throw fail(404, 'Not in the online demo');
       case 'GET api/schedules.php': // SCRUM-121: the recorded day has no schedules, and the visitor may not add one
         return { schedules: [], sun: null, can_manage_sites: [] };
+      case 'GET api/sites.php': // SCRUM-122: no place settings in the online demo, so the Zones page hides them
+        return [];
+      case 'GET api/after-hours.php': // SCRUM-122: nobody is asked in the recorded day; no per-place settings
+        if (query.has('site_id')) throw fail(404, 'Not in the online demo');
+        return [];
       case 'GET api/solar.php': // SCRUM-124: the recorded campus has no rooftop solar, so both solar panels stay hidden
         return { radiation_w_m2: null, radiation_source: null, performance_ratio: 0.75, sites: [] };
       case 'GET api/sensor-keys.php': // CR-001: the demo visitor is an Operator, like the app answers it
@@ -447,7 +452,7 @@ const Api = (() => {
       default:
         break;
     }
-    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && /^api\/(zones|devices|rules|schedules|savings\/run|auth\/logout)\.php$/.test(path)) {
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && /^api\/(zones|devices|rules|schedules|after-hours|savings\/run|auth\/logout)\.php$/.test(path)) {
       throw fail(403, 'Not available in the demo');
     }
     console.error(`demo-api: no recorded answer for ${route}`);
