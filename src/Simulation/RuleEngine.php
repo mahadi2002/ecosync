@@ -23,8 +23,8 @@ use DateTimeImmutable;
  *     first rule that wants a device owns it for this run, even if the device is already
  *     in the wanted state, so a lower-priority rule cannot undo it.
  *  3. A device with override_until later than the simulated time is left alone.
- *  4. A device a schedule has a say over at this moment ($ownedElsewhere, SCRUM-121) is left alone:
- *     the schedule ran first in this tick and owns it.
+ *  4. A device a schedule keeps ON at this moment ($keptOn, SCRUM-121) is never switched OFF by a
+ *     rule. Other actions still apply to it: an EV charger is still paused at high carbon.
  * Every change goes through DeviceStateMachine and is logged as source RULE with rule_id
  * and sim_time. A condition with grace_minutes must have held that long (the empty-zone
  * time comes from occupancy_log at the simulated time).
@@ -59,8 +59,8 @@ final class RuleEngine implements RuleRunner
      * @param (Closure(int, string, DateTimeImmutable): void)|null $onSafetyBlocked deviceId, ruleName, simTime
      * @param (Closure(string): array{carbon: int|null, solar: float|null})|null $scenarioLevels
      *        carbon and solar the scenario sets at a simulated time (SCRUM-89); they win over the live cache
-     * @param (Closure(string): list<int>)|null $ownedElsewhere device ids the rules must skip at a simulated
-     *        time (Y-m-d H:i:s): the devices a schedule owns then (SCRUM-121)
+     * @param (Closure(string): list<int>)|null $keptOn device ids a schedule keeps ON at a simulated time
+     *        (Y-m-d H:i:s): no rule switches them OFF then (SCRUM-121)
      */
     public function __construct(
         private readonly RuleEngineRepository $rules,
@@ -69,7 +69,7 @@ final class RuleEngine implements RuleRunner
         private readonly ?Closure $onSafetyBlocked = null,
         ?DeviceStateMachine $machine = null,
         private readonly ?Closure $scenarioLevels = null,
-        private readonly ?Closure $ownedElsewhere = null,
+        private readonly ?Closure $keptOn = null,
     ) {
         $this->machine = $machine ?? new DeviceStateMachine();
     }
@@ -88,7 +88,8 @@ final class RuleEngine implements RuleRunner
         }
         $context = ['now' => $now, 'devices' => $deviceRows, 'levels' => null];
 
-        $owned = $this->ownedElsewhere === null ? [] : array_fill_keys(($this->ownedElsewhere)($now), true);
+        $owned = [];
+        $keptOn = $this->keptOn === null ? [] : array_fill_keys(($this->keptOn)($now), true);
         $decisions = [];
         foreach ($rules as $rule) {
             $zones = $this->condition($rule, $context);
@@ -98,6 +99,9 @@ final class RuleEngine implements RuleRunner
             foreach ($this->intents($rule['action_key'], $deviceRows, $zones) as [$id, $to]) {
                 if (isset($owned[$id])) {
                     continue; // a rule with a better priority number already decided this device
+                }
+                if ($to === 'OFF' && isset($keptOn[$id])) {
+                    continue; // its schedule keeps it on now
                 }
                 $owned[$id] = true;
                 $d = $this->decide($rule, $byId[$id], $to, $simTime, $now);
@@ -197,9 +201,11 @@ final class RuleEngine implements RuleRunner
                 'PAUSE_EV_CHARGERS' => $d['category'] === 'EV_CHARGER' ? 'PAUSED' : null,
                 'LIGHTS_OFF' => $d['category'] === 'LIGHTING' && is_array($zones) && in_array((int) $d['zone_id'], $zones, true) ? 'OFF' : null,
                 // SCRUM-77: only lights a rule switched off; a person's OFF is never undone
+                // A light that automation switched off (a rule, or a schedule at its off time, SCRUM-121)
+                // comes back on; one a person switched off stays off.
                 'LIGHTS_ON_OCCUPIED' => $d['category'] === 'LIGHTING' && $d['state'] === 'OFF'
                     && is_array($zones) && in_array((int) $d['zone_id'], $zones, true)
-                    && $this->rules->lastChangeSource($id) === 'RULE' ? 'ON' : null,
+                    && in_array($this->rules->lastChangeSource($id), ['RULE', 'SCHEDULE'], true) ? 'ON' : null,
                 'START_DEFERRED_LOADS' => in_array($d['state'], ['PAUSED', 'THROTTLED'], true) ? 'ON' : null,
                 'RAISE_AC_SETPOINT_2C' => $d['category'] === 'HVAC' && $d['state'] === 'ON' ? 'SETPOINT' : null,
                 // SCRUM-90 comfort rules: only what a rule did is undone

@@ -454,6 +454,7 @@ CREATE TABLE device_schedules (
     on_at      VARCHAR(5) NOT NULL COMMENT 'HH:MM, DUSK or DAWN',
     off_at     VARCHAR(5) NOT NULL COMMENT 'HH:MM, DUSK or DAWN; at or before on_at means the next day',
     enabled    TINYINT(1) NOT NULL DEFAULT 1,
+    handled_until DATETIME NULL DEFAULT NULL COMMENT 'simulated time up to which ended windows were switched off',
     created_by INT UNSIGNED NULL DEFAULT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
