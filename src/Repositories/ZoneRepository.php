@@ -30,7 +30,7 @@ final class ZoneRepository
                        END AS occupied,
                        z.last_occupied_at, z.qr_token, z.created_at,
                        (SELECT COUNT(*) FROM devices d WHERE d.zone_id = z.id) AS device_count,
-                       z.site_id, st.name AS site_name, f.id AS floor_id, f.label AS floor_name,
+                       z.site_id, st.name AS site_name, st.type_label AS site_type_label, f.id AS floor_id, f.label AS floor_name,
                        z.unit_id, u.name AS unit_name
                 FROM zones z
                 LEFT JOIN sim_state s ON s.id = 1

@@ -8,12 +8,21 @@ const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
 const LAST_STEP = 5;
 const SINGLE = ['HOME', 'FLAT'];
 const PLACE_NAMES = { HOME: 'home', FLAT: 'flat', OFFICE_FLOOR: 'office floor', OFFICE_BUILDING: 'office building', SOCIETY: 'society' };
-const ROOM_TYPES = { HOME_ROOM: 'Home room', OFFICE: 'Office', CLASSROOM: 'Classroom', LAB: 'Lab', EV_BAY: 'EV bay' };
+const ROOM_TYPES = { HOME_ROOM: 'Home room', OFFICE: 'Office or other room', CLASSROOM: 'Classroom', LAB: 'Lab', EV_BAY: 'EV bay' };
 const UNIT_TYPES = { FLAT: 'Flat', OFFICE: 'Office', SHOP: 'Shop', LAB: 'Lab', COMMON_AREA: 'Common area', OTHER: 'Other' };
 const HOME_ROOMS = [['Bedroom', 'HOME_ROOM'], ['Living room', 'HOME_ROOM'], ['Kitchen', 'HOME_ROOM'], ['Dining room', 'HOME_ROOM'], ['Bathroom', 'HOME_ROOM']];
 const OFFICE_ROOMS = [['Office room', 'OFFICE'], ['Meeting room', 'OFFICE'], ['Reception', 'OFFICE'], ['Server room', 'OFFICE']];
+const OTHER_ROOMS = [['Main hall', 'OFFICE'], ['Room', 'OFFICE'], ['Store room', 'OFFICE'], ['Washroom', 'OFFICE']]; // SCRUM-120
 // A starting guess for hours a day; the user changes it.
-const HOURS_BY_KEY = { refrigerator: 24, deep_freezer: 24, wifi_router: 24, cctv_dvr: 24, medical_equipment: 24, microwave: 0.5, electric_kettle: 0.5, clothes_iron: 0.5, rice_cooker: 1, geyser: 1, washing_machine: 1, water_pump: 1 };
+const HOURS_BY_KEY = {
+  refrigerator: 24, deep_freezer: 24, wifi_router: 24, cctv_dvr: 24, medical_equipment: 24, microwave: 0.5, electric_kettle: 0.5, clothes_iron: 0.5, rice_cooker: 1, geyser: 1, washing_machine: 1, water_pump: 1,
+  // SCRUM-120 additions
+  aquarium_pump: 24, aquarium_heater: 24, incubator: 24, ips_inverter: 24, ups: 24, network_switch: 24, cctv_camera: 24, water_purifier: 24,
+  oxygen_concentrator: 8, cpap: 8, street_light: 12, flood_light: 12, mosquito_killer: 10, phone_charger: 3, easy_bike_charger: 8, e_scooter_charger: 4,
+  room_heater: 4, oil_heater: 4, water_heater_instant: 0.5, hair_dryer: 0.25, vacuum_cleaner: 0.5, treadmill: 1, induction_cooker: 1, electric_stove: 1,
+  oven_otg: 0.5, air_fryer: 0.5, toaster: 0.25, sandwich_maker: 0.25, coffee_maker: 0.5, blender: 0.25, mixer_grinder: 0.25, juicer: 0.25,
+  deep_tube_well_pump: 2, booster_pump: 2, photocopier: 2,
+};
 const HOURS_BY_CATEGORY = { FAN: 8, LIGHTING: 6, HVAC: 6, ENTERTAINMENT: 4, IT_LOAD: 8, REFRIGERATION: 24, KITCHEN: 1, WATER_PUMP: 1, EV_CHARGER: 3, OTHER: 2 };
 const LIMITS = { count: 50, hours: 24, minWatts: 1, maxWatts: 20000 };
 
@@ -24,12 +33,14 @@ let state = freshState();
 let nextId = 0;
 
 function freshState() {
-  return { step: 1, type: null, name: '', floors: [] };
+  return { step: 1, type: null, scope: 'WHOLE', typeLabel: '', name: '', floors: [] };
 }
 
 const uid = (prefix) => `${prefix}-${++nextId}`;
 const byKey = (key) => catalogue.find((a) => a.key === key) || null;
 const isSingle = () => SINGLE.includes(state.type);
+const isOneRoom = () => isSingle() && state.scope === 'ROOM'; // SCRUM-120: one room skips the rooms step
+const placeName = () => (state.type === 'OTHER' ? (state.typeLabel.trim() || 'place').toLowerCase() : PLACE_NAMES[state.type]);
 const fmt = (value, places) => String(Estimate.round(value, places));
 
 function el(tag, className, text) {
@@ -67,6 +78,7 @@ function defaultFloors(type) {
   if (type === 'OFFICE_FLOOR') return [{ label: 'Floor 1', units: [newUnit('Office 1', 'OFFICE')] }];
   if (type === 'OFFICE_BUILDING') return [{ label: 'Ground floor', units: [newUnit('Office 1', 'OFFICE')] }];
   if (type === 'SOCIETY') return [{ label: 'Block A, floor 1', units: [newUnit('Flat A1', 'FLAT')] }];
+  if (type === 'OTHER') return [{ label: 'Ground floor', units: [newUnit('Main area', 'COMMON_AREA')] }];
   return [{ label: 'Main floor', units: [newUnit('', type === 'FLAT' ? 'FLAT' : 'OTHER')] }];
 }
 
@@ -87,7 +99,26 @@ function setType(type) {
 }
 
 function roomPresets() {
+  if (state.type === 'OTHER') return OTHER_ROOMS;
   return ['OFFICE_FLOOR', 'OFFICE_BUILDING'].includes(state.type) ? OFFICE_ROOMS : HOME_ROOMS;
+}
+
+// SCRUM-120: one room is a home or flat whose single unit holds just one room, named like the place.
+// Its appliances are kept when the name changes or the user goes back and forth.
+function syncOneRoom() {
+  if (!isOneRoom()) return;
+  const unit = state.floors[0].units[0];
+  const first = unit.rooms[0];
+  unit.rooms = [{ name: state.name.trim(), type: 'HOME_ROOM', appliances: first ? first.appliances : [] }];
+}
+
+// Shows the questions that belong to the chosen type: whole home or one room, and the custom type name.
+function showTypeExtras() {
+  $('scope-block').hidden = !isSingle();
+  $('other-block').hidden = state.type !== 'OTHER';
+  $('scope-block').querySelector('legend').textContent = state.type === 'FLAT'
+    ? 'How much of the flat do you want to manage?'
+    : 'How much of the home do you want to manage?';
 }
 
 // "Bedroom", then "Bedroom 2", "Bedroom 3" in the same unit.
@@ -111,6 +142,8 @@ function loadSample() {
     { name: 'Living room', type: 'HOME_ROOM', appliances: [fan(2, 10), { ...newAppliance('led_tube'), count: 1, hours: 6 }, { ...newAppliance('tv_led_32'), hours: 4 }, { ...newAppliance('refrigerator') }] },
   ];
   document.querySelector('input[name="type"][value="FLAT"]').checked = true;
+  document.querySelector('input[name="scope"][value="WHOLE"]').checked = true;
+  showTypeExtras();
   goTo(2);
   showMessage('Sample flat loaded. Press Next to walk through it and change anything you like. It is saved only if you press Save my place at the end.', false);
 }
@@ -122,6 +155,7 @@ function goTo(step, focus = true) {
   for (let i = 1; i <= LAST_STEP; i++) $(`step-${i}`).hidden = i !== step;
   document.querySelectorAll('#steps li').forEach((li) => {
     const n = Number(li.dataset.step);
+    li.hidden = n === 3 && isOneRoom();
     li.classList.toggle('done', n < step);
     if (n === step) li.setAttribute('aria-current', 'step');
     else li.removeAttribute('aria-current');
@@ -146,11 +180,17 @@ function fail(text, field) {
 
 function checkStep(step) {
   if (step === 1) {
-    return state.type ? true : fail('Choose the type of place.', document.querySelector('input[name="type"]'));
+    if (!state.type) return fail('Choose the type of place.', document.querySelector('input[name="type"]'));
+    if (state.type === 'OTHER') {
+      state.typeLabel = $('type-label').value.trim();
+      if (state.typeLabel === '') return fail('Say what kind of place it is, for example "Mosque".', $('type-label'));
+    }
+    return true;
   }
   if (step === 2) {
     state.name = $('place-name').value.trim();
-    if (state.name === '') return fail('Give the place a name.', $('place-name'));
+    if (state.name === '') return fail(isOneRoom() ? 'Give the room a name.' : 'Give the place a name.', $('place-name'));
+    if (isOneRoom()) syncOneRoom();
     if (isSingle()) return true;
     const seen = new Set();
     for (const [i, floor] of state.floors.entries()) {
@@ -218,8 +258,13 @@ function wattsOf(a) {
 
 function renderNameStep() {
   $('place-name').value = state.name;
-  $('name-hint').textContent = `For example "${state.type === 'FLAT' ? 'Flat 4B' : state.type === 'HOME' ? 'Our home' : state.type === 'SOCIETY' ? 'Green Society' : 'Lake Tower'}".`;
-  $('single-note').hidden = !isSingle();
+  $('place-name-label').textContent = isOneRoom() ? 'Name of the room' : 'Name of the place';
+  $('step-2-title').textContent = isSingle() ? 'Name' : 'Name and floors';
+  const example = isOneRoom() ? 'My bedroom'
+    : { FLAT: 'Flat 4B', HOME: 'Our home', SOCIETY: 'Green Society', OTHER: 'Central Mosque' }[state.type] ?? 'Lake Tower';
+  $('name-hint').textContent = `For example "${example}".`;
+  $('single-note').hidden = !isSingle() || isOneRoom();
+  $('room-note').hidden = !isOneRoom();
   $('floors-block').hidden = isSingle();
   if (isSingle()) return;
   $('floors-hint').textContent = state.type === 'OFFICE_FLOOR'
@@ -428,6 +473,14 @@ function renderAppliances() {
   }
 }
 
+// SCRUM-120: "fan" finds every fan; "ফ্যান" finds them by their Bangla names too.
+function matchesAppliance(entry, query) {
+  const q = query.toLowerCase();
+  return entry.name.toLowerCase().includes(q)
+    || (entry.name_bn || '').includes(query)
+    || entry.key.includes(q.replace(/\s+/g, '_'));
+}
+
 function numberInput(id, value, attrs, onInput) {
   const input = el('input');
   input.id = id;
@@ -446,7 +499,6 @@ function applianceRow(room, a, i) {
   const grid = el('div', 'appliance-grid');
 
   a.keyId = uid('appliance');
-  const choices = Object.fromEntries(catalogue.map((c) => [c.key, c.name]));
   const hint = el('p', 'hint label-hint', (byKey(a.key) || {}).label_hint || '');
   const kwh = el('p', 'row-kwh');
   const ampsNote = el('p', 'hint');
@@ -458,12 +510,50 @@ function applianceRow(room, a, i) {
       : '';
   };
 
-  const keySelect = select(a.keyId, choices, a.key, (key) => {
+  const keySelect = el('select');
+  keySelect.id = a.keyId;
+  keySelect.addEventListener('change', () => {
+    const key = keySelect.value;
+    if (!byKey(key)) return; // the "pick one of N matches" line
     const fresh = newAppliance(key);
     Object.assign(a, { key, name: fresh.name, watts: fresh.watts, hours: fresh.hours });
     renderAppliances();
     $(a.keyId).focus();
   });
+
+  // SCRUM-120: type to narrow the list, in English or Bangla. The appliance only changes when one is picked.
+  const searchId = uid('appliance-search');
+  const search = el('input');
+  search.id = searchId;
+  search.type = 'search';
+  search.autocomplete = 'off';
+  search.setAttribute('aria-controls', a.keyId);
+  const found = el('p', 'hint search-count');
+  found.setAttribute('aria-live', 'polite');
+  const fill = (query) => {
+    const list = query === '' ? catalogue : catalogue.filter((c) => matchesAppliance(c, query));
+    const options = [];
+    if (query !== '' && !list.some((c) => c.key === a.key)) {
+      const pick = el('option', '', list.length === 0 ? 'No match' : `Pick one of ${list.length} ${list.length === 1 ? 'match' : 'matches'}`);
+      pick.value = '';
+      pick.disabled = true;
+      options.push(pick);
+    }
+    for (const c of list) {
+      const option = el('option', '', c.name_bn ? `${c.name} (${c.name_bn})` : c.name);
+      option.value = c.key;
+      options.push(option);
+    }
+    keySelect.replaceChildren(...options);
+    keySelect.value = list.some((c) => c.key === a.key) ? a.key : '';
+    found.textContent = query === '' ? '' : list.length === 0
+      ? 'No match. Try another word, or pick "Other".'
+      : `${list.length} ${list.length === 1 ? 'match' : 'matches'} in the list below.`;
+  };
+  search.addEventListener('input', () => fill(search.value.trim()));
+  fill('');
+  grid.append(field('Find an appliance', search, 'field wide'));
+  grid.append(found);
   grid.append(field('Appliance', keySelect, 'field wide'));
   a.nameId = uid('appliance-name');
   grid.append(field('Name', textInput(a.nameId, a.name, 90, (v) => { a.name = v; }), 'field wide'));
@@ -542,7 +632,9 @@ function renderSummary() {
   }
   const monthly = Estimate.monthlyKwh(daily);
   const tariff = Number(options.tariff_bdt_per_kwh);
-  $('summary-line').textContent = `${state.name}, a ${PLACE_NAMES[state.type]} with ${rooms.length} room${rooms.length === 1 ? '' : 's'} and ${devices} appliance${devices === 1 ? '' : 's'}.`;
+  $('summary-line').textContent = isOneRoom()
+    ? `${state.name}, one room with ${devices} appliance${devices === 1 ? '' : 's'}.`
+    : `${state.name}, ${/^[aeiou]/i.test(placeName()) ? 'an' : 'a'} ${placeName()} with ${rooms.length} room${rooms.length === 1 ? '' : 's'} and ${devices} appliance${devices === 1 ? '' : 's'}.`;
   $('sum-daily').textContent = fmt(daily, 2);
   $('sum-monthly').textContent = fmt(monthly, 1);
   $('sum-monthly-sub').textContent = `kWh over ${Estimate.DAYS_PER_MONTH} days`;
@@ -571,8 +663,8 @@ function payload() {
       ...(a.useAmps ? { amps: Number(a.amps) } : { rated_watt: a.watts }),
     })),
   }));
-  const base = { type: state.type, name: state.name };
-  if (isSingle()) return { ...base, rooms: rooms(state.floors[0].units[0]) };
+  const base = { type: state.type, name: state.name, ...(state.type === 'OTHER' ? { type_label: state.typeLabel.trim() } : {}) };
+  if (isSingle()) return { ...base, scope: state.scope, rooms: rooms(state.floors[0].units[0]) };
   return {
     ...base,
     floors: state.floors.map((f) => ({ label: f.label.trim(), units: f.units.map((u) => ({ name: u.name.trim(), type: u.type, rooms: rooms(u) })) })),
@@ -609,17 +701,24 @@ async function save() {
 // ---------- Wiring ----------
 
 $('place-types').addEventListener('change', (event) => {
-  if (event.target.name === 'type') setType(event.target.value);
+  if (event.target.name === 'type') {
+    setType(event.target.value);
+    showTypeExtras();
+  }
 });
+$('scope-block').addEventListener('change', (event) => {
+  if (event.target.name === 'scope') state.scope = event.target.value;
+});
+$('type-label').addEventListener('input', () => { state.typeLabel = $('type-label').value; });
 $('place-name').addEventListener('input', () => { state.name = $('place-name').value; });
 $('sample').addEventListener('click', loadSample);
 $('wizard').addEventListener('submit', (event) => {
   event.preventDefault();
-  if (state.step < LAST_STEP && checkStep(state.step)) goTo(state.step + 1);
+  if (state.step < LAST_STEP && checkStep(state.step)) goTo(state.step === 2 && isOneRoom() ? 4 : state.step + 1);
 });
 $('back').addEventListener('click', () => {
   if (state.step === 2) state.name = $('place-name').value.trim();
-  goTo(state.step - 1);
+  goTo(state.step === 4 && isOneRoom() ? 2 : state.step - 1);
 });
 $('save').addEventListener('click', save);
 $('skip').addEventListener('click', () => {
