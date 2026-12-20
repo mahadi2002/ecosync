@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EcoSync: project show</title>
+<!-- Source of project-show.pdf (SCRUM-130): 5 slides for the 3-minute pitch in docs/project-show-pitch.md.
+     Same design as slides.html (SCRUM-87). Edit here, then rebuild: node docs/presentation/build-pdf.mjs -->
+<style>
+@font-face { font-family: "Inter"; src: url("../../public/assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("../../public/assets/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; }
+@font-face { font-family: "JetBrains Mono"; src: url("../../public/assets/fonts/jetbrains-mono-500.woff2") format("woff2"); font-weight: 500; }
+@page { size: 1920px 1080px; margin: 0; }
+:root { --bg: #FAFAFA; --surface: #FFFFFF; --s2: #F4F4F5; --border: #E4E4E7; --text: #18181B; --text-2: #52525B; --text-3: #6B6B74;
+  --primary: #FACC15; --primary-soft: #FEF9C3; --primary-text: #713F12; --save: #27704A; --save-soft: #E2F2E8; --band: #18181B; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #d4d4d8; }
+body { font-family: "Inter", system-ui, sans-serif; color: var(--text); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.slide { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); padding: 96px 120px 88px; display: flex; flex-direction: column; break-after: page; margin: 0 auto 24px; }
+@media print { html, body { background: none; } .slide { margin: 0; } }
+.slide.dark { background: var(--band); color: #FAFAFA; }
+h1, h2, h3 { font-family: "Plus Jakarta Sans", "Inter", sans-serif; letter-spacing: -0.02em; margin: 0; }
+h1 { font-size: 112px; font-weight: 800; line-height: 1; }
+h2 { font-size: 68px; font-weight: 800; line-height: 1.05; }
+h3 { font-size: 34px; font-weight: 700; }
+.eyebrow { display: flex; align-items: center; gap: 16px; font-size: 26px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--text-2); margin-bottom: 28px; }
+.dark .eyebrow { color: #D4D4D8; }
+.eyebrow::before { content: ""; width: 40px; height: 8px; border-radius: 4px; background: var(--primary); }
+.lead { font-size: 38px; line-height: 1.35; color: var(--text-2); max-width: 1500px; margin: 28px 0 0; }
+.dark .lead { color: #D4D4D8; }
+ul.points { list-style: none; padding: 0; margin: 40px 0 0; display: grid; gap: 26px; }
+ul.points li { position: relative; padding-left: 48px; font-size: 36px; line-height: 1.3; }
+ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; width: 20px; height: 20px; border-radius: 50%; background: var(--primary); }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; align-items: center; flex: 1; }
+.cols.wide-right { grid-template-columns: 0.9fr 1.1fr; }
+.shot { width: 100%; border-radius: 20px; border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(24,24,27,.05), 0 24px 60px rgba(24,24,27,.12); display: block; background: #fff; }
+.shot.crop { object-fit: cover; object-position: top; }
+.who { position: absolute; right: 120px; bottom: 40px; font-size: 22px; font-weight: 600; color: var(--text-3); }
+.dark .who { color: #A1A1AA; }
+.num { position: absolute; left: 120px; bottom: 40px; font-family: "JetBrains Mono", monospace; font-size: 20px; color: var(--text-3); }
+.dark .num { color: #A1A1AA; }
+.big { font-family: "Plus Jakarta Sans", sans-serif; font-size: 96px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; }
+.unit { font-size: 40px; font-weight: 700; color: var(--text-2); margin-left: 8px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 44px; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 32px 36px; }
+.stat .label { font-size: 26px; font-weight: 600; color: var(--text-2); margin-bottom: 14px; }
+.stat .sub { font-size: 24px; color: var(--text-2); margin-top: 12px; }
+.stat.hl { background: var(--primary); border-color: var(--primary); }
+.stat.hl .label, .stat.hl .sub, .stat.hl .unit { color: #18181B; }
+.qr { background: #fff; border-radius: 24px; padding: 20px; width: 300px; height: 300px; }
+.qr img { width: 100%; height: 100%; display: block; }
+.team { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: auto; }
+.person strong { display: block; font-size: 30px; }
+.person span { font-size: 24px; color: #D4D4D8; line-height: 1.35; display: block; margin-top: 6px; }
+.layers { display: grid; gap: 18px; }
+.layer { display: grid; grid-template-columns: 340px 1fr; align-items: center; gap: 28px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 22px 30px; }
+.layer b { font-family: "JetBrains Mono", monospace; font-weight: 500; font-size: 26px; }
+.layer span { font-size: 28px; color: var(--text-2); }
+.layer.y { background: var(--primary-soft); border-color: #FDE68A; }
+.side { display: grid; gap: 18px; align-content: start; }
+.chip { display: inline-block; padding: 6px 18px; border-radius: 999px; background: var(--s2); border: 1px solid var(--border); font-size: 22px; font-weight: 600; color: var(--text-2); }
+.chip.ok { background: var(--save-soft); border-color: transparent; color: var(--save); }
+.chip.todo { background: var(--primary-soft); border-color: transparent; color: var(--primary-text); }
+.grid-q { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 44px; }
+.q { background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 28px 32px; }
+.q .v { font-family: "Plus Jakarta Sans", sans-serif; font-size: 60px; font-weight: 800; letter-spacing: -0.02em; }
+.q .t { font-size: 26px; color: var(--text-2); margin-top: 8px; line-height: 1.3; }
+.q .chip { margin-top: 14px; }
+.src { font-size: 20px; color: var(--text-3); margin-top: auto; padding-top: 24px; }
+.demo-url { font-family: "JetBrains Mono", monospace; font-size: 40px; color: var(--primary); }
+.center { align-items: center; justify-content: center; text-align: center; }
+</style>
+</head>
+<body>
+
+<!-- 1. Title (on screen while the room settles) -->
+<section class="slide dark">
+  <div class="cols" style="grid-template-columns: 1fr 300px; align-items: start; flex: 0;">
+    <div>
+      <div class="eyebrow">CSE 3422 Software Engineering Lab · UIU · Fall 2026 · Section H</div>
+      <h1>EcoSync</h1>
+      <p class="lead" style="font-size: 44px; max-width: 1200px;">Energy management for any building, office, home or society. Piloted on one UIU campus floor.</p>
+    </div>
+    <div class="qr"><img src="img/qr-site.svg" alt="QR code to ecosync.mahadihasantanmay.com"></div>
+  </div>
+  <div class="team">
+    <div class="person"><strong>Mahadi Hasan Tanmay</strong><span>Team lead and project architect, frontend and backend</span></div>
+    <div class="person"><strong>Rohana Akter Nisha</strong><span>Backend</span></div>
+    <div class="person"><strong>Masud Sarrowar</strong><span>Frontend and backend</span></div>
+    <div class="person"><strong>Nushrat Shormi</strong><span>Testing and documentation</span></div>
+  </div>
+  <div class="num">ecosync.mahadihasantanmay.com</div>
+</section>
+
+<!-- 2. Problem (pitch part 1) -->
+<section class="slide">
+  <div class="eyebrow">The problem</div>
+  <h2>Empty rooms keep running,<br>on a grid of gas, oil and coal</h2>
+  <ul class="points">
+    <li>ACs, lights and fans stay on after people leave: in classrooms, offices, flats and whole buildings.</li>
+    <li>Nobody sees how much power is in use, or how dirty the grid is at that hour.</li>
+    <li>Every wasted unit costs money and CO2, and some hours are much dirtier than others.</li>
+  </ul>
+  <div class="num">2</div><div class="who">Nushrat</div>
+</section>
+
+<!-- 3. Platform (pitch part 2), then switch to the browser for parts 3 and 4 -->
+<section class="slide">
+  <div class="cols wide-right">
+    <div>
+      <div class="eyebrow">The platform</div>
+      <h2>Map your place. EcoSync runs it.</h2>
+      <ul class="points">
+        <li>Any building, office, home or society: floors, units, rooms.</li>
+        <li>Appliances from a list of 93, with the watts from the label.</li>
+        <li>Rules save energy on their own, and never touch safety equipment.</li>
+        <li>First pilot: one UIU floor, 5 zones, 13 devices.</li>
+      </ul>
+      <p class="lead" style="font-size: 30px;">Live on the site next: sign up, the wizard, a rule, the savings.</p>
+    </div>
+    <img class="shot" src="img/dashboard.png" alt="EcoSync dashboard">
+  </div>
+  <div class="num">3</div><div class="who">Mahadi, then Masud in the browser</div>
+</section>
+
+<!-- 4. Numbers from the pilot (pitch part 5) -->
+<section class="slide">
+  <div class="cols wide-right" style="align-items: start;">
+    <div>
+      <div class="eyebrow">The pilot, one UIU weekday</div>
+      <h2>15% less energy in a day</h2>
+      <p class="lead" style="font-size: 32px;">The same day replayed twice, rules off and rules on: 204.33 → 173.34 kWh.</p>
+      <div class="stats" style="grid-template-columns: 1fr;">
+        <div class="stat hl"><div class="label">Energy saved per day</div><div class="big">30.99<span class="unit">kWh</span></div><div class="sub">20.4 kWh of it from moving EV charging out of the dirty evening</div></div>
+      </div>
+      <div class="stats" style="grid-template-columns: 1fr 1fr; margin-top: 24px;">
+        <div class="stat"><div class="label">CO2 avoided</div><div class="big" style="font-size: 72px;">20.34<span class="unit">kg</span></div></div>
+        <div class="stat"><div class="label">Money saved</div><div class="big" style="font-size: 72px;">247.92<span class="unit">BDT</span></div></div>
+      </div>
+      <p class="src">A modelled day, not a meter. Final report §6.</p>
+    </div>
+    <img class="shot crop" src="img/reports.png" alt="Savings report with the saving per rule" style="height: 820px;">
+  </div>
+  <div class="num">4</div><div class="who">Masud</div>
+</section>
+
+<!-- 5. What's next and try it (pitch part 6) -->
+<section class="slide dark">
+  <div class="cols" style="grid-template-columns: 1fr 360px; align-items: center;">
+    <div>
+      <div class="eyebrow">What's next</div>
+      <h2>From the pilot to real buildings</h2>
+      <ul class="points">
+        <li>Real sensors and smart plugs in a real room (tested so far with a stand-in plug).</li>
+        <li>A view for each tenant: their own unit, and the whole building for the manager.</li>
+        <li>Our own hardware.</li>
+      </ul>
+    </div>
+    <div style="text-align: center;">
+      <div class="qr" style="width: 360px; height: 360px;"><img src="img/qr-site.svg" alt="QR code to ecosync.mahadihasantanmay.com"></div>
+      <p class="lead" style="font-size: 30px; margin-top: 24px;">Try it yourself</p>
+    </div>
+  </div>
+  <div class="num">ecosync.mahadihasantanmay.com</div><div class="who">Rohana</div>
+</section>
+
+</body>
+</html>
