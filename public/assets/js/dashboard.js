@@ -100,6 +100,9 @@ function deviceRow(device, zone) {
   input.checked = device.state !== 'OFF';
   input.setAttribute('aria-label', `${device.name} power`);
   input.dataset.deviceId = String(device.id);
+  // SCRUM-129: a device in a place this user may not manage stays visible but cannot be switched,
+  // instead of switching and then being refused by the server (403). Older answers have no flag.
+  if (device.can_manage === false) input.disabled = true;
   input.addEventListener('change', () => toggle(device, input));
   label.append(input, el('span', 'slider'));
 
@@ -143,7 +146,7 @@ function zoneCard(zone, showFloor) {
     el('span', 'zone-load', watts(zone.load_watts)),
   );
   const list = el('ul', 'devices');
-  if (zone.devices.length === 0) list.append(el('li', 'muted', 'No devices in this zone yet.'));
+  if (zone.devices.length === 0) list.append(el('li', 'muted', 'No devices in this room yet.'));
   else list.append(...zone.devices.map((device) => deviceRow(device, zone)));
   card.append(head, list);
   return card;
@@ -196,6 +199,10 @@ function drawZones(zones) {
     if (manySites && group.siteId !== site) {
       // SCRUM-120: a place of type OTHER shows the user's own word for it: "Central Mosque · Mosque".
       nodes.push(el('h3', 'site-title', group.site ? (group.siteLabel ? `${group.site} · ${group.siteLabel}` : group.site) : 'Unplaced rooms'));
+      // SCRUM-129: say once why this place's switches are locked.
+      if (group.zones[0]?.can_manage === false) {
+        nodes.push(el('p', 'muted view-only', 'View only. The person who added this place and the Super Admin switch its devices.'));
+      }
       floor = null;
     }
     site = group.siteId;
