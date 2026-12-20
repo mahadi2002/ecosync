@@ -185,6 +185,9 @@ Super Admin add, edit and delete its rooms and devices. A room name can be used 
    network switch. Only the Super Admin sees this box.
 5. Click **Save device**.
 
+A new device starts **OFF**, except a safety-critical one, which starts **ON**: it is meant to be running, and no rule
+switches it off. A fridge or freezer added from the set-up wizard is safety-critical, so it starts ON too.
+
 ![The Add device form, with Save device boxed](user-manual/14-add-device.png)
 
 ### 3.7 Print a room's QR code
