@@ -1,7 +1,7 @@
 # EcoSync: final report (draft)
 
 > SCRUM-45 draft, first written on 18 December 2026. Owner: Mahadi Hasan Tanmay. Nushrat Shormi does evidence, formatting and proofreading (SCRUM-62).
-> Sections marked **TO FILL** wait for work that has not happened yet: the 13 manual cases that need a browser, phone, stopwatch or lab laptop (SCRUM-60), the student trial (SCRUM-43), the rest of the device run (phones, Firefox, the Eco Board at 3 m and the QR check-in from a phone camera, SCRUM-71), updated diagrams, the test and coverage totals from CI on the final `main`, the Postman requests for the 11 new endpoints, the user manual's 9 new screenshots, the mapping to the course SRS numbers, the Jira sprint dates and screenshots, and the checked references (SCRUM-72). Updated 19 December 2026: design decisions as ADRs (§3.3), the process with counts from GitHub (§8) and the evaluation against every requirement (§9). Updated 20 December 2026: schedules (SCRUM-121), after-hours alerts (SCRUM-122), rooftop solar and the yearly report (SCRUM-124), the wizard's new choices (SCRUM-120), the place move and switching rule (SCRUM-125), and the manual and device test results (SCRUM-60, SCRUM-71).
+> Sections marked **TO FILL** wait for work that has not happened yet: the 13 manual cases that need a browser, phone, stopwatch or lab laptop (SCRUM-60), the student trial (SCRUM-43), the rest of the device run (phones, Firefox, the Eco Board at 3 m and the QR check-in from a phone camera, SCRUM-71), updated diagrams, the user manual's 9 new screenshots, the mapping to the course SRS numbers, the Jira sprint dates and screenshots, and the checked references (SCRUM-72). Updated 19 December 2026: design decisions as ADRs (§3.3), the process with counts from GitHub (§8) and the evaluation against every requirement (§9). Updated 20 December 2026: schedules (SCRUM-121), after-hours alerts (SCRUM-122), rooftop solar and the yearly report (SCRUM-124), the wizard's new choices (SCRUM-120), the place move and switching rule (SCRUM-125), and the manual and device test results (SCRUM-60, SCRUM-71). Updated 21 December 2026: the CI test and coverage totals after room climate (SCRUM-123), and the Postman run with the 11 platform endpoints (SCRUM-42).
 > If the instructor gives a template, move these sections into it. The content stays the same.
 > Savings numbers come from `main` on 19 December 2026, after SCRUM-76, SCRUM-77 and SCRUM-90.
 
@@ -251,7 +251,8 @@ Not measured: room temperature, humidity, light level and indoor CO2. Each would
 
 ### 5.1 Automated tests (PHPUnit)
 - 1,087 tests, 3,506 assertions, 10 skipped. All pass on `main` (19 December 2026, GitHub Actions CI run 50530338582 on commit 489ab19).
-- Since that run, 19 test files were added for the platform features: `ScheduleWindowTest`, `ScheduleRunnerTest`, `ScheduleServiceTest`, `SchedulesApiTest` and `Migration014Test` (schedules); `WorkingHoursTest`, `AfterHoursServiceTest`, `AfterHoursKeepOnTest`, `AfterHoursFollowupsTest`, `AfterHoursApiTest` and `Migration015Test` (after-hours alerts); `SetupChoicesTest` and `Migration017Test` (the wizard's choices); `SolarMathTest`, `SolarReportTest`, `SolarFollowupsTest`, `SolarApiTest` and `Migration018Test` (solar and the yearly report); and `PlaceMovesTest` (SCRUM-125). Counted in the files on `main` at 572e39a: 104 test files under `tests/` with 810 test methods (`grep -c "public function test"` over every `*Test.php`), against 85 files and 690 methods at 489ab19. A method with a data provider runs once per data row, so CI's count of tests is higher than the count of methods. **TO FILL:** tests, assertions and skips from the CI run on the final `main`.
+- Since that run, 19 test files were added for the platform features: `ScheduleWindowTest`, `ScheduleRunnerTest`, `ScheduleServiceTest`, `SchedulesApiTest` and `Migration014Test` (schedules); `WorkingHoursTest`, `AfterHoursServiceTest`, `AfterHoursKeepOnTest`, `AfterHoursFollowupsTest`, `AfterHoursApiTest` and `Migration015Test` (after-hours alerts); `SetupChoicesTest` and `Migration017Test` (the wizard's choices); `SolarMathTest`, `SolarReportTest`, `SolarFollowupsTest`, `SolarApiTest` and `Migration018Test` (solar and the yearly report); and `PlaceMovesTest` (SCRUM-125). Counted in the files on `main` at 572e39a: 104 test files under `tests/` with 810 test methods (`grep -c "public function test"` over every `*Test.php`), against 85 files and 690 methods at 489ab19. A method with a data provider runs once per data row, so CI's count of tests is higher than the count of methods.
+- After the platform features and room climate (SCRUM-120 to SCRUM-129) were merged: 1,429 tests, 5,251 assertions, 10 skipped, all passing (21 December 2026, GitHub Actions CI run 50669048743 on `main` at a7f8dd4). Update this line once more if tests are added before the hand-in.
 - They run in CI on every pull request, on PHP 8.1 and 8.2 with MariaDB.
 - Every new feature is merged with a regression proof: the new test was shown to fail with the change removed.
 
@@ -260,18 +261,18 @@ TEST_DB_USER=... TEST_DB_PASS=... TEST_DB_REQUIRED=1 vendor/bin/phpunit
 ```
 
 ### 5.2 Coverage (NFR-06)
-Measured with PCOV on `main` (1,087 tests, the same CI run):
+Measured with PCOV by the CI coverage job on `main` at a7f8dd4 (1,429 tests, CI run 50669048743, 21 December 2026), after the platform features and room climate were merged:
 
 | Scope | Lines |
 |---|---|
-| Whole codebase | 93.12% (3250 / 3490) |
-| `RuleEngine` | 100% (144 / 144) |
+| Whole codebase | 91.19% (4345 / 4765) |
+| `RuleEngine` | 100% (147 / 147) |
 | `DeviceStateMachine` | 100% (31 / 31) |
-| `AlertService` | 97.35% (110 / 113) |
+| `AlertService` | 97.41% (113 / 116) |
 | `RuleService` | 97.78% (44 / 45) |
 | `SavingsCalculator` | 97.51% (196 / 201) |
 
-Measured on 19 December 2026, before the platform features of SCRUM-120 to SCRUM-125 were merged. **TO FILL:** the coverage from the CI coverage job on the final `main`. CI fails a pull request when line coverage drops below 85%, or when `RuleEngine` or `DeviceStateMachine` loses a covered line (`bin/coverage-gate.php`, SCRUM-80). CI also runs PHPStan at level 6 on `src/` and `public/api/`, with no baseline.
+On 19 December 2026, before those features, the whole codebase was at 93.12% (3250 / 3490 lines, 1,087 tests). CI fails a pull request when line coverage drops below 85%, or when `RuleEngine` or `DeviceStateMachine` loses a covered line (`bin/coverage-gate.php`, SCRUM-80). CI also runs PHPStan at level 6 on `src/` and `public/api/`, with no baseline.
 
 NFR-06 is met: the rule engine and state machine are well above 80%.
 
@@ -302,7 +303,7 @@ Every page was checked with Playwright at 390x844 (phone) and 1920x1080 (lobby s
 - `tests/rehearsal/dry-run.mjs --offline`: the full 5-minute demo script on a fresh database with every outside host blocked. It passes in about 37 seconds.
 
 ### 5.5 API tests (Postman)
-[`tests/postman/EcoSync.postman_collection.json`](../tests/postman/README.md) has one folder per API and covered every file under `public/api/` when it was run: 184 requests and 427 checks, each endpoint with a success check and error checks for 400, 401, 403 (wrong role and missing CSRF token), 404, 405, 409, 413 and 429. Run with Newman 6.2.3 on a fresh `schema.sql` + `seed.sql` database on 19 December 2026, on the code of that day (8 rules, what-if, anomaly alerts, three scenario days): 427 of 427 checks passed. The 11 endpoints of the platform features are not in the collection yet: `api/sites.php`, `api/floors.php`, `api/units.php`, `api/appliances.php`, `api/setup.php`, `api/reports/monthly.php`, `api/reports/yearly.php`, `api/schedules.php`, `api/after-hours.php`, `api/solar.php` and `api/solar-readings.php`. They are covered by the PHPUnit API tests (§5.1) and the manual cases (§5.6). **TO FILL:** add them to the collection (SCRUM-42) or keep this note.
+[`tests/postman/EcoSync.postman_collection.json`](../tests/postman/README.md) has one folder per API and covers every file under `public/api/`: 229 requests and 529 checks, each endpoint with a success check and error checks for 400, 401, 403 (wrong role and missing CSRF token), 404, 405, 409, 413 and 429. Run with Newman 6.2.3 on a fresh `schema.sql` + `seed.sql` database on 21 December 2026, on `main` with the platform features and room climate: 529 of 529 checks passed. Folder 20 (PR #105) added the 11 platform endpoints: `api/sites.php`, `api/floors.php`, `api/units.php`, `api/appliances.php`, `api/setup.php`, `api/reports/monthly.php`, `api/reports/yearly.php`, `api/schedules.php`, `api/after-hours.php`, `api/solar.php` and `api/solar-readings.php`. The first run, on 19 December 2026, had 184 requests and 427 checks, all passing.
 
 ### 5.5a Security and live-mode checks
 [`docs/testing/live-site-checks.md`](testing/live-site-checks.md) (SCRUM-103): the app in live mode on the laptop (there is no live server) and the showcase site, on a fresh install on 19 December 2026. It covers the demo account's limits, the readings API (401 for a missing, wrong, revoked or other device's key, 413 over 2 KB, 429 over 60 a minute), the seeded password change, the login lockout, 401 without a session, 403 without the CSRF token, and the site's security headers.
