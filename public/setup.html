@@ -64,7 +64,18 @@
           <label class="choice"><input type="radio" name="type" value="OFFICE_FLOOR"> <span><strong>Office floor</strong> <span class="muted">One floor with one or more offices</span></span></label>
           <label class="choice"><input type="radio" name="type" value="OFFICE_BUILDING"> <span><strong>Office building</strong> <span class="muted">Several floors, each with offices or shops</span></span></label>
           <label class="choice"><input type="radio" name="type" value="SOCIETY"> <span><strong>Society</strong> <span class="muted">Buildings or blocks with many flats</span></span></label>
+          <label class="choice"><input type="radio" name="type" value="OTHER"> <span><strong>Something else</strong> <span class="muted">A mosque, a market, a warehouse or any other place</span></span></label>
         </fieldset>
+        <fieldset class="choices scope-choices" id="scope-block" hidden>
+          <legend>How much of it do you want to manage?</legend>
+          <label class="choice"><input type="radio" name="scope" value="WHOLE" checked> <span><strong>Whole home</strong> <span class="muted">Every room you want, one by one</span></span></label>
+          <label class="choice"><input type="radio" name="scope" value="ROOM"> <span><strong>One room</strong> <span class="muted">Just one room, for example your bedroom or your shop</span></span></label>
+        </fieldset>
+        <div class="other-type" id="other-block" hidden>
+          <label for="type-label">What kind of place is it?</label>
+          <input id="type-label" maxlength="50" autocomplete="off">
+          <p class="hint">For example "Mosque", "Market" or "Warehouse". It is shown with the place's name.</p>
+        </div>
         <div class="sample-box">
           <p class="muted">Just looking around? Load a sample flat with two rooms, fans, lights, a fridge and a TV. You can walk through it and change anything. It is saved only if you press Save at the end.</p>
           <button type="button" class="secondary" id="sample">Try with a sample flat</button>
@@ -73,7 +84,7 @@
 
       <section class="step-panel" id="step-2" aria-labelledby="step-2-title" hidden>
         <h2 id="step-2-title" tabindex="-1">Name and floors</h2>
-        <label for="place-name">Name of the place</label>
+        <label for="place-name" id="place-name-label">Name of the place</label>
         <input id="place-name" maxlength="100" autocomplete="off" required>
         <p class="hint" id="name-hint">For example "Our flat" or "Lake Tower".</p>
         <div id="floors-block" hidden>
@@ -83,6 +94,7 @@
           <button type="button" class="secondary" id="floor-add">Add a floor</button>
         </div>
         <p class="muted" id="single-note" hidden>A home or a flat is saved as one floor with one unit, so there is nothing more to add here.</p>
+        <p class="muted" id="room-note" hidden>One room is saved as a place with just this room in it, so the rooms step is skipped.</p>
       </section>
 
       <section class="step-panel" id="step-3" aria-labelledby="step-3-title" hidden>
