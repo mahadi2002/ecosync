@@ -80,7 +80,7 @@ final class AfterHoursRepository
         ], $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 
-    /** @return array{id: int, name: string, safety_critical: bool, site_id: ?int, created_by: ?int}|null */
+    /** @return array{id: int, name: string, safety_critical: bool, site_id: ?int, created_by: ?int, is_default: bool}|null */
     public function deviceAccess(int $deviceId): ?array
     {
         $stmt = $this->pdo->prepare(
