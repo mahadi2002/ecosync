@@ -11,6 +11,7 @@
   <script src="assets/js/nav-alerts.js" defer></script>
   <script src="assets/js/zones.js" defer></script>
   <script src="assets/js/sensor-keys.js" defer></script>
+  <script src="assets/js/after-hours-settings.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -158,6 +159,42 @@
           <tbody id="device-rows"></tbody>
         </table>
       </div>
+    </section>
+
+    <section class="panel" id="after-hours" aria-labelledby="after-hours-title" hidden>
+      <div class="panel-head">
+        <h2 id="after-hours-title">After hours</h2>
+        <label class="inline" for="after-hours-site">Place
+          <select id="after-hours-site"></select>
+        </label>
+      </div>
+      <p class="muted">Outside working hours, EcoSync asks about every device that is still on: <strong>Keep on</strong> or <strong>Turn off</strong>. If nobody answers in time, the devices ticked below are switched off. Safety-critical devices never are.</p>
+      <form class="card-form" id="after-hours-form" novalidate>
+        <div class="form-grid">
+          <div>
+            <label for="work-start">Work starts</label>
+            <input id="work-start" type="time" required>
+          </div>
+          <div>
+            <label for="work-end">Work ends</label>
+            <input id="work-end" type="time" required>
+          </div>
+          <div>
+            <label for="grace-minutes">Wait for an answer (minutes)</label>
+            <input id="grace-minutes" type="number" min="0" max="1440" step="1" required>
+            <p class="hint">0: never switch off on its own</p>
+          </div>
+          <fieldset class="wide work-days" id="work-days">
+            <legend>Working days</legend>
+          </fieldset>
+        </div>
+        <p class="hint" id="after-hours-own"></p>
+        <div class="actions">
+          <button type="submit" id="after-hours-save">Save working hours</button>
+        </div>
+      </form>
+      <h3 class="sub-title">Switch off if nobody answers</h3>
+      <ul class="auto-off-list" id="auto-off-list"></ul>
     </section>
 
     <section class="panel" id="sensor-keys" aria-labelledby="keys-title" hidden>
