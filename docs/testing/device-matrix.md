@@ -36,7 +36,7 @@ you could not test (no iPhone in the team, for example) gets **Not tested** and 
 | signup | Create account | To run | To run | To run: not in demo | To run | To run: not in demo |
 | dashboard | Switch a device ON/OFF; Play in the simulation panel | To run | To run | Pass | To run | Pass |
 | zones | Add zone, then Cancel | To run | To run | Pass | To run | Pass |
-| reports | Run savings comparison (Super Admin) | To run | To run | Fail: SCRUM-126 (fixed, rerun) | To run | Fail: SCRUM-126 (fixed, rerun) |
+| reports | Run savings comparison (Super Admin) | To run | To run | Pass (rerun 21 Dec) | To run | Pass (rerun 21 Dec) |
 | alerts | Mark all read | To run | To run | Pass | To run | Pass |
 | rules | Add rule, then Cancel (Super Admin) | To run | To run | Pass, (c) not in demo: see Notes | To run | Pass, (c) not in demo: see Notes |
 | users | Approve or Deactivate (Super Admin) | To run | To run | To run: not in demo | To run | To run: not in demo |
@@ -134,7 +134,7 @@ back. Screenshots were taken but are not added to the repo; what they showed is 
 |---|---|---|---|
 | dashboard | Pass | Pass | Projector-301 switched ON ("Projector-301 switched ON. Rules leave it alone until 01:00."); Play ran the clock from 00:00 to 00:05, Pause stopped it. At 1920 also Step 15 min (00:00 to 00:15) and Play/Pause, and Server Rack OFF was refused with "Safety-critical devices can only be switched off by the Super Admin" and stayed ON. |
 | zones | Pass | Pass | Add zone opened the form, Cancel closed it. |
-| reports | Fail: SCRUM-126 (fixed, rerun) | Fail: SCRUM-126 (fixed, rerun) | (c) not shown in the demo, see above. |
+| reports | Pass (rerun 21 Dec) | Pass (rerun 21 Dec) | 20 Dec: Fail, SCRUM-126. Rerun on 21 Dec 2026 after the production deploy, at 1280 and 1920 px: "Saved by rule" shows the 3 rules that saved, each bar with its full name, and the table lists all 8. The Monthly and Yearly summary buttons link to their pages, which load. (c) not shown in the demo, see above. |
 | planner (not in the matrix) | Pass | Pass | Compare showed 30.99 kWh, 20.34 kg, BDT 247.92 and the per-rule table. |
 | alerts | Pass | Pass | Mark all read: 17 unread became 0 unread. |
 | rules | Pass, (c) not in demo | Pass, (c) not in demo | Nothing to press; read-only in the demo. |
@@ -193,11 +193,12 @@ Minor (the table under the chart has the right numbers, but the chart can be mis
 
 1. So far 6 of the 10 pages (dashboard, zones, reports, alerts, rules, checkin) were run on 2 of the 5 columns
    (Laptop Chrome at 1280 px and the 1920 px lobby width), in a cloud Chromium on the public live demo on
-   20 December 2026: 10 of those 12 cells pass and 2 fail (reports, both widths). On rules and reports the main button
+   20 December 2026: 10 of those 12 cells passed and 2 failed (reports, both widths); the 2 reports cells passed on the
+   rerun of 21 December 2026, so all 12 now pass. On rules and reports the main button
    is Super Admin only and could not be pressed in the demo. Login, signup, users and the Eco Board need the local app,
    and the Android, iPhone and Firefox columns and the landscape table need real devices, so the acceptance
    criterion (10 pages on 4 of 5 devices) is not met yet.
 2. One bug found: F1, the reports "Saved by rule" chart hides most rule names at every width (Minor). Logged as SCRUM-126 and fixed
-   on 20 Dec 2026 (572e39a); to re-check on the live demo after the next production deploy.
+   on 20 Dec 2026 (572e39a); re-checked on the live demo after the 21 Dec production deploy, and it passes.
 3. Still to run: the Eco Board at 3 m and its self-update (the Eco Board is not in the public demo), and the QR
    check-in from a phone camera (needs a real phone).
