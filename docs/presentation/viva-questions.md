@@ -88,11 +88,12 @@ The same scenario day is replayed twice: once with no rules (baseline) and once 
 with every device ON, step through the day in 15-minute steps, and use the same occupancy and readings, so the only
 difference is the automation. Afterwards everything (device states, readings, clock) is put back.
 `EnergyIntegrator` turns watts into kWh; CO2 counts each kWh at the grid carbon of that hour from the scenario (0.55 kg/kWh from `settings` where it sets none), money = kWh × 8 BDT.
-On the weekday: 170.33 → 155.71 kWh, 14.62 kWh saved (8.6%), 8.04 kg CO2, BDT 116.96.
+On the weekday: 204.33 → 173.34 kWh, 30.99 kWh saved (15%), 20.34 kg CO2, BDT 247.92.
 
 **16. How do you split the saving per rule?**
 Each device's saving goes to the one rule that changed it. A device changed by two rules is shown as "Combined
-effects" instead of being guessed (`SavingsCalculator::splitByRule`). On the weekday all of it comes from rule 3.
+effects" instead of being guessed (`SavingsCalculator::splitByRule`). A comfort rule (5 to 8) is netted into the saving rule it undoes.
+On the weekday: rule 1 (EV pause, net of rule 6) 20.40 kWh, rule 3 (lights off, net of rule 5) 8.40 kWh and rule 2 (AC setpoint, net of rule 7) 2.19 kWh.
 
 ## Testing and quality
 
@@ -105,8 +106,8 @@ Every line ran in at least one test. It does not prove the tests check the right
 of inputs was tried. That is why the tests assert outcomes, and why we also run manual cases and a user trial.
 
 **19. What is checked on every pull request?**
-PHPUnit (872 tests) on PHP 8.1 and 8.2 against MariaDB, PHPStan level 6, and a coverage gate that fails below 85%
-(currently about 90%). The showcase site is built and smoke-tested, and production is deployed only by hand after
+PHPUnit (1,087 tests) on PHP 8.1 and 8.2 against MariaDB, PHPStan level 6, and a coverage gate that fails below 85%
+(currently about 93%). The showcase site is built and smoke-tested, and production is deployed only by hand after
 the preview passes.
 
 **20. How did you test with real users?**

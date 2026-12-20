@@ -1,5 +1,7 @@
 [
   {"id": "dashboard", "name": "Live dashboard", "status": "live", "wide": true, "text": "See grid carbon, power in use and every room and device on one screen.", "link": "demo/dashboard.html", "link_text": "Open the dashboard"},
+  {"id": "places", "name": "Your place, mapped", "status": "live", "text": "A set-up wizard for a home, flat, office floor, office building or society: its floors, units, rooms and appliances, with an estimate of the daily kWh and the monthly bill (in the app, not the online demo)."},
+  {"id": "appliances", "name": "Appliances with label watts, and a monthly report", "status": "live", "text": "Common household and office appliances with their typical watts; type the W or A from the label. Energy, CO2 and cost by day, week and month (in the app, not the online demo)."},
   {"id": "rules", "name": "Rules written as sentences", "status": "live", "text": "Eight rules run in priority order: five save energy and three give comfort back once the reason is gone. None can switch off a safety device.", "link": "demo/rules.html", "link_text": "See the rules"},
   {"id": "reports", "name": "Savings report", "status": "live", "text": "Energy, CO2 and money saved, split per rule.", "link": "demo/reports.html", "link_text": "Open the report"},
   {"id": "alerts", "name": "Alerts and activity feed", "status": "live", "text": "Every rule decision and manual change, with its time.", "link": "demo/alerts.html", "link_text": "See the alerts"},
@@ -8,9 +10,11 @@
   {"id": "eco-board", "name": "Eco Board and greenest-room leaderboard", "status": "live", "wide": true, "text": "A lobby screen with today's grid carbon, the saving and rooms ranked by energy per occupied hour (in the app, not the online demo)."},
   {"id": "weekly-report", "name": "Printable weekly report", "status": "live", "text": "A one-page weekly summary to print or save as a PDF (in the app, not the online demo)."},
   {"id": "live-app", "name": "Live mode, sensor keys and a demo account", "status": "local", "wide": true, "text": "The app can run on the real clock and take readings from real meters and plugs; it runs on the team laptop, since there is no live server.", "link": "docs.html#api", "link_text": "Sensor API reference"},
-  {"id": "real-devices", "name": "Real devices over MQTT", "status": "in_progress", "text": "Smart plugs switched through an MQTT broker, tested with a local broker but not yet with real plugs."},
+  {"id": "real-devices", "name": "Real devices over MQTT", "status": "in_progress", "text": "Smart plugs switched through an MQTT broker, tested with a local broker. One real plug joins the demo in January 2027."},
   {"id": "ev-ac", "name": "EV charger and AC setpoint", "status": "live", "text": "At high carbon, rule 1 pauses the EV charger and rule 2 raises each running AC from 24 to 26 °C. When carbon is normal again, rules 6 and 7 restart the charger and put the setpoint back."},
   {"id": "lights-back", "name": "Lights back on when a room fills", "status": "live", "text": "Lights that rule 3 switched off come back on when the room is in use again; a light someone switched off stays off."},
-  {"id": "best-time", "name": "Best time to run", "status": "soon", "text": "A solar forecast will suggest the best time to run heavy loads."},
-  {"id": "planner", "name": "What-if planner", "status": "soon", "text": "Try a rule change and see its effect before you save it."}
+  {"id": "best-time", "name": "Best time to run", "status": "live", "text": "The dashboard suggests the best hours to run heavy loads, from the free solar forecast."},
+  {"id": "planner", "name": "What-if planner", "status": "live", "text": "Try a set of rules on a scenario day and see the saving before you change anything."},
+  {"id": "room-sensors", "name": "Room temperature, CO2 and air quality", "status": "soon", "text": "Room sensors and comfort rules that act on them, planned for January 2027."},
+  {"id": "tenants", "name": "A view for each tenant", "status": "soon", "text": "Each tenant sees only their own unit and the manager sees the whole building. After the course, with an always-on server."}
 ]
