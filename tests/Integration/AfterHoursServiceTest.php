@@ -325,6 +325,25 @@ final class AfterHoursServiceTest extends DatabaseTestCase
         $service->answer(999999, 'TURN_OFF', null, $this->admin);
     }
 
+    public function testADeviceItsScheduleWantsOnIsNotAskedAbout(): void
+    {
+        // SCRUM-121 meets SCRUM-122: a light on from dusk to dawn is on after hours on purpose.
+        $pdo = $this->pdo();
+        $this->onlyTheLightAndTheRack();
+        $pdo->exec("UPDATE devices SET state = 'ON' WHERE name = 'Projector-301'");
+        $pdo->exec("UPDATE devices SET auto_off_after_hours = 1 WHERE name IN ('Lights-301', 'Projector-301')");
+        $pdo->exec('DELETE FROM device_schedules');
+        (new \App\Repositories\ScheduleRepository($pdo))->save($this->id('Lights-301'), ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'], 'DUSK', 'DAWN', true, 1);
+        $service = SimulationEngineFactory::afterHours($pdo); // wired with the schedules, as in the tick
+
+        $service->tick($this->at('18:30:00'));
+        self::assertSame(['Projector-301'], array_column($this->alerts(), 'device'), 'only the unscheduled one is asked about');
+        $service->tick($this->at('19:00:00'));
+        self::assertSame('ON', $this->state('Lights-301'), 'the schedule keeps it on; the after-hours timer leaves it');
+        self::assertSame('OFF', $this->state('Projector-301'), 'marked, unscheduled, unanswered: off');
+        $pdo->exec('DELETE FROM device_schedules');
+    }
+
     public function testTheTickRaisesAndSwitchesOffThroughTheEngine(): void
     {
         $pdo = $this->pdo();

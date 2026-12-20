@@ -91,10 +91,12 @@ final class SimulationEngineFactory
      */
     public static function afterHours(PDO $pdo): AfterHoursService
     {
+        $schedules = self::schedules($pdo);
         return new AfterHoursService(
             new AfterHoursRepository($pdo),
             new SettingsRepository($pdo),
             new DeviceStateRepository($pdo, DeviceDrivers::listener($pdo)),
+            scheduledOn: static fn (string $now): array => $schedules->wantedOnAt($now), // SCRUM-121: on by schedule, on purpose
         );
     }
 
