@@ -12,13 +12,18 @@ use DateTimeImmutable;
 /**
  * Runs the device schedules once per tick, before the rules (SCRUM-121).
  *
+ * Inside a window the schedule keeps the device ON. At the end of a window it switches the device
+ * off once, unless the device changed after the window ended (a person or a rule switched it since):
+ * outside its windows the device belongs to the rules and to people, so a classroom light with a
+ * dusk-to-dawn schedule still comes on when a class fills the room in the day.
+ *
  * Every change goes through DeviceStateMachine and DeviceStateRepository::changeState, the path the
  * rules use, and is logged as source SCHEDULE with the simulated time. So:
  *  - a safety-critical device is never switched off (the state machine refuses SCHEDULE -> OFF);
  *  - a device with override_until later than now was switched by hand and is left alone;
  *  - only ON and OFF: a PAUSED or THROTTLED EV charger is not touched.
- * A device whose schedule has a say at this moment (ON or OFF) is owned by the schedule: the rules
- * skip it in the same tick (ownedAt), so a rule and a schedule never switch it back and forth.
+ * While a schedule keeps a device ON, no rule may switch it OFF (keptOnAt). Other rule actions
+ * still apply: at high carbon an EV charger is still paused and an AC's setpoint still raised.
  */
 final class ScheduleRunner
 {
@@ -39,8 +44,21 @@ final class ScheduleRunner
         $now = $simTime->format('Y-m-d H:i:s');
         $decisions = [];
         foreach ($this->schedules->enabledWithDevices() as $s) {
+            $endOf = null; // the end of the window being switched off, once that is settled
             $want = $this->window->wanted($s['days'], $s['on_at'], $s['off_at'], $now);
-            if ($want === null || $s['state'] === $want) {
+            if ($want === null) {
+                $endOf = $this->unhandledEnd($s, $now);
+                if ($endOf === null) {
+                    continue;
+                }
+                $lastChange = $this->schedules->lastChangeAt($s['device_id']);
+                if ($s['state'] !== 'ON' || ($lastChange !== null && $lastChange >= $endOf)) {
+                    // already off, paused, or switched by someone after the window: nothing to switch off
+                    $this->schedules->markHandled($s['id'], $endOf);
+                    continue;
+                }
+                $want = 'OFF';
+            } elseif ($s['state'] === $want) {
                 continue;
             }
             if ($s['override_until'] !== null && $s['override_until'] > $now) {
@@ -52,10 +70,16 @@ final class ScheduleRunner
             try {
                 $this->machine->assertAllowed($s, $want, 'SCHEDULE');
             } catch (ConflictException) {
+                if ($endOf !== null) {
+                    $this->schedules->markHandled($s['id'], $endOf); // refused once, not again every tick
+                }
                 continue; // refused and logged by the state machine (a safety-critical device)
             }
             if (!$this->devices->changeState($s['device_id'], $s['state'], $want, 'SCHEDULE', null, null, false, null, $now)) {
                 continue; // the device changed under us
+            }
+            if ($endOf !== null) {
+                $this->schedules->markHandled($s['id'], $endOf);
             }
             $decisions[] = [
                 'schedule_id' => $s['id'],
@@ -74,19 +98,35 @@ final class ScheduleRunner
     }
 
     /**
-     * Devices whose enabled schedule has a say at $now (Y-m-d H:i:s). The rules leave them alone.
+     * Devices an enabled schedule keeps ON at $now (Y-m-d H:i:s): no rule may switch them OFF.
      *
      * @return list<int>
      */
-    public function ownedAt(string $now): array
+    public function keptOnAt(string $now): array
     {
-        $owned = [];
+        $kept = [];
         foreach ($this->schedules->enabledWithDevices() as $s) {
-            if ($this->window->wanted($s['days'], $s['on_at'], $s['off_at'], $now) !== null) {
-                $owned[] = $s['device_id'];
+            if ($this->window->wanted($s['days'], $s['on_at'], $s['off_at'], $now) === 'ON') {
+                $kept[] = $s['device_id'];
             }
         }
-        return $owned;
+        return $kept;
+    }
+
+    /**
+     * The end (Y-m-d H:i:s) of the latest window that has ended and not been handled yet, or null.
+     * A window is handled once its switch-off was done or found unneeded, and windows that ended
+     * before the schedule was saved count as handled (handled_until), so each end acts once.
+     *
+     * @param array{days: list<string>, on_at: string, off_at: string, handled_until: ?string} $s
+     */
+    private function unhandledEnd(array $s, string $now): ?string
+    {
+        $ended = $this->window->lastEnded($s['days'], $s['on_at'], $s['off_at'], $now);
+        if ($ended === null || ($s['handled_until'] !== null && $ended['end'] <= $s['handled_until'])) {
+            return null;
+        }
+        return $ended['end'];
     }
 
     /**

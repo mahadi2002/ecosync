@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Repositories\DeviceRepository;
 use App\Repositories\SettingsRepository;
 use App\Repositories\SiteRepository;
+use App\Repositories\SolarRepository;
 use App\Repositories\ZoneRepository;
 use PDO;
 use Throwable;
@@ -29,6 +30,7 @@ use Throwable;
  * Every other type sends floors, each with units, each with rooms.
  *
  * Hours a day are used for the estimate only; the devices table keeps no hours.
+ * SCRUM-124: an optional solar_kw (rooftop solar in kW) is saved on the new site.
  */
 final class SetupService
 {
@@ -119,12 +121,17 @@ final class SetupService
             throw new ForbiddenException('This account cannot save a place.');
         }
         $plan = $this->plan($input);
+        $solarKw = SolarService::amount($input['solar_kw'] ?? null, 'Rooftop solar (kW)', SolarService::MAX_KW); // SCRUM-124
 
         $counts = ['floors' => 0, 'units' => 0, 'rooms' => 0, 'devices' => 0];
         $dailyKwh = 0.0;
         $this->pdo->beginTransaction();
         try {
             $site = $this->siteService->createSite(['name' => $plan['name'], 'type' => $plan['type'], 'type_label' => $plan['type_label']], $actor);
+            if ($solarKw !== null) {
+                (new SolarRepository($this->pdo))->setSolar($site['id'], $solarKw, null);
+                $site['solar_kw'] = $solarKw;
+            }
             foreach ($plan['floors'] as $floor) {
                 $savedFloor = $this->siteService->createFloor(['site_id' => $site['id'], 'label' => $floor['label']], $actor);
                 $counts['floors']++;
