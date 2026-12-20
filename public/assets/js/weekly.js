@@ -6,7 +6,7 @@ const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
 const ALERT_NAMES = {
   OVER_RATED: 'Over rated power',
   LONG_RUNTIME: 'Long runtime',
-  EMPTY_ZONE: 'Device on in an empty zone',
+  EMPTY_ZONE: 'Device on in an empty room',
   AFTER_HOURS: 'On after hours',
   SAFETY_BLOCKED: 'Safety device kept on',
   API_DOWN: 'External data down',
