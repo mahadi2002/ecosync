@@ -1,5 +1,6 @@
 %% SCRUM-14 class diagram (PHP namespace App\). Source of docs/diagrams/class-diagram.png.
-%% Public methods only, main ones. DeviceStateMachine is written in parallel; its API is as agreed.
+%% Public methods only, main ones. Updated for SCRUM-45 with the rule engine and the platform features
+%% (places SCRUM-110, wizard SCRUM-112/120, schedules SCRUM-121, after-hours SCRUM-122, room climate SCRUM-123, solar SCRUM-124).
 classDiagram
   direction LR
 
@@ -89,11 +90,81 @@ classDiagram
     class NoRules {
       +run(simTime) array
     }
+    class RuleEngine {
+      +run(simTime) array
+    }
+    class SchedulesThenRules {
+      +run(simTime) array
+    }
     class StateTrackingRunner {
       +begin(initialStates) void
       +run(simTime) array
       +changes() array
       +decisions() int
+    }
+  }
+
+  namespace Platform {
+    class SiteService {
+      +tree(viewer) array
+      +createSite(input, actor) array
+      +updateSite(id, input, actor) array
+      +deleteSite(id, actor) void
+      +createFloor(input, actor) array
+      +createUnit(input, actor) array
+    }
+    class SetupService {
+      +needsSetup(user) bool
+      +options(user) array
+      +plan(input) array
+      +save(input, actor) array
+    }
+    class ScheduleService {
+      +list(viewer, siteId, deviceId) array
+      +save(deviceId, input, actor) array
+      +delete(id, actor) void
+    }
+    class ScheduleRunner {
+      +run(simTime) array
+      +keptOnAt(now) array
+      +wantedOnAt(now) array
+    }
+    class AfterHoursService {
+      +tick(simTime) array
+      +pending(viewer) array
+      +answer(alertId, action, until, user) array
+      +saveSiteHours(siteId, input, actor) array
+      +setAutoOff(deviceId, autoOff, actor) void
+    }
+    class AlertService {
+      +scan(simTime) int
+      +list(limit, unreadOnly, viewer) array
+      +markRead(ids) int
+    }
+    class ComfortService {
+      +list(viewer) array
+      +save(zoneId, input, actor) array
+    }
+    class ComfortRunner {
+      +run(simTime) array
+      +keptOnAt(now) array
+    }
+    class SolarService {
+      +updateSettings(siteId, input, actor) array
+      +now(viewer, now) array
+      +recordRadiation(now) void
+      +recordReading(sensors, authorization, input, now) array
+    }
+    class SensorService {
+      +createKey(input) array
+      +revokeKey(id, now) void
+      +record(authorization, input, now) array
+    }
+    class MonthlyReportService {
+      +report(month) array
+    }
+    class YearlyReportService {
+      +report(year) array
     }
   }
 
@@ -202,3 +273,19 @@ classDiagram
   StateTrackingRunner o-- RuleRunner : inner
   SavingsCalculator *-- SimulationEngine : replays with
   SavingsCalculator *-- StateTrackingRunner : tracks with
+
+  %% Rules, schedules and the platform features
+  RuleEngine ..|> RuleRunner : implements
+  SchedulesThenRules ..|> RuleRunner : implements
+  SchedulesThenRules o-- ScheduleRunner : first
+  SchedulesThenRules o-- RuleEngine : then
+  SchedulesThenRules o-- ComfortRunner : then
+  RuleEngine ..> DeviceStateMachine : asks
+  ScheduleRunner ..> DeviceStateMachine : asks
+  ComfortRunner ..> DeviceStateMachine : asks
+  AfterHoursService ..> DeviceStateMachine : asks
+  AlertService ..> AfterHoursService : scan ticks
+  SetupService ..> SiteService : creates places like
+  ScheduleService ..> User : actor
+  SolarService ..> SensorService : authenticates with
+  YearlyReportService ..> MonthlyReportService : sums

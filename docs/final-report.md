@@ -1,7 +1,15 @@
 # EcoSync: final report (draft)
 
 > SCRUM-45 draft, first written on 18 December 2026. Owner: Mahadi Hasan Tanmay. Nushrat Shormi does evidence, formatting and proofreading (SCRUM-62).
-> Sections marked **TO FILL** wait for work that has not happened yet: the 13 manual cases that need a browser, phone, stopwatch or lab laptop (SCRUM-60), the student trial (SCRUM-43), the rest of the device run (phones, Firefox, the Eco Board at 3 m and the QR check-in from a phone camera, SCRUM-71), updated diagrams, the user manual's 9 new screenshots, the mapping to the course SRS numbers, the Jira sprint dates and screenshots, and the checked references (SCRUM-72). Updated 19 December 2026: design decisions as ADRs (§3.3), the process with counts from GitHub (§8) and the evaluation against every requirement (§9). Updated 20 December 2026: schedules (SCRUM-121), after-hours alerts (SCRUM-122), rooftop solar and the yearly report (SCRUM-124), the wizard's new choices (SCRUM-120), the place move and switching rule (SCRUM-125), and the manual and device test results (SCRUM-60, SCRUM-71). Updated 21 December 2026: the CI test and coverage totals after room climate (SCRUM-123), and the Postman run with the 11 platform endpoints (SCRUM-42).
+> Sections marked **TO FILL** wait for work that has not happened yet: the 13 manual cases that need a browser, phone, stopwatch or lab laptop (SCRUM-60), the student trial (SCRUM-43), the rest of the device run (phones, Firefox, the Eco Board at 3 m and the QR check-in from a phone camera, SCRUM-71), the four diagram pictures rendered from their updated sources, the user manual's 9 new screenshots, the mapping to the course SRS numbers, and the Jira board and burndown screenshots. Updated 19 December 2026: design decisions as ADRs (§3.3), the process with counts from GitHub (§8) and the evaluation against every requirement (§9). Updated 20 December 2026: schedules (SCRUM-121), after-hours alerts (SCRUM-122), rooftop solar and the yearly report (SCRUM-124), the wizard's new choices (SCRUM-120), the place move and switching rule (SCRUM-125), and the manual and device test results (SCRUM-60, SCRUM-71). Updated 21 December 2026: the CI test and coverage totals after room climate (SCRUM-123), and the Postman run with the 11 platform endpoints (SCRUM-42). Updated again on 21 December 2026:
+>
+> - the audit and its fixes (§5.4a, PR #112), the release for the project show (§7, SCRUM-131) and the reports rerun of the device run (§5.6);
+> - the Jira sprint dates (§8.1) and the GitHub counts up to #113 (§8.6);
+> - the four diagram sources for FR-19 to FR-25 and migration 016 (§3.2);
+> - the view-only devices of SCRUM-129 and the grid carbon limitation (§10), and the checked references (§11, SCRUM-72);
+> - the move from the showcase to the real app on shared cPanel hosting on 22 December 2026 (ADR-6, §7, SCRUM-138),
+>   its role-by-role checks (§5.4a) and what it changes in §8, §9.4 and §10.
+>
 > If the instructor gives a template, move these sections into it. The content stays the same.
 > Savings numbers come from `main` on 19 December 2026, after SCRUM-76, SCRUM-77 and SCRUM-90.
 
@@ -152,12 +160,12 @@ All diagrams are in `docs/diagrams/`. The `.mmd` Mermaid sources sit next to the
 
 | Diagram | File | Last changed |
 |---|---|---|
-| Use case | `docs/diagrams/use-case.png` | 17 December 2026: FR-01 to FR-18 only, and "4 rules" |
-| Class | `docs/diagrams/class-diagram.png` | 17 December 2026: no site, schedule, after-hours or solar classes |
-| ER | `docs/diagrams/er-diagram.png` | 19 December 2026 (SCRUM-110): has sites, floors and units, but not the tables and columns below |
-| Device state | `docs/diagrams/device-state.png` | 18 December 2026: shows the MANUAL and RULE sources only |
+| Use case | `docs/diagrams/use-case.mmd` | 21 December 2026: FR-01 to FR-25 and the 8 rules; only the Super Admin controls the simulation (§2.1) |
+| Class | `docs/diagrams/class-diagram.mmd` | 21 December 2026: adds the rule engine, the schedule and comfort runners, and the place, wizard, schedule, after-hours, alert, comfort, solar, sensor and report services |
+| ER | `docs/diagrams/er-diagram.mmd` | 21 December 2026: every table in `database/schema.sql`, including the migrations below, `sensor_keys` and `demo_snapshot` |
+| Device state | `docs/diagrams/device-state.mmd` | 21 December 2026: the MANUAL, RULE, SCHEDULE, COMFORT and AFTER_HOURS sources, as `DeviceStateMachine::TRANSITIONS` allows them |
 
-All four diagrams are older than the platform features. **TO FILL: update the use case, class, ER and device state diagrams** for FR-19 to FR-25, the tables below and the SCHEDULE and AFTER_HOURS sources.
+The four `.mmd` sources were updated on 21 December 2026 and each one parses with Mermaid. The PNGs below are still the older pictures. **TO FILL: render the four PNGs from the updated sources** on a machine with a browser, for example `npx -p @mermaid-js/mermaid-cli mmdc -i docs/diagrams/er-diagram.mmd -o docs/diagrams/er-diagram.png -p docs/diagrams/puppeteer-config.json`, once for each diagram.
 
 Tables and columns added after the diagrams (`database/schema.sql`; an existing database gets them from the migration):
 
@@ -165,10 +173,11 @@ Tables and columns added after the diagrams (`database/schema.sql`; an existing 
 |---|---|---|
 | `014_device_schedules.sql` | SCRUM-121 | table `device_schedules` (one per device: `days`, `on_at`, `off_at` as HH:MM, DUSK or DAWN, `enabled`, `handled_until`); change source `SCHEDULE` in `device_state_log` |
 | `015_after_hours.sql` | SCRUM-122 | table `site_hours` (a place's `work_start`, `work_end`, `work_days`, `grace_minutes`); `devices.auto_off_after_hours`; on `alerts`: `action_status`, `deadline`, `keep_until`, `answered_by`, `answered_at`; change source `AFTER_HOURS`; settings `working_days` and `after_hours_grace_minutes` |
+| `016_room_climate.sql` | SCRUM-123 | tables `climate_readings` (temperature, CO2 and PM2.5 per room, from the scenario or a sensor) and `zone_comfort` (a room's hot and cold limits); device category `HEATER`; change source `COMFORT` and `device_state_log.reason` |
 | `017_site_type_other.sql` | SCRUM-120 | site type `OTHER` and `sites.type_label` |
 | `018_site_solar.sql` | SCRUM-124 | `sites.solar_kw` and `sites.battery_kwh`; tables `site_solar_readings` (inverter watts per place) and `solar_radiation_hours` (the sunlight of each simulated hour, from the scenario or the weather API) |
 
-There is no migration 016. The ER diagram also leaves out `sensor_keys` and `demo_snapshot` (CR-001).
+The updated ER diagram also shows `sensor_keys` and `demo_snapshot` (CR-001), which the older picture left out.
 
 ![Use case](diagrams/use-case.png)
 ![Class diagram](diagrams/class-diagram.png)
@@ -180,7 +189,7 @@ Device state rules, which the diagram cannot show:
 - A RULE never moves a safety-critical device away from ON.
 - A manual switch-off of a safety-critical device needs the Super Admin.
 - A SCENARIO source never changes a device state.
-- A SCHEDULE source switches between OFF and ON only (SCRUM-121). An AFTER_HOURS source only switches a device off (SCRUM-122). Neither switches off a safety-critical device.
+- A SCHEDULE source (SCRUM-121) and a COMFORT source (SCRUM-123) switch between OFF and ON only. An AFTER_HOURS source only switches a device off (SCRUM-122). None of them switches off a safety-critical device.
 
 ### 3.3 Design decisions
 Each entry is a short architecture decision record (ADR): the context, the decision, and what follows from it. The source line names the files the entry is based on.
@@ -192,7 +201,7 @@ Each entry is a short architecture decision record (ADR): the context, the decis
 - **Source.** `README.md` (Stack), `composer.json`, `CONTRIBUTING.md` §4 and §6.
 
 #### ADR-2: A layered design: pages, API, services, repositories
-- **Context.** Four people changed the same code in parallel: 63 pull requests were merged into `main` between 16 and 19 December 2026 (§8.6). SQL spread across pages is hard to test and easy to get wrong.
+- **Context.** Four people changed the same code in parallel: 105 pull requests were merged into `main` between 16 and 21 December 2026, 63 of them by 19 December (§8.6). SQL spread across pages is hard to test and easy to get wrong.
 - **Decision.** Four layers, each with one rule (CONTRIBUTING §4). An endpoint in `public/api/` only calls `Guard` (login, role, CSRF), reads the input, calls one service and returns JSON. Services in `src/Services` and `src/Simulation` hold the business rules and throw typed exceptions that become 400, 403, 404 or 409. Repositories in `src/Repositories` are the only place with SQL, and use prepared statements with `?` only. Pages put data on screen with `textContent` and call the API through `api.js`, which adds the CSRF header.
 - **Consequences.** Services can be tested against a test database without a web server, and the safety and savings logic sits in a few classes that the coverage gate watches (§5.2). Reviewers check the layer rules first (CONTRIBUTING §6, items 2 to 4). The cost is more files per feature (endpoint, service, repository, page, script), even for a simple read.
 - **Source.** `CONTRIBUTING.md` §4 and §6, §3.1 of this report.
@@ -209,12 +218,18 @@ Each entry is a short architecture decision record (ADR): the context, the decis
 - **Consequences.** The safety rule lives in one class with 100% line coverage, and CI fails if `RuleEngine` or `DeviceStateMachine` loses a covered line (`bin/coverage-gate.php`). The rule engine records a refused safety action as `BLOCKED_SAFETY`, and the alert service raises `SAFETY_BLOCKED`. States that apply to one category only (THROTTLED and PAUSED for EV chargers) are added in one place. The cost is that every write path has to pass through it. The MQTT plug driver adds a second check of its own and never sends OFF to a safety-critical plug (`src/Devices/MqttDriver.php`).
 - **Source.** `src/Services/DeviceStateMachine.php`, `tests/Unit/DeviceStateMachineTest.php`, `.github/workflows/ci.yml`.
 
-#### ADR-5: A static showcase site with a recorded day, and no live server
+#### ADR-5: A static showcase site with a recorded day, and no live server (superseded by ADR-6 on 22 December 2026)
 - **Context.** The app runs on one laptop, so examiners and visitors cannot reach it. Free PHP and MySQL hosting sleeps when idle, asks for card checks or needs database changes (hosting research of 17 December 2026, `site/ARCHITECTURE.md` ADR-1). The domain's DNS is already on Cloudflare (ADR-2 there).
 - **Decision.** Each site build records the real engine's output for one day on a throwaway database, and the visitor's browser replays it (`site/recorder/record.php`, `demo-api.js`). The site is deployed to Cloudflare Pages from GitHub Actions. A push to `main` updates a preview; the live site changes only when the Site workflow is run by hand with `target=production` (`.github/workflows/site.yml`).
 - **Consequences.** Nothing runs on a server and nothing costs money. The build fails if `dist/` holds PHP, SQL, `.env`, the demo password, a token pattern or a link to the private repository, and the site sends a strict CSP (`default-src 'self'`). The costs: a visitor's changes stay in their own browser, anything not recorded cannot be shown, and the recording must be rebuilt whenever the app's behaviour changes (for example after PR #64).
 - **History.** Change request CR-001, approved on 18 December 2026, proposed replacing this site with the live app on an Oracle Always Free VM. The app-side work was merged: live mode, the sensor readings API, the MQTT bridge and the demo account (PRs #61 and #62). On 19 December 2026 the server was dropped: Oracle had no free capacity in the Mumbai home region for either free shape (A1.Flex and E2.1.Micro), and the team chose not to pay. This ADR stands. The server kit (`deploy/`, `site/SERVER.md`) is kept for anyone who hosts the app later.
 - **Source.** `site/ARCHITECTURE.md`, `site/CR-001-live-app.md` (amendment of 19 December 2026), `.github/workflows/site.yml`.
+
+#### ADR-6: The real app on shared cPanel hosting, with a cron that moves the clock
+- **Context.** The showcase (ADR-5) could not show what the app does with a server behind it: real accounts and approval, the set-up wizard saving a place, rules acting on their own, the savings run. The team lead already pays for a shared cPanel hosting plan (DianaHost) with PHP and MySQL, so hosting the app there adds no cost. Shared hosting allows no long-running process, so nothing can tick the simulation clock between page loads, and the old clock counted at most 5 seconds of real time per tick (`SimulationEngine::MAX_REAL_SECONDS_PER_TICK`).
+- **Decision.** The app itself runs at `ecosync.mahadihasantanmay.com` (SCRUM-138, PRs #116 and #119), on PHP 8.1 and MariaDB 10.6. Only `public/` is the web root; `.env` (permissions 600), `src/` and `database/` sit outside it, behind a deny-all `.htaccess`. `deploy/cpanel/build-zip.sh` builds the upload zip from a git commit with the production `.htaccess` (CSP, HSTS, `nosniff`, `Referrer-Policy`, `X-Frame-Options`, HTTP to HTTPS), a `.user.ini` with error display off, and an `.env` template. A cron job runs `bin/sim-tick.php` every minute; a cron tick counts up to 2 minutes of real time (`MAX_REAL_SECONDS_PER_CRON_TICK`), so the clock and the rules keep running with no page open. The domain's Cloudflare record points to the host (DNS only) and cPanel AutoSSL issues a Let's Encrypt certificate. A release is a new zip, uploaded and extracted over the app folder, after CI passes and the owner says yes.
+- **Consequences.** Visitors and examiners use the real app: sign-up, approval, the wizard, the dashboard, the Eco Board and the savings run, against the database. The cost: the clock moves in one-minute steps between page loads; the MQTT bridge (`bin/mqtt-bridge.php`) cannot run, because shared hosting allows no long-running process, so real plugs still need a VPS; deploying is a manual upload, not a pipeline. The showcase on Cloudflare Pages is kept as a fallback until after the project show.
+- **Source.** `docs/deploy-cpanel.md`, `deploy/cpanel/`, `bin/sim-tick.php`, `tests/Integration/SimulationEngineTest.php` (the cron tick tests), `AUDIT.md` (22 December 2026). The upload kit and the cron script are in PRs #116 and #119, merged after the `main` freeze ends on the evening of 26 December 2026.
 
 ### 3.4 User interface
 - Design: "Mono Yellow" by Masud (`docs/design/`): zinc greys with one yellow accent, light and dark themes, used by both the app and the showcase site (SCRUM-95).
@@ -252,7 +267,7 @@ Not measured: humidity and light level. Each would need a new reading type and a
 ### 5.1 Automated tests (PHPUnit)
 - 1,087 tests, 3,506 assertions, 10 skipped. All pass on `main` (19 December 2026, GitHub Actions CI run 50530338582 on commit 690dece).
 - Since that run, 19 test files were added for the platform features: `ScheduleWindowTest`, `ScheduleRunnerTest`, `ScheduleServiceTest`, `SchedulesApiTest` and `Migration014Test` (schedules); `WorkingHoursTest`, `AfterHoursServiceTest`, `AfterHoursKeepOnTest`, `AfterHoursFollowupsTest`, `AfterHoursApiTest` and `Migration015Test` (after-hours alerts); `SetupChoicesTest` and `Migration017Test` (the wizard's choices); `SolarMathTest`, `SolarReportTest`, `SolarFollowupsTest`, `SolarApiTest` and `Migration018Test` (solar and the yearly report); and `PlaceMovesTest` (SCRUM-125). Counted in the files on `main` at bb15df9: 104 test files under `tests/` with 810 test methods (`grep -c "public function test"` over every `*Test.php`), against 85 files and 690 methods at 690dece. A method with a data provider runs once per data row, so CI's count of tests is higher than the count of methods.
-- After the platform features and room climate (SCRUM-120 to SCRUM-129) were merged: 1,429 tests, 5,251 assertions, 10 skipped, all passing (21 December 2026, GitHub Actions CI run 50669048743 on `main` at f9e093d). Update this line once more if tests are added before the hand-in.
+- After the platform features and room climate (SCRUM-120 to SCRUM-129) were merged: 1,429 tests, 5,251 assertions, 10 skipped, all passing (21 December 2026, GitHub Actions CI run 50669048743 on `main` at f9e093d). The same totals on `main` at 17e1378, after the audit fixes (PR #112) and before the release for the project show (CI run 50788965281, 21 December 2026): the audit changed CSS, page JavaScript and documents, and added no tests. Update this line once more if tests are added before the hand-in.
 - They run in CI on every pull request, on PHP 8.1 and 8.2 with MariaDB.
 - Every new feature is merged with a regression proof: the new test was shown to fail with the change removed.
 
@@ -272,7 +287,7 @@ Measured with PCOV by the CI coverage job on `main` at f9e093d (1,429 tests, CI 
 | `RuleService` | 97.78% (44 / 45) |
 | `SavingsCalculator` | 97.51% (196 / 201) |
 
-On 19 December 2026, before those features, the whole codebase was at 93.12% (3250 / 3490 lines, 1,087 tests). CI fails a pull request when line coverage drops below 85%, or when `RuleEngine` or `DeviceStateMachine` loses a covered line (`bin/coverage-gate.php`, SCRUM-80). CI also runs PHPStan at level 6 on `src/` and `public/api/`, with no baseline.
+The whole-codebase figure was the same, 91.19% (4345 / 4765), on `main` at 17e1378 (CI run 50788965281, 21 December 2026); the per-class rows above were not re-read for that run. On 19 December 2026, before those features, the whole codebase was at 93.12% (3250 / 3490 lines, 1,087 tests). CI fails a pull request when line coverage drops below 85%, or when `RuleEngine` or `DeviceStateMachine` loses a covered line (`bin/coverage-gate.php`, SCRUM-80). CI also runs PHPStan at level 6 on `src/` and `public/api/`, with no baseline.
 
 NFR-06 is met: the rule engine and state machine are well above 80%.
 
@@ -296,17 +311,30 @@ Run them once more on the lab PC before the demo (`tests/selenium/README.md`).
 ### 5.4 UI check (SCRUM-47)
 Every page was checked with Playwright at 390x844 (phone) and 1920x1080 (lobby screen), as Super Admin and as Admin/Operator. There was no sideways scrolling and no console errors. The fixes are in PR #37.
 
-### 5.4a Showcase site and demo checks
+### 5.4a Website, showcase and demo checks
 - `site/tests/smoke.mjs`: every page of the built site at 390 and 1280 px; fails on console errors, failed requests or sideways scrolling.
 - `site/tests/demo.mjs`: 33 checks of the recorded demo (dashboard, zones, reports, alerts, rules, check-in), including the savings figure and the per-rule split.
 - A content-security check opens every page with the live CSP in light and dark at both widths; any blocked script or style is an error.
 - `tests/rehearsal/dry-run.mjs --offline`: the full 5-minute demo script on a fresh database with every outside host blocked. It passes in about 37 seconds.
+- Audit of the live app, 22 December 2026 (`AUDIT.md` on `chore/audit-22dec`, fixes in PR #119), after the move to cPanel (ADR-6). Every role was used on the live app. A visitor gets 401 from all 21 protected endpoints; a pending account is refused at login ("Account not active"; a deactivated one goes through the same check, `AuthService::login`); an Admin/Operator gets 403 for the clock, the savings run, the users list and sensor keys; the Super Admin opens all 12 app pages. axe-core found no violations on any of the 12 app pages as either role, and no page scrolled sideways in light or dark (as the Super Admin at 375, 768, 1280 and 1920 px, as an Admin/Operator at 375 and 1280 px). After the fixes (English-only appliance names, the phone login form on the first screen, the role shown as "User", bcrypt cost 12, a favicon, meta and social tags, a 404 page) and the new landing page, Lighthouse on the live site scored 99 to 100 in Performance, Accessibility, Best practices and SEO on the landing, login and Eco Board pages, on mobile and desktop. A savings run on the live server took 1.6 seconds and gave the same 30.99 kWh, 20.34 kg CO2 and BDT 247.92 as §6.
+- Repository, design and performance audit, 21 December 2026 ([`AUDIT.md`](../AUDIT.md), PR #112). 20 pages of the live site and of CI's build of `main` were opened at 375, 768, 1280 and 1920 px in light and dark: 320 screenshots, with no console errors, failed requests, sideways scrolling or images without `alt`. axe-core (WCAG 2.0, 2.1 and 2.2 A and AA) found no violations on any of the 20 pages in either theme. Lighthouse scored Accessibility, Best Practices and SEO 100 on all 10 pages it was run on, mobile and desktop. The audit listed 55 items, and the 10 with the best severity-to-effort ratio were fixed:
+  - the Alerts page on the live site did not open the after-hours list, because Cloudflare Pages serves `alerts.html` as `/alerts`;
+  - the dashboard and Eco Board moved while loading (layout shift 0.61 and 0.37 on a phone, down to 0.17 and 0.09);
+  - a lone sixth KPI card;
+  - a header that wrapped to two rows from 761 to 1279 px, and at 1280 px once an alert count showed;
+  - the demo bar cut off on phones;
+  - six hero animations running forever (mobile Lighthouse Performance median 77 to 92 over 7 runs on the home page);
+  - no pressed state on buttons;
+  - this report calling room climate "planned";
+  - repository clean-up.
+
+  The layout-shift fixes are partial: the after-hours banner and the greenest-rooms list still move content when they appear. These checks ran in Chromium only, on the demo copies of the app pages, not on the XAMPP app.
 
 ### 5.5 API tests (Postman)
 [`tests/postman/EcoSync.postman_collection.json`](../tests/postman/README.md) has one folder per API and covers every file under `public/api/`: 229 requests and 529 checks, each endpoint with a success check and error checks for 400, 401, 403 (wrong role and missing CSRF token), 404, 405, 409, 413 and 429. Run with Newman 6.2.3 on a fresh `schema.sql` + `seed.sql` database on 21 December 2026, on `main` with the platform features and room climate: 529 of 529 checks passed. Folder 20 (PR #105) added the 11 platform endpoints: `api/sites.php`, `api/floors.php`, `api/units.php`, `api/appliances.php`, `api/setup.php`, `api/reports/monthly.php`, `api/reports/yearly.php`, `api/schedules.php`, `api/after-hours.php`, `api/solar.php` and `api/solar-readings.php`. The first run, on 19 December 2026, had 184 requests and 427 checks, all passing.
 
 ### 5.5a Security and live-mode checks
-[`docs/testing/live-site-checks.md`](testing/live-site-checks.md) (SCRUM-103): the app in live mode on the laptop (there is no live server) and the showcase site, on a fresh install on 19 December 2026. It covers the demo account's limits, the readings API (401 for a missing, wrong, revoked or other device's key, 413 over 2 KB, 429 over 60 a minute), the seeded password change, the login lockout, 401 without a session, 403 without the CSRF token, and the site's security headers.
+[`docs/testing/live-site-checks.md`](testing/live-site-checks.md) (SCRUM-103): the app in live mode on the laptop (there was no live server then) and the showcase site, on a fresh install on 19 December 2026. The hosted app (ADR-6) sends CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy` and `X-Frame-Options` (not `Permissions-Policy`, which only the showcase sent), redirects HTTP to HTTPS and keeps `.env` and the code out of reach (403 and 404), checked on 22 December 2026. The 19 December checks cover the demo account's limits, the readings API (401 for a missing, wrong, revoked or other device's key, 413 over 2 KB, 429 over 60 a minute), the seeded password change, the login lockout, 401 without a session, 403 without the CSRF token, and the site's security headers.
 
 26 checks, 25 passed, 1 left for a person. One check failed at first: changing a password did not end sessions already signed in with the old one. That was fixed in SCRUM-108 (a session now keeps a digest of the password hash it logged in with, so the next call after a change gets 401) and the check passed on a rerun. The HTTP to HTTPS redirect and HSTS on the site's domain passed after SCRUM-106. SCRUM-103 is Done: the site also sends `X-Frame-Options` and `Permissions-Policy` (PR #89). The one left needs a browser: the securityheaders.com grade (check S4).
 
@@ -319,9 +347,9 @@ Accessibility (SCRUM-81, [accessibility audit](testing/accessibility.md)), 19 De
 - A table cell had no header.
 - Read alerts failed the contrast check.
 
-No screen reader was used; a person should try NVDA or TalkBack once. The Yearly summary page (`yearly.html`, SCRUM-124) was added after the audit and has not been checked yet, and neither have the after-hours banner, the schedule form or the solar panel.
+No screen reader was used; a person should try NVDA or TalkBack once. The Yearly summary page (`yearly.html`, SCRUM-124) was added after the audit. On 21 December 2026 axe-core found no violations on its demo copy, in light and dark (§5.4a), and on the other demo pages, which now show the after-hours banner. That check was automated only: the Yearly page, the after-hours banner, the schedule form and the solar panel have not had the keyboard and 200% zoom pass.
 
-Device run (SCRUM-71, [device matrix](testing/device-matrix.md)), partly run. On 20 December 2026, 6 of the 10 pages (dashboard, zones, reports, alerts, rules, check-in) were run on 2 of the 5 columns, Laptop Chrome at 1280 px and the 1920 px lobby width, in a cloud Chromium on the public live demo. 10 of those 12 cells passed. The 2 that failed were the reports page at both widths: the "Saved by rule" chart showed only 3 of the 8 rule names, so a bar could be read as the wrong rule. That was logged as SCRUM-126 and fixed the same day (bb15df9); the two cells are to be run again. On the rules and reports pages the main button is for the Super Admin only and could not be pressed in the demo. Login, signup, users and the Eco Board need the local app. The acceptance criterion (10 pages on 4 of the 5 devices) is not met yet. **TO FILL** after the rest of the run: the Android, iPhone and Firefox columns and the landscape table on real devices, the four pages that need the local app, the Eco Board read from 3 m and its self-update, the QR check-in from a phone camera, and the rerun of the reports cells.
+Device run (SCRUM-71, [device matrix](testing/device-matrix.md)), partly run. On 20 December 2026, 6 of the 10 pages (dashboard, zones, reports, alerts, rules, check-in) were run on 2 of the 5 columns, Laptop Chrome at 1280 px and the 1920 px lobby width, in a cloud Chromium on the public live demo. 10 of those 12 cells passed. The 2 that failed were the reports page at both widths: the "Saved by rule" chart showed only 3 of the 8 rule names, so a bar could be read as the wrong rule. That was logged as SCRUM-126 and fixed the same day (bb15df9). Both cells passed when run again on 21 December 2026, so all 12 cells run so far pass ([device matrix](testing/device-matrix.md)). On the rules and reports pages the main button is for the Super Admin only and could not be pressed in the demo. Login, signup, users and the Eco Board need the local app. The acceptance criterion (10 pages on 4 of the 5 devices) is not met yet. **TO FILL** after the rest of the run: the Android, iPhone and Firefox columns and the landscape table on real devices, the four pages that need the local app, the Eco Board read from 3 m and its self-update, and the QR check-in from a phone camera.
 
 ### 5.7 User trial
 **TO FILL** from SCRUM-43 (5+ students): the tasks given, completion, problems found, and what was fixed (SCRUM-44, [bug log](testing/bug-log.md)).
@@ -390,31 +418,50 @@ The Reports page after this run, and the lobby Eco Board in the demo at 09:31 (R
 ![Reports page after a savings run](screenshots/reports-desktop-savings.png)
 ![Eco Board with the greenest-rooms leaderboard](presentation/img/ecoboard.png)
 
-## 7. Showcase website
-`ecosync.mahadihasantanmay.com`, on the free Cloudflare Pages tier (approved at G3):
+## 7. The live website
+Since 22 December 2026, **https://ecosync.mahadihasantanmay.com** is the real EcoSync app on the team lead's shared cPanel hosting (ADR-6, SCRUM-138):
+- a landing page at `/` for visitors who are not logged in: what EcoSync does, an animated picture of power flowing from the grid to a building whose rooms light up and go dark, how it decides, the pilot results and who it is for; a logged-in user goes straight to the dashboard;
+- sign-up with approval, the set-up wizard, the dashboard, rooms, rules, reports, alerts, the planner and, for the Super Admin, the Users page, all against the server's database;
+- the public Eco Board;
+- the simulated pilot day, kept running by a cron job every minute (ADR-6).
+
+Checked on the live app after each release: protected pages and endpoints refuse visitors; `.env`, `src/` and `database/` cannot be fetched; the security headers are sent and HTTP goes to HTTPS; a new account is refused until it is approved, then the wizard opens and saves a place; a rule switched lights off at 01:27 simulated time with no page open, moved by the cron alone (the clock went from 00:17:55 to 02:26:18 in two real minutes at 60x); the savings run matches §6. The first upload, from PR #116 at `816486b`, was made on 21 December 2026 and the domain switched to it on 22 December; the audit fixes (`317eb8b`) and the landing page with its animations (`808aa19`) followed the same night, each after CI passed. The animations move only `transform` and `opacity` and stop when the visitor's system asks for reduced motion.
+
+### 7.1 The showcase site, 18 to 21 December 2026
+Before the move, the domain served a showcase on the free Cloudflare Pages tier (ADR-5, approved at G3):
 - the project pages;
 - a recorded demo that runs the real app pages in the browser, with no server;
 - a progress page built from the merged GitHub pull requests.
 
-Live at **https://ecosync.mahadihasantanmay.com** since 18 December 2026, served over HTTPS with a free certificate that Cloudflare renews automatically. A merge to `main` updates only a preview copy. The live site changes only when the Site workflow is run by hand with `target=production`, so every release passes the same check first: the preview is smoke-tested, then approved (G4). The first release was checked at phone (390 px) and desktop (1280 px) widths: all 12 pages loaded with no errors, and the demo's Reports page showed the same 14.62 kWh saving as the real app.
+It went live on 18 December 2026, served over HTTPS with a free certificate that Cloudflare renews automatically. A merge to `main` updates only a preview copy. The live site changes only when the Site workflow is run by hand with `target=production`, so every release passes the same check first: the preview is smoke-tested, then approved (G4). The first release was checked at phone (390 px) and desktop (1280 px) widths: all 12 pages loaded with no errors, and the demo's Reports page showed the same 14.62 kWh saving as the real app.
 
-Since 18 December 2026 the site and the app use the Mono Yellow design in light and dark (SCRUM-95). The landing page explains how EcoSync decides, with a "Try it" widget that follows the real rule engine, and lists every feature with its status from one `features.json`. The project-status page lists each merged pull request once, with its own date.
+The release for the project show (SCRUM-131) went live on 21 December 2026 from `main` at `17e1378`, after the audit fixes (PR #112) and the pitch fixes (PR #111) were merged (Site workflow run 50790715463). The same checks were run on the preview and then on the live domain, in Chromium:
+- sign-up, log in and the set-up wizard;
+- a rule acting during the replay ("Lights off in empty zones");
+- Reports with 30.99 kWh, 20.34 kg CO2 and BDT 247.92 and the "Saved by rule" chart;
+- the monthly and yearly summaries and the Eco Board;
+- the Alerts page opening the after-hours list;
+- 20 pages at 375, 768, 1280 and 1920 px in light and dark (160 screenshots), with no console errors, failed requests or sideways scrolling.
+
+All passed. `main` is frozen until the evening of 26 December 2026 unless a Blocker is found.
+
+The showcase used the Mono Yellow design in light and dark, like the app (SCRUM-95). Its landing page explained how EcoSync decides, with a "Try it" widget that follows the real rule engine, and listed every feature with its status from one `features.json`; its project-status page listed each merged pull request once, with its own date. It is still built by the Site workflow and stays on Cloudflare Pages as a fallback until after the project show; the domain no longer points to it.
 
 ## 8. Development process
-The counts in this section were read from the GitHub API on 19 December 2026 at 05:43 UTC (11:43 in Dhaka) and include every pull request up to #66. Dates are Dhaka time (UTC+6).
+The counts in this section were read from the GitHub API on 21 December 2026 at 11:46 UTC (17:46 in Dhaka) and include every pull request up to #113. The first count, on 19 December 2026 at 05:43 UTC, covered #1 to #66; its figures are given next to the new ones in §8.6. Dates are Dhaka time (UTC+6).
 
 ### 8.1 Sprints
-Work was planned in Jira sprints. Each sprint has a goal, and every member has work in it. Jira holds the official start and end dates; the repository does not. The last column below gives the first and last merge of the pull requests that the repository ties to each sprint (by a sprint name in a title, commit or branch, or by a repository document that places the ticket in the sprint).
+Work was planned in Jira sprints. Each sprint has a goal, and every member has work in it. The Jira dates below were read from the board on 21 December 2026 (Dhaka time). The last column gives the first and last merge of the pull requests that the repository ties to each sprint (by a sprint name in a title, commit or branch, or by a repository document that places the ticket in the sprint).
 
-| Sprint | Goal | Work the repository ties to it | Merged |
-|---|---|---|---|
-| 1-2 | Foundation | PRs #1 to #10: database, security core, sign-up and login, user approval, dashboard and zones pages, live data, PHPUnit and CI. PR #1's schema commit names "Sprint 2 tables" (SCRUM-6). | 16-17 Dec |
-| 3 | Rules, alerts, showcase site | PR #11 ("Sprint 3 tables", SCRUM-25, 30) and #12, which was built on it; the 15 PRs integrated through the `integration/sprint3` branch (#17, #18, #20, #21, #22, #26, #27, #29, #30, #31, #32, #33, #34, #35, #36): state machine, rule engine, rules API and page, alerts, activity feed, energy readings, reports, Eco Board, research figures and the site workflow | 17-18 Dec |
-| 4 | Every rule live, test evidence, redesign | SCRUM-42 and 60 (Postman and manual tests, merged 19 Dec), 81 (accessibility audit, 19 Dec), 71 (device run, partly run on 20 Dec). Work matching the goal: the Mono Yellow redesign, SCRUM-95 (PRs #50, #51, #52), and rules 1 and 2 acting, SCRUM-76 (PR #64) | 18-19 Dec |
-| 5 | Trial, report, presentation | SCRUM-43, 61, 62 and 63 (trial, manual, evidence, video; placed in Sprint 5 by `who-built-what.md`). The user manual (SCRUM-61) was merged on 19 and 20 Dec; the others are not merged yet. PR #59 ("Sprint 5 presentation, viva, demo and report work"). The CR-001 tickets, proposed for Sprint 5 in `site/CR-001-live-app.md`: PRs #60, #61, #62 and #65 | 18-19 Dec, so far |
-| 6 | Stretch, after submission | Nothing merged | |
+| Sprint | Goal | Jira dates (state on 21 Dec) | Work the repository ties to it | Merged |
+|---|---|---|---|---|
+| 1-2 | Foundation | 16 Dec 20:59 to 19 Dec 23:00; closed on 17 Dec 23:25 | PRs #1 to #10: database, security core, sign-up and login, user approval, dashboard and zones pages, live data, PHPUnit and CI. PR #1's schema commit names "Sprint 2 tables" (SCRUM-6). | 16-17 Dec |
+| 3 | Rules, alerts, showcase site | 17 Dec 18:00 to 26 Dec 23:00; closed on 18 Dec 09:58 | PR #11 ("Sprint 3 tables", SCRUM-25, 30) and #12, which was built on it; the 15 PRs integrated through the `integration/sprint3` branch (#17, #18, #20, #21, #22, #26, #27, #29, #30, #31, #32, #33, #34, #35, #36): state machine, rule engine, rules API and page, alerts, activity feed, energy readings, reports, Eco Board, research figures and the site workflow | 17-18 Dec |
+| 4 | Every rule live, test evidence, redesign | 18 Dec 11:00 to 1 Jan 2027 23:00; active | SCRUM-42 and 60 (Postman and manual tests, merged 19 Dec), 81 (accessibility audit, 19 Dec), 71 (device run, partly run on 20 and 21 Dec). Work matching the goal: the Mono Yellow redesign, SCRUM-95 (PRs #50, #51, #52), and rules 1 and 2 acting, SCRUM-76 (PR #64). The platform features SCRUM-110 to SCRUM-126 (12 merged PRs between #81 and #108 name those tickets), the audit fixes (PR #112) and the release for the project show (SCRUM-131, 21 Dec) | 18-21 Dec |
+| 5 | Trial, report, presentation | 2 Jan 2027 09:00 to 9 Jan 2027 23:00; not started | SCRUM-43, 61, 62 and 63 (trial, manual, evidence, video; placed in Sprint 5 by `who-built-what.md`, and moved to Sprint 4 in Jira). The user manual (SCRUM-61) was merged on 19 and 20 Dec; the others are not merged yet. PR #59 ("Sprint 5 presentation, viva, demo and report work"). The CR-001 tickets, proposed for Sprint 5 in `site/CR-001-live-app.md`: PRs #60, #61, #62 and #65 | 18-19 Dec, so far |
+| 6 | Stretch, after submission | 10 Jan 2027 09:00 to 16 Jan 2027 23:00; not started | Nothing merged under this name | |
 
-Pull requests not listed are not tied to a sprint in the repository; Jira holds their sprint. **TO FILL:** the Jira start and end date of each sprint (from the sprint report), and the board and burndown screenshots in the appendix.
+Pull requests not listed are not tied to a sprint in the repository. The two foundation sprints were run as one Jira sprint. Work ran ahead of the plan: on 21 December 2026 the Sprint 5 tickets SCRUM-46, SCRUM-83 to SCRUM-88 and SCRUM-97 to SCRUM-104, and the Sprint 6 tickets SCRUM-90 to SCRUM-94, were already Done, while those sprints had not started. **TO FILL:** the board and burndown screenshots in the appendix.
 
 Dates ahead, as the repository records them: the viva on 5 January 2027 (`who-built-what.md`), Blocker and Major bugs fixed by 6 January 2027 (`docs/testing/bug-log.md`) and the final demo about 9 January 2027 (`site/CR-001-live-app.md`).
 
@@ -449,24 +496,25 @@ Two GitHub Actions workflows run the checks.
 | | Coverage (PHP 8.2, PCOV) | same | `composer coverage`; `bin/coverage-gate.php` fails below 85% of lines, or when `RuleEngine` or `DeviceStateMachine` loses a covered line; uploads the HTML and Clover report |
 | | PHPStan | same | `composer analyse`: level 6 on `src/` and `public/api/` (`phpstan.neon`), no baseline |
 | Site (`site.yml`) | Build and test | pull requests and pushes to `main` that touch `site/`, `public/`, `docs/demo-script.md`, `docs/diagrams/`, `composer.json` or the workflow; manual runs | records the progress page from merged PRs, builds the site, runs the Playwright smoke and demo tests, uploads `site/dist` |
-| | Deploy to Cloudflare Pages | `main` only, never a pull request | a push updates the preview; a manual run with `target=production` updates the live site |
+| | Deploy to Cloudflare Pages | `main` only, never a pull request | a push updates the preview; a manual run with `target=production` updated the live site until 22 December 2026. Since then the domain points to the cPanel app (ADR-6), released by uploading a zip from `deploy/cpanel/build-zip.sh` after CI passes |
 
 ### 8.6 Numbers from GitHub
-Read from the GitHub REST API (`pulls`, `pulls/{n}/reviews`, `pulls/{n}/comments`, `issues/{n}/comments`, `actions/workflows/{file}/runs`) on 19 December 2026, 05:43 UTC.
+Read from the GitHub REST API (`pulls`, `pulls/{n}/reviews`, `pulls/{n}/comments`, `issues/{n}/comments`, `actions/workflows/{file}/runs`) on 21 December 2026, 11:46 UTC. The figures of 19 December 2026 follow "19 Dec:" in brackets.
 
 | Measure | Count |
 |---|---|
-| Pull requests opened | 66 (#1 to #66) |
-| Merged | 64: 63 into `main`, and #8 into the `feat/dashboard-page` branch, which reached `main` through #7 |
-| Closed without merging | 2 (#13, #42) |
-| Merged into `main` per day | 16 Dec: 5; 17 Dec: 9; 18 Dec: 42; 19 Dec: 7 (up to 11:39) |
-| Pull requests by GitHub account | `mahadi2002` 59, `masudsarrowar` 5, `rohana-1` 2 |
-| Formal GitHub reviews | 3, on 2 pull requests: #6 (approved) and #64 (changes requested, then approved) |
-| Review comments | 0 inline comments; 2 conversation comments on 2 pull requests |
-| CI workflow runs | 147: 139 passed, 8 failed |
-| Manual Site workflow runs on `main` | 13, all passed (the API does not show which were preview and which production) |
+| Pull requests opened | 113 (#1 to #113) (19 Dec: 66) |
+| Merged | 106: 105 into `main`, and #8 into the `feat/dashboard-page` branch, which reached `main` through #7 (19 Dec: 64) |
+| Closed without merging | 6 (#13, #42, #80, #83, #88, #103) (19 Dec: 2) |
+| Open | 1 (#113, the user trial results) |
+| Merged into `main` per day | 16 Dec: 5; 17 Dec: 9; 18 Dec: 42; 19 Dec: 24; 20 Dec: 12; 21 Dec: 13 (up to 17:46) |
+| Pull requests by GitHub account | `mahadi2002` 105, `masudsarrowar` 5, `rohana-1` 2, `nushrat-shormi-2002` 1 (19 Dec: 59, 5, 2, 0) |
+| Formal GitHub reviews | 6, on 5 pull requests: #6 (approved), #64 (changes requested, then approved), #111 and #112 (commented), #113 (changes requested) (19 Dec: 3, on 2) |
+| Review comments | 0 inline comments; 12 conversation comments on 11 pull requests (19 Dec: 0; 2 on 2) |
+| CI workflow runs | 275: 264 passed, 11 failed (19 Dec: 147: 139 passed, 8 failed) |
+| Manual Site workflow runs on `main` | 36, all passed (19 Dec: 13; the API does not show which were preview and which production) |
 
-GitHub's review feature was used on 2 of the 64 merged pull requests; any other review is not recorded in GitHub. Seven production releases were recorded on SCRUM-74 by 18 December 2026; each was checked on a preview first (§7).
+GitHub's review feature was used on 4 of the 106 merged pull requests; any other review is not recorded in GitHub. Some reviews happened outside it: PR #100 says in its merge commit that the review was delegated through Masud and is in the PR comments. PRs #111 and #112 were merged on 21 December 2026 with the repository owner's admin bypass of the one-approval rule, because GitHub does not let an author approve their own pull request and the release for the project show was due. Each had green CI and a review comment written with Claude Code and posted from the team lead's account, so neither had an independent human review. Seven production releases were recorded on SCRUM-74 by 18 December 2026, and the release of 21 December 2026 on SCRUM-131; each was checked on a preview first (§7).
 
 ## 9. Evaluation against the goals
 Status is **Met** when the code is on `main` and a test or check shows it, **Partly met** when part of the requirement is missing or depends on something outside the repository, **Not met** when it was dropped, and **Not yet evaluated** when the measurement belongs to a test run that has not happened. Test files are in `tests/`; a name after `::` is one test.
@@ -527,20 +575,21 @@ Status is **Met** when the code is on `main` and a test or check shows it, **Par
 
 | Commitment | Evidence | Status |
 |---|---|---|
-| CR-001: the website becomes the live app on a free server | App-side work merged (PRs #61, #62); server dropped on 19 December 2026 (`site/CR-001-live-app.md`) | Not met: no free Oracle capacity, and the team chose not to pay. The website stays the static showcase (ADR-5) |
-| Showcase website online | `https://ecosync.mahadihasantanmay.com` since 18 December 2026 (§7) | Met |
+| CR-001: the website becomes the live app on a free server | App-side work merged (PRs #61, #62); the Oracle server dropped on 19 December 2026 (`site/CR-001-live-app.md`); the app hosted on 22 December 2026 on shared cPanel hosting the team lead already pays for (ADR-6, SCRUM-138) | Met differently: the website is the live app, on existing hosting instead of a free VM, so live mode's MQTT bridge does not run there (§10) |
+| Website online | The showcase from 18 December 2026; the real app from 22 December 2026, at `https://ecosync.mahadihasantanmay.com` (§7) | Met |
 
 In total, 23 of the 25 functional requirements are met and 2 are partly met (FR-03, FR-09). Of the 7 non-functional requirements, 5 are met, 1 is partly met (NFR-04) and 1 is not yet evaluated (NFR-02).
 
 ## 10. Limitations and future work
-- Real devices are supported but not yet installed: sensors can report over HTTPS or MQTT and plugs can be switched over MQTT, tested with a local broker only. The app is not hosted online: Oracle Always Free had no capacity in our home region, so the live app runs on the lab laptop and the website replays a recorded day. The server kit (`site/SERVER.md`) is ready for anyone who hosts it later.
+- Real devices are supported but not yet installed: sensors can report over HTTPS or MQTT and plugs can be switched over MQTT, tested with a local broker only. The hosted app (ADR-6) accepts sensor readings over HTTPS, but shared hosting allows no long-running process, so the MQTT bridge, and with it switching real plugs, needs a VPS (the kit is in `deploy/` and `site/SERVER.md`). On the host the simulated clock moves in one-minute cron steps between page loads.
+- The upload kit, the clock's cron script, the audit fixes and the landing page that the live site runs are in PRs #116 and #119; they reach `main` after the freeze ends on the evening of 26 December 2026.
 - Rule 2's saving is estimated from the setpoint (6% per °C), not measured. Rule 1's saving is mostly charging moved out of the evening: the car leaves with less charge.
 - Rooms are sensed for occupancy, temperature, CO2 and PM2.5, and devices for power; humidity and light level are not read (§3.5). No real room sensor has been tried: the pilot day's climate comes from the scenario file (SCRUM-123).
 - The platform holds any number of places, but only the UIU pilot has been run and measured. The simulation plays scenario rows for the pilot site only. There are three scenario days (weekday, exam week, holiday; SCRUM-82). Their occupancy and loads are modelled from the UIU calendar and routine, not measured (`docs/research-figures.md`).
-- The scenario's grid carbon and sunshine values are illustrative; their sources are being checked (SCRUM-72).
+- The scenario's hourly grid carbon and sunshine values are illustrative. The source check (SCRUM-72, 19 December 2026) found no published hourly grid carbon for Bangladesh, so the 680 g/kWh evening value is a modelled figure. For comparison, Ember's lifecycle average for 2025 is 696 g/kWh, and the app's 550 g/kWh default is below every recent average (`docs/research-figures.md`), so the CO2 savings are on the low side.
 - Live grid carbon needs an Electricity Maps API key, and the team has none: SCRUM-19 and SCRUM-20 record that the API is now paid-only. Without a key the app uses the sample value in `scenarios/fallback-external.json` (550 g/kWh, marked as estimated and not live). Weather from Open-Meteo stays live.
 - Every approved user sees every place: a separate view for each tenant, where a tenant sees only their own unit and the manager the whole building, is not built. Only changing a place is limited to its creator and the Super Admin, not seeing it.
-- The dashboard still shows the ON/OFF switch for devices in a place another user created; pressing it is refused by the server with a message (SCRUM-125). The device form on the Zones page lists every room, including rooms the user may not add devices to; the server refuses those too.
+- Devices in a place another user created are view only: since SCRUM-129 (PR #100) the dashboard shows their switches locked, with a "View only" note, and the device form on the Rooms page lists only the rooms the user may add devices to. The server still refuses such changes on its own (SCRUM-125), so the lock is a convenience, not the protection.
 - Schedules use one sunset and sunrise for the whole app, from `LAT` and `LON` in `.env`, not each place's own location. Schedules are not part of the savings replay.
 - After-hours alerts reach a person only while an app page is open (the banner, or a browser notification with permission). A notification for a closed page (web push) is not built.
 - The solar figures are estimates unless an inverter sends readings, and no real inverter has been tried. Inverter readings are stored on the real clock, so they line up with the reports only in live mode.
@@ -549,7 +598,85 @@ In total, 23 of the 25 functional requirements are met and 2 are partly met (FR-
 - After the course: a real smart plug (the checklist is in `docs/real-devices.md`), the tenant view, an always-on server, brand clouds such as Tuya (devices are reached over MQTT today), and our own sensors and plugs.
 
 ## 11. References
-See `docs/research-figures.md`, section "References". **TO FILL:** Nushrat verifies those links (SCRUM-72) before they are copied here.
+Copied unchanged from `docs/research-figures.md`, where every link was opened on 19 December 2026 and the quoted value compared with the page (SCRUM-72). The numbers in brackets in `docs/research-figures.md`, such as [1], refer to this list.
+
+[1] Ember and Our World in Data, "Carbon intensity of electricity generation," Our World in Data, 2026. [Online]. Available: https://ourworldindata.org/grapher/carbon-intensity-electricity (accessed Dec. 19, 2026).
+
+[2] Climate Analytics, "What is Bangladesh's pathway to limit global warming to 1.5°C? Power sector," 1.5°C National Pathway Explorer. [Online]. Available: https://1p5ndc-pathways.climateanalytics.org/countries/bangladesh/sectors/power (accessed Dec. 19, 2026).
+
+[3] IFI Technical Working Group on GHG Accounting, "IFI Dataset of Default Grid Factors v.2.0," UNFCCC, Jul. 2019. [Online]. Available: https://unfccc.int/sites/default/files/resource/Harmonized_Grid_Emission_factor_data_set.pdf (accessed Dec. 19, 2026).
+
+[4] Ember, "Bangladesh," Ember, Apr. 21, 2026. [Online]. Available: https://ember-energy.org/countries-and-regions/bangladesh/ (accessed Dec. 19, 2026).
+
+[5] International Energy Agency, "Emission Factors: Database Documentation (2023 edition)," IEA, 2023. [Online]. Available: https://www.iea.org/files/bf862218-7fd8-4637-aca6-5a347b6ca4f1/IEA_Methodology_Emission_Factors_2023.pdf (accessed Dec. 19, 2026).
+
+[6] Institute for Global Environmental Strategies, "List of Grid Emission Factors," version 11.5, IGES, Oct. 2024. [Online]. Available: https://www.iges.or.jp/en/pub/list-grid-emission-factor/en (accessed Dec. 19, 2026).
+
+[7] Dhaka Power Distribution Company, "Tariff rates" (in Bengali), DPDC, 2026. [Online]. Available: https://dpdc.gov.bd/pages/static-pages/6922de6f933eb65569e1a9c4 (accessed Dec. 19, 2026).
+
+[8] Dhaka Electric Supply Company, "Electricity tariff" (in Bengali), DESCO, 2026. [Online]. Available: https://desco.gov.bd/pages/static-pages/6ad05ce93c97e6c4ab6519c9 (accessed Dec. 19, 2026).
+
+[9] Power Division, Ministry of Power, Energy and Mineral Resources, "Retail electricity tariff, S.R.O. No. 43-Act/2024" (in Bengali), Bangladesh Gazette, Feb. 29, 2024 (copy hosted by DPDC). [Online]. Available: https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dpdc/2024/12/2d1ad3cbf47f4f9697d2ea29b43950be.pdf (accessed Dec. 19, 2026).
+
+[10] Haier Pakistan, "HSU-18HPM012SDC air conditioner specifications," Haier. [Online]. Available: https://www.haier.com/pk/air-conditioners/hsu-18hpm012sdc-w--t3.shtml (accessed Dec. 19, 2026).
+
+[11] Panasonic India, "CS/CU-XU24YKYF specifications," Panasonic. [Online]. Available: https://www.panasonic.com/in/consumer/air-conditioners/split-ac/cs-cu-xu24ykyf.specs.html (accessed Dec. 19, 2026).
+
+[12] Signify, "Ecofit LEDtube 1200mm 18W 765 T8 G13," product leaflet, Feb. 24, 2026. [Online]. Available: https://www.signify.com/api/assets/v1/file/Signify/content/929003662608_EU.en_AA.PROF.FP/Ledtube_DE__1200mm_18W_765_T8_G13.pdf (accessed Dec. 19, 2026).
+
+[13] Epson, "PowerLite 1224/1284 electrical specifications," Epson support. [Online]. Available: https://files.support.epson.com/docid/cpd4/cpd42653/source/specifications/reference/pl1224_1284/spex_electrical_pl1224_1284.html (accessed Dec. 19, 2026).
+
+[14] Dell, "OptiPlex XE3 product compliance sheet," Dell (copy hosted by the Colorado Secretary of State). [Online]. Available: https://coloradosos.gov/pubs/elections/VotingSystems/DVS-DemocracySuite517/documentation/DellOptiplexXE3Compliance.pdf (accessed Dec. 19, 2026).
+
+[15] University of Pennsylvania Information Systems & Computing, "Computer power usage," ISC. [Online]. Available: https://www.isc.upenn.edu/node/1441 (accessed Dec. 19, 2026).
+
+[16] Dell Technologies, "More compute, fewer watts: the PowerEdge R770 vs. the R760," Dell InfoHub, 2026. [Online]. Available: https://www.dell.com/en-us/infohub/articles/more-compute-fewer-watts-the-poweredge-r770-vs-the-r760 (accessed Dec. 19, 2026).
+
+[17] Cisco, "Cisco Catalyst 2960-X and 2960-XR Series Switches data sheet," Cisco. [Online]. Available: https://www.cisco.com/en/US/prod/collateral/switches/ps5718/ps12995/data_sheet_c78-728232.html (accessed Dec. 19, 2026).
+
+[18] Office for Zero Emission Vehicles, "Residential chargepoints: minimum technical specification," GOV.UK, Aug. 2, 2023. [Online]. Available: https://www.gov.uk/guidance/residential-chargepoints-minimum-technical-specification (accessed Dec. 19, 2026).
+
+[19] A. A. Williams, B. A. Atkinson, K. Garbesi, E. Page, and F. M. Rubinstein, "Lighting controls in commercial buildings," LEUKOS, vol. 8, no. 3, 2012, doi: 10.1582/LEUKOS.2012.08.03.001. [Online]. Available: https://eta-publications.lbl.gov/publications/meta-analysis-energy-savings-lighting-controls-commercial-buildings (accessed Dec. 19, 2026).
+
+[20] J. Zhang, R. G. Lutes, G. Liu, and M. R. Brambley, "Energy savings for occupancy-based control (OBC) of variable-air-volume (VAV) systems," Pacific Northwest National Laboratory, Richland, WA, USA, Rep. PNNL-22072, Jan. 2013. [Online]. Available: https://pnnldoc.pnnl.gov/main/publications/external/technical_reports/pnnl-22072.pdf (accessed Dec. 19, 2026).
+
+[21] W. Wang, J. Zhang, M. R. Brambley, and B. Futrell, "Performance simulation and analysis of occupancy-based control for office buildings with variable-air-volume systems," Energies, vol. 13, no. 15, Art. no. 3756, 2020, doi: 10.3390/en13153756. [Online]. Available: https://www.pnnl.gov/publications/performance-simulation-and-analysis-occupancy-based-control-office-buildings-variable (accessed Dec. 19, 2026).
+
+[22] G. Lin, A. Casillas, M. Sheng, and J. Granderson, "Performance evaluation of an occupancy-based HVAC control system in an office building," Energies, vol. 16, no. 20, Art. no. 7088, Oct. 2023, doi: 10.3390/en16207088. [Online]. Available: https://www.mdpi.com/1996-1073/16/20/7088 (accessed Dec. 19, 2026).
+
+[23] M. D. Sohn et al., "Occupancy-based energy management in buildings: final report to sponsors," Lawrence Berkeley National Laboratory, Berkeley, CA, USA, Rep. LBNL-3693E, Jun. 2010. [Online]. Available: https://eta-publications.lbl.gov/publications/occupancy-based-energy-management (accessed Dec. 19, 2026).
+
+[24] Z. Pang, Z. O'Neill, Y. Chen, J. Zhang, H. Cheng, and B. Dong, "Adopting occupancy-based HVAC controls in commercial building energy codes: analysis of cost-effectiveness and decarbonization potential," Applied Energy, vol. 349, 2023. [Online]. Available: https://www.pnnl.gov/publications/adopting-occupancy-based-hvac-controls-commercial-building-energy-codes-analysis-cost (accessed Dec. 19, 2026).
+
+[25] Sustainable and Renewable Energy Development Authority, "Benchmark energy consumption for government offices in Bangladesh," SREDA, Dhaka. [Online]. Available: https://sreda.portal.gov.bd/sites/default/files/files/sreda.portal.gov.bd/notices/406c33a6_d18f_4e16_82f8_1c0ff09532be/2025-03-27-08-34-b0be481dde5455ef9e0bcc6c799197af.pdf (accessed Dec. 19, 2026).
+
+[26] Ministry of Power, Government of India, "Frequently asked questions on BEE recommendations on temperature setting of air conditioners," Press Information Bureau, Jun. 29, 2018. [Online]. Available: https://pib.gov.in/PressReleasePage.aspx?PRID=1537124 (accessed Dec. 19, 2026).
+
+[27] S. Gokarakonda, C. van Treeck, R. Rawal, and S. Thomas, "Energy performance of room air-conditioners and ceiling fans in mixed-mode buildings," Energies, vol. 16, no. 19, Art. no. 6807, Sep. 2023, doi: 10.3390/en16196807. [Online]. Available: https://mdpi.com/1996-1073/16/19/6807 (accessed Dec. 19, 2026).
+
+[28] T. Hoyt, E. Arens, and H. Zhang, "Extending air temperature setpoints: simulated energy savings and design considerations for new and retrofit buildings," Building and Environment, 2014, doi: 10.1016/j.buildenv.2014.09.010. [Online]. Available: https://escholarship.org/uc/item/13s1q2xc (accessed Dec. 19, 2026).
+
+[29] Siemens, "Desigo CC building management platform," Siemens. [Online]. Available: https://www.siemens.com/global/en/products/buildings/automation/desigo/building-management/desigo-cc.html (accessed Dec. 19, 2026).
+
+[30] Pacific Northwest National Laboratory, "Eclipse VOLTTRON," PNNL. [Online]. Available: https://www.pnnl.gov/volttron (accessed Dec. 19, 2026).
+
+[31] B. Merema, "Open-source energy management systemen" (in Dutch), VOLTA, Jul. 2025. [Online]. Available: https://volta-org.be/media/0einnd13/open-source-ems.pdf (accessed Dec. 19, 2026).
+
+[32] United International University, "Academic calendar, Spring 2026 trimester, undergraduate programs (revised)," UIU, 2026. [Online]. Available: https://www.uiu.ac.bd/wp-content/uploads/2026/02/Revised-Academic-Calendar-UG-261-12.5.26.pdf (accessed Dec. 19, 2026).
+
+[33] United International University, "Academic calendar, Summer 2026 trimester, undergraduate programs," UIU, 2026. [Online]. Available: https://www.uiu.ac.bd/wp-content/uploads/2026/06/Academic-Calendar_262_Undergraduate-Programs.pdf (accessed Dec. 19, 2026).
+
+[34] United International University, "Academic calendar, Fall 2026 trimester, undergraduate programs (revised)," UIU, 2026. [Online]. Available: https://www.uiu.ac.bd/wp-content/uploads/2026/10/Revised-Academic-Calendar_263_26.10.26.pdf (accessed Dec. 19, 2026).
+
+[35] United International University, "Academic calendar, Fall 2025 trimester, undergraduate programs (revised)," UIU, 2026. [Online]. Available: https://www.uiu.ac.bd/wp-content/uploads/2025/10/Revised-Academic-Calendar-UG-253-3.1.26.pdf (accessed Dec. 19, 2026).
+
+[36] UIU Department of Data Science, "Exam routine template, Spring 2026," UIU, 2026. [Online]. Available: https://datascience.uiu.ac.bd/wp-content/uploads/sites/11/2026/01/Exam-Routine-Template_-Spring-2026.pdf (accessed Dec. 19, 2026).
+
+[37] P. Joshi et al., "Modeling the least-cost operation of Bangladesh's electricity grid with higher levels of renewable energy," National Renewable Energy Laboratory, Golden, CO, USA, NREL/PR-7A40-92309, Jan. 2025. [Online]. Available: https://nrel.gov/docs/fy25osti/92309.pdf (accessed Dec. 19, 2026).
+
+[38] Bangladesh Power Development Board, "Annual report 2022-23," BPDB, Dhaka, 2023. [Online]. Available: https://bpdb.portal.gov.bd/sites/default/files/files/bpdb.portal.gov.bd/page/771c9a89_a06c_4c2f_9b8c_699d17ed769a/2024-01-09-11-54-9f8a57197b00016ccc7cbf5301b83957.pdf (accessed Dec. 19, 2026).
+
+[39] A. M. A. Huq, "Global solar radiation on horizontal surface in Dhaka for April 90 to March 91," Journal of Mechanical Engineering Research and Developments, vol. 16, pp. 41-46, 1993. [Online]. Available: https://jmerd.me.buet.ac.bd/archive/volume_16/JMERD_paper_vol_16_page_41-46.pdf (accessed Dec. 19, 2026).
 
 ## Appendix
 - **User manual** ([`docs/user-manual.md`](user-manual.md), SCRUM-61): a step-by-step guide for the Super Admin, Admin/Operators
