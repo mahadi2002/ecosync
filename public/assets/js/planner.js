@@ -4,7 +4,7 @@
 // POST api/savings/whatif.php (SCRUM-83), which replays the day and changes nothing.
 // "Turn these rules on" is for the Super Admin; the server checks the role again.
 const $ = (id) => document.getElementById(id);
-const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
+const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'User' };
 const fmt = (n, digits) => Number(n).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 let me = null;

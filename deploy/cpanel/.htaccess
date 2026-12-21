@@ -3,6 +3,9 @@
 Require all granted
 Options -Indexes
 
+# A missing page gets the app's own 404 page, not Apache's.
+ErrorDocument 404 /404.html
+
 # Send plain http:// visitors to https:// (the session cookie is Secure).
 <IfModule mod_rewrite.c>
     RewriteEngine On

@@ -12,9 +12,7 @@ use UnexpectedValueException;
  * auto_off_safe: false for anything a rule must never switch off (a fridge, a medical device), which
  * makes a device created from it safety-critical. The values are typical, not measured.
  *
- * name_bn is the Bangla name where one is given (SCRUM-120: the wizard's search matches either name).
- *
- * @phpstan-type Appliance array{key: string, name: string, name_bn: ?string, category: string, typical_watts: int, label_hint: string, auto_off_safe: bool}
+ * @phpstan-type Appliance array{key: string, name: string, category: string, typical_watts: int, label_hint: string, auto_off_safe: bool}
  */
 final class ApplianceCatalogue
 {
@@ -122,10 +120,6 @@ final class ApplianceCatalogue
         if (!is_string($name) || trim($name) === '' || mb_strlen($name) > 100) {
             throw new UnexpectedValueException("$where needs a name of 1 to 100 characters.");
         }
-        $nameBn = $entry['name_bn'] ?? null;
-        if ($nameBn !== null && (!is_string($nameBn) || trim($nameBn) === '' || mb_strlen($nameBn) > 100)) {
-            throw new UnexpectedValueException("$where has a name_bn that is not 1 to 100 characters.");
-        }
         $category = $entry['category'] ?? null;
         if (!is_string($category) || !DeviceCategories::isKnown($category)) {
             throw new UnexpectedValueException("$where has an unknown category.");
@@ -144,7 +138,6 @@ final class ApplianceCatalogue
         return [
             'key' => $key,
             'name' => $name,
-            'name_bn' => $nameBn,
             'category' => $category,
             'typical_watts' => $watts,
             'label_hint' => $hint,

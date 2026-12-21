@@ -91,14 +91,14 @@ any building, office, home or society. Our first pilot is one UIU campus floor."
 2. Main window: F5, **Approve** on Demo Operator. "Demo Operator was approved."
 3. Private window: **Log in** with the same email and password. The **Set up a place** page opens.
 4. **Home**, then **One room**, **Next**. Name `My bedroom`, **Next**.
-5. Appliances: type `ফ্যান` in **Find an appliance** and pick **Ceiling fan**. **Add an appliance to My bedroom**,
+5. Appliances: type `fan` in **Find an appliance** and pick **Ceiling fan**. **Add an appliance to My bedroom**,
    type `LED` and pick **LED bulb**. Set **Hours a day** (8 for the fan). Each row shows its kWh a day.
 6. **Next** to the Summary: kWh a day, kWh a month and the monthly bill. **Save my place**. "Your place is saved".
    **Finish**.
 
 **Say:** "Anyone can sign up, and the Super Admin approves the account. On the first login, EcoSync opens the set-up
-wizard. I pick a home, just one room, and add a ceiling fan and an LED bulb from a list of 93 appliances. The search
-works in English or Bangla. The watts start at the typical value, or I type them from the label. Before saving, I
+wizard. I pick a home, just one room, and add a ceiling fan and an LED bulb from a list of 93 appliances. I type fan
+and the list narrows to fans. The watts start at the typical value, or I type them from the label. Before saving, I
 see the estimate for a day, a month and the bill."
 
 ### 4. Your own devices: switch and schedule (1:15 to 1:40), Rohana

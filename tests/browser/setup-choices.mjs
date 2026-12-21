@@ -5,7 +5,7 @@
 //   1. "One room": the rooms step is skipped, and saving makes exactly one room, named like the place;
 //   2. "Something else" called "Mosque": the dashboard heading reads "Central Mosque · Mosque";
 //   3. typing "fan" in an appliance's search leaves only fan items in its list, on the first keystroke
-//      after the word is complete, and the Bangla "ফ্যান" finds the same items;
+//      after the word is complete, and every option is shown in English only;
 //   4. every step fits a 390 px phone with no sideways scroll; the page logs no errors.
 // Each run adds two accounts and two places; re-import schema.sql and seed.sql to clean up.
 import { createRequire } from 'node:module';
@@ -87,17 +87,14 @@ try {
   await search.pressSequentially('fan');
   const names = await list.locator('option:not([disabled])').allTextContents();
   check(names.length >= 7 && names.every((n) => /fan/i.test(n)), `"fan" leaves only fans: ${names.join(' | ')}`);
-  await search.fill('ফ্যান');
-  await search.dispatchEvent('input');
-  const bangla = await list.locator('option:not([disabled])').count();
-  check(bangla >= 5, `"ফ্যান" finds fans by their Bangla names (${bangla})`);
+  check(names.every((n) => !/[\u0980-\u09FF]/.test(n)), 'appliance names are English only');
   await search.fill('nothing like this');
   await search.dispatchEvent('input');
   check(/No match/.test(await room.textContent('#appliances-area .search-count')), 'a search with no match says so');
   await search.fill('');
   await search.dispatchEvent('input');
   await noSidewaysScroll(room, 'one room, appliances');
-  step('search: "fan" and "ফ্যান" narrow the list; a miss says so');
+  step('search: "fan" narrows the list, names are English only; a miss says so');
 
   await next(room);
   await room.waitForSelector('#step-5:not([hidden])');
