@@ -34,6 +34,11 @@ final class SimulationEngine
     public const SPEEDS = [1, 10, 60];
     /** A tab that slept for a minute must not jump the clock by an hour at 60x. */
     public const MAX_REAL_SECONDS_PER_TICK = 5.0;
+    /**
+     * bin/sim-tick.php, run by cron every minute on shared hosting, may count up to two minutes, so
+     * the day keeps playing with no dashboard open and one late cron run is still caught up.
+     */
+    public const MAX_REAL_SECONDS_PER_CRON_TICK = 120.0;
     public const DEFAULT_STEP_MINUTES = 15;
     private const DAY_SECONDS = 86_399;
 
@@ -65,24 +70,26 @@ final class SimulationEngine
     }
 
     /**
-     * Advances the clock if it is running. Called by the dashboard every second.
+     * Advances the clock if it is running. Called by the dashboard every second, counting at most
+     * MAX_REAL_SECONDS_PER_TICK, and by bin/sim-tick.php from cron with MAX_REAL_SECONDS_PER_CRON_TICK.
+     * Time is counted from the last tick of either, so the two together never count a second twice.
      *
      * @return array<string, mixed>
      */
-    public function tick(): array
+    public function tick(float $maxRealSeconds = self::MAX_REAL_SECONDS_PER_TICK): array
     {
         if ($this->live) {
             return $this->liveTick();
         }
         $now = ($this->clock)();
-        return $this->inTransaction(function (array $s) use ($now): array {
+        return $this->inTransaction(function (array $s) use ($now, $maxRealSeconds): array {
             if (!$s['running']) {
                 return [$s, [], false];
             }
             $realSeconds = $s['last_tick_real'] === null
                 ? 0.0
                 : self::secondsBetween(new DateTimeImmutable($s['last_tick_real']), $now);
-            $simSeconds = (int) floor(min(max($realSeconds, 0.0), self::MAX_REAL_SECONDS_PER_TICK) * $s['speed']);
+            $simSeconds = (int) floor(min(max($realSeconds, 0.0), $maxRealSeconds) * $s['speed']);
             $s['last_tick_real'] = $now->format('Y-m-d H:i:s.v');
             return $this->advance($s, $simSeconds);
         });

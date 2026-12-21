@@ -234,6 +234,8 @@ The lobby Eco Board (`ecoboard.html`, `GET api/public/ecoboard.php`) shows the g
 
 The page that runs the simulation calls `POST /api/simulation/tick.php` once a second while it plays. Only one tab should do this; other screens read `GET /api/simulation/control.php`.
 
+On shared hosting (SCRUM-138, `docs/deploy-cpanel.md`) the cron job `php bin/sim-tick.php`, every minute, keeps a playing day moving when no dashboard is open: it calls the same `tick()` but counts up to 2 real minutes (`SimulationEngine::MAX_REAL_SECONDS_PER_CRON_TICK`) instead of 5 seconds. Time is counted from the last tick of either, so cron and open dashboards never count a second twice. Paused, day over or `APP_MODE=live`: it changes nothing.
+
 | Call | Body | Does |
 |---|---|---|
 | `GET /api/simulation/control.php` | | Current clock, speed, occupancy |
