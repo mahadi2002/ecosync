@@ -4,7 +4,7 @@
 // SCRUM-129: users see "rooms"; the code keeps the name zone.
 // Every check here is for convenience; the server validates again (rated_watt 1-20000, enums, roles).
 const $ = (id) => document.getElementById(id);
-const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
+const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'User' };
 const TYPE_NAMES = { CLASSROOM: 'Classroom', LAB: 'Lab', OFFICE: 'Office', HOME_ROOM: 'Home room', EV_BAY: 'EV bay' };
 const CATEGORY_NAMES = {
   HVAC: 'HVAC',
