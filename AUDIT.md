@@ -127,3 +127,27 @@ together keeps the report and the pitch true.
 
 **Phase 4 notes:** R1 waits for the freeze to end. R2 deletes live data and R7 is a push, so each needs its own yes.
 Every code fix (C1-C4, D2-D4, P2, S1) needs a new upload zip and a redeploy to cPanel, which needs a yes (G4).
+
+## Phase 4 results (22 December 2026)
+
+Fixed in PR #119 (`fix/audit-22dec`, on top of PR #116), one commit per item; CI green (PHPUnit 8.1 and 8.2,
+coverage, PHPStan, site build and its browser tests). Deployed to the live cPanel app from 317eb8b the same night
+(upload zip, extract over the app folder, cPanel's PHP handler and log path put back).
+
+| # | Status | Evidence on the live app after the deploy |
+|---|---|---|
+| C1, T2 | Fixed | server catalogue: 93 items, 0 `name_bn`, 0 Bengali characters; `setup.js` has no `name_bn`; pitch (PR #117) types `fan` |
+| D2 | Fixed | phone login form at 150 px instead of 461 px (375 px wide) |
+| P2 | Fixed | Lighthouse mobile CLS: login 0.165 → 0, Eco Board 0.147 → 0.045 |
+| C3 | Fixed | live `dashboard.js`: `ADMIN: 'User'` |
+| C2 | Fixed | cost 12, rehash at login; CI caught that the rehash first broke the session stamp (fixed in 6454efb, with a test) |
+| D3, A2 | Fixed | `/nope-404` and `/deep/nope.html` → 404 with the app's page, `lang="en"`; axe: 0 violations |
+| D4 | Fixed | `/favicon.svg`, `/favicon-32.png` → 200; no favicon 404 in the console |
+| S1, S2 | Fixed | meta description on every page, 8 Open Graph tags on login, sign-up and Eco Board; `/robots.txt` → 200 |
+| C4 | Fixed | sensor keys asked for only as the Super Admin |
+| Lighthouse | — | login, sign-up, Eco Board, mobile and desktop: Performance, Accessibility, Best practices and SEO **100** each (were 93-100 / 100 / 96 / 90) |
+
+**Still open:** R1 (merge #116 and #119 after the freeze), R2 and R7 (need their own yes), P1 (Rooms page CLS 0.363:
+needs a logged-in measurement), D1 (a landing page), T1 (the report's deployment chapters), D5, D6, D7, C6, C7, P3,
+A3. New, low: opening `/dashboard.html` logged out logs one or two 401s (`alerts.php`, `solar.php`) while the page is
+already redirecting to the login; a timing race in `nav-alerts.js` and `solar.js`, not from this deploy.
