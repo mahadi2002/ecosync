@@ -151,7 +151,9 @@ coverage, PHPStan, site build and its browser tests). Deployed to the live cPane
 | D1 | Fixed (efa04c9) | landing page at `/` for visitors; Lighthouse mobile 99/100/100/100, desktop 100 in all four |
 | Lighthouse | — | login, sign-up, Eco Board, mobile and desktop: Performance, Accessibility, Best practices and SEO **100** each (were 93-100 / 100 / 96 / 90) |
 
-**Still open:** R1 (merge #116 after the freeze; #119 is merged into it), D5, D6, D7, C6, C7, P3,
+**R1 done:** #116 (with #119 in it), #114, #117 and #118 were merged into `main` on 22 December 2026 at 04:11-04:12 Dhaka time; `main`'s app code is identical to the live server (`55837d7`).
+
+**Still open:** D5, D6, D7, C6, C7, P3,
 A3. New, low: opening `/dashboard.html` logged out logs one or two 401s (`alerts.php`, `solar.php`) while the page is
 already redirecting to the login; a timing race in `nav-alerts.js` and `solar.js`, not from this deploy.
 T1 (the report's deployment chapters) is done in PR #114 (0d8fb43).
