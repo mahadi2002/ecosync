@@ -80,8 +80,10 @@ button, .button {
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color .2s ease, border-color .2s ease, color .2s ease;
+  transition: background-color .2s ease, border-color .2s ease, color .2s ease, transform .16s ease-out;
 }
+/* Press feedback (AUDIT.md D10). */
+button:active:not(:disabled), .button:active { transform: scale(.97); }
 button:hover, .button:hover { background: var(--primary-hover); border-color: var(--primary-hover); color: var(--on-primary); }
 button.secondary, a.button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border-strong); }
 button.secondary:hover, a.button.secondary:hover { background: var(--surface-2); border-color: var(--text-2); color: var(--text); }
