@@ -9,8 +9,8 @@ Every number is checked against `docs/final-report.md` §6 and a savings run on 
 the table at the end says where each one comes from. The steps are for the real app on cPanel at
 https://ecosync.mahadihasantanmay.com (SCRUM-138), checked there with a new account on 22 December.
 
-**Spoken words: 440** (the lines in quotes below, counted with `wc -w`). At a steady 150 words a minute that is
-about 2:56, so the browser clicks have to happen while the speaker talks, not in silence.
+**Spoken words: 436** (the lines in quotes below, counted with `wc -w`). At a steady 150 words a minute that is
+about 2:55, so the browser clicks have to happen while the speaker talks, not in silence.
 
 ## Who says what (a suggestion; the team decides in rehearsal)
 
@@ -18,10 +18,10 @@ about 2:56, so the browser clicks have to happen while the speaker talks, not in
 |---|---|---|---|---|
 | 1. The problem | 2 | Nushrat | 0:00 to 0:29 | 72 |
 | 2. The platform | 3 | Mahadi | 0:29 to 0:58 | 72 |
-| 3. On the live site: sign up and the wizard | browser | Mahadi | 0:58 to 1:27 | 73 |
-| 4. On the live site: dashboard, a rule, savings | browser | Masud | 1:27 to 2:03 | 89 |
-| 5. The numbers from the pilot | 4 | Masud | 2:03 to 2:30 | 67 |
-| 6. What's next | 5 | Rohana | 2:30 to 2:56 | 67 |
+| 3. On the live site: sign up and the wizard | browser | Mahadi | 0:58 to 1:26 | 69 |
+| 4. On the live site: dashboard, a rule, savings | browser | Masud | 1:26 to 2:01 | 89 |
+| 5. The numbers from the pilot | 4 | Masud | 2:01 to 2:28 | 67 |
+| 6. What's next | 5 | Rohana | 2:28 to 2:55 | 67 |
 
 The same owners as the demo video, except Rohana takes the close here so that everyone speaks.
 
@@ -61,12 +61,12 @@ campus floor: five zones and thirteen devices. Let me show you."
 **Do:** in the Visitor window, **Sign up** as Demo Visitor. The page says "Account created. You can log in after a
 Super Admin approves it." In the Admin window, **Users**, **Approve** on Demo Visitor. Back in the Visitor window,
 **Log in** with the same email and password; the wizard opens. Then **Home**, **One room**, **Next**, `My bedroom`,
-**Next**. **Add an appliance to My bedroom**, type `ফ্যান` in Find an appliance, pick **Ceiling fan**; add another
+**Next**. **Add an appliance to My bedroom**, type `fan` in Find an appliance, pick **Ceiling fan**; add another
 and pick **LED bulb**. **Next** to the Summary (0.66 kWh a day, about 158 BDT a month), **Save my place**, **Finish**.
 
 "I sign up, and a Super Admin approves me on the Users page; nobody gets in without that. Now the set-up wizard
-opens. I pick a home, just one room, and add a ceiling fan and an LED bulb from a list of 93 appliances. The search
-works in English or Bangla, so I type fan in Bangla. Before I save, I see the estimate for a day, a month and the
+opens. I pick a home, just one room, and add a ceiling fan and an LED bulb from a list of 93 appliances. I type fan,
+and the list narrows to fans. Before I save, I see the estimate for a day, a month and the
 bill."
 
 ### 4. On the live site: dashboard, a rule, savings (Masud, browser)
@@ -101,7 +101,7 @@ yourself. Thank you."
 | In the pitch | Exact value | Source |
 |---|---|---|
 | Five zones and thirteen devices in the pilot | 5 zones, 13 devices | Report §1.3 |
-| 93 appliances, search in English or Bangla | 93 items | Report §1.3 (SCRUM-120); demo video segment 3 |
+| 93 appliances, search by name | 93 items, names in English | Report §1.3 (SCRUM-120); live wizard, 22 Dec 2026 |
 | Empty for thirty minutes, lights off | Rule 3, 30 min | Report §2.4; the rule sentence on the Rules page |
 | Lights back on when people return | Rule 5 | Report §2.4 |
 | No rule touches a safety-critical device | NFR-03, conflict order 1 | Report §2.3, §2.4 |
