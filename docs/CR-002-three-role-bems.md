@@ -67,8 +67,9 @@ Checked on `main` and on the live app, 22 December 2026.
    `space_members (site_id, user_id, permission ENUM('OWNER','MANAGER','OPERATOR','VIEWER'), PRIMARY KEY (site_id, user_id))`,
    with an optional `space_member_rooms (site_id, user_id, zone_id)` for room-limited members.
 3. **Invitations:** `space_invites (token CHAR(32), site_id, permission, rooms JSON NULL, expires_at, uses_left,
-   created_by)`. A link `join.html?code=…`, the same code typed by hand, or a QR of the link. Joining needs a logged-in,
-   approved account; the owner can revoke an invitation or remove a member.
+   created_by)`. A link `join.html?code=…`, the same code typed by hand, or a QR of the link. An existing account
+   joins at once; a new person signs up from the link and is active at once (see Decided). The owner can revoke an
+   invitation or remove a member. Invitation codes are random (128 bits), single-Space, and rate-limited like login.
 4. **Every data endpoint checks membership and permission** (dashboard, rooms, devices, toggle, schedules, rules,
    alerts, reports, savings, planner, sensor keys, comfort, solar). No role bypasses it, the Super Admin included.
 5. **The shared parts move into Spaces:** the UIU pilot floor becomes a Space owned by the team; its simulation clock,
@@ -88,15 +89,20 @@ The show, the viva and the graded test cases rest on the two-role model; C chang
 C is the right design for a real BEMS: it is the "separate view for each tenant" named as future work in report §10,
 taken further, with privacy from the platform's own admins.
 
+## Decided
+
+- **Joining by invitation counts as approval** (Mahadi, 22 Dec 2026). Someone who signs up through a valid
+  invitation link, code or QR is active at once and lands in that Space with the invitation's permission. Someone
+  who signs up without an invitation (to set up their own Space) still waits for an Admin or the Super Admin.
+  An Admin can still deactivate any User account later.
+
 ## Questions for the team
 
-1. **Approval:** do new accounts still wait for an Admin's approval, or does joining by a Space's invitation count
-   as approval for that Space?
-2. **Permission levels:** are Owner, Manager, Operator and Viewer the right four, or should the owner tick separate
+1. **Permission levels:** are Owner, Manager, Operator and Viewer the right four, or should the owner tick separate
    permissions per member?
-3. **Safety-critical devices:** today only the Super Admin may switch one off. In a private Space, should the Owner
+2. **Safety-critical devices:** today only the Super Admin may switch one off. In a private Space, should the Owner
    decide that instead (the Super Admin no longer sees the Space)?
-4. **The UIU pilot floor:** which account owns it, and who are its Managers for the demo?
+3. **The UIU pilot floor:** which account owns it, and who are its Managers for the demo?
 
 ## Data migration plan (option C)
 
@@ -106,7 +112,7 @@ taken further, with privacy from the platform's own admins.
    - add `USER` to `users.role`; every existing `ADMIN` account becomes `USER` unless the team names it an Admin;
    - create `space_members`, `space_member_rooms` and `space_invites`;
    - for every place, its `created_by` becomes its Owner; the UIU pilot floor gets the Owner and Managers from
-     question 4.
+     question 3.
 3. **Check:** accounts per role before and after; every Space has exactly one Owner; log in as one account of each
    role and one member of each permission, and run the main flow (dashboard, switch a device, a report); confirm the
    Super Admin gets 403 on a Space they are not in.
