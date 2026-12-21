@@ -187,7 +187,7 @@ Each entry is a short architecture decision record (ADR): the context, the decis
 
 #### ADR-1: Plain PHP 8 with no framework
 - **Context.** The app has to run on one laptop with XAMPP and no paid service (NFR-07). The lab and the team's laptops use XAMPP (README, "Setup on XAMPP"). A new Composer or JS dependency needs the team lead's approval, and everything stays free (CONTRIBUTING §4). In the viva each member explains two of their own files without notes (`docs/presentation/who-built-what.md`).
-- **Decision.** Plain PHP 8.1 or newer with PDO, no framework. At run time the app needs only PHP, `ext-pdo` and `ext-json`; PHPUnit, PHPStan and `league/commonmark` are development tools only (`composer.json`).
+- **Decision.** Plain PHP 8.1 or newer with PDO, no framework. At run time the app needs only PHP, `ext-pdo` and `ext-json`; PHPUnit and PHPStan are development tools only (`composer.json`).
 - **Consequences.** Installing means copying the folder into `htdocs` and importing `schema.sql` and `seed.sql`. Every request can be read top to bottom: `Guard`, then a service, then a repository. The cost is that routing, input checks, CSRF and output escaping are written by hand (`src/Http/`), so the review checklist covers them (CONTRIBUTING §6) and CI runs PHPStan at level 6 on `src/` and `public/api/` (`phpstan.neon`).
 - **Source.** `README.md` (Stack), `composer.json`, `CONTRIBUTING.md` §4 and §6.
 
