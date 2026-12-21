@@ -145,9 +145,11 @@ coverage, PHPStan, site build and its browser tests). Deployed to the live cPane
 | D4 | Fixed | `/favicon.svg`, `/favicon-32.png` → 200; no favicon 404 in the console |
 | S1, S2 | Fixed | meta description on every page, 8 Open Graph tags on login, sign-up and Eco Board; `/robots.txt` → 200 |
 | C4 | Fixed | sensor keys asked for only as the Super Admin |
+| P1 | Fixed (55837d7) | Rooms page, live, throttled phone: CLS 0.594-0.689 → 0.000 (4 runs, light and dark); the panels wait, in place, for the first rows and the fonts |
+| D1 | Fixed (efa04c9) | landing page at `/` for visitors; Lighthouse mobile 99/100/100/100, desktop 100 in all four |
 | Lighthouse | — | login, sign-up, Eco Board, mobile and desktop: Performance, Accessibility, Best practices and SEO **100** each (were 93-100 / 100 / 96 / 90) |
 
-**Still open:** R1 (merge #116 and #119 after the freeze), R2 and R7 (need their own yes), P1 (Rooms page CLS 0.363:
-needs a logged-in measurement), D1 (a landing page), T1 (the report's deployment chapters), D5, D6, D7, C6, C7, P3,
+**Still open:** R1 (merge #116 and #119 after the freeze), R2 and R7 (need their own yes), D5, D6, D7, C6, C7, P3,
 A3. New, low: opening `/dashboard.html` logged out logs one or two 401s (`alerts.php`, `solar.php`) while the page is
 already redirecting to the login; a timing race in `nav-alerts.js` and `solar.js`, not from this deploy.
+T1 (the report's deployment chapters) is done in PR #114 (0d8fb43).
