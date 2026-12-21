@@ -369,4 +369,6 @@ $('logout').addEventListener('click', async () => {
   $('role').textContent = ROLE_NAMES[me.role];
   $('users-link').hidden = !isSuperAdmin();
   await loadZones();
-})().catch((error) => showMessage(error.message, true));
+})().catch((error) => showMessage(error.message, true))
+  // The panels wait, invisible but in place, until the first rows and the fonts are in (no layout shift).
+  .finally(() => document.fonts.ready.then(() => document.querySelector('main.page').classList.remove('settling')));
