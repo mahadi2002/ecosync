@@ -11,7 +11,8 @@ const NavAlerts = (() => {
   const POLL_MS = 60 * 1000;
   const NOTIFIED_KEY = 'ecosync-after-hours-notified';
   const OPEN_KEY = 'ecosync-after-hours-open';
-  const onAlertsPage = () => /(^|\/)alerts\.html$/.test(window.location.pathname);
+  // Cloudflare Pages serves alerts.html as /alerts (308), so the extension is optional.
+  const onAlertsPage = () => /(^|\/)alerts(\.html)?$/.test(window.location.pathname);
 
   function isOpen() {
     const stored = sessionStorage.getItem(OPEN_KEY);
