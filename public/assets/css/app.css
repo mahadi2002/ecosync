@@ -195,6 +195,9 @@ td button { padding: 5px 14px; font-size: .875rem; }
 
 /* Space held for a panel still loading: invisible and not clickable, but it keeps its height. */
 .reserving { visibility: hidden; }
+/* Rooms page: the panels stay invisible, in place, until the first rows and the fonts are in (zones.js),
+   so nothing below moves when the tables fill or the text changes font. */
+.page.settling > .panel { visibility: hidden; }
 
 /* 6 cards: 3 columns give two full rows (auto-fit made 5, leaving one card alone). Phones: 2 columns below. */
 .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
