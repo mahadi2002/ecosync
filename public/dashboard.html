@@ -48,12 +48,13 @@
     <p class="muted updated-line"><span id="updated"></span> <span class="badge" id="api-status" title="Weather and grid carbon data">APIs: loading</span></p>
     <p class="message" id="message" role="status" hidden></p>
 
-    <section class="banner" id="banner" aria-live="polite" hidden>
-      <strong id="banner-title"></strong>
-      <span id="banner-message"></span>
+    <!-- AUDIT P1: .reserving keeps the space while loading (visibility only), so the KPIs below never jump. -->
+    <section class="banner reserving" id="banner" aria-live="polite">
+      <strong id="banner-title">Grid carbon is loading (- g CO2/kWh)</strong>
+      <span id="banner-message">Checking how clean the grid is now. Heavy loads may wait for a cleaner hour.</span>
     </section>
 
-    <section class="sim" id="simulation" aria-labelledby="sim-title" hidden>
+    <section class="sim reserving" id="simulation" aria-labelledby="sim-title">
       <div class="sim-clock">
         <h2 id="sim-title">Simulation</h2>
         <p class="sim-time"><span id="sim-clock" aria-live="off">--:--:--</span> <span class="badge" id="sim-status"></span></p>
