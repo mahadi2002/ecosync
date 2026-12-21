@@ -184,7 +184,8 @@ slower than its speed; open dashboards still move it at full speed.
 ## 8. HTTPS
 
 1. cPanel, **SSL/TLS Status**: select the new domain, **Run AutoSSL**. Wait until it shows a valid certificate.
-2. cPanel, **Domains**: turn **Force HTTPS Redirect** on for the domain.
+2. cPanel, **Domains**: turn **Force HTTPS Redirect** on for the domain. `public/.htaccess` also redirects `http://` to
+   `https://`, so the site is safe if cPanel's switch takes a while to apply.
 3. Optional: in Cloudflare turn the record's proxy on (orange cloud) and set SSL/TLS to **Full (strict)**.
 
 ## 9. Check it
