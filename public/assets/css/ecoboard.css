@@ -37,3 +37,15 @@
 .leaf-icon { flex: none; width: clamp(32px, 3.4vw, 64px); height: clamp(32px, 3.4vw, 64px); fill: var(--low); }
 .leaf-icon .leaf-vein { fill: none; stroke: var(--low-soft); stroke-width: 1.4; stroke-linecap: round; }
 .greenest-empty { margin: clamp(12px, 1.5vw, 28px) 0 0; color: var(--muted); font-size: clamp(1.1rem, 1.8vw, 2.25rem); }
+
+/* Motion (22 Dec 2026): the tiles arrive once; a pulsing dot beside "Last updated" says the board is live
+   (red and still when the data is stale). Off under prefers-reduced-motion (app.css). */
+.board-grid .tile { animation: rise-in .5s cubic-bezier(.2, .8, .2, 1) both; }
+.board-grid .tile:nth-child(2) { animation-delay: .06s; } .board-grid .tile:nth-child(3) { animation-delay: .12s; }
+.board-grid .tile:nth-child(4) { animation-delay: .18s; } .board-grid .tile:nth-child(5) { animation-delay: .24s; }
+.board-grid .tile:nth-child(6) { animation-delay: .3s; } .board-grid .tile:nth-child(7) { animation-delay: .36s; }
+.board-updated { position: relative; padding-left: 18px; }
+.board-updated::before, .board-updated::after { content: ""; position: absolute; left: 2px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--save); }
+.board-updated::after { animation: pulse-ring 2s ease-out infinite; }
+.board-updated.stale::before { background: var(--danger); }
+.board-updated.stale::after { display: none; }
