@@ -43,6 +43,14 @@ git pull
 deploy/cpanel/build-zip.sh          # or: deploy/cpanel/build-zip.sh <branch or commit>
 ```
 
+The zip's one folder is `ecosync-app/`. When cPanel makes the folder for a new subdomain it names it after the
+subdomain, and the simplest thing is to use that folder: give its name as a second argument and the zip's folder
+gets that name (everything below that says `ecosync-app/` then means that folder):
+
+```bash
+deploy/cpanel/build-zip.sh main ecosync.example.com     # builds build/ecosync.example.com-<commit>.zip
+```
+
 It prints the path, `build/ecosync-app-<commit>.zip` (`build/` is not committed). The zip is built from the
 commit, not from files you changed and did not commit. It has one folder, `ecosync-app/`:
 
@@ -80,6 +88,13 @@ If the plan does not allow another domain, use a subdomain of the domain the acc
 cPanel, **File Manager**, your home folder (not `public_html`): **Upload** the zip, then **Extract** it. You now
 have `/home/<you>/ecosync-app/` with `public/`, `src/`, `database/` and the rest. Only `public/` is reachable from
 the web; `.env` and the code stay outside it.
+
+When the folder already existed, cPanel has put its own `.htaccess`, `.user.ini` and `php.ini` in it, with the
+PHP handler (`# php -- BEGIN cPanel-generated handler`) and the error log path. Extracting replaces `.htaccess`
+with ours, so open it and `public/.htaccess` and paste cPanel's two generated blocks at the end, and add the
+`error_log = "/home/<you>/logs/php.error.log"` line to `public/.user.ini`. Don't change them any other way: cPanel
+says "do not edit" for those blocks. Make sure the domain's document root is `<folder>/public` (step 2) before
+you extract; cPanel does not move files when you change it.
 
 ## 4. The database
 
