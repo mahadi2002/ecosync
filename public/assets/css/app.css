@@ -134,18 +134,20 @@ button.icon-btn:hover { background: var(--surface-2); border-color: var(--text-2
 .theme-corner { position: fixed; top: 16px; right: 16px; z-index: 5; }
 
 /* Top bar */
-.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 12px 24px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 24px; border-bottom: 1px solid var(--border); background: var(--surface); }
 .topbar .brand { color: var(--text); font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-weight: 700; font-size: 1.1875rem; text-decoration: none; }
 .topbar .who { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 /* The name, role and buttons wrap as one group and stay on the right. */
 .top-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 12px; margin-left: auto; min-width: 0; }
 #who { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* One header on every page (SCRUM-105). Wide screens: the menu's nav and actions sit in the bar itself.
-   Below 760 px they move behind the menu button (menu.js), so the header is one row on a phone. */
+   Below 1240 px they move behind the menu button (menu.js), so the header is always one row; the full bar
+   needs about 1,170 px with an alert count and no name, plus the Super Admin's Users link (AUDIT.md D1). Up to 1439 px the name is left out; the role stays. */
 .topbar-menu { display: contents; }
 .menu-toggle { display: none; }
 .updated-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-@media (max-width: 760px) {
+@media (min-width: 1240.02px) and (max-width: 1439.98px) { .topbar .who #who { display: none; } }
+@media (max-width: 1240px) {
   .topbar { gap: 8px; padding-top: 8px; padding-bottom: 8px; }
   .topbar .brand { margin-right: auto; }
   .menu-toggle { display: inline-flex; }

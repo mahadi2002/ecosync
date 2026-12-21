@@ -1,6 +1,6 @@
 'use strict';
 
-// Phone header (SCRUM-105): below 760 px the nav, the name and the Refresh and Log out buttons sit
+// Narrow header (SCRUM-105, AUDIT.md D1): below 1240 px (app.css) the nav, the name and the Refresh and Log out buttons sit
 // behind the menu button, so the header is one row. Wider screens show them all and hide the button.
 (() => {
   const button = document.getElementById('menu-toggle');
