@@ -121,3 +121,22 @@ Score = severity (H 3, M 2, L 1) ÷ effort (S 1, M 2, L 3). Ties go to the item 
 | 10 | D10 | Pressed state for buttons (`site.css:72`, `app.css:72`) | L | S | 1.0 |
 
 Next after these, at 1.0: D3, D6, D12, D13, A4, S2, S3, T2. Large, with a decision first: C2 (retire the JS twin of the backend) and D7/D8 (one token file with type and spacing scales).
+
+## Phase 4 results (top 10, branch `chore/audit-top10`, not pushed)
+
+Checked without PHP on this PC: CI's build of `main` with this branch's changed files laid over it, served the way Cloudflare Pages serves it (`/x.html` → 308 → `/x`), plus the live site with the changed files swapped in for layout-shift runs. PHPUnit, PHPStan and the PHP site build were **not** run here; CI runs them on push.
+
+| # | Status | Measured after the change |
+|---|---|---|
+| C1 | Fixed | Alerts at `/demo/alerts`: after-hours list closed before ("Show them"), open after ("Hide") |
+| P1 | Partly fixed | Dashboard CLS, live timing: 0.608 → 0.169 (375 px), 0.281 → 0.147 (1350 px). Lighthouse local: mobile perf 69 → 93, desktop CLS 0.32 → 0.188. The rest is the after-hours banner, which only appears when devices are on after hours |
+| D5 | Fixed | Demo bar at 320/375 px: 2 lines (59 px), Back to site link visible (was cut off) |
+| D2 | Fixed (also D3) | Dashboard KPIs 3+3 at 768-1920, 2+2+2 on phones; the 3-card pages fill one row |
+| D11 + P3 | Fixed | Home page, Lighthouse mobile, 7 runs each: TBT median 970 → 270 ms (worst 5,730 → 620), perf median 77 → 92. Only the power-flow dashes still loop |
+| P2 | Partly fixed | Eco Board CLS, live timing: 0.374 → 0.087 (375 px); 0.52-0.81 → 0.34-0.63 (1350 px, 3 runs). The rest is the greenest-rooms list filling in |
+| T1 | Fixed | Report scope, §3.5 table, limitations and done-list now say room climate is built (PR #99) |
+| D1 | Fixed | Header one row at 761/1024/1240/1241/1280/1366/1440/1920 with "Alerts 24"; menu button below 1240 px; name shown from 1440 px |
+| R1-R10 | Done locally | 2 worktrees (140 MB) and 11 local branches removed (tips and handoff notes saved outside the repo); duplicate PNG, 9 `.gitkeep`s and `league/commonmark` removed. **Not done:** R4/R5 remote branches (a push, waiting for a yes); R6, R11, R13 Keep; R12 is a team decision |
+| D10 | Done | App and site buttons read `scale(.97)` while pressed, `none` after |
+
+Whole-site check after the change: 160 screenshots (20 pages × 4 widths × 2 themes), 0 console errors, 0 failed requests, 0 sideways scroll. Lighthouse Accessibility, Best Practices and SEO stay 100 on all 10 audited pages, mobile and desktop.
