@@ -11,6 +11,7 @@ require __DIR__ . '/../src/bootstrap.php';
 
 use App\Database;
 use App\Repositories\UserRepository;
+use App\Services\AuthService;
 
 $email = strtolower(trim($argv[1] ?? ''));
 if ($email === '') {
@@ -26,6 +27,6 @@ if (mb_strlen($password) < 8 || strlen($password) > 72 || str_contains($password
 }
 
 $changed = (new UserRepository(Database::connection()))
-    ->updatePassword($email, password_hash($password, PASSWORD_DEFAULT));
+    ->updatePassword($email, AuthService::hashPassword($password));
 echo $changed ? "Password changed.\n" : "No account has that email.\n";
 exit($changed ? 0 : 1);

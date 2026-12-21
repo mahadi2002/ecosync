@@ -48,7 +48,8 @@ final class ApplianceCatalogueTest extends TestCase
             self::assertLessThanOrEqual(20000, $item['typical_watts'], $item['key']);
             self::assertSame(0, $item['typical_watts'] % 5, "{$item['key']}: typical watts are round numbers");
             self::assertNotSame('', trim($item['label_hint']), $item['key']);
-            self::assertTrue($item['name_bn'] === null || trim($item['name_bn']) !== '', "{$item['key']}: a Bangla name is either missing or filled in");
+            self::assertArrayNotHasKey('name_bn', $item, "{$item['key']}: names are English only");
+            self::assertDoesNotMatchRegularExpression('/\p{Bengali}/u', $item['name'] . $item['label_hint'], "{$item['key']}: English only");
         }
         $shape = $catalogue->toArray();
         self::assertSame(['version', 'note', 'volts', 'appliances'], array_keys($shape));
@@ -133,7 +134,7 @@ final class ApplianceCatalogueTest extends TestCase
             'mini_fridge', 'double_door_fridge', 'network_switch', 'cctv_camera', 'deep_tube_well_pump'] as $key) {
             self::assertFalse($catalogue->find($key)['auto_off_safe'] ?? true, "$key keeps running: never switched off by a rule");
         }
-        self::assertSame('সিলিং ফ্যান', $catalogue->find('ceiling_fan')['name_bn'] ?? null, 'Bangla names for search');
+        self::assertSame('Ceiling fan', $catalogue->find('ceiling_fan')['name'] ?? null);
         $fans = array_filter($catalogue->all(), static fn (array $a): bool => stripos($a['name'], 'fan') !== false);
         self::assertGreaterThanOrEqual(7, count($fans));
     }

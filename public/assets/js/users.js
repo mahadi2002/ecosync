@@ -1,7 +1,7 @@
 'use strict';
 
 const $ = (id) => document.getElementById(id);
-const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
+const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'User' };
 const STATUS_NAMES = { PENDING: 'Pending', ACTIVE: 'Active', INACTIVE: 'Inactive' };
 // The one action that fits each status.
 const ACTIONS = {
