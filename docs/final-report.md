@@ -1,7 +1,7 @@
 # EcoSync: final report (draft)
 
 > SCRUM-45 draft, first written on 18 December 2026. Owner: Mahadi Hasan Tanmay. Nushrat Shormi does evidence, formatting and proofreading (SCRUM-62).
-> Sections marked **TO FILL** wait for work that has not happened yet: the 13 manual cases that need a browser, phone, stopwatch or lab laptop (SCRUM-60), the student trial (SCRUM-43), the rest of the device run (phones, Firefox, the Eco Board at 3 m and the QR check-in from a phone camera, SCRUM-71), updated diagrams, the user manual's 9 new screenshots, the mapping to the course SRS numbers, the Jira sprint dates and screenshots, and the checked references (SCRUM-72). Updated 19 December 2026: design decisions as ADRs (§3.3), the process with counts from GitHub (§8) and the evaluation against every requirement (§9). Updated 20 December 2026: schedules (SCRUM-121), after-hours alerts (SCRUM-122), rooftop solar and the yearly report (SCRUM-124), the wizard's new choices (SCRUM-120), the place move and switching rule (SCRUM-125), and the manual and device test results (SCRUM-60, SCRUM-71). Updated 21 December 2026: the CI test and coverage totals after room climate (SCRUM-123), and the Postman run with the 11 platform endpoints (SCRUM-42).
+> Sections marked **TO FILL** wait for work that has not happened yet: the 13 manual cases that need a browser, phone, stopwatch or lab laptop (SCRUM-60), the student trial (SCRUM-43), the rest of the device run (phones, Firefox, the Eco Board at 3 m and the QR check-in from a phone camera, SCRUM-71), the four diagram pictures rendered from their updated sources, the user manual's 9 new screenshots, the mapping to the course SRS numbers, and the Jira board and burndown screenshots. Updated 19 December 2026: design decisions as ADRs (§3.3), the process with counts from GitHub (§8) and the evaluation against every requirement (§9). Updated 20 December 2026: schedules (SCRUM-121), after-hours alerts (SCRUM-122), rooftop solar and the yearly report (SCRUM-124), the wizard's new choices (SCRUM-120), the place move and switching rule (SCRUM-125), and the manual and device test results (SCRUM-60, SCRUM-71). Updated 21 December 2026: the CI test and coverage totals after room climate (SCRUM-123), and the Postman run with the 11 platform endpoints (SCRUM-42). Later on 21 December 2026: the four diagram sources updated for FR-19 to FR-25 (§3.2), the Jira sprint dates (§8.1) and the 39 checked references (§11).
 > If the instructor gives a template, move these sections into it. The content stays the same.
 > Savings numbers come from `main` on 19 December 2026, after SCRUM-76, SCRUM-77 and SCRUM-90.
 
@@ -152,12 +152,12 @@ All diagrams are in `docs/diagrams/`. The `.mmd` Mermaid sources sit next to the
 
 | Diagram | File | Last changed |
 |---|---|---|
-| Use case | `docs/diagrams/use-case.png` | 17 December 2026: FR-01 to FR-18 only, and "4 rules" |
-| Class | `docs/diagrams/class-diagram.png` | 17 December 2026: no site, schedule, after-hours or solar classes |
-| ER | `docs/diagrams/er-diagram.png` | 19 December 2026 (SCRUM-110): has sites, floors and units, but not the tables and columns below |
-| Device state | `docs/diagrams/device-state.png` | 18 December 2026: shows the MANUAL and RULE sources only |
+| Use case | `docs/diagrams/use-case.mmd` | 21 December 2026: FR-01 to FR-25 and the 8 rules; only the Super Admin controls the simulation (§2.1) |
+| Class | `docs/diagrams/class-diagram.mmd` | 21 December 2026: adds the rule engine, the schedule and comfort runners, and the place, wizard, schedule, after-hours, alert, comfort, solar, sensor and report services |
+| ER | `docs/diagrams/er-diagram.mmd` | 21 December 2026: every table in `database/schema.sql`, including the migrations below, `sensor_keys` and `demo_snapshot` |
+| Device state | `docs/diagrams/device-state.mmd` | 21 December 2026: the MANUAL, RULE, SCHEDULE, COMFORT and AFTER_HOURS sources, as `DeviceStateMachine::TRANSITIONS` allows them |
 
-All four diagrams are older than the platform features. **TO FILL: update the use case, class, ER and device state diagrams** for FR-19 to FR-25, the tables below and the SCHEDULE and AFTER_HOURS sources.
+The four `.mmd` sources were updated on 21 December 2026 and each one parses with Mermaid. The PNGs below are still the older pictures. **TO FILL: render the four PNGs from the updated sources** on a machine with a browser, for example `npx -p @mermaid-js/mermaid-cli mmdc -i docs/diagrams/er-diagram.mmd -o docs/diagrams/er-diagram.png -p docs/diagrams/puppeteer-config.json`, once for each diagram.
 
 Tables and columns added after the diagrams (`database/schema.sql`; an existing database gets them from the migration):
 
@@ -165,10 +165,11 @@ Tables and columns added after the diagrams (`database/schema.sql`; an existing 
 |---|---|---|
 | `014_device_schedules.sql` | SCRUM-121 | table `device_schedules` (one per device: `days`, `on_at`, `off_at` as HH:MM, DUSK or DAWN, `enabled`, `handled_until`); change source `SCHEDULE` in `device_state_log` |
 | `015_after_hours.sql` | SCRUM-122 | table `site_hours` (a place's `work_start`, `work_end`, `work_days`, `grace_minutes`); `devices.auto_off_after_hours`; on `alerts`: `action_status`, `deadline`, `keep_until`, `answered_by`, `answered_at`; change source `AFTER_HOURS`; settings `working_days` and `after_hours_grace_minutes` |
+| `016_room_climate.sql` | SCRUM-123 | tables `climate_readings` (temperature, CO2 and PM2.5 per room, from the scenario or a sensor) and `zone_comfort` (a room's hot and cold limits); device category `HEATER`; change source `COMFORT` and `device_state_log.reason` |
 | `017_site_type_other.sql` | SCRUM-120 | site type `OTHER` and `sites.type_label` |
 | `018_site_solar.sql` | SCRUM-124 | `sites.solar_kw` and `sites.battery_kwh`; tables `site_solar_readings` (inverter watts per place) and `solar_radiation_hours` (the sunlight of each simulated hour, from the scenario or the weather API) |
 
-There is no migration 016. The ER diagram also leaves out `sensor_keys` and `demo_snapshot` (CR-001).
+The updated ER diagram also shows `sensor_keys` and `demo_snapshot` (CR-001), which the older picture left out.
 
 ![Use case](diagrams/use-case.png)
 ![Class diagram](diagrams/class-diagram.png)
@@ -180,7 +181,7 @@ Device state rules, which the diagram cannot show:
 - A RULE never moves a safety-critical device away from ON.
 - A manual switch-off of a safety-critical device needs the Super Admin.
 - A SCENARIO source never changes a device state.
-- A SCHEDULE source switches between OFF and ON only (SCRUM-121). An AFTER_HOURS source only switches a device off (SCRUM-122). Neither switches off a safety-critical device.
+- A SCHEDULE source (SCRUM-121) and a COMFORT source (SCRUM-123) switch between OFF and ON only. An AFTER_HOURS source only switches a device off (SCRUM-122). None of them switches off a safety-critical device.
 
 ### 3.3 Design decisions
 Each entry is a short architecture decision record (ADR): the context, the decision, and what follows from it. The source line names the files the entry is based on.
@@ -414,7 +415,19 @@ Work was planned in Jira sprints. Each sprint has a goal, and every member has w
 | 5 | Trial, report, presentation | SCRUM-43, 61, 62 and 63 (trial, manual, evidence, video; placed in Sprint 5 by `who-built-what.md`). The user manual (SCRUM-61) was merged on 19 and 20 Dec; the others are not merged yet. PR #59 ("Sprint 5 presentation, viva, demo and report work"). The CR-001 tickets, proposed for Sprint 5 in `site/CR-001-live-app.md`: PRs #60, #61, #62 and #65 | 18-19 Dec, so far |
 | 6 | Stretch, after submission | Nothing merged | |
 
-Pull requests not listed are not tied to a sprint in the repository; Jira holds their sprint. **TO FILL:** the Jira start and end date of each sprint (from the sprint report), and the board and burndown screenshots in the appendix.
+Pull requests not listed are not tied to a sprint in the repository; Jira holds their sprint.
+
+Sprint dates from the Jira board (read on 21 December 2026, Dhaka time):
+
+| Sprint | Jira state | Started | Planned end | Closed |
+|---|---|---|---|---|
+| Sprints 1-2: Foundation | Closed | 16 Dec 2026, 20:59 | 19 Dec 2026, 23:00 | 17 Dec 2026, 23:25 |
+| Sprint 3 | Closed | 17 Dec 2026, 18:00 | 26 Dec 2026, 23:00 | 18 Dec 2026, 09:58 |
+| Sprint 4 | Active | 18 Dec 2026, 11:00 | 1 Jan 2027, 23:00 | |
+| Sprint 5 | Not started | 2 Jan 2027, 09:00 (planned) | 9 Jan 2027, 23:00 | |
+| Sprint 6 (stretch) | Not started | 10 Jan 2027, 09:00 (planned) | 16 Jan 2027, 23:00 | |
+
+Sprints 1-2 and 3 were closed well before their planned end, once their work was merged. **TO FILL:** the board and burndown screenshots in the appendix.
 
 Dates ahead, as the repository records them: the viva on 5 January 2027 (`who-built-what.md`), Blocker and Major bugs fixed by 6 January 2027 (`docs/testing/bug-log.md`) and the final demo about 9 January 2027 (`site/CR-001-live-app.md`).
 
@@ -537,7 +550,7 @@ In total, 23 of the 25 functional requirements are met and 2 are partly met (FR-
 - Rule 2's saving is estimated from the setpoint (6% per °C), not measured. Rule 1's saving is mostly charging moved out of the evening: the car leaves with less charge.
 - Rooms are sensed for occupancy, temperature, CO2 and PM2.5, and devices for power; humidity and light level are not read (§3.5). No real room sensor has been tried: the pilot day's climate comes from the scenario file (SCRUM-123).
 - The platform holds any number of places, but only the UIU pilot has been run and measured. The simulation plays scenario rows for the pilot site only. There are three scenario days (weekday, exam week, holiday; SCRUM-82). Their occupancy and loads are modelled from the UIU calendar and routine, not measured (`docs/research-figures.md`).
-- The scenario's grid carbon and sunshine values are illustrative; their sources are being checked (SCRUM-72).
+- The scenario's hourly grid carbon and sunshine values are illustrative. The source check (SCRUM-72, 19 December 2026) found no published hourly grid carbon for Bangladesh, so the 680 g/kWh evening value is a modelled figure. For comparison, Ember's lifecycle average for 2025 is 696 g/kWh, and the app's 550 g/kWh default is below every recent average (`docs/research-figures.md`), so the CO2 savings are on the low side.
 - Live grid carbon needs an Electricity Maps API key, and the team has none: SCRUM-19 and SCRUM-20 record that the API is now paid-only. Without a key the app uses the sample value in `scenarios/fallback-external.json` (550 g/kWh, marked as estimated and not live). Weather from Open-Meteo stays live.
 - Every approved user sees every place: a separate view for each tenant, where a tenant sees only their own unit and the manager the whole building, is not built. Only changing a place is limited to its creator and the Super Admin, not seeing it.
 - The dashboard still shows the ON/OFF switch for devices in a place another user created; pressing it is refused by the server with a message (SCRUM-125). The device form on the Zones page lists every room, including rooms the user may not add devices to; the server refuses those too.
@@ -549,7 +562,85 @@ In total, 23 of the 25 functional requirements are met and 2 are partly met (FR-
 - After the course: a real smart plug (the checklist is in `docs/real-devices.md`), the tenant view, an always-on server, brand clouds such as Tuya (devices are reached over MQTT today), and our own sensors and plugs.
 
 ## 11. References
-See `docs/research-figures.md`, section "References". **TO FILL:** Nushrat verifies those links (SCRUM-72) before they are copied here.
+Copied from `docs/research-figures.md`, where every link was opened and checked on 19 December 2026 (SCRUM-72, Done). IEEE style, 39 references. Numbers in square brackets in `docs/research-figures.md` refer to this list.
+
+[1] Ember and Our World in Data, "Carbon intensity of electricity generation," Our World in Data, 2026. [Online]. Available: https://ourworldindata.org/grapher/carbon-intensity-electricity (accessed Dec. 19, 2026).
+
+[2] Climate Analytics, "What is Bangladesh's pathway to limit global warming to 1.5°C? Power sector," 1.5°C National Pathway Explorer. [Online]. Available: https://1p5ndc-pathways.climateanalytics.org/countries/bangladesh/sectors/power (accessed Dec. 19, 2026).
+
+[3] IFI Technical Working Group on GHG Accounting, "IFI Dataset of Default Grid Factors v.2.0," UNFCCC, Jul. 2019. [Online]. Available: https://unfccc.int/sites/default/files/resource/Harmonized_Grid_Emission_factor_data_set.pdf (accessed Dec. 19, 2026).
+
+[4] Ember, "Bangladesh," Ember, Apr. 21, 2026. [Online]. Available: https://ember-energy.org/countries-and-regions/bangladesh/ (accessed Dec. 19, 2026).
+
+[5] International Energy Agency, "Emission Factors: Database Documentation (2023 edition)," IEA, 2023. [Online]. Available: https://www.iea.org/files/bf862218-7fd8-4637-aca6-5a347b6ca4f1/IEA_Methodology_Emission_Factors_2023.pdf (accessed Dec. 19, 2026).
+
+[6] Institute for Global Environmental Strategies, "List of Grid Emission Factors," version 11.5, IGES, Oct. 2024. [Online]. Available: https://www.iges.or.jp/en/pub/list-grid-emission-factor/en (accessed Dec. 19, 2026).
+
+[7] Dhaka Power Distribution Company, "Tariff rates" (in Bengali), DPDC, 2026. [Online]. Available: https://dpdc.gov.bd/pages/static-pages/6922de6f933eb65569e1a9c4 (accessed Dec. 19, 2026).
+
+[8] Dhaka Electric Supply Company, "Electricity tariff" (in Bengali), DESCO, 2026. [Online]. Available: https://desco.gov.bd/pages/static-pages/6ad05ce93c97e6c4ab6519c9 (accessed Dec. 19, 2026).
+
+[9] Power Division, Ministry of Power, Energy and Mineral Resources, "Retail electricity tariff, S.R.O. No. 43-Act/2024" (in Bengali), Bangladesh Gazette, Feb. 29, 2024 (copy hosted by DPDC). [Online]. Available: https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dpdc/2024/12/2d1ad3cbf47f4f9697d2ea29b43950be.pdf (accessed Dec. 19, 2026).
+
+[10] Haier Pakistan, "HSU-18HPM012SDC air conditioner specifications," Haier. [Online]. Available: https://www.haier.com/pk/air-conditioners/hsu-18hpm012sdc-w--t3.shtml (accessed Dec. 19, 2026).
+
+[11] Panasonic India, "CS/CU-XU24YKYF specifications," Panasonic. [Online]. Available: https://www.panasonic.com/in/consumer/air-conditioners/split-ac/cs-cu-xu24ykyf.specs.html (accessed Dec. 19, 2026).
+
+[12] Signify, "Ecofit LEDtube 1200mm 18W 765 T8 G13," product leaflet, Feb. 24, 2026. [Online]. Available: https://www.signify.com/api/assets/v1/file/Signify/content/929003662608_EU.en_AA.PROF.FP/Ledtube_DE__1200mm_18W_765_T8_G13.pdf (accessed Dec. 19, 2026).
+
+[13] Epson, "PowerLite 1224/1284 electrical specifications," Epson support. [Online]. Available: https://files.support.epson.com/docid/cpd4/cpd42653/source/specifications/reference/pl1224_1284/spex_electrical_pl1224_1284.html (accessed Dec. 19, 2026).
+
+[14] Dell, "OptiPlex XE3 product compliance sheet," Dell (copy hosted by the Colorado Secretary of State). [Online]. Available: https://coloradosos.gov/pubs/elections/VotingSystems/DVS-DemocracySuite517/documentation/DellOptiplexXE3Compliance.pdf (accessed Dec. 19, 2026).
+
+[15] University of Pennsylvania Information Systems & Computing, "Computer power usage," ISC. [Online]. Available: https://www.isc.upenn.edu/node/1441 (accessed Dec. 19, 2026).
+
+[16] Dell Technologies, "More compute, fewer watts: the PowerEdge R770 vs. the R760," Dell InfoHub, 2026. [Online]. Available: https://www.dell.com/en-us/infohub/articles/more-compute-fewer-watts-the-poweredge-r770-vs-the-r760 (accessed Dec. 19, 2026).
+
+[17] Cisco, "Cisco Catalyst 2960-X and 2960-XR Series Switches data sheet," Cisco. [Online]. Available: https://www.cisco.com/en/US/prod/collateral/switches/ps5718/ps12995/data_sheet_c78-728232.html (accessed Dec. 19, 2026).
+
+[18] Office for Zero Emission Vehicles, "Residential chargepoints: minimum technical specification," GOV.UK, Aug. 2, 2023. [Online]. Available: https://www.gov.uk/guidance/residential-chargepoints-minimum-technical-specification (accessed Dec. 19, 2026).
+
+[19] A. A. Williams, B. A. Atkinson, K. Garbesi, E. Page, and F. M. Rubinstein, "Lighting controls in commercial buildings," LEUKOS, vol. 8, no. 3, 2012, doi: 10.1582/LEUKOS.2012.08.03.001. [Online]. Available: https://eta-publications.lbl.gov/publications/meta-analysis-energy-savings-lighting-controls-commercial-buildings (accessed Dec. 19, 2026).
+
+[20] J. Zhang, R. G. Lutes, G. Liu, and M. R. Brambley, "Energy savings for occupancy-based control (OBC) of variable-air-volume (VAV) systems," Pacific Northwest National Laboratory, Richland, WA, USA, Rep. PNNL-22072, Jan. 2013. [Online]. Available: https://pnnldoc.pnnl.gov/main/publications/external/technical_reports/pnnl-22072.pdf (accessed Dec. 19, 2026).
+
+[21] W. Wang, J. Zhang, M. R. Brambley, and B. Futrell, "Performance simulation and analysis of occupancy-based control for office buildings with variable-air-volume systems," Energies, vol. 13, no. 15, Art. no. 3756, 2020, doi: 10.3390/en13153756. [Online]. Available: https://www.pnnl.gov/publications/performance-simulation-and-analysis-occupancy-based-control-office-buildings-variable (accessed Dec. 19, 2026).
+
+[22] G. Lin, A. Casillas, M. Sheng, and J. Granderson, "Performance evaluation of an occupancy-based HVAC control system in an office building," Energies, vol. 16, no. 20, Art. no. 7088, Oct. 2023, doi: 10.3390/en16207088. [Online]. Available: https://www.mdpi.com/1996-1073/16/20/7088 (accessed Dec. 19, 2026).
+
+[23] M. D. Sohn et al., "Occupancy-based energy management in buildings: final report to sponsors," Lawrence Berkeley National Laboratory, Berkeley, CA, USA, Rep. LBNL-3693E, Jun. 2010. [Online]. Available: https://eta-publications.lbl.gov/publications/occupancy-based-energy-management (accessed Dec. 19, 2026).
+
+[24] Z. Pang, Z. O'Neill, Y. Chen, J. Zhang, H. Cheng, and B. Dong, "Adopting occupancy-based HVAC controls in commercial building energy codes: analysis of cost-effectiveness and decarbonization potential," Applied Energy, vol. 349, 2023. [Online]. Available: https://www.pnnl.gov/publications/adopting-occupancy-based-hvac-controls-commercial-building-energy-codes-analysis-cost (accessed Dec. 19, 2026).
+
+[25] Sustainable and Renewable Energy Development Authority, "Benchmark energy consumption for government offices in Bangladesh," SREDA, Dhaka. [Online]. Available: https://sreda.portal.gov.bd/sites/default/files/files/sreda.portal.gov.bd/notices/406c33a6_d18f_4e16_82f8_1c0ff09532be/2025-03-27-08-34-b0be481dde5455ef9e0bcc6c799197af.pdf (accessed Dec. 19, 2026).
+
+[26] Ministry of Power, Government of India, "Frequently asked questions on BEE recommendations on temperature setting of air conditioners," Press Information Bureau, Jun. 29, 2018. [Online]. Available: https://pib.gov.in/PressReleasePage.aspx?PRID=1537124 (accessed Dec. 19, 2026).
+
+[27] S. Gokarakonda, C. van Treeck, R. Rawal, and S. Thomas, "Energy performance of room air-conditioners and ceiling fans in mixed-mode buildings," Energies, vol. 16, no. 19, Art. no. 6807, Sep. 2023, doi: 10.3390/en16196807. [Online]. Available: https://mdpi.com/1996-1073/16/19/6807 (accessed Dec. 19, 2026).
+
+[28] T. Hoyt, E. Arens, and H. Zhang, "Extending air temperature setpoints: simulated energy savings and design considerations for new and retrofit buildings," Building and Environment, 2014, doi: 10.1016/j.buildenv.2014.09.010. [Online]. Available: https://escholarship.org/uc/item/13s1q2xc (accessed Dec. 19, 2026).
+
+[29] Siemens, "Desigo CC building management platform," Siemens. [Online]. Available: https://www.siemens.com/global/en/products/buildings/automation/desigo/building-management/desigo-cc.html (accessed Dec. 19, 2026).
+
+[30] Pacific Northwest National Laboratory, "Eclipse VOLTTRON," PNNL. [Online]. Available: https://www.pnnl.gov/volttron (accessed Dec. 19, 2026).
+
+[31] B. Merema, "Open-source energy management systemen" (in Dutch), VOLTA, Jul. 2025. [Online]. Available: https://volta-org.be/media/0einnd13/open-source-ems.pdf (accessed Dec. 19, 2026).
+
+[32] United International University, "Academic calendar, Spring 2026 trimester, undergraduate programs (revised)," UIU, 2026. [Online]. Available: https://www.uiu.ac.bd/wp-content/uploads/2026/02/Revised-Academic-Calendar-UG-261-12.5.26.pdf (accessed Dec. 19, 2026).
+
+[33] United International University, "Academic calendar, Summer 2026 trimester, undergraduate programs," UIU, 2026. [Online]. Available: https://www.uiu.ac.bd/wp-content/uploads/2026/06/Academic-Calendar_262_Undergraduate-Programs.pdf (accessed Dec. 19, 2026).
+
+[34] United International University, "Academic calendar, Fall 2026 trimester, undergraduate programs (revised)," UIU, 2026. [Online]. Available: https://www.uiu.ac.bd/wp-content/uploads/2026/10/Revised-Academic-Calendar_263_26.10.26.pdf (accessed Dec. 19, 2026).
+
+[35] United International University, "Academic calendar, Fall 2025 trimester, undergraduate programs (revised)," UIU, 2026. [Online]. Available: https://www.uiu.ac.bd/wp-content/uploads/2025/10/Revised-Academic-Calendar-UG-253-3.1.26.pdf (accessed Dec. 19, 2026).
+
+[36] UIU Department of Data Science, "Exam routine template, Spring 2026," UIU, 2026. [Online]. Available: https://datascience.uiu.ac.bd/wp-content/uploads/sites/11/2026/01/Exam-Routine-Template_-Spring-2026.pdf (accessed Dec. 19, 2026).
+
+[37] P. Joshi et al., "Modeling the least-cost operation of Bangladesh's electricity grid with higher levels of renewable energy," National Renewable Energy Laboratory, Golden, CO, USA, NREL/PR-7A40-92309, Jan. 2025. [Online]. Available: https://nrel.gov/docs/fy25osti/92309.pdf (accessed Dec. 19, 2026).
+
+[38] Bangladesh Power Development Board, "Annual report 2022-23," BPDB, Dhaka, 2023. [Online]. Available: https://bpdb.portal.gov.bd/sites/default/files/files/bpdb.portal.gov.bd/page/771c9a89_a06c_4c2f_9b8c_699d17ed769a/2024-01-09-11-54-9f8a57197b00016ccc7cbf5301b83957.pdf (accessed Dec. 19, 2026).
+
+[39] A. M. A. Huq, "Global solar radiation on horizontal surface in Dhaka for April 90 to March 91," Journal of Mechanical Engineering Research and Developments, vol. 16, pp. 41-46, 1993. [Online]. Available: https://jmerd.me.buet.ac.bd/archive/volume_16/JMERD_paper_vol_16_page_41-46.pdf (accessed Dec. 19, 2026).
 
 ## Appendix
 - **User manual** ([`docs/user-manual.md`](user-manual.md), SCRUM-61): a step-by-step guide for the Super Admin, Admin/Operators

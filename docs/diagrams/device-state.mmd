@@ -1,10 +1,12 @@
 %% SCRUM-45 device state diagram, from App\Services\DeviceStateMachine (SCRUM-13). Source of device-state.png.
 %% Not shown: a RULE never moves a safety-critical device away from ON, and a manual
-%% switch-off of a safety-critical device needs the Super Admin (DeviceToggleService).
+%% switch-off of a safety-critical device needs the Super Admin (DeviceToggleService). SCHEDULE (SCRUM-121) and
+%% COMFORT (SCRUM-123) switch between OFF and ON only; AFTER_HOURS (SCRUM-122) only switches off. None of them
+%% switches off a safety-critical device. A SCENARIO source never changes a state.
 stateDiagram-v2
   [*] --> OFF
-  OFF --> ON : MANUAL or RULE
-  ON --> OFF : MANUAL or RULE
+  OFF --> ON : MANUAL, RULE, SCHEDULE or COMFORT
+  ON --> OFF : MANUAL, RULE, SCHEDULE, COMFORT or AFTER_HOURS
   ON --> THROTTLED : RULE (EV charger only)
   ON --> PAUSED : RULE (EV charger only)
   THROTTLED --> ON : RULE only
