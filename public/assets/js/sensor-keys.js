@@ -1,7 +1,7 @@
 'use strict';
 
-// Sensor keys on the zones page (CR-001, SCRUM-99). Shown to the Super Admin only: for anyone else
-// GET api/sensor-keys.php answers 403 and the section stays hidden. A new key is shown once.
+// Sensor keys on the zones page (CR-001, SCRUM-99). Shown to the Super Admin only: the keys are asked for
+// only when the Super Admin is logged in (the server refuses anyone else with 403). A new key is shown once.
 (() => {
   const $ = (id) => document.getElementById(id);
 
@@ -71,6 +71,9 @@
 
   document.addEventListener('DOMContentLoaded', async () => {
     try {
+      // Ask only as the Super Admin: anyone else would get a 403 in the console for nothing.
+      const { user } = await Api.session();
+      if (!user || user.role !== 'SUPER_ADMIN') return;
       await load();
     } catch {
       return; // not the Super Admin, or no sensor support here: nothing to show
