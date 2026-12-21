@@ -477,11 +477,10 @@ function renderAppliances() {
   }
 }
 
-// SCRUM-120: "fan" finds every fan; "ফ্যান" finds them by their Bangla names too.
+// SCRUM-120: "fan" finds every fan, by name or by key.
 function matchesAppliance(entry, query) {
   const q = query.toLowerCase();
   return entry.name.toLowerCase().includes(q)
-    || (entry.name_bn || '').includes(query)
     || entry.key.includes(q.replace(/\s+/g, '_'));
 }
 
@@ -544,7 +543,7 @@ function applianceRow(room, a, i) {
       options.push(pick);
     }
     for (const c of list) {
-      const option = el('option', '', c.name_bn ? `${c.name} (${c.name_bn})` : c.name);
+      const option = el('option', '', c.name);
       option.value = c.key;
       options.push(option);
     }
