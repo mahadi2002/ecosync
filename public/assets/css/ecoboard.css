@@ -13,6 +13,8 @@
 .tile .big { margin: .15em 0 0; font-size: clamp(3rem, 7vw, 9rem); font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .tile .unit { white-space: nowrap; color: var(--muted); font-size: .3em; font-weight: 600; }
 .tile .sub { margin: .4em 0 0; color: var(--muted); font-size: clamp(1rem, 1.6vw, 2rem); }
+/* Hold one line while the data loads, so the rows below don't jump when it arrives (AUDIT.md P2). */
+.tile .sub:empty::before { content: "\00a0"; }
 .tile-load .big { color: var(--accent-dark); }
 .tile-save { border-color: var(--save); background: var(--save-soft); }
 .tile-save .big { color: var(--save); }
