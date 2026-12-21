@@ -1,11 +1,14 @@
 <?php
 declare(strict_types=1);
 
-// Start page: the dashboard when logged in, the login page otherwise.
+// Start page: the dashboard when logged in; otherwise the landing page (home.html), served at / itself.
 require __DIR__ . '/../src/bootstrap.php';
 
 use App\Http\Guard;
 
-$user = Guard::currentUser();
-$page = $user !== null ? 'dashboard.html' : 'login.html';
-header('Location: ' . $page);
+if (Guard::currentUser() !== null) {
+    header('Location: dashboard.html');
+    exit;
+}
+header('Content-Type: text/html; charset=utf-8');
+readfile(__DIR__ . '/home.html');
