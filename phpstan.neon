@@ -3,6 +3,7 @@ parameters:
     paths:
         - src
         - public/api
+        - bin/sim-tick.php
     tmpDir: build/phpstan
     bootstrapFiles:
         - src/bootstrap.php

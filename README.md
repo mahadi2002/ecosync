@@ -234,6 +234,8 @@ The lobby Eco Board (`ecoboard.html`, `GET api/public/ecoboard.php`) shows the g
 
 The page that runs the simulation calls `POST /api/simulation/tick.php` once a second while it plays. Only one tab should do this; other screens read `GET /api/simulation/control.php`.
 
+On shared hosting (SCRUM-138, `docs/deploy-cpanel.md`) the cron job `php bin/sim-tick.php`, every minute, keeps a playing day moving when no dashboard is open: it calls the same `tick()` but counts up to 2 real minutes (`SimulationEngine::MAX_REAL_SECONDS_PER_CRON_TICK`) instead of 5 seconds. Time is counted from the last tick of either, so cron and open dashboards never count a second twice. Paused, day over or `APP_MODE=live`: it changes nothing.
+
 | Call | Body | Does |
 |---|---|---|
 | `GET /api/simulation/control.php` | | Current clock, speed, occupancy |
@@ -298,7 +300,7 @@ Everyone else gets 403, every write needs the CSRF token, and the demo account c
 
 A new user describes their place in a guided wizard, `setup.html`, one step per screen: the type of place (home, flat, office floor, office building, society or something else), its name and floors, its units and rooms, the appliances in each room, and a summary. A home or a flat skips the floors and units: it is saved as one floor, "Main floor", with one unit named after the place. Nothing is saved until **Save my place** on the summary.
 
-**SCRUM-120.** A home or flat is the **whole home** or **one room** (`scope`: `WHOLE`, the default, or `ROOM`). One room skips the rooms step and saves exactly one site, floor, unit and room, named like the place. **Something else** is site type `OTHER` with the user's own word for it in `type_label` (1 to 50 characters, for example "Mosque"), set up with floors and units like an office building; the dashboard heading shows "Central Mosque · Mosque". Migration `017_site_type_other.sql` adds both. Each appliance row has a **Find an appliance** box that narrows its list as you type, by the English or the Bangla name (`name_bn` in the catalogue, which now has 93 items).
+**SCRUM-120.** A home or flat is the **whole home** or **one room** (`scope`: `WHOLE`, the default, or `ROOM`). One room skips the rooms step and saves exactly one site, floor, unit and room, named like the place. **Something else** is site type `OTHER` with the user's own word for it in `type_label` (1 to 50 characters, for example "Mosque"), set up with floors and units like an office building; the dashboard heading shows "Central Mosque · Mosque". Migration `017_site_type_other.sql` adds both. Each appliance row has a **Find an appliance** box that narrows its list as you type, by the appliance's English name (the catalogue has 93 items; names are English only).
 
 **When it opens.** After logging in, an active user who is not the Super Admin, is not the demo account and has created no site yet goes to the wizard instead of the dashboard. **Skip for now** goes to the dashboard, and that browser remembers it for the next login. The dashboard has a **Set up a place** button next to "Zones and devices" for adding another place later. The demo account can walk through the wizard (with **Try with a sample flat**) but cannot save.
 
