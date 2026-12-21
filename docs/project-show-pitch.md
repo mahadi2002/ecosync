@@ -28,9 +28,6 @@ The same owners as the demo video, except Rohana takes the close here so that ev
 
 - **Laptop:** the live site open at https://ecosync.mahadihasantanmay.com in one tab, the slides
   (`docs/presentation/project-show.pdf`) in another, browser zoom 125% on the projector.
-- **Sign-up and the wizard on the live site need SCRUM-127, and the savings walk works on the site today.** If
-  SCRUM-127 is not merged by 24 December, part 3 runs on the team laptop's app instead (log in as the Super Admin
-  to approve, as in `docs/demo-script.md`), or say part 3 over the backup video's segment 3.
 - Use a made-up account: `Demo Visitor`, `visitor@ecosync.local`, any password that is not a real one.
 - Clear the site's saved data (a private window is easiest), so the wizard opens on the first log in.
 
@@ -52,8 +49,9 @@ campus floor: five zones and thirteen devices. Let me show you."
 
 ### 3. On the live site: sign up and the wizard (Mahadi, browser)
 
-**Do:** **Sign up**, then **Home**, **One room**, `My bedroom`. Add **Ceiling fan** (type `ফ্যান`) and **LED bulb**.
-**Next** to the Summary, **Save my place**.
+**Do:** **Try the demo**, then **Sign up**. After "Account created", click **Log in** and log in with the same
+email and password; the wizard opens. Then **Home**, **One room**, `My bedroom`. Add **Ceiling fan** (type `ফ্যান`)
+and **LED bulb**. **Next** to the Summary, **Save my place**.
 
 "I sign up, and the set-up wizard opens. I pick a home, just one room, and add a ceiling fan and an LED bulb from a
 list of 93 appliances. The search works in English or Bangla, so I type fan in Bangla. Before I save, I see the
@@ -63,7 +61,9 @@ Admin approves it first."
 ### 4. On the live site: dashboard, a rule, savings (Masud, browser)
 
 **Do:** the Dashboard with **My bedroom** next to the UIU pilot. **Play** the recorded weekday at speed until Live
-activity shows "Lights off in empty zones". Point at the Server Rack. Then **Reports**, **Run savings comparison**.
+activity shows "Lights off in empty zones". Point at the Server Rack. Then **Reports**: the savings comparison is
+already there, split by rule. The live site has no **Run savings comparison** button (a run needs the server); on
+the team laptop's app, click it.
 
 "Here is the dashboard: my room sits next to the UIU pilot, with the live load and grid carbon. I play the recorded
 weekday. When a room has been empty for thirty minutes, a rule switches its lights off, and when people come back,
@@ -113,6 +113,7 @@ yourself. Thank you."
 
 ## If something fails
 
+- Sign-up or the wizard fails on the site: say part 3 over the backup video's segment 3, then carry on with part 4.
 - The site does not load: switch to the team laptop's app, or play `ecosync-demo.mp4` from the USB stick and talk
   over it.
 - Over time in rehearsal: cut the last sentence of part 4 and the sentence about the Super Admin in part 3 first
