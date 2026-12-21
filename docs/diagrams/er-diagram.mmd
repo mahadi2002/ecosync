@@ -1,4 +1,5 @@
-%% SCRUM-45 ER diagram, from database/schema.sql and migrations 001-003, plus sites, floors and units (SCRUM-110, migration 012). Source of er-diagram.png.
+%% SCRUM-45 ER diagram, from database/schema.sql and migrations 001-018 (sites, floors and units SCRUM-110; schedules SCRUM-121;
+%% after-hours SCRUM-122; room climate SCRUM-123; solar SCRUM-124; sensor keys and demo snapshot CR-001). Source of er-diagram.png.
 erDiagram
   users ||--o{ device_state_log : "switches (user_id)"
   users ||--o{ rules : "creates (created_by)"
@@ -15,6 +16,16 @@ erDiagram
   rules |o--o{ device_state_log : "caused (rule_id)"
   scenarios ||--o| sim_state : "running day"
   scenarios ||--o{ savings_runs : "compared in"
+  devices ||--o| device_schedules : "on/off times"
+  users |o--o{ device_schedules : "creates (created_by)"
+  sites ||--o| site_hours : "working hours"
+  users |o--o{ alerts : "answers (answered_by)"
+  sites ||--o{ site_solar_readings : "inverter watts"
+  zones ||--o{ climate_readings : "temperature, CO2, PM2.5"
+  zones ||--o| zone_comfort : "hot and cold limits"
+  devices |o--o{ sensor_keys : "reads for"
+  zones |o--o{ sensor_keys : "reads for"
+  devices ||--o| demo_snapshot : "reset point"
 
   users {
     int id PK
@@ -26,6 +37,9 @@ erDiagram
     int id PK
     string name
     string type
+    string type_label
+    float solar_kw
+    float battery_kwh
     int created_by FK
   }
   floors {
@@ -57,6 +71,8 @@ erDiagram
     string category
     int rated_watt
     bool safety_critical
+    bool auto_off_after_hours
+    string driver
     string state
     datetime override_until
   }
@@ -69,6 +85,7 @@ erDiagram
     int user_id FK
     int rule_id FK
     datetime sim_time
+    string reason
   }
   rules {
     int id PK
@@ -87,6 +104,10 @@ erDiagram
     int device_id FK
     string message
     bool is_read
+    string action_status
+    datetime deadline
+    datetime keep_until
+    int answered_by FK
   }
   energy_readings {
     bigint id PK
@@ -136,4 +157,59 @@ erDiagram
     string email_hash
     string ip
     datetime attempted_at
+  }
+  device_schedules {
+    int id PK
+    int device_id FK "UK"
+    string days
+    string on_at "HH:MM, DUSK or DAWN"
+    string off_at
+    bool enabled
+    datetime handled_until
+    int created_by FK
+  }
+  site_hours {
+    int site_id PK
+    string work_start
+    string work_end
+    string work_days
+    int grace_minutes
+  }
+  site_solar_readings {
+    bigint id PK
+    int site_id FK
+    float watts
+    datetime recorded_at
+  }
+  solar_radiation_hours {
+    datetime hour_start PK
+    float w_m2
+    int minutes
+    string source
+  }
+  climate_readings {
+    bigint id PK
+    int zone_id FK
+    string metric
+    float value
+    string source
+    datetime sim_time
+  }
+  zone_comfort {
+    int zone_id PK
+    float hot_c
+    float cold_c
+    bool enabled
+  }
+  sensor_keys {
+    int id PK
+    int device_id FK
+    int zone_id FK
+    string key_hash UK
+    datetime revoked_at
+  }
+  demo_snapshot {
+    int device_id PK
+    string state
+    datetime override_until
   }

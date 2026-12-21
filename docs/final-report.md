@@ -1,11 +1,12 @@
 # EcoSync: final report (draft)
 
 > SCRUM-45 draft, first written on 18 December 2026. Owner: Mahadi Hasan Tanmay. Nushrat Shormi does evidence, formatting and proofreading (SCRUM-62).
-> Sections marked **TO FILL** wait for work that has not happened yet: the 13 manual cases that need a browser, phone, stopwatch or lab laptop (SCRUM-60), the student trial (SCRUM-43), the rest of the device run (phones, Firefox, the Eco Board at 3 m and the QR check-in from a phone camera, SCRUM-71), updated diagrams, the user manual's 9 new screenshots, the mapping to the course SRS numbers, and the Jira board and burndown screenshots. Updated 19 December 2026: design decisions as ADRs (§3.3), the process with counts from GitHub (§8) and the evaluation against every requirement (§9). Updated 20 December 2026: schedules (SCRUM-121), after-hours alerts (SCRUM-122), rooftop solar and the yearly report (SCRUM-124), the wizard's new choices (SCRUM-120), the place move and switching rule (SCRUM-125), and the manual and device test results (SCRUM-60, SCRUM-71). Updated 21 December 2026: the CI test and coverage totals after room climate (SCRUM-123), and the Postman run with the 11 platform endpoints (SCRUM-42). Updated again on 21 December 2026:
+> Sections marked **TO FILL** wait for work that has not happened yet: the 13 manual cases that need a browser, phone, stopwatch or lab laptop (SCRUM-60), the student trial (SCRUM-43), the rest of the device run (phones, Firefox, the Eco Board at 3 m and the QR check-in from a phone camera, SCRUM-71), the four diagram pictures rendered from their updated sources, the user manual's 9 new screenshots, the mapping to the course SRS numbers, and the Jira board and burndown screenshots. Updated 19 December 2026: design decisions as ADRs (§3.3), the process with counts from GitHub (§8) and the evaluation against every requirement (§9). Updated 20 December 2026: schedules (SCRUM-121), after-hours alerts (SCRUM-122), rooftop solar and the yearly report (SCRUM-124), the wizard's new choices (SCRUM-120), the place move and switching rule (SCRUM-125), and the manual and device test results (SCRUM-60, SCRUM-71). Updated 21 December 2026: the CI test and coverage totals after room climate (SCRUM-123), and the Postman run with the 11 platform endpoints (SCRUM-42). Updated again on 21 December 2026:
 >
 > - the audit and its fixes (§5.4a, PR #112), the release for the project show (§7, SCRUM-131) and the reports rerun of the device run (§5.6);
 > - the Jira sprint dates (§8.1) and the GitHub counts up to #113 (§8.6);
-> - the view-only devices of SCRUM-129 (§10) and the checked references (§11, SCRUM-72).
+> - the four diagram sources for FR-19 to FR-25 and migration 016 (§3.2);
+> - the view-only devices of SCRUM-129 and the grid carbon limitation (§10), and the checked references (§11, SCRUM-72).
 >
 > If the instructor gives a template, move these sections into it. The content stays the same.
 > Savings numbers come from `main` on 19 December 2026, after SCRUM-76, SCRUM-77 and SCRUM-90.
@@ -157,12 +158,12 @@ All diagrams are in `docs/diagrams/`. The `.mmd` Mermaid sources sit next to the
 
 | Diagram | File | Last changed |
 |---|---|---|
-| Use case | `docs/diagrams/use-case.png` | 17 December 2026: FR-01 to FR-18 only, and "4 rules" |
-| Class | `docs/diagrams/class-diagram.png` | 17 December 2026: no site, schedule, after-hours or solar classes |
-| ER | `docs/diagrams/er-diagram.png` | 19 December 2026 (SCRUM-110): has sites, floors and units, but not the tables and columns below |
-| Device state | `docs/diagrams/device-state.png` | 18 December 2026: shows the MANUAL and RULE sources only |
+| Use case | `docs/diagrams/use-case.mmd` | 21 December 2026: FR-01 to FR-25 and the 8 rules; only the Super Admin controls the simulation (§2.1) |
+| Class | `docs/diagrams/class-diagram.mmd` | 21 December 2026: adds the rule engine, the schedule and comfort runners, and the place, wizard, schedule, after-hours, alert, comfort, solar, sensor and report services |
+| ER | `docs/diagrams/er-diagram.mmd` | 21 December 2026: every table in `database/schema.sql`, including the migrations below, `sensor_keys` and `demo_snapshot` |
+| Device state | `docs/diagrams/device-state.mmd` | 21 December 2026: the MANUAL, RULE, SCHEDULE, COMFORT and AFTER_HOURS sources, as `DeviceStateMachine::TRANSITIONS` allows them |
 
-All four diagrams are older than the platform features. **TO FILL: update the use case, class, ER and device state diagrams** for FR-19 to FR-25, the tables below and the SCHEDULE and AFTER_HOURS sources.
+The four `.mmd` sources were updated on 21 December 2026 and each one parses with Mermaid. The PNGs below are still the older pictures. **TO FILL: render the four PNGs from the updated sources** on a machine with a browser, for example `npx -p @mermaid-js/mermaid-cli mmdc -i docs/diagrams/er-diagram.mmd -o docs/diagrams/er-diagram.png -p docs/diagrams/puppeteer-config.json`, once for each diagram.
 
 Tables and columns added after the diagrams (`database/schema.sql`; an existing database gets them from the migration):
 
@@ -170,10 +171,11 @@ Tables and columns added after the diagrams (`database/schema.sql`; an existing 
 |---|---|---|
 | `014_device_schedules.sql` | SCRUM-121 | table `device_schedules` (one per device: `days`, `on_at`, `off_at` as HH:MM, DUSK or DAWN, `enabled`, `handled_until`); change source `SCHEDULE` in `device_state_log` |
 | `015_after_hours.sql` | SCRUM-122 | table `site_hours` (a place's `work_start`, `work_end`, `work_days`, `grace_minutes`); `devices.auto_off_after_hours`; on `alerts`: `action_status`, `deadline`, `keep_until`, `answered_by`, `answered_at`; change source `AFTER_HOURS`; settings `working_days` and `after_hours_grace_minutes` |
+| `016_room_climate.sql` | SCRUM-123 | tables `climate_readings` (temperature, CO2 and PM2.5 per room, from the scenario or a sensor) and `zone_comfort` (a room's hot and cold limits); device category `HEATER`; change source `COMFORT` and `device_state_log.reason` |
 | `017_site_type_other.sql` | SCRUM-120 | site type `OTHER` and `sites.type_label` |
 | `018_site_solar.sql` | SCRUM-124 | `sites.solar_kw` and `sites.battery_kwh`; tables `site_solar_readings` (inverter watts per place) and `solar_radiation_hours` (the sunlight of each simulated hour, from the scenario or the weather API) |
 
-There is no migration 016. The ER diagram also leaves out `sensor_keys` and `demo_snapshot` (CR-001).
+The updated ER diagram also shows `sensor_keys` and `demo_snapshot` (CR-001), which the older picture left out.
 
 ![Use case](diagrams/use-case.png)
 ![Class diagram](diagrams/class-diagram.png)
@@ -185,7 +187,7 @@ Device state rules, which the diagram cannot show:
 - A RULE never moves a safety-critical device away from ON.
 - A manual switch-off of a safety-critical device needs the Super Admin.
 - A SCENARIO source never changes a device state.
-- A SCHEDULE source switches between OFF and ON only (SCRUM-121). An AFTER_HOURS source only switches a device off (SCRUM-122). Neither switches off a safety-critical device.
+- A SCHEDULE source (SCRUM-121) and a COMFORT source (SCRUM-123) switch between OFF and ON only. An AFTER_HOURS source only switches a device off (SCRUM-122). None of them switches off a safety-critical device.
 
 ### 3.3 Design decisions
 Each entry is a short architecture decision record (ADR): the context, the decision, and what follows from it. The source line names the files the entry is based on.
@@ -565,7 +567,7 @@ In total, 23 of the 25 functional requirements are met and 2 are partly met (FR-
 - Rule 2's saving is estimated from the setpoint (6% per °C), not measured. Rule 1's saving is mostly charging moved out of the evening: the car leaves with less charge.
 - Rooms are sensed for occupancy, temperature, CO2 and PM2.5, and devices for power; humidity and light level are not read (§3.5). No real room sensor has been tried: the pilot day's climate comes from the scenario file (SCRUM-123).
 - The platform holds any number of places, but only the UIU pilot has been run and measured. The simulation plays scenario rows for the pilot site only. There are three scenario days (weekday, exam week, holiday; SCRUM-82). Their occupancy and loads are modelled from the UIU calendar and routine, not measured (`docs/research-figures.md`).
-- The scenario's grid carbon and sunshine values are illustrative; their sources are being checked (SCRUM-72).
+- The scenario's hourly grid carbon and sunshine values are illustrative. The source check (SCRUM-72, 19 December 2026) found no published hourly grid carbon for Bangladesh, so the 680 g/kWh evening value is a modelled figure. For comparison, Ember's lifecycle average for 2025 is 696 g/kWh, and the app's 550 g/kWh default is below every recent average (`docs/research-figures.md`), so the CO2 savings are on the low side.
 - Live grid carbon needs an Electricity Maps API key, and the team has none: SCRUM-19 and SCRUM-20 record that the API is now paid-only. Without a key the app uses the sample value in `scenarios/fallback-external.json` (550 g/kWh, marked as estimated and not live). Weather from Open-Meteo stays live.
 - Every approved user sees every place: a separate view for each tenant, where a tenant sees only their own unit and the manager the whole building, is not built. Only changing a place is limited to its creator and the Super Admin, not seeing it.
 - Devices in a place another user created are view only: since SCRUM-129 (PR #100) the dashboard shows their switches locked, with a "View only" note, and the device form on the Rooms page lists only the rooms the user may add devices to. The server still refuses such changes on its own (SCRUM-125), so the lock is a convenience, not the protection.
