@@ -188,6 +188,9 @@ td button { padding: 5px 14px; font-size: .875rem; }
 .banner.level-medium { border-color: var(--mid-soft); border-left-color: var(--mid); background: var(--mid-soft); }
 .banner.level-low { border-color: var(--low-soft); border-left-color: var(--low); background: var(--low-soft); }
 
+/* Space held for a panel still loading: invisible and not clickable, but it keeps its height. */
+.reserving { visibility: hidden; }
+
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 16px; }
 .kpi { padding: 16px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
 .kpi h2 { margin: 0; color: var(--text-2); font-size: .875rem; font-weight: 600; font-family: "Inter", system-ui, sans-serif; letter-spacing: 0; }
