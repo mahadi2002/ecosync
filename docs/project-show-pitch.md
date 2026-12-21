@@ -5,11 +5,12 @@ home or society, with the UIU campus floor as the first pilot, and walks through
 slides that go with it are in [presentation/project-show.html](presentation/project-show.html).
 
 Based on the platform idea in the final report (§1.2, §1.3) and on [demo-video-script.md](demo-video-script.md).
-Every number is checked against `docs/final-report.md` §6 and the live site (`site/src/index.html`,
-`site/demo-data/extras.json`); the table at the end says where each one comes from.
+Every number is checked against `docs/final-report.md` §6 and a savings run on the live app on 22 December 2026;
+the table at the end says where each one comes from. The steps are for the real app on cPanel at
+https://ecosync.mahadihasantanmay.com (SCRUM-138), checked there with a new account on 22 December.
 
-**Spoken words: 443** (the lines in quotes below, counted with `wc -w`). At a steady 150 words a minute that is
-about 2:57, so the browser clicks have to happen while the speaker talks, not in silence.
+**Spoken words: 440** (the lines in quotes below, counted with `wc -w`). At a steady 150 words a minute that is
+about 2:56, so the browser clicks have to happen while the speaker talks, not in silence.
 
 ## Who says what (a suggestion; the team decides in rehearsal)
 
@@ -17,19 +18,27 @@ about 2:57, so the browser clicks have to happen while the speaker talks, not in
 |---|---|---|---|---|
 | 1. The problem | 2 | Nushrat | 0:00 to 0:29 | 72 |
 | 2. The platform | 3 | Mahadi | 0:29 to 0:58 | 72 |
-| 3. On the live site: sign up and the wizard | browser | Mahadi | 0:58 to 1:28 | 76 |
-| 4. On the live site: dashboard, a rule, savings | browser | Masud | 1:28 to 2:04 | 89 |
-| 5. The numbers from the pilot | 4 | Masud | 2:04 to 2:31 | 67 |
-| 6. What's next | 5 | Rohana | 2:31 to 2:58 | 67 |
+| 3. On the live site: sign up and the wizard | browser | Mahadi | 0:58 to 1:27 | 73 |
+| 4. On the live site: dashboard, a rule, savings | browser | Masud | 1:27 to 2:03 | 89 |
+| 5. The numbers from the pilot | 4 | Masud | 2:03 to 2:30 | 67 |
+| 6. What's next | 5 | Rohana | 2:30 to 2:56 | 67 |
 
 The same owners as the demo video, except Rohana takes the close here so that everyone speaks.
 
 ## Before you start
 
-- **Laptop:** the live site open at https://ecosync.mahadihasantanmay.com in one tab, the slides
-  (`docs/presentation/project-show.pdf`) in another, browser zoom 125% on the projector.
-- Use a made-up account: `Demo Visitor`, `visitor@ecosync.local`, any password that is not a real one.
-- Clear the site's saved data (a private window is easiest), so the wizard opens on the first log in.
+- **Two browser windows on the laptop**, zoom 125% on the projector, plus the slides
+  (`docs/presentation/project-show.pdf`) in a third tab:
+  - **Admin window:** logged in as the Super Admin on the Dashboard.
+  - **Visitor window:** a private window on https://ecosync.mahadihasantanmay.com/signup.html.
+- **The visitor account:** made up, `Demo Visitor`, `visitor@ecosync.local`, any password that is not a real one.
+  Type the name and email by hand: browser autofill puts a real person's name and email in the form. If that
+  email was used in a rehearsal, use a new one (`visitor2@ecosync.local`), since each place a visitor saves stays
+  in the app.
+- **The clock, about 15 minutes before:** in the Admin window **Reset** (UIU weekday), **60x**, **Play**, and
+  **Pause** when the clock reads about **11:30** (about 12 minutes). Lab 4 empties at 11:30, so at 60x its lights go
+  off by rule about 30 seconds after Play. **Step 15 min** gets closer if you pause too early.
+- **Reports:** click **Run savings comparison** once in the Admin window (two seconds), so the numbers are there.
 
 ## The script
 
@@ -49,21 +58,23 @@ campus floor: five zones and thirteen devices. Let me show you."
 
 ### 3. On the live site: sign up and the wizard (Mahadi, browser)
 
-**Do:** **Try the demo**, then **Sign up**. After "Account created", click **Log in** and log in with the same
-email and password; the wizard opens. Then **Home**, **One room**, `My bedroom`. Add **Ceiling fan** (type `ফ্যান`)
-and **LED bulb**. **Next** to the Summary, **Save my place**.
+**Do:** in the Visitor window, **Sign up** as Demo Visitor. The page says "Account created. You can log in after a
+Super Admin approves it." In the Admin window, **Users**, **Approve** on Demo Visitor. Back in the Visitor window,
+**Log in** with the same email and password; the wizard opens. Then **Home**, **One room**, **Next**, `My bedroom`,
+**Next**. **Add an appliance to My bedroom**, type `ফ্যান` in Find an appliance, pick **Ceiling fan**; add another
+and pick **LED bulb**. **Next** to the Summary (0.66 kWh a day, about 158 BDT a month), **Save my place**, **Finish**.
 
-"I sign up, and the set-up wizard opens. I pick a home, just one room, and add a ceiling fan and an LED bulb from a
-list of 93 appliances. The search works in English or Bangla, so I type fan in Bangla. Before I save, I see the
-estimate for a day, a month and the bill. On this site the account works straight away; in the real app a Super
-Admin approves it first."
+"I sign up, and a Super Admin approves me on the Users page; nobody gets in without that. Now the set-up wizard
+opens. I pick a home, just one room, and add a ceiling fan and an LED bulb from a list of 93 appliances. The search
+works in English or Bangla, so I type fan in Bangla. Before I save, I see the estimate for a day, a month and the
+bill."
 
 ### 4. On the live site: dashboard, a rule, savings (Masud, browser)
 
-**Do:** the Dashboard with **My bedroom** next to the UIU pilot. **Play** the recorded weekday at speed until Live
-activity shows "Lights off in empty zones". Point at the Server Rack. Then **Reports**: the savings comparison is
-already there, split by rule. The live site has no **Run savings comparison** button (a run needs the server); on
-the team laptop's app, click it.
+**Do:** in the Admin window (only the Super Admin can play the clock), the Dashboard, where **My bedroom** now sits
+next to the five UIU pilot zones. **Play** at 60x from 11:30; about 30 seconds later Live activity shows "Lights off
+in empty zones" switching Lights-Lab4 off. **Pause**. Point at the Server Rack. Then **Reports**, **Run savings
+comparison**: it replays the day in about two seconds and shows the saving split by rule.
 
 "Here is the dashboard: my room sits next to the UIU pilot, with the live load and grid carbon. I play the recorded
 weekday. When a room has been empty for thirty minutes, a rule switches its lights off, and when people come back,
@@ -94,11 +105,11 @@ yourself. Thank you."
 | Empty for thirty minutes, lights off | Rule 3, 30 min | Report §2.4; the rule sentence on the Rules page |
 | Lights back on when people return | Rule 5 | Report §2.4 |
 | No rule touches a safety-critical device | NFR-03, conflict order 1 | Report §2.3, §2.4 |
-| 204 kWh without the rules, 173 with them | 204.332 and 173.341 kWh | Report §6 |
-| 31 kWh, fifteen percent | 30.991 kWh (15.2%) | Report §6; site: "30.99 kWh", "15%" (`site/src/index.html`), `saved_kwh: 30.991` (`site/demo-data/extras.json`) |
-| 20 kg of CO2 | 20.344 kg | Report §6; site: "20.34 kg" |
-| About 248 taka | BDT 247.92 at 8 BDT/kWh | Report §6; site: "BDT 247.92" |
-| Two-thirds is pausing the EV charger | 20.4 of 30.99 kWh | Report §6, saving per rule |
+| 204 kWh without the rules, 173 with them | 204.332 and 173.341 kWh | Report §6; live app run, same values |
+| 31 kWh, fifteen percent | 30.991 kWh (15.2%) | Report §6; live app savings run, 22 Dec 2026: `saved_kwh` 30.991 |
+| 20 kg of CO2 | 20.344 kg | Report §6; live app run: 20.344 kg |
+| About 248 taka | BDT 247.92 at 8 BDT/kWh | Report §6; live app run: BDT 247.92 |
+| Two-thirds is pausing the EV charger | 20.4 of 30.99 kWh | Report §6, saving per rule; live app run: 20.4 kWh |
 | Stand-in plug on a local broker | SCRUM-114 rehearsal | Report §10 |
 | Real sensors, tenant view, own hardware next | | Report §1.3, §10 |
 
@@ -107,14 +118,16 @@ yourself. Thank you."
 - That the saving was measured on a meter. It comes from a modelled day (report §6, §10).
 - That a real smart plug has been switched. Only a stand-in plug on a local broker was (report §10).
 - That tenants see only their own unit today. Every approved user sees every place (report §10).
-- That the site is a live server. The site runs the app's pages in the browser with the recorded day (report §7).
+- That anyone who scans the code gets straight in. A Super Admin approves each new account first (Users page); one
+  of the team can approve visitors during the show.
 - If the app on the team laptop is used and a QR check-in happened, its savings run shows 30.95 kWh, not 30.99
   (`docs/demo-script.md`). Say "about 31" and it is right either way.
 
 ## If something fails
 
-- Sign-up or the wizard fails on the site: say part 3 over the backup video's segment 3, then carry on with part 4.
-- The site does not load: switch to the team laptop's app, or play `ecosync-demo.mp4` from the USB stick and talk
+- Sign-up or the wizard fails: say part 3 over the backup video's segment 3, then carry on with part 4.
+- The lights rule has not shown after 40 seconds: **Pause** and carry on; the Rules page shows the same rule.
+- The app does not load: switch to the team laptop's app, or play `ecosync-demo.mp4` from the USB stick and talk
   over it.
-- Over time in rehearsal: cut the last sentence of part 4 and the sentence about the Super Admin in part 3 first
+- Over time in rehearsal: cut the last sentence of part 4 and "nobody gets in without that" in part 3 first
   (about 30 words, 12 seconds).
