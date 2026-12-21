@@ -1,0 +1,133 @@
+# Change request CR-002: EcoSync as a BEMS, with accounts and Spaces kept apart
+
+Date: 2026-12-22 · Status: **proposed by Mahadi, for team review** (not approved, nothing built)
+Revised the same day after Mahadi's answers: account roles manage accounts only, and each user's setup is a Space.
+Affects: the roles in the final report (§2.2, FR-01 to FR-03), `database/schema.sql`, the access checks in
+`src/Services` and `public/api`, sign-up, the Users page, the tests that check roles, the user manual
+
+## The idea
+
+EcoSync is a **BEMS** (building energy management system) for electricity: it shows where power goes and automates its
+use, so a place uses less of it, at cleaner hours. Two things are kept apart:
+
+1. **Accounts.** Who may use EcoSync at all. Managed by the Super Admin and Admins.
+2. **Spaces.** A user's own setup: a home, a flat, an office, a shop, a floor, a whole building. Its data (rooms,
+   appliances, readings, rules, reports) is **personal** and belongs to the people in that Space only.
+
+### Account roles: they manage accounts, never a Space's data
+
+| Account role | Manages | Sees |
+|---|---|---|
+| **Super Admin** | Admin and User accounts: approve, deactivate, reactivate, make or unmake an Admin | the account list (name, email, role, status, dates) |
+| **Admin** | User accounts: approve, deactivate, reactivate | the account list for Users |
+| **User** | their own appliances, in the Spaces they belong to | their own Spaces |
+
+Neither the Super Admin nor an Admin can open a Space they are not a member of. Managing an account never shows its
+data. (If the Super Admin also wants a Space of their own, they hold it as an ordinary member, like anyone else.)
+
+### Spaces: set up at sign-up, shared by invitation
+
+- **Every user sets up a Space** with the wizard (it already does this at first login, SCRUM-112), naming it whatever
+  it is: "My flat", "Rahim's shop", "UIU Floor 3".
+- **The owner shares it** with a **link, a short code or a QR code**. Each invitation carries the permission the new
+  member gets, and can be limited to some rooms, set to expire, or limited to a number of uses.
+- **What a member sees and does depends on their permission in that Space**, nothing else.
+
+Proposed permission levels (the team may rename or merge them):
+
+| In a Space | See dashboard, reports | Switch devices | Rooms, appliances, schedules | Rules, sensor keys | Invite, remove members |
+|---|---|---|---|---|---|
+| **Owner** | ✅ | ✅ (not safety-critical off) | ✅ | ✅ | ✅ |
+| **Manager** | ✅ | ✅ (not safety-critical off) | ✅ | ✅ | invite Operators and Viewers |
+| **Operator** | ✅ | ✅ (not safety-critical off) | — | — | — |
+| **Viewer** | ✅ | — | — | — | — |
+
+An invitation limited to rooms (for example one tenant's office in a building Space) gives that permission in those
+rooms only; the member sees the Space's total use and carbon but not other rooms' details.
+
+## What the app does today
+
+Checked on `main` and on the live app, 22 December 2026.
+
+- **Two roles**, `users.role ENUM('SUPER_ADMIN', 'ADMIN')` (`database/schema.sql:51`); every approved sign-up is an
+  Admin/Operator (shown as "User" since PR #119). Only the Super Admin manages accounts (`public/api/users.php:18`).
+- **The Super Admin sees and changes everything**, including every place's data: the opposite of the privacy rule above.
+- **Every approved user sees every place** (report §10); **changing** a place is limited to its creator and the Super
+  Admin (`SiteService::canManage`, `src/Services/SiteService.php:37`). There is no sharing and no permission level.
+- **QR codes already exist, per room, for check-in** (`zones.qr_token`, `checkin.html`): the same idea can carry an
+  invitation.
+- **Shared, global parts:** one simulation clock, the savings run and sensor keys are Super Admin only; the Eco Board
+  is public and shows the UIU pilot floor; the pilot floor is a shared place every user can switch.
+
+## What would change
+
+1. **Account roles** become `ENUM('SUPER_ADMIN', 'ADMIN', 'USER')`. New sign-ups are `USER`. Admins approve and
+   deactivate Users; the Super Admin does that for everyone and makes Admins. The Users page shows accounts only.
+2. **Spaces** are today's places (`sites`). A new table holds membership:
+   `space_members (site_id, user_id, permission ENUM('OWNER','MANAGER','OPERATOR','VIEWER'), PRIMARY KEY (site_id, user_id))`,
+   with an optional `space_member_rooms (site_id, user_id, zone_id)` for room-limited members.
+3. **Invitations:** `space_invites (token CHAR(32), site_id, permission, rooms JSON NULL, expires_at, uses_left,
+   created_by)`. A link `join.html?code=…`, the same code typed by hand, or a QR of the link. An existing account
+   joins at once; a new person signs up from the link and is active at once (see Decided). The owner can revoke an
+   invitation or remove a member. Invitation codes are random (128 bits), single-Space, and rate-limited like login.
+4. **Every data endpoint checks membership and permission** (dashboard, rooms, devices, toggle, schedules, rules,
+   alerts, reports, savings, planner, sensor keys, comfort, solar). No role bypasses it, the Super Admin included.
+5. **The shared parts move into Spaces:** the UIU pilot floor becomes a Space owned by the team; its simulation clock,
+   savings run and sensor keys belong to its Owner and Managers; the Eco Board becomes a public page a Space's Owner
+   can turn on for that Space.
+
+## Options
+
+| Option | What it means | Effort | Risk | Monthly cost change |
+|---|---|---|---|---|
+| A. Label only (done) | "Admin/Operator" shown as "User" (PR #119) | done | Low | none |
+| B. Account roles only | Add `USER`; Admins approve and deactivate Users; the Super Admin makes Admins. Spaces unchanged | M (2-3 days) | Medium | none |
+| C. Accounts + Spaces (the full idea) | B, plus Spaces, membership, invitations by link/code/QR, permission checks on every endpoint, privacy from the account roles | L (2-3 weeks) | High: about 30 app files and 20 test files, the report's requirements and 82 test cases | none |
+
+**Recommended: C, built after the viva (5 January 2027), with B possible before it if the team wants Admins sooner.**
+The show, the viva and the graded test cases rest on the two-role model; C changes who may see what everywhere.
+C is the right design for a real BEMS: it is the "separate view for each tenant" named as future work in report §10,
+taken further, with privacy from the platform's own admins.
+
+## Decided
+
+- **Joining by invitation counts as approval** (Mahadi, 22 Dec 2026). Someone who signs up through a valid
+  invitation link, code or QR is active at once and lands in that Space with the invitation's permission. Someone
+  who signs up without an invitation (to set up their own Space) still waits for an Admin or the Super Admin.
+  An Admin can still deactivate any User account later.
+
+## Questions for the team
+
+1. **Permission levels:** are Owner, Manager, Operator and Viewer the right four, or should the owner tick separate
+   permissions per member?
+2. **Safety-critical devices:** today only the Super Admin may switch one off. In a private Space, should the Owner
+   decide that instead (the Super Admin no longer sees the Space)?
+3. **The UIU pilot floor:** which account owns it, and who are its Managers for the demo?
+
+## Data migration plan (option C)
+
+1. **Backup:** export the database from cPanel phpMyAdmin before the migration; restore it once into a local copy to
+   prove the file works.
+2. **Move:** migration `019_spaces.sql`:
+   - add `USER` to `users.role`; every existing `ADMIN` account becomes `USER` unless the team names it an Admin;
+   - create `space_members`, `space_member_rooms` and `space_invites`;
+   - for every place, its `created_by` becomes its Owner; the UIU pilot floor gets the Owner and Managers from
+     question 3.
+3. **Check:** accounts per role before and after; every Space has exactly one Owner; log in as one account of each
+   role and one member of each permission, and run the main flow (dashboard, switch a device, a report); confirm the
+   Super Admin gets 403 on a Space they are not in.
+
+## Rollback
+
+Restore the backup from step 1 and deploy the previous upload zip. Until a new-only feature is used, the old code
+ignores the new tables, and `USER` maps back to `ADMIN` with one `UPDATE`.
+
+## Updates in the same change (option C)
+
+- [ ] Final report §2 roles, FR-01 to FR-03, a new FR for Spaces and invitations, §10 future work
+- [ ] User manual: accounts (Super Admin, Admin) and Spaces (Owner, Manager, Operator, Viewer), inviting by QR
+- [ ] `docs/testing/manual-test-cases.md`: account cases and a permission matrix for Spaces, including refusals
+- [ ] Tests: cases that assume two roles; new ones for membership, invitations and "no bypass for the Super Admin"
+- [ ] Users page (accounts only), a Space members page, a join page
+- [ ] README API notes
+- [ ] Jira: one story per numbered step in "What would change"
