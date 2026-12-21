@@ -2,7 +2,7 @@
 
 // Savings report (SCRUM-38). Built on GET api/savings.php: { automation_available, latest, runs }.
 const $ = (id) => document.getElementById(id);
-const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
+const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'User' };
 let chart = null;
 let ruleChart = null;
 let canRun = true; // false while automation is unavailable (no new runs possible)

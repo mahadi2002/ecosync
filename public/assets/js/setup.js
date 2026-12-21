@@ -4,7 +4,7 @@
 // Nothing is saved until "Save my place", which sends the whole place to POST api/setup.php in one
 // request (one transaction on the server). Names go into the page with textContent only.
 const $ = (id) => document.getElementById(id);
-const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
+const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'User' };
 const LAST_STEP = 5;
 const SINGLE = ['HOME', 'FLAT'];
 const PLACE_NAMES = { HOME: 'home', FLAT: 'flat', OFFICE_FLOOR: 'office floor', OFFICE_BUILDING: 'office building', SOCIETY: 'society' };

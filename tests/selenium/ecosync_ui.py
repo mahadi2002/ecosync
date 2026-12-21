@@ -15,7 +15,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 
 TIMEOUT = float(os.environ.get("ECOSYNC_TIMEOUT", "10"))
 
-ROLE_NAMES = {"SUPER_ADMIN": "Super Admin", "ADMIN": "Admin/Operator"}
+ROLE_NAMES = {"SUPER_ADMIN": "Super Admin", "ADMIN": "User"}
 SAFETY_REFUSAL = "Safety-critical devices can only be switched off by the Super Admin"
 LOGIN_REFUSAL = "Invalid email or password"
 

@@ -5,7 +5,7 @@
 // SCRUM-79: every rule reads as one sentence ("When ... for at least ... then ..."), in the list
 // and while it is being built, so nobody needs to know the condition and action codes.
 const $ = (id) => document.getElementById(id);
-const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
+const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'User' };
 // CONDITIONS and ACTIONS (the rule words) come from rule-words.js, shared with the Planner (SCRUM-84).
 let me = null;
 let rules = [];
