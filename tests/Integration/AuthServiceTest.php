@@ -148,10 +148,12 @@ final class AuthServiceTest extends DatabaseTestCase
     {
         $this->repository()->updatePassword('operator@ecosync.local', password_hash(self::ADMIN_PASSWORD, PASSWORD_DEFAULT, ['cost' => 10]));
 
-        $this->auth()->login('operator@ecosync.local', self::ADMIN_PASSWORD);
+        $loggedIn = $this->auth()->login('operator@ecosync.local', self::ADMIN_PASSWORD);
 
         $hash = $this->repository()->findByEmail('operator@ecosync.local')?->passwordHash ?? '';
         self::assertSame(12, password_get_info($hash)['options']['cost'] ?? null);
+        // The session is stamped with the returned hash: it must be the stored one, or the next request is a 401.
+        self::assertSame($hash, $loggedIn->passwordHash);
         self::assertSame('operator@ecosync.local', $this->auth()->login('operator@ecosync.local', self::ADMIN_PASSWORD)->email);
     }
 
