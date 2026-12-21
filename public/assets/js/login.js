@@ -1,7 +1,7 @@
 'use strict';
 
 const $ = (id) => document.getElementById(id);
-const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin/Operator' };
+const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'User' };
 
 function showMessage(text, isError) {
   $('message').textContent = text;

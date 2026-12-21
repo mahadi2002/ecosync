@@ -7,7 +7,7 @@ the scenario day plays as on the lab laptop. Real plugs over MQTT need a VPS (`s
 part of this.
 
 It takes about an hour. You need: the cPanel login, the Cloudflare login for the domain, and the upload zip
-(`ecosync-app-<commit>.zip`), or build it yourself from `main` (step 0).
+(`ecosync-app-<commit>.zip`, step 0).
 
 ## What shared hosting can and can't do here
 
@@ -15,26 +15,54 @@ It takes about an hour. You need: the cPanel login, the Cloudflare login for the
 |---|---|
 | Sign up, log in, Super Admin approval, users | Switching real plugs (needs an MQTT broker on a VPS) |
 | Places, set-up wizard, appliances, schedules, after-hours alerts | The MQTT bridge (`bin/mqtt-bridge.php`) |
-| Dashboard, rules, simulation (the Super Admin plays the day) | |
+| Dashboard, rules, simulation: the Super Admin plays the day, and it keeps playing with the `bin/sim-tick.php` cron job (step 7) | |
 | Reports: savings, weekly, monthly, yearly, solar; Eco Board; QR check-in | |
 | Sensor readings in over HTTPS with a key (`api/readings.php`, `api/solar-readings.php`) | |
 
 One simulation runs for everyone, and only the Super Admin can play, pause or reset it.
 
+**How the simulated devices move.** Nothing runs in the background by itself on shared hosting. While the
+Super Admin has pressed **Play**, two things move the clock, and each counts the real time since the last tick
+of either, so together they never count a second twice:
+
+- **Page loads:** every open dashboard, for any logged-in user, calls `api/simulation/tick.php` once a second.
+  One call counts at most 5 real seconds, so a tab that slept does not make the clock jump.
+- **The cron job:** `bin/sim-tick.php`, every minute (step 7), counts up to 2 real minutes. With no dashboard
+  open, the day still plays: at 60x a whole day takes 24 minutes, then stops at 23:59 ("Day over").
+
+Each tick applies the scenario rows, runs the device schedules, comfort and the rules, and records the
+readings, as on the lab laptop. Without the cron job the clock only moves while someone has a dashboard open.
+
 ## 0. The upload zip
 
-If you were not given one, build it on your laptop from the repo root:
+If you were not given one, build it from the repo root with Git Bash (Windows) or a terminal. It needs only
+git 2.40 or newer, no PHP or zip tool:
 
 ```bash
 git pull
-mkdir -p /tmp/ecosync-app && rm -rf /tmp/ecosync-app/*
-cp -r public src database scenarios bin composer.json README.md /tmp/ecosync-app/
-cp .env.example /tmp/ecosync-app/env.example
-cp deploy/cpanel/.htaccess /tmp/ecosync-app/public/.htaccess
-(cd /tmp && zip -qr ecosync-app.zip ecosync-app)
+deploy/cpanel/build-zip.sh          # or: deploy/cpanel/build-zip.sh <branch or commit>
 ```
 
-The zip has one folder, `ecosync-app/`. Tests, the showcase site, docs and the VPS kit are left out.
+The zip's one folder is `ecosync-app/`. When cPanel makes the folder for a new subdomain it names it after the
+subdomain, and the simplest thing is to use that folder: give its name as a second argument and the zip's folder
+gets that name (everything below that says `ecosync-app/` then means that folder):
+
+```bash
+deploy/cpanel/build-zip.sh main ecosync.example.com     # builds build/ecosync.example.com-<commit>.zip
+```
+
+It prints the path, `build/ecosync-app-<commit>.zip` (`build/` is not committed). The zip is built from the
+commit, not from files you changed and did not commit. It has one folder, `ecosync-app/`:
+
+| In the zip | From |
+|---|---|
+| `public/`, `src/`, `database/`, `scenarios/`, `bin/`, `composer.json`, `README.md` | the commit, unchanged |
+| `public/.htaccess` | `deploy/cpanel/.htaccess`: security headers, no folder listings, no dotfiles |
+| `public/.user.ini` | `deploy/cpanel/.user.ini`: PHP error display off, errors logged |
+| `.htaccess` | the repo's deny-all file, in case the document root is set to `ecosync-app/` by mistake |
+| `env.production` | `deploy/cpanel/env.production`: the template for `.env` (step 5) |
+
+Tests, the showcase site, docs and the VPS kit are left out.
 
 ## 1. PHP version
 
@@ -61,6 +89,13 @@ cPanel, **File Manager**, your home folder (not `public_html`): **Upload** the z
 have `/home/<you>/ecosync-app/` with `public/`, `src/`, `database/` and the rest. Only `public/` is reachable from
 the web; `.env` and the code stay outside it.
 
+When the folder already existed, cPanel has put its own `.htaccess`, `.user.ini` and `php.ini` in it, with the
+PHP handler (`# php -- BEGIN cPanel-generated handler`) and the error log path. Extracting replaces `.htaccess`
+with ours, so open it and `public/.htaccess` and paste cPanel's two generated blocks at the end, and add
+`error_log = "/home/<you>/<folder>/php-errors.log"` to `public/.user.ini`, so PHP errors are logged next to the
+app and outside `public/`. Don't change the generated blocks any other way: cPanel says "do not edit" for them. Make sure the domain's document root is `<folder>/public` (step 2) before
+you extract; cPanel does not move files when you change it.
+
 ## 4. The database
 
 1. cPanel, **MySQL Database Wizard**: create a database (cPanel names it `<you>_ecosync`), a user with a long
@@ -71,11 +106,10 @@ the web; `.env` and the code stay outside it.
 
 ## 5. The settings (.env)
 
-File Manager, in `ecosync-app/`: copy `env.example` to **`.env`** (tick "Show hidden files" in Settings to see
-it), then edit:
+File Manager, in `ecosync-app/` (not in `public/`): copy `env.production` to **`.env`** (tick "Show hidden
+files" in Settings to see it), then edit it and replace each `CHANGE_ME`:
 
 ```
-APP_ENV=production
 APP_DEBUG=0
 DB_HOST=localhost
 DB_PORT=3306
@@ -83,27 +117,50 @@ DB_NAME=<you>_ecosync
 DB_USER=<you>_ecosync
 DB_PASS=<the database password>
 APP_MODE=simulation
-DEMO_EMAIL=demo@ecosync.local
+DEMO_EMAIL=
 ```
 
-Leave `DEMO_EMAIL` empty if you don't want the "Continue with the demo account" button. Leave the MQTT lines
-as they are. `LAT`/`LON` are the UIU campus; they set dusk and dawn for schedules.
+- **Where it lives keeps it private.** `.env` sits next to `public/`, outside the document root, so the web
+  server never serves it. The app reads it from there (`src/bootstrap.php`). If the document root were ever set
+  to `ecosync-app/` by mistake, the deny-all `ecosync-app/.htaccess` still refuses every request.
+- **Permissions:** right-click `.env`, **Change Permissions**, and set **600** (owner read and write only).
+- **Errors stay hidden:** keep `APP_DEBUG=0`. `public/.user.ini` and `src/bootstrap.php` both keep PHP error
+  display off and keep function arguments (such as the database password) out of logged stack traces. Errors
+  go to the `php-errors.log` set in step 3 (without that line, to `error_log` files next to the PHP file that
+  failed) and to cPanel's **Errors** page.
+- Put `demo@ecosync.local` in `DEMO_EMAIL` if you want the "Continue with the demo account" button (step 7).
+  `LAT`/`LON` are the UIU campus; they set dusk and dawn for schedules.
 
 ## 6. Change the Super Admin password (before you share the link)
 
-The seed's Super Admin password is the one in the README, so anyone who has read the repo knows it. On your
-laptop (it has PHP from XAMPP), run this and type the new password when it waits (it is not saved in the shell
-history):
+The seed's Super Admin password is the one in the README, so anyone who has read the repo knows it. Use the
+first way your plan allows:
 
-```bash
-php -r "echo password_hash(trim(fgets(STDIN)), PASSWORD_DEFAULT), PHP_EOL;"
-```
+- **cPanel Terminal** (if the plan has it): run this and type the new password when it asks (8 to 72 characters):
 
-Copy the line it prints (it starts `$2y$`). In phpMyAdmin, **SQL** tab, on the EcoSync database:
+  ```bash
+  php ~/ecosync-app/database/set_password.php superadmin@ecosync.local
+  ```
 
-```sql
-UPDATE users SET password_hash = '<the line you copied>' WHERE email = 'superadmin@ecosync.local';
-```
+- **A one-time cron job** (no Terminal, no PHP on your laptop):
+  1. File Manager, your home folder (not inside `ecosync-app/public`): create `newpass.txt` with the new password
+     on one line.
+  2. **Cron Jobs**, timing `* * * * *`, command (the PHP path as in step 7):
+
+     ```
+     php /home/<you>/ecosync-app/database/set_password.php superadmin@ecosync.local < /home/<you>/newpass.txt > /home/<you>/setpass.log 2>&1
+     ```
+
+  3. Wait two minutes. `setpass.log` should end with **Password changed.**
+  4. Delete the cron job, then `newpass.txt` and `setpass.log`.
+- **A laptop with PHP** (XAMPP): `php -r "echo password_hash(trim(fgets(STDIN)), PASSWORD_DEFAULT), PHP_EOL;"`,
+  type the password, copy the line it prints (it starts `$2y$`), then in phpMyAdmin, **SQL** tab:
+
+  ```sql
+  UPDATE users SET password_hash = '<the line you copied>' WHERE email = 'superadmin@ecosync.local';
+  ```
+
+Log in with the new password before you share the link.
 
 ## 7. Cron jobs
 
@@ -113,16 +170,22 @@ cPanel, **Cron Jobs**. The PHP path is shown on that page or in **MultiPHP Manag
 | When | Command | Why |
 |---|---|---|
 | Once (see below) | `php /home/<you>/ecosync-app/bin/create-demo-account.php` | Creates the demo account, only if `DEMO_EMAIL` is set |
+| `* * * * *` | `php /home/<you>/ecosync-app/bin/sim-tick.php > /dev/null 2>> /home/<you>/ecosync-app/sim-tick-errors.log` | Keeps the simulated day playing with no dashboard open (see "How the simulated devices move"). Only errors are logged |
 | `0 3 * * *` | `php /home/<you>/ecosync-app/bin/demo-reset.php` | Puts the demo floor back every night at 03:00 |
 | `*/5 * * * *` | `php /home/<you>/ecosync-app/bin/refresh-external.php` | Optional: live weather every 5 minutes |
 
 For "once": add it with every-minute timing (`* * * * *`), wait two minutes, check the demo button signs in,
 then delete that job. Don't add `bin/live-tick.php`: that is for live mode on a VPS.
 
+If the plan does not allow cron every minute (some allow every 5 or 15 minutes), add `bin/sim-tick.php` at the
+shortest interval offered. One run counts at most 2 minutes, so with no dashboard open the clock then moves
+slower than its speed; open dashboards still move it at full speed.
+
 ## 8. HTTPS
 
 1. cPanel, **SSL/TLS Status**: select the new domain, **Run AutoSSL**. Wait until it shows a valid certificate.
-2. cPanel, **Domains**: turn **Force HTTPS Redirect** on for the domain.
+2. cPanel, **Domains**: turn **Force HTTPS Redirect** on for the domain. `public/.htaccess` also redirects `http://` to
+   `https://`, so the site is safe if cPanel's switch takes a while to apply.
 3. Optional: in Cloudflare turn the record's proxy on (orange cloud) and set SSL/TLS to **Full (strict)**.
 
 ## 9. Check it
@@ -132,19 +195,28 @@ then delete that job. Don't add `bin/live-tick.php`: that is for live mode on a 
 3. In a private window, sign up a test account. As the Super Admin, open **Users** and approve it.
 4. Log in as the test account: the set-up wizard opens. Set up a home with two appliances; it shows on the dashboard.
 5. As the Super Admin, press **Play** on the dashboard: the clock moves and rules act.
+6. Set the speed to 10x, note the clock, close every dashboard tab and wait 3 minutes. Open the dashboard again:
+   the clock has moved about 30 simulated minutes (3 minutes x 10). If it has not moved, check the `sim-tick`
+   cron job and `sim-tick-errors.log`.
 
 ## If something goes wrong
 
 - **A blank page or "Something went wrong on the server":** set `APP_DEBUG=1` in `.env`, reload, read the
-  message, then set it back to `0`. cPanel's **Errors** page and the `error_log` file in `public/` show more.
+  message, then set it back to `0`. cPanel's **Errors** page and `php-errors.log` show more.
+- **`Access denied for user ... (using password: YES)`:** the password in `.env` (`DB_PASS`) is not the MySQL
+  user's password. In **MySQL Databases**, **Current Users**, **Change Password** on the user, then put the same
+  value in `.env`. Error 1044 instead means the user is not added to the database (step 4).
 - **"could not find driver" or a database error:** step 1 (`pdo_mysql`) or the names in `.env` (cPanel adds
   the `<you>_` prefix to both the database and the user).
 - **The page loads but log in says the session expired:** make sure the site opens on `https://`, and the
   address is the same one you logged in on.
 - **The old static site shows instead:** the DNS record still points to Cloudflare Pages, or it hasn't
   spread yet (a few minutes).
+- **The clock only moves while a dashboard is open:** the `sim-tick` cron job is missing, uses the wrong PHP path,
+  or fails; read `ecosync-app/sim-tick-errors.log`. Run the command once in Terminal to see its one-line summary.
 
 ## Updating later
 
-Build a new zip from `main` (step 0) and upload it over `ecosync-app/`, keeping `.env`. If the new code has a
+Build a new zip from `main` (step 0) and upload it over `ecosync-app/`, keeping `.env` (the zip has no `.env`,
+only `env.production`). If the new code has a
 new file in `database/migrations/`, import just that file in phpMyAdmin, in number order.

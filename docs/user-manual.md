@@ -31,7 +31,7 @@ There are three kinds of user:
 | Role | Who | Can do |
 |---|---|---|
 | **Super Admin** | One per building: the facility manager | Everything: approve users, add and delete rooms and devices, write rules, control the simulation, run savings reports, create sensor keys, and switch off safety-critical devices |
-| **Admin/Operator** | Staff who run the floor day to day, or anyone managing their own home, flat or office | Set up their own place with its rooms and appliances, watch the dashboard, switch devices (but not switch off safety-critical ones), add and edit rooms and devices, read alerts and reports, and try rules in the Planner |
+| **User** (Admin/Operator in the report) | Staff who run the floor day to day, or anyone managing their own home, flat or office | Set up their own place with its rooms and appliances, watch the dashboard, switch devices (but not switch off safety-critical ones), add and edit rooms and devices, read alerts and reports, and try rules in the Planner |
 | **Visitor** | Students and guests, with no account | Read the Eco Board in the lobby, and check in to a room with its QR code |
 
 ## 2. Install on Windows with XAMPP
@@ -141,7 +141,7 @@ for example to add a second place.
 
 4. **Appliances:** for each room, pick an appliance from the list. Then set **How many**, the **Watts (W)** and the
    **Hours a day** it runs.
-   - To find an appliance quickly, type in **Find an appliance**, for example "fan" or "ফ্যান". The list below then
+   - To find an appliance quickly, type in **Find an appliance**, for example "fan". The list below then
      shows only the matches. The list has more than 90 common household and office items.
    - The watts start at a typical value. Change them to the number on the appliance's label if you can. **Where do I
      find this?** shows where the label is.

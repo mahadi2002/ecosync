@@ -94,6 +94,68 @@ final class SimulationEngineTest extends DatabaseTestCase
         self::assertSame(24, $this->rows('SELECT COUNT(*) FROM energy_readings'));
     }
 
+    public function testABrowserTickCountsAtMostFiveRealSeconds(): void
+    {
+        $engine = $this->engine();
+        $engine->setSpeed(60);
+        $engine->play();
+        $this->wait(60); // the tab slept for a minute
+
+        $state = $engine->tick();
+
+        self::assertSame('2026-12-21 00:05:00', $state['sim_time'], '5 s x 60, not 60 s x 60');
+    }
+
+    public function testACronTickCatchesUpTheLastMinuteWithNoDashboardOpen(): void
+    {
+        $engine = $this->engine();
+        $engine->setSpeed(60);
+        $engine->play();
+        $this->wait(60);
+
+        $state = $engine->tick(SimulationEngine::MAX_REAL_SECONDS_PER_CRON_TICK);
+
+        self::assertSame('2026-12-21 01:00:00', $state['sim_time']);
+        self::assertTrue($state['running']);
+        self::assertSame(['01:00:00'], $this->ruleCalls, 'the rules run once, at the new time');
+    }
+
+    public function testACronTickAfterABrowserTickDoesNotCountTheSameSecondsTwice(): void
+    {
+        $engine = $this->engine();
+        $engine->setSpeed(60);
+        $engine->play();
+        $this->wait(2);
+        $engine->tick(); // a dashboard: 00:02:00
+        $this->wait(58);
+
+        $state = $engine->tick(SimulationEngine::MAX_REAL_SECONDS_PER_CRON_TICK);
+
+        self::assertSame('2026-12-21 01:00:00', $state['sim_time'], '2 s + 58 s, each counted once');
+    }
+
+    public function testACronTickCountsAtMostTwoMinutes(): void
+    {
+        $engine = $this->engine();
+        $engine->setSpeed(10);
+        $engine->play();
+        $this->wait(600); // cron stopped for ten minutes
+
+        $state = $engine->tick(SimulationEngine::MAX_REAL_SECONDS_PER_CRON_TICK);
+
+        self::assertSame('2026-12-21 00:20:00', $state['sim_time'], '120 s x 10');
+    }
+
+    public function testACronTickDoesNothingWhilePaused(): void
+    {
+        $this->wait(60);
+
+        $state = $this->engine()->tick(SimulationEngine::MAX_REAL_SECONDS_PER_CRON_TICK);
+
+        self::assertSame('2026-12-21 00:00:00', $state['sim_time']);
+        self::assertSame([], $this->ruleCalls);
+    }
+
     public function testRowsAreNeverAppliedTwice(): void
     {
         $engine = $this->engine();
