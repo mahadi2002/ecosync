@@ -330,6 +330,7 @@ $('logout').addEventListener('click', async () => {
     onSimTick(state, false); // reloads only if occupancy moved since the first refresh
   });
 })().catch((error) => {
-  $('simulation').hidden = true; // never leave the reserved, empty panel behind on a failure
+  // A panel still reserving never got its data: hide it, so no empty gap is left. A filled one stays.
+  ['banner', 'simulation'].forEach((id) => { if ($(id).classList.contains('reserving')) $(id).hidden = true; });
   showMessage(error.message, true);
 });
