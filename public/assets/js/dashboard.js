@@ -52,6 +52,7 @@ function renderBanner(banner, status, carbon) {
   const stale = carbon.source === 'scenario' ? ' Set by the scenario.'
     : (status.carbon.status === 'STALE' ? ` Last updated at ${time(status.carbon.fetched_at)}.` : '');
   $('banner-message').textContent = banner.message + stale;
+  $('banner').hidden = false; // back after a failed first load, once a Refresh works
 }
 
 function renderKpis({ grid_carbon: carbon, weather, active_load: load, today_carbon: today, carbon_saved: saved }, status) {
