@@ -91,9 +91,9 @@ the web; `.env` and the code stay outside it.
 
 When the folder already existed, cPanel has put its own `.htaccess`, `.user.ini` and `php.ini` in it, with the
 PHP handler (`# php -- BEGIN cPanel-generated handler`) and the error log path. Extracting replaces `.htaccess`
-with ours, so open it and `public/.htaccess` and paste cPanel's two generated blocks at the end, and add the
-`error_log = "/home/<you>/logs/php.error.log"` line to `public/.user.ini`. Don't change them any other way: cPanel
-says "do not edit" for those blocks. Make sure the domain's document root is `<folder>/public` (step 2) before
+with ours, so open it and `public/.htaccess` and paste cPanel's two generated blocks at the end, and add
+`error_log = "/home/<you>/<folder>/php-errors.log"` to `public/.user.ini`, so PHP errors are logged next to the
+app and outside `public/`. Don't change the generated blocks any other way: cPanel says "do not edit" for them. Make sure the domain's document root is `<folder>/public` (step 2) before
 you extract; cPanel does not move files when you change it.
 
 ## 4. The database
@@ -125,8 +125,9 @@ DEMO_EMAIL=
   to `ecosync-app/` by mistake, the deny-all `ecosync-app/.htaccess` still refuses every request.
 - **Permissions:** right-click `.env`, **Change Permissions**, and set **600** (owner read and write only).
 - **Errors stay hidden:** keep `APP_DEBUG=0`. `public/.user.ini` and `src/bootstrap.php` both keep PHP error
-  display off; errors go to `error_log` files next to the PHP file that failed (in `public/` and its folders)
-  and to cPanel's **Errors** page.
+  display off and keep function arguments (such as the database password) out of logged stack traces. Errors
+  go to the `php-errors.log` set in step 3 (without that line, to `error_log` files next to the PHP file that
+  failed) and to cPanel's **Errors** page.
 - Put `demo@ecosync.local` in `DEMO_EMAIL` if you want the "Continue with the demo account" button (step 7).
   `LAT`/`LON` are the UIU campus; they set dusk and dawn for schedules.
 
@@ -200,7 +201,10 @@ slower than its speed; open dashboards still move it at full speed.
 ## If something goes wrong
 
 - **A blank page or "Something went wrong on the server":** set `APP_DEBUG=1` in `.env`, reload, read the
-  message, then set it back to `0`. cPanel's **Errors** page and the `error_log` file in `public/` show more.
+  message, then set it back to `0`. cPanel's **Errors** page and `php-errors.log` show more.
+- **`Access denied for user ... (using password: YES)`:** the password in `.env` (`DB_PASS`) is not the MySQL
+  user's password. In **MySQL Databases**, **Current Users**, **Change Password** on the user, then put the same
+  value in `.env`. Error 1044 instead means the user is not added to the database (step 4).
 - **"could not find driver" or a database error:** step 1 (`pdo_mysql`) or the names in `.env` (cPanel adds
   the `<you>_` prefix to both the database and the user).
 - **The page loads but log in says the session expired:** make sure the site opens on `https://`, and the
