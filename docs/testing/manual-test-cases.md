@@ -15,7 +15,7 @@ One case or more for every requirement in [final-report.md §2](../final-report.
   values the whole time. The API run used its own test email addresses for the Operator, so its Actual can name a
   different account from the UI steps.
 - **"API check, 20 Dec 2026"** in Evidence (TC-43 to TC-82, the platform features FR-19 to FR-25): run the same way on a
-  fresh local install of `main` at commit 3e15ffd (`schema.sql` + `seed.sql`, which already hold migrations 012 to 018;
+  fresh local install of `main` at commit 78035dc (`schema.sql` + `seed.sql`, which already hold migrations 012 to 018;
   PHP 8.3 built-in server, MariaDB 10.11) on 20 December 2026. The simulated day was Monday 21 December 2026 on the UIU
   weekday scenario. The run used two Operators of its own, one as the place owner ("the Operator") and one as
   "Operator 2". The weather and grid carbon APIs could not be reached, so the solar figures used the scenario's sunlight.

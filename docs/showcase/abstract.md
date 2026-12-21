@@ -20,5 +20,5 @@ University classrooms often leave air conditioners, lights and projectors runnin
 | 204.33, 173.34, 30.99 kWh, 15.2%, 20.34 kg, BDT 247.92 | `docs/final-report.md` §6; `site/demo-data/extras.json` (`baseline_kwh` 204.332, `automated_kwh` 173.341, `saved_kwh` 30.991, `co2_saved_kg` 20.344, `bdt_saved` 247.92); `site/src/index.html` shows the same rounded values |
 | Exam week 11.0%, holiday 0 | `docs/final-report.md` §6, "Other kinds of day" |
 | EV charging is most of the saving (20.40 of 30.99 kWh) | `docs/final-report.md` §6, saving per rule |
-| 1,087 tests, rule engine and state machine at 100% lines | GitHub Actions CI run 50530338582 on `main` commit 489ab19, 19 December 2026: "Tests: 1087, Assertions: 3506, Skipped: 10"; `App\Simulation\RuleEngine` 144/144 lines, `App\Services\DeviceStateMachine` 31/31 lines |
+| 1,087 tests, rule engine and state machine at 100% lines | GitHub Actions CI run 50530338582 on `main` commit 690dece, 19 December 2026: "Tests: 1087, Assertions: 3506, Skipped: 10"; `App\Simulation\RuleEngine` 144/144 lines, `App\Services\DeviceStateMachine` 31/31 lines |
 

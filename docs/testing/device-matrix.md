@@ -199,6 +199,6 @@ Minor (the table under the chart has the right numbers, but the chart can be mis
    and the Android, iPhone and Firefox columns and the landscape table need real devices, so the acceptance
    criterion (10 pages on 4 of 5 devices) is not met yet.
 2. One bug found: F1, the reports "Saved by rule" chart hides most rule names at every width (Minor). Logged as SCRUM-126 and fixed
-   on 20 Dec 2026 (572e39a); re-checked on the live demo after the 21 Dec production deploy, and it passes.
+   on 20 Dec 2026 (bb15df9); re-checked on the live demo after the 21 Dec production deploy, and it passes.
 3. Still to run: the Eco Board at 3 m and its self-update (the Eco Board is not in the public demo), and the QR
    check-in from a phone camera (needs a real phone).
