@@ -105,6 +105,8 @@ final class AuthService
         // A hash made at a lower cost (the seed, or before cost 12) is replaced now that the password is known.
         if (password_needs_rehash($user->passwordHash, PASSWORD_DEFAULT, self::HASH_OPTIONS)) {
             $this->users->updatePassword($user->email, self::hashPassword($password));
+            // The session is stamped with the hash (Session::logIn), so it must get the new one, not the old.
+            return $this->users->findByEmail($user->email) ?? $user;
         }
         return $user;
     }
