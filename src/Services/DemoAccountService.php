@@ -63,7 +63,7 @@ final class DemoAccountService
         $id = $user !== null ? $user->id : $this->users->create(
             'Demo Operator',
             self::email(),
-            password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT), // nobody knows it: the button signs in
+            AuthService::hashPassword(bin2hex(random_bytes(32))), // nobody knows it: the button signs in
             User::ADMIN,
             User::ACTIVE
         );
