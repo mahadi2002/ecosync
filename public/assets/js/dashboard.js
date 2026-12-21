@@ -46,13 +46,13 @@ function renderStatus(status) {
 }
 
 function renderBanner(banner, status, carbon) {
-  $('banner').className = `banner level-${banner.level.toLowerCase()}`;
+  $('banner').className = `banner level-${banner.level.toLowerCase()}`; // also drops .reserving
   $('banner-title').textContent = banner.g_per_kwh === null ? banner.title : `${banner.title} (${banner.g_per_kwh} g CO2/kWh)`;
   // A value the scenario sets is not an API reading, so it has no fetch time (SCRUM-89).
   const stale = carbon.source === 'scenario' ? ' Set by the scenario.'
     : (status.carbon.status === 'STALE' ? ` Last updated at ${time(status.carbon.fetched_at)}.` : '');
   $('banner-message').textContent = banner.message + stale;
-  $('banner').hidden = false;
+  $('banner').hidden = false; // back after a failed first load, once a Refresh works
 }
 
 function renderKpis({ grid_carbon: carbon, weather, active_load: load, today_carbon: today, carbon_saved: saved }, status) {
@@ -330,4 +330,8 @@ $('logout').addEventListener('click', async () => {
     simMinute = state.sim_time.slice(0, 16); // the first refresh above is for this minute
     onSimTick(state, false); // reloads only if occupancy moved since the first refresh
   });
-})().catch((error) => showMessage(error.message, true));
+})().catch((error) => {
+  // A panel still reserving never got its data: hide it, so no empty gap is left. A filled one stays.
+  ['banner', 'simulation'].forEach((id) => { if ($(id).classList.contains('reserving')) $(id).hidden = true; });
+  showMessage(error.message, true);
+});

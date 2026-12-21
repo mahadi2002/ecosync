@@ -2,9 +2,10 @@
 .demo-banner { padding: 8px 16px; background: var(--primary-soft); border-bottom: 1px solid var(--border-strong); color: var(--text); font-size: .875rem; text-align: center; }
 .demo-banner a { display: inline-block; padding: 4px 0; color: var(--text); text-decoration: underline; text-decoration-color: var(--primary); text-decoration-thickness: 2px; }
 a.button#logout { display: inline-block; text-decoration: none; }
-/* One line on a phone (SCRUM-105): the note about local changes shows on wider screens only. */
+/* Short on a phone (SCRUM-105): the note about local changes shows on wider screens only. The rest wraps
+   instead of being cut off, so "Back to site" stays reachable (AUDIT.md D5). */
 @media (max-width: 760px) {
-  .demo-banner { padding: 4px 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .demo-banner { padding: 4px 12px; }
   .demo-banner-note { display: none; }
 }
 /* The demo never calls the weather or carbon API, so the API status badge has nothing to say (SCRUM-105). */

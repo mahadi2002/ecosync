@@ -31,9 +31,8 @@ The UIU campus floor is the first pilot place on the platform. Everything measur
 - Occupancy comes from the scenario and from QR check-ins (a phone scans the room's QR code).
 - Weather (Open-Meteo) and grid carbon (Electricity Maps) are live when reachable. Otherwise the last known values are shown with their time.
 - Reports: the savings comparison per rule, the weekly, monthly and yearly reports, the what-if planner and the "best time to run" card.
+- Room climate: temperature, CO2 and PM2.5 per room, from the room's sensor key or the scenario file, with a warning on the dashboard and comfort rules that switch on fans, ACs or heaters in an occupied room that is too hot or cold, then back off (SCRUM-123).
 - Roles: **Super Admin** (one account, approves others) and **Admin/Operator**. A place is changed by the user who created it and by the Super Admin: its floors, units, rooms, devices, schedules, working hours and solar size. In the UIU campus any Admin/Operator adds and edits rooms and devices, as before. Moving a room or device into or out of the UIU campus is for the Super Admin only, and switching a device by hand follows the same rule as editing it (SCRUM-125).
-
-**Planned in January 2027, before the user trial:** room temperature, CO2 and air-quality sensors with comfort rules (SCRUM-123).
 
 **After the course:** a real smart plug in the demo (the loop is rehearsed with a stand-in plug, SCRUM-114), a separate view for each tenant (today every approved user sees every place), an always-on server, brand clouds such as Tuya, and our own hardware.
 
@@ -188,7 +187,7 @@ Each entry is a short architecture decision record (ADR): the context, the decis
 
 #### ADR-1: Plain PHP 8 with no framework
 - **Context.** The app has to run on one laptop with XAMPP and no paid service (NFR-07). The lab and the team's laptops use XAMPP (README, "Setup on XAMPP"). A new Composer or JS dependency needs the team lead's approval, and everything stays free (CONTRIBUTING §4). In the viva each member explains two of their own files without notes (`docs/presentation/who-built-what.md`).
-- **Decision.** Plain PHP 8.1 or newer with PDO, no framework. At run time the app needs only PHP, `ext-pdo` and `ext-json`; PHPUnit, PHPStan and `league/commonmark` are development tools only (`composer.json`).
+- **Decision.** Plain PHP 8.1 or newer with PDO, no framework. At run time the app needs only PHP, `ext-pdo` and `ext-json`; PHPUnit and PHPStan are development tools only (`composer.json`).
 - **Consequences.** Installing means copying the folder into `htdocs` and importing `schema.sql` and `seed.sql`. Every request can be read top to bottom: `Guard`, then a service, then a repository. The cost is that routing, input checks, CSRF and output escaping are written by hand (`src/Http/`), so the review checklist covers them (CONTRIBUTING §6) and CI runs PHPStan at level 6 on `src/` and `public/api/` (`phpstan.neon`).
 - **Source.** `README.md` (Stack), `composer.json`, `CONTRIBUTING.md` §4 and §6.
 
@@ -230,12 +229,13 @@ What EcoSync can detect about a room and the grid, and how each value gets in. R
 | Value | How it gets in | Hardware that could send it (examples, not tested on real devices) |
 |---|---|---|
 | Room in use or empty | QR check-in from a phone; a room sensor (`{"zone": "Room 301", "occupied": true}`, or MQTT `ecosync/<zone>/occupied`); or the scenario file | A motion or presence sensor on an ESP32 |
+| Room temperature, CO2 and PM2.5 | The room's sensor key (`{"zone": "Room 301", "temperature_c": 27.4, "co2_ppm": 1350, "pm25": 12.5}`, SCRUM-123) or the scenario file | A CO2 and temperature sensor (such as an SCD40) and a PM2.5 sensor (such as a PMS5003) on an ESP32 |
 | Power per device (watts) | A meter or smart plug (`{"device": "AC-301", "watts": 1480}`, or MQTT `ecosync/<device>/watts`; Tasmota energy messages are understood) | A Tasmota or Shelly smart plug for small loads; a clamp meter for ACs |
 | Outside weather: temperature, cloud cover, sunlight | Open-Meteo (free, no key), cached for 5 minutes | None |
 | Grid carbon intensity | Electricity Maps, or a fixed sample value without a key; the scenario file in the simulation | None |
 | Rooftop solar output (watts) | An inverter posts its watts with the sensor key of any device or room in its place (`POST api/solar-readings.php`, SCRUM-124); without readings, an estimate from the panel size and the sunlight | A solar inverter that can send HTTP requests |
 
-Not measured: room temperature, humidity, light level and indoor CO2. Each would need a new reading type and a rule that uses it (§10).
+Not measured: humidity and light level. Each would need a new reading type and a rule that uses it (§10).
 
 ## 4. Implementation notes
 - **Simulated time.** Everything time-based uses the simulation clock, never the real clock: rules, grace periods, overrides, occupancy and energy readings. This was a real bug: manual overrides first used real NOW() and expired at the wrong time. It was found in review and fixed with a regression test.
@@ -388,7 +388,7 @@ On the holiday only the always-on server rack and network switch draw power, so 
 The Reports page after this run, and the lobby Eco Board in the demo at 09:31 (Room 301 and Lab 4 have been in use for an hour, so they are ranked):
 
 ![Reports page after a savings run](screenshots/reports-desktop-savings.png)
-![Eco Board with the greenest-rooms leaderboard](screenshots/ecoboard-lobby-after-run.png)
+![Eco Board with the greenest-rooms leaderboard](presentation/img/ecoboard.png)
 
 ## 7. Showcase website
 `ecosync.mahadihasantanmay.com`, on the free Cloudflare Pages tier (approved at G3):
@@ -535,7 +535,7 @@ In total, 23 of the 25 functional requirements are met and 2 are partly met (FR-
 ## 10. Limitations and future work
 - Real devices are supported but not yet installed: sensors can report over HTTPS or MQTT and plugs can be switched over MQTT, tested with a local broker only. The app is not hosted online: Oracle Always Free had no capacity in our home region, so the live app runs on the lab laptop and the website replays a recorded day. The server kit (`site/SERVER.md`) is ready for anyone who hosts it later.
 - Rule 2's saving is estimated from the setpoint (6% per °C), not measured. Rule 1's saving is mostly charging moved out of the evening: the car leaves with less charge.
-- Rooms are sensed for occupancy and devices for power only: room temperature, humidity, light level and indoor CO2 are not read (§3.5).
+- Rooms are sensed for occupancy, temperature, CO2 and PM2.5, and devices for power; humidity and light level are not read (§3.5). No real room sensor has been tried: the pilot day's climate comes from the scenario file (SCRUM-123).
 - The platform holds any number of places, but only the UIU pilot has been run and measured. The simulation plays scenario rows for the pilot site only. There are three scenario days (weekday, exam week, holiday; SCRUM-82). Their occupancy and loads are modelled from the UIU calendar and routine, not measured (`docs/research-figures.md`).
 - The scenario's grid carbon and sunshine values are illustrative; their sources are being checked (SCRUM-72).
 - Live grid carbon needs an Electricity Maps API key, and the team has none: SCRUM-19 and SCRUM-20 record that the API is now paid-only. Without a key the app uses the sample value in `scenarios/fallback-external.json` (550 g/kWh, marked as estimated and not live). Weather from Open-Meteo stays live.
@@ -544,9 +544,8 @@ In total, 23 of the 25 functional requirements are met and 2 are partly met (FR-
 - Schedules use one sunset and sunrise for the whole app, from `LAT` and `LON` in `.env`, not each place's own location. Schedules are not part of the savings replay.
 - After-hours alerts reach a person only while an app page is open (the banner, or a browser notification with permission). A notification for a closed page (web push) is not built.
 - The solar figures are estimates unless an inverter sends readings, and no real inverter has been tried. Inverter readings are stored on the real clock, so they line up with the reports only in live mode.
-- Done since the first draft: the what-if planner (SCRUM-83, SCRUM-84), the "best time to run" card (SCRUM-85), comfort rules (SCRUM-90), anomaly alerts (SCRUM-91), places with floors and units (SCRUM-110), appliances with label watts and the monthly report (SCRUM-111), the set-up wizard (SCRUM-112) with whole home or one room, "something else" places and a searchable catalogue (SCRUM-120), device schedules (SCRUM-121), after-hours alerts with Keep on and Turn off (SCRUM-122), rooftop solar and the yearly report (SCRUM-124), the place move and switching rule (SCRUM-125) and the site's security headers (SCRUM-103). The spike check needs readings from earlier days, so it only works once the app has run for more than one day.
+- Done since the first draft: the what-if planner (SCRUM-83, SCRUM-84), the "best time to run" card (SCRUM-85), comfort rules (SCRUM-90), anomaly alerts (SCRUM-91), places with floors and units (SCRUM-110), appliances with label watts and the monthly report (SCRUM-111), the set-up wizard (SCRUM-112) with whole home or one room, "something else" places and a searchable catalogue (SCRUM-120), device schedules (SCRUM-121), after-hours alerts with Keep on and Turn off (SCRUM-122), room temperature, CO2 and PM2.5 with comfort rules (SCRUM-123), rooftop solar and the yearly report (SCRUM-124), the place move and switching rule (SCRUM-125) and the site's security headers (SCRUM-103). The spike check needs readings from earlier days, so it only works once the app has run for more than one day.
 - No real smart plug has been tried. The project had no budget for one, so SCRUM-114 closed under its fallback: the whole loop was rehearsed with a stand-in Tasmota plug on a local broker (`tests/rehearsal/plug-rehearsal.sh`). The rule switched the plug off, and its power came back as measured watts ([real-devices.md](real-devices.md)).
-- Planned in January 2027: room temperature, CO2 and air-quality sensors with comfort rules (SCRUM-123).
 - After the course: a real smart plug (the checklist is in `docs/real-devices.md`), the tenant view, an always-on server, brand clouds such as Tuya (devices are reached over MQTT today), and our own sensors and plugs.
 
 ## 11. References
