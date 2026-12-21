@@ -146,11 +146,12 @@ coverage, PHPStan, site build and its browser tests). Deployed to the live cPane
 | S1, S2 | Fixed | meta description on every page, 8 Open Graph tags on login, sign-up and Eco Board; `/robots.txt` → 200 |
 | C4 | Fixed | sensor keys asked for only as the Super Admin |
 | R2 | Done (owner's yes, 22 Dec) | live DB: user 2 and her place (site 2: 1 floor, 1 unit, 1 room, 2 devices) deleted in one transaction in phpMyAdmin; no row with her id or name left; totals back to the seeded pilot (1 site, 5 rooms, 13 devices) |
+| R7 | Done (owner's yes, 22 Dec) | 7 remote branches deleted, none with an open PR. To restore one: `git push origin <sha>:refs/heads/<name>` with `7ad3308ccdf9c9e3aa3075c0be9bb9ae58f07231 feat/zone-crud`, `b51898706407d9a927a6148cadc2c754591ea8fa claude/quirky-cori-jd19e0`, `09e3f3ad66711c9020e4705fb3bdb6da3bf09009 claude/scrum-72-sources-179769075526886`, `8eac4a4487e9adda66d23a98b7c1243d2c8e9e37 integration/project-show-check`, `495f1b21652a3c843d001759da1072f77a9b5ad1 docs/final-report-gaps`, `2f5ae874e8c72a32772c08cd4dec3afedf507b63 feat/SCRUM-110-sites-floors-units`, `e5300e66ef514cd822a35658e494ff6d3b90271e docs/SCRUM-113-platform-story` |
 | P1 | Fixed (55837d7) | Rooms page, live, throttled phone: CLS 0.594-0.689 → 0.000 (4 runs, light and dark); the panels wait, in place, for the first rows and the fonts |
 | D1 | Fixed (efa04c9) | landing page at `/` for visitors; Lighthouse mobile 99/100/100/100, desktop 100 in all four |
 | Lighthouse | — | login, sign-up, Eco Board, mobile and desktop: Performance, Accessibility, Best practices and SEO **100** each (were 93-100 / 100 / 96 / 90) |
 
-**Still open:** R1 (merge #116 after the freeze; #119 is merged into it), R7 (needs its own yes), D5, D6, D7, C6, C7, P3,
+**Still open:** R1 (merge #116 after the freeze; #119 is merged into it), D5, D6, D7, C6, C7, P3,
 A3. New, low: opening `/dashboard.html` logged out logs one or two 401s (`alerts.php`, `solar.php`) while the page is
 already redirecting to the login; a timing race in `nav-alerts.js` and `solar.js`, not from this deploy.
 T1 (the report's deployment chapters) is done in PR #114 (0d8fb43).
