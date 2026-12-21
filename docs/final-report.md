@@ -6,7 +6,9 @@
 > - the audit and its fixes (§5.4a, PR #112), the release for the project show (§7, SCRUM-131) and the reports rerun of the device run (§5.6);
 > - the Jira sprint dates (§8.1) and the GitHub counts up to #113 (§8.6);
 > - the four diagram sources for FR-19 to FR-25 and migration 016 (§3.2);
-> - the view-only devices of SCRUM-129 and the grid carbon limitation (§10), and the checked references (§11, SCRUM-72).
+> - the view-only devices of SCRUM-129 and the grid carbon limitation (§10), and the checked references (§11, SCRUM-72);
+> - the move from the showcase to the real app on shared cPanel hosting on 22 December 2026 (ADR-6, §7, SCRUM-138),
+>   its role-by-role checks (§5.4a) and what it changes in §8, §9.4 and §10.
 >
 > If the instructor gives a template, move these sections into it. The content stays the same.
 > Savings numbers come from `main` on 19 December 2026, after SCRUM-76, SCRUM-77 and SCRUM-90.
@@ -216,12 +218,18 @@ Each entry is a short architecture decision record (ADR): the context, the decis
 - **Consequences.** The safety rule lives in one class with 100% line coverage, and CI fails if `RuleEngine` or `DeviceStateMachine` loses a covered line (`bin/coverage-gate.php`). The rule engine records a refused safety action as `BLOCKED_SAFETY`, and the alert service raises `SAFETY_BLOCKED`. States that apply to one category only (THROTTLED and PAUSED for EV chargers) are added in one place. The cost is that every write path has to pass through it. The MQTT plug driver adds a second check of its own and never sends OFF to a safety-critical plug (`src/Devices/MqttDriver.php`).
 - **Source.** `src/Services/DeviceStateMachine.php`, `tests/Unit/DeviceStateMachineTest.php`, `.github/workflows/ci.yml`.
 
-#### ADR-5: A static showcase site with a recorded day, and no live server
+#### ADR-5: A static showcase site with a recorded day, and no live server (superseded by ADR-6 on 22 December 2026)
 - **Context.** The app runs on one laptop, so examiners and visitors cannot reach it. Free PHP and MySQL hosting sleeps when idle, asks for card checks or needs database changes (hosting research of 17 December 2026, `site/ARCHITECTURE.md` ADR-1). The domain's DNS is already on Cloudflare (ADR-2 there).
 - **Decision.** Each site build records the real engine's output for one day on a throwaway database, and the visitor's browser replays it (`site/recorder/record.php`, `demo-api.js`). The site is deployed to Cloudflare Pages from GitHub Actions. A push to `main` updates a preview; the live site changes only when the Site workflow is run by hand with `target=production` (`.github/workflows/site.yml`).
 - **Consequences.** Nothing runs on a server and nothing costs money. The build fails if `dist/` holds PHP, SQL, `.env`, the demo password, a token pattern or a link to the private repository, and the site sends a strict CSP (`default-src 'self'`). The costs: a visitor's changes stay in their own browser, anything not recorded cannot be shown, and the recording must be rebuilt whenever the app's behaviour changes (for example after PR #64).
 - **History.** Change request CR-001, approved on 18 December 2026, proposed replacing this site with the live app on an Oracle Always Free VM. The app-side work was merged: live mode, the sensor readings API, the MQTT bridge and the demo account (PRs #61 and #62). On 19 December 2026 the server was dropped: Oracle had no free capacity in the Mumbai home region for either free shape (A1.Flex and E2.1.Micro), and the team chose not to pay. This ADR stands. The server kit (`deploy/`, `site/SERVER.md`) is kept for anyone who hosts the app later.
 - **Source.** `site/ARCHITECTURE.md`, `site/CR-001-live-app.md` (amendment of 19 December 2026), `.github/workflows/site.yml`.
+
+#### ADR-6: The real app on shared cPanel hosting, with a cron that moves the clock
+- **Context.** The showcase (ADR-5) could not show what the app does with a server behind it: real accounts and approval, the set-up wizard saving a place, rules acting on their own, the savings run. The team lead already pays for a shared cPanel hosting plan (DianaHost) with PHP and MySQL, so hosting the app there adds no cost. Shared hosting allows no long-running process, so nothing can tick the simulation clock between page loads, and the old clock counted at most 5 seconds of real time per tick (`SimulationEngine::MAX_REAL_SECONDS_PER_TICK`).
+- **Decision.** The app itself runs at `ecosync.mahadihasantanmay.com` (SCRUM-138, PRs #116 and #119), on PHP 8.1 and MariaDB 10.6. Only `public/` is the web root; `.env` (permissions 600), `src/` and `database/` sit outside it, behind a deny-all `.htaccess`. `deploy/cpanel/build-zip.sh` builds the upload zip from a git commit with the production `.htaccess` (CSP, HSTS, `nosniff`, `Referrer-Policy`, `X-Frame-Options`, HTTP to HTTPS), a `.user.ini` with error display off, and an `.env` template. A cron job runs `bin/sim-tick.php` every minute; a cron tick counts up to 2 minutes of real time (`MAX_REAL_SECONDS_PER_CRON_TICK`), so the clock and the rules keep running with no page open. The domain's Cloudflare record points to the host (DNS only) and cPanel AutoSSL issues a Let's Encrypt certificate. A release is a new zip, uploaded and extracted over the app folder, after CI passes and the owner says yes.
+- **Consequences.** Visitors and examiners use the real app: sign-up, approval, the wizard, the dashboard, the Eco Board and the savings run, against the database. The cost: the clock moves in one-minute steps between page loads; the MQTT bridge (`bin/mqtt-bridge.php`) cannot run, because shared hosting allows no long-running process, so real plugs still need a VPS; deploying is a manual upload, not a pipeline. The showcase on Cloudflare Pages is kept as a fallback until after the project show.
+- **Source.** `docs/deploy-cpanel.md`, `deploy/cpanel/`, `bin/sim-tick.php`, `tests/Integration/SimulationEngineTest.php` (the cron tick tests), `AUDIT.md` (22 December 2026). The upload kit and the cron script are in PRs #116 and #119, merged after the `main` freeze ends on the evening of 26 December 2026.
 
 ### 3.4 User interface
 - Design: "Mono Yellow" by Masud (`docs/design/`): zinc greys with one yellow accent, light and dark themes, used by both the app and the showcase site (SCRUM-95).
@@ -303,11 +311,12 @@ Run them once more on the lab PC before the demo (`tests/selenium/README.md`).
 ### 5.4 UI check (SCRUM-47)
 Every page was checked with Playwright at 390x844 (phone) and 1920x1080 (lobby screen), as Super Admin and as Admin/Operator. There was no sideways scrolling and no console errors. The fixes are in PR #37.
 
-### 5.4a Showcase site and demo checks
+### 5.4a Website, showcase and demo checks
 - `site/tests/smoke.mjs`: every page of the built site at 390 and 1280 px; fails on console errors, failed requests or sideways scrolling.
 - `site/tests/demo.mjs`: 33 checks of the recorded demo (dashboard, zones, reports, alerts, rules, check-in), including the savings figure and the per-rule split.
 - A content-security check opens every page with the live CSP in light and dark at both widths; any blocked script or style is an error.
 - `tests/rehearsal/dry-run.mjs --offline`: the full 5-minute demo script on a fresh database with every outside host blocked. It passes in about 37 seconds.
+- Audit of the live app, 22 December 2026 (`AUDIT.md` on `chore/audit-22dec`, fixes in PR #119), after the move to cPanel (ADR-6). Every role was used on the live app. A visitor gets 401 from all 21 protected endpoints; a pending account is refused at login ("Account not active"; a deactivated one goes through the same check, `AuthService::login`); an Admin/Operator gets 403 for the clock, the savings run, the users list and sensor keys; the Super Admin opens all 12 app pages. axe-core found no violations on any of the 12 app pages as either role, and no page scrolled sideways in light or dark (as the Super Admin at 375, 768, 1280 and 1920 px, as an Admin/Operator at 375 and 1280 px). After the fixes (English-only appliance names, the phone login form on the first screen, the role shown as "User", bcrypt cost 12, a favicon, meta and social tags, a 404 page) and the new landing page, Lighthouse on the live site scored 99 to 100 in Performance, Accessibility, Best practices and SEO on the landing, login and Eco Board pages, on mobile and desktop. A savings run on the live server took 1.6 seconds and gave the same 30.99 kWh, 20.34 kg CO2 and BDT 247.92 as §6.
 - Repository, design and performance audit, 21 December 2026 ([`AUDIT.md`](../AUDIT.md), PR #112). 20 pages of the live site and of CI's build of `main` were opened at 375, 768, 1280 and 1920 px in light and dark: 320 screenshots, with no console errors, failed requests, sideways scrolling or images without `alt`. axe-core (WCAG 2.0, 2.1 and 2.2 A and AA) found no violations on any of the 20 pages in either theme. Lighthouse scored Accessibility, Best Practices and SEO 100 on all 10 pages it was run on, mobile and desktop. The audit listed 55 items, and the 10 with the best severity-to-effort ratio were fixed:
   - the Alerts page on the live site did not open the after-hours list, because Cloudflare Pages serves `alerts.html` as `/alerts`;
   - the dashboard and Eco Board moved while loading (layout shift 0.61 and 0.37 on a phone, down to 0.17 and 0.09);
@@ -325,7 +334,7 @@ Every page was checked with Playwright at 390x844 (phone) and 1920x1080 (lobby s
 [`tests/postman/EcoSync.postman_collection.json`](../tests/postman/README.md) has one folder per API and covers every file under `public/api/`: 229 requests and 529 checks, each endpoint with a success check and error checks for 400, 401, 403 (wrong role and missing CSRF token), 404, 405, 409, 413 and 429. Run with Newman 6.2.3 on a fresh `schema.sql` + `seed.sql` database on 21 December 2026, on `main` with the platform features and room climate: 529 of 529 checks passed. Folder 20 (PR #105) added the 11 platform endpoints: `api/sites.php`, `api/floors.php`, `api/units.php`, `api/appliances.php`, `api/setup.php`, `api/reports/monthly.php`, `api/reports/yearly.php`, `api/schedules.php`, `api/after-hours.php`, `api/solar.php` and `api/solar-readings.php`. The first run, on 19 December 2026, had 184 requests and 427 checks, all passing.
 
 ### 5.5a Security and live-mode checks
-[`docs/testing/live-site-checks.md`](testing/live-site-checks.md) (SCRUM-103): the app in live mode on the laptop (there is no live server) and the showcase site, on a fresh install on 19 December 2026. It covers the demo account's limits, the readings API (401 for a missing, wrong, revoked or other device's key, 413 over 2 KB, 429 over 60 a minute), the seeded password change, the login lockout, 401 without a session, 403 without the CSRF token, and the site's security headers.
+[`docs/testing/live-site-checks.md`](testing/live-site-checks.md) (SCRUM-103): the app in live mode on the laptop (there was no live server then) and the showcase site, on a fresh install on 19 December 2026. The hosted app (ADR-6) sends CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy` and `X-Frame-Options` (not `Permissions-Policy`, which only the showcase sent), redirects HTTP to HTTPS and keeps `.env` and the code out of reach (403 and 404), checked on 22 December 2026. The 19 December checks cover the demo account's limits, the readings API (401 for a missing, wrong, revoked or other device's key, 413 over 2 KB, 429 over 60 a minute), the seeded password change, the login lockout, 401 without a session, 403 without the CSRF token, and the site's security headers.
 
 26 checks, 25 passed, 1 left for a person. One check failed at first: changing a password did not end sessions already signed in with the old one. That was fixed in SCRUM-108 (a session now keeps a digest of the password hash it logged in with, so the next call after a change gets 401) and the check passed on a rerun. The HTTP to HTTPS redirect and HSTS on the site's domain passed after SCRUM-106. SCRUM-103 is Done: the site also sends `X-Frame-Options` and `Permissions-Policy` (PR #89). The one left needs a browser: the securityheaders.com grade (check S4).
 
@@ -409,13 +418,22 @@ The Reports page after this run, and the lobby Eco Board in the demo at 09:31 (R
 ![Reports page after a savings run](screenshots/reports-desktop-savings.png)
 ![Eco Board with the greenest-rooms leaderboard](presentation/img/ecoboard.png)
 
-## 7. Showcase website
-`ecosync.mahadihasantanmay.com`, on the free Cloudflare Pages tier (approved at G3):
+## 7. The live website
+Since 22 December 2026, **https://ecosync.mahadihasantanmay.com** is the real EcoSync app on the team lead's shared cPanel hosting (ADR-6, SCRUM-138):
+- a landing page at `/` for visitors who are not logged in: what EcoSync does, an animated picture of power flowing from the grid to a building whose rooms light up and go dark, how it decides, the pilot results and who it is for; a logged-in user goes straight to the dashboard;
+- sign-up with approval, the set-up wizard, the dashboard, rooms, rules, reports, alerts, the planner and, for the Super Admin, the Users page, all against the server's database;
+- the public Eco Board;
+- the simulated pilot day, kept running by a cron job every minute (ADR-6).
+
+Checked on the live app after each release: protected pages and endpoints refuse visitors; `.env`, `src/` and `database/` cannot be fetched; the security headers are sent and HTTP goes to HTTPS; a new account is refused until it is approved, then the wizard opens and saves a place; a rule switched lights off at 01:27 simulated time with no page open, moved by the cron alone (the clock went from 00:17:55 to 02:26:18 in two real minutes at 60x); the savings run matches §6. The first upload, from PR #116 at `816486b`, was made on 21 December 2026 and the domain switched to it on 22 December; the audit fixes (`317eb8b`) and the landing page with its animations (`808aa19`) followed the same night, each after CI passed. The animations move only `transform` and `opacity` and stop when the visitor's system asks for reduced motion.
+
+### 7.1 The showcase site, 18 to 21 December 2026
+Before the move, the domain served a showcase on the free Cloudflare Pages tier (ADR-5, approved at G3):
 - the project pages;
 - a recorded demo that runs the real app pages in the browser, with no server;
 - a progress page built from the merged GitHub pull requests.
 
-Live at **https://ecosync.mahadihasantanmay.com** since 18 December 2026, served over HTTPS with a free certificate that Cloudflare renews automatically. A merge to `main` updates only a preview copy. The live site changes only when the Site workflow is run by hand with `target=production`, so every release passes the same check first: the preview is smoke-tested, then approved (G4). The first release was checked at phone (390 px) and desktop (1280 px) widths: all 12 pages loaded with no errors, and the demo's Reports page showed the same 14.62 kWh saving as the real app.
+It went live on 18 December 2026, served over HTTPS with a free certificate that Cloudflare renews automatically. A merge to `main` updates only a preview copy. The live site changes only when the Site workflow is run by hand with `target=production`, so every release passes the same check first: the preview is smoke-tested, then approved (G4). The first release was checked at phone (390 px) and desktop (1280 px) widths: all 12 pages loaded with no errors, and the demo's Reports page showed the same 14.62 kWh saving as the real app.
 
 The release for the project show (SCRUM-131) went live on 21 December 2026 from `main` at `17e1378`, after the audit fixes (PR #112) and the pitch fixes (PR #111) were merged (Site workflow run 50790715463). The same checks were run on the preview and then on the live domain, in Chromium:
 - sign-up, log in and the set-up wizard;
@@ -427,7 +445,7 @@ The release for the project show (SCRUM-131) went live on 21 December 2026 from 
 
 All passed. `main` is frozen until the evening of 26 December 2026 unless a Blocker is found.
 
-Since 18 December 2026 the site and the app use the Mono Yellow design in light and dark (SCRUM-95). The landing page explains how EcoSync decides, with a "Try it" widget that follows the real rule engine, and lists every feature with its status from one `features.json`. The project-status page lists each merged pull request once, with its own date.
+The showcase used the Mono Yellow design in light and dark, like the app (SCRUM-95). Its landing page explained how EcoSync decides, with a "Try it" widget that follows the real rule engine, and listed every feature with its status from one `features.json`; its project-status page listed each merged pull request once, with its own date. It is still built by the Site workflow and stays on Cloudflare Pages as a fallback until after the project show; the domain no longer points to it.
 
 ## 8. Development process
 The counts in this section were read from the GitHub API on 21 December 2026 at 11:46 UTC (17:46 in Dhaka) and include every pull request up to #113. The first count, on 19 December 2026 at 05:43 UTC, covered #1 to #66; its figures are given next to the new ones in §8.6. Dates are Dhaka time (UTC+6).
@@ -478,7 +496,7 @@ Two GitHub Actions workflows run the checks.
 | | Coverage (PHP 8.2, PCOV) | same | `composer coverage`; `bin/coverage-gate.php` fails below 85% of lines, or when `RuleEngine` or `DeviceStateMachine` loses a covered line; uploads the HTML and Clover report |
 | | PHPStan | same | `composer analyse`: level 6 on `src/` and `public/api/` (`phpstan.neon`), no baseline |
 | Site (`site.yml`) | Build and test | pull requests and pushes to `main` that touch `site/`, `public/`, `docs/demo-script.md`, `docs/diagrams/`, `composer.json` or the workflow; manual runs | records the progress page from merged PRs, builds the site, runs the Playwright smoke and demo tests, uploads `site/dist` |
-| | Deploy to Cloudflare Pages | `main` only, never a pull request | a push updates the preview; a manual run with `target=production` updates the live site |
+| | Deploy to Cloudflare Pages | `main` only, never a pull request | a push updates the preview; a manual run with `target=production` updated the live site until 22 December 2026. Since then the domain points to the cPanel app (ADR-6), released by uploading a zip from `deploy/cpanel/build-zip.sh` after CI passes |
 
 ### 8.6 Numbers from GitHub
 Read from the GitHub REST API (`pulls`, `pulls/{n}/reviews`, `pulls/{n}/comments`, `issues/{n}/comments`, `actions/workflows/{file}/runs`) on 21 December 2026, 11:46 UTC. The figures of 19 December 2026 follow "19 Dec:" in brackets.
@@ -557,13 +575,14 @@ Status is **Met** when the code is on `main` and a test or check shows it, **Par
 
 | Commitment | Evidence | Status |
 |---|---|---|
-| CR-001: the website becomes the live app on a free server | App-side work merged (PRs #61, #62); server dropped on 19 December 2026 (`site/CR-001-live-app.md`) | Not met: no free Oracle capacity, and the team chose not to pay. The website stays the static showcase (ADR-5) |
-| Showcase website online | `https://ecosync.mahadihasantanmay.com` since 18 December 2026 (§7) | Met |
+| CR-001: the website becomes the live app on a free server | App-side work merged (PRs #61, #62); the Oracle server dropped on 19 December 2026 (`site/CR-001-live-app.md`); the app hosted on 22 December 2026 on shared cPanel hosting the team lead already pays for (ADR-6, SCRUM-138) | Met differently: the website is the live app, on existing hosting instead of a free VM, so live mode's MQTT bridge does not run there (§10) |
+| Website online | The showcase from 18 December 2026; the real app from 22 December 2026, at `https://ecosync.mahadihasantanmay.com` (§7) | Met |
 
 In total, 23 of the 25 functional requirements are met and 2 are partly met (FR-03, FR-09). Of the 7 non-functional requirements, 5 are met, 1 is partly met (NFR-04) and 1 is not yet evaluated (NFR-02).
 
 ## 10. Limitations and future work
-- Real devices are supported but not yet installed: sensors can report over HTTPS or MQTT and plugs can be switched over MQTT, tested with a local broker only. The app is not hosted online: Oracle Always Free had no capacity in our home region, so the live app runs on the lab laptop and the website replays a recorded day. The server kit (`site/SERVER.md`) is ready for anyone who hosts it later.
+- Real devices are supported but not yet installed: sensors can report over HTTPS or MQTT and plugs can be switched over MQTT, tested with a local broker only. The hosted app (ADR-6) accepts sensor readings over HTTPS, but shared hosting allows no long-running process, so the MQTT bridge, and with it switching real plugs, needs a VPS (the kit is in `deploy/` and `site/SERVER.md`). On the host the simulated clock moves in one-minute cron steps between page loads.
+- The upload kit, the clock's cron script, the audit fixes and the landing page that the live site runs are in PRs #116 and #119; they reach `main` after the freeze ends on the evening of 26 December 2026.
 - Rule 2's saving is estimated from the setpoint (6% per °C), not measured. Rule 1's saving is mostly charging moved out of the evening: the car leaves with less charge.
 - Rooms are sensed for occupancy, temperature, CO2 and PM2.5, and devices for power; humidity and light level are not read (§3.5). No real room sensor has been tried: the pilot day's climate comes from the scenario file (SCRUM-123).
 - The platform holds any number of places, but only the UIU pilot has been run and measured. The simulation plays scenario rows for the pilot site only. There are three scenario days (weekday, exam week, holiday; SCRUM-82). Their occupancy and loads are modelled from the UIU calendar and routine, not measured (`docs/research-figures.md`).
