@@ -388,7 +388,7 @@ On the holiday only the always-on server rack and network switch draw power, so 
 The Reports page after this run, and the lobby Eco Board in the demo at 09:31 (Room 301 and Lab 4 have been in use for an hour, so they are ranked):
 
 ![Reports page after a savings run](screenshots/reports-desktop-savings.png)
-![Eco Board with the greenest-rooms leaderboard](screenshots/ecoboard-lobby-after-run.png)
+![Eco Board with the greenest-rooms leaderboard](presentation/img/ecoboard.png)
 
 ## 7. Showcase website
 `ecosync.mahadihasantanmay.com`, on the free Cloudflare Pages tier (approved at G3):
