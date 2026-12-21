@@ -21,11 +21,19 @@ final class AuthService
         'reactivate' => [User::INACTIVE, User::ACTIVE],
     ];
 
-    /** Hash of a random string nobody knows. Same cost as the default on PHP 8.1 to 8.3. */
-    private const DUMMY_HASH = '$2y$10$MdQr6tmA73Nel/4Nl5TKFOC1gG2wZUmwx1m6ynZ4K5FQ0dG8NmD3m';
+    /** bcrypt cost 12 (OWASP asks for 10 or more). Older hashes are upgraded at the owner's next login. */
+    public const HASH_OPTIONS = ['cost' => 12];
+
+    /** Hash of a random string nobody knows, at the cost above: an unknown email takes as long as a known one. */
+    private const DUMMY_HASH = '$2y$12$w2PMOTci.WQJGMrsIA7oq.kg0BuYpeub051JmtuZmjtiVsIs0us4O';
 
     public function __construct(private readonly UserRepository $users)
     {
+    }
+
+    public static function hashPassword(string $password): string
+    {
+        return password_hash($password, PASSWORD_DEFAULT, self::HASH_OPTIONS);
     }
 
     /**
@@ -66,7 +74,7 @@ final class AuthService
         $id = $this->users->create(
             $fullName,
             $email,
-            password_hash($password, PASSWORD_DEFAULT),
+            self::hashPassword($password),
             $role,
             $role === User::SUPER_ADMIN ? User::ACTIVE : User::PENDING
         );
@@ -93,6 +101,10 @@ final class AuthService
         }
         if (!$user->isActive()) {
             throw new ForbiddenException('Account not active');
+        }
+        // A hash made at a lower cost (the seed, or before cost 12) is replaced now that the password is known.
+        if (password_needs_rehash($user->passwordHash, PASSWORD_DEFAULT, self::HASH_OPTIONS)) {
+            $this->users->updatePassword($user->email, self::hashPassword($password));
         }
         return $user;
     }

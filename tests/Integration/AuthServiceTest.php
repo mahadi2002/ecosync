@@ -137,6 +137,46 @@ final class AuthServiceTest extends DatabaseTestCase
         $this->auth()->signup($this->signupInput(['email' => 'operator@ecosync.local']));
     }
 
+    public function testSignupHashesAtCost12(): void
+    {
+        $user = $this->auth()->signup($this->signupInput());
+
+        self::assertSame(12, password_get_info($user->passwordHash)['options']['cost'] ?? null);
+    }
+
+    public function testLoginUpgradesAnOlderHashAndTheSamePasswordStillWorks(): void
+    {
+        $this->repository()->updatePassword('operator@ecosync.local', password_hash(self::ADMIN_PASSWORD, PASSWORD_DEFAULT, ['cost' => 10]));
+
+        $this->auth()->login('operator@ecosync.local', self::ADMIN_PASSWORD);
+
+        $hash = $this->repository()->findByEmail('operator@ecosync.local')?->passwordHash ?? '';
+        self::assertSame(12, password_get_info($hash)['options']['cost'] ?? null);
+        self::assertSame('operator@ecosync.local', $this->auth()->login('operator@ecosync.local', self::ADMIN_PASSWORD)->email);
+    }
+
+    public function testAWrongPasswordLeavesAnOlderHashAsItWas(): void
+    {
+        $old = password_hash(self::ADMIN_PASSWORD, PASSWORD_DEFAULT, ['cost' => 10]);
+        $this->repository()->updatePassword('operator@ecosync.local', $old);
+
+        try {
+            $this->auth()->login('operator@ecosync.local', 'not the password');
+            self::fail('a wrong password must be refused');
+        } catch (UnauthorizedException) {
+        }
+
+        self::assertSame($old, $this->repository()->findByEmail('operator@ecosync.local')?->passwordHash);
+    }
+
+    public function testTheDummyHashCostsTheSameAsARealOne(): void
+    {
+        $dummy = (new \ReflectionClassConstant(AuthService::class, 'DUMMY_HASH'))->getValue();
+
+        self::assertIsString($dummy);
+        self::assertSame(AuthService::HASH_OPTIONS['cost'], password_get_info($dummy)['options']['cost'] ?? null);
+    }
+
     public function testLoginReturnsAnActiveUserWhateverTheEmailCase(): void
     {
         $user = $this->auth()->login(' Operator@EcoSync.local ', self::ADMIN_PASSWORD);
