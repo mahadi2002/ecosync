@@ -80,8 +80,10 @@ button, .button {
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color .2s ease, border-color .2s ease, color .2s ease;
+  transition: background-color .2s ease, border-color .2s ease, color .2s ease, transform .16s ease-out;
 }
+/* Press feedback (AUDIT.md D10). */
+button:active:not(:disabled), .button:active { transform: scale(.97); }
 button:hover, .button:hover { background: var(--primary-hover); border-color: var(--primary-hover); color: var(--on-primary); }
 button.secondary, a.button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border-strong); }
 button.secondary:hover, a.button.secondary:hover { background: var(--surface-2); border-color: var(--text-2); color: var(--text); }
@@ -134,18 +136,20 @@ button.icon-btn:hover { background: var(--surface-2); border-color: var(--text-2
 .theme-corner { position: fixed; top: 16px; right: 16px; z-index: 5; }
 
 /* Top bar */
-.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 12px 24px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 24px; border-bottom: 1px solid var(--border); background: var(--surface); }
 .topbar .brand { color: var(--text); font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-weight: 700; font-size: 1.1875rem; text-decoration: none; }
 .topbar .who { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 /* The name, role and buttons wrap as one group and stay on the right. */
 .top-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 12px; margin-left: auto; min-width: 0; }
 #who { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* One header on every page (SCRUM-105). Wide screens: the menu's nav and actions sit in the bar itself.
-   Below 760 px they move behind the menu button (menu.js), so the header is one row on a phone. */
+   Below 1240 px they move behind the menu button (menu.js), so the header is always one row; the full bar
+   needs about 1,170 px with an alert count and no name, plus the Super Admin's Users link (AUDIT.md D1). Up to 1439 px the name is left out; the role stays. */
 .topbar-menu { display: contents; }
 .menu-toggle { display: none; }
 .updated-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-@media (max-width: 760px) {
+@media (min-width: 1240.02px) and (max-width: 1439.98px) { .topbar .who #who { display: none; } }
+@media (max-width: 1240px) {
   .topbar { gap: 8px; padding-top: 8px; padding-bottom: 8px; }
   .topbar .brand { margin-right: auto; }
   .menu-toggle { display: inline-flex; }
@@ -188,7 +192,11 @@ td button { padding: 5px 14px; font-size: .875rem; }
 .banner.level-medium { border-color: var(--mid-soft); border-left-color: var(--mid); background: var(--mid-soft); }
 .banner.level-low { border-color: var(--low-soft); border-left-color: var(--low); background: var(--low-soft); }
 
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 16px; }
+/* Space held for a panel still loading: invisible and not clickable, but it keeps its height. */
+.reserving { visibility: hidden; }
+
+/* 6 cards: 3 columns give two full rows (auto-fit made 5, leaving one card alone). Phones: 2 columns below. */
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
 .kpi { padding: 16px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
 .kpi h2 { margin: 0; color: var(--text-2); font-size: .875rem; font-weight: 600; font-family: "Inter", system-ui, sans-serif; letter-spacing: 0; }
 .kpi .value { margin: 6px 0 2px; font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }

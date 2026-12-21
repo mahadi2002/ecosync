@@ -168,7 +168,7 @@ const SimPanel = (() => {
       }));
     }
     render(state); // a clock left running by another tab or a reload keeps going here
-    $('simulation').hidden = false;
+    $('simulation').classList.remove('reserving');
     return state;
   }
 
