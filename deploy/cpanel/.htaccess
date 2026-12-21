@@ -1,0 +1,17 @@
+# EcoSync on cPanel shared hosting (docs/deploy-cpanel.md). Replaces public/.htaccess in the
+# upload zip. The same headers as the Caddy config for the VPS (deploy/caddy).
+Require all granted
+Options -Indexes
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set X-Frame-Options "DENY"
+    Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    Header always set Strict-Transport-Security "max-age=31536000" env=HTTPS
+</IfModule>
+
+# Never serve dotfiles (a stray .env, .git) even if one is copied into public/ by mistake.
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
