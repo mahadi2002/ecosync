@@ -36,7 +36,8 @@ function check(ok, what) {
 }
 
 const browser = await chromium.launch();
-const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+// Reduced motion: numbers that count up show their final value at once, so the checks read the real figures.
+const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
 function open(ctx = context) {
   return ctx.newPage().then((page) => {
     page.on('console', (m) => m.type() === 'error' && problems.push(`console error: ${m.text()}`));
@@ -235,7 +236,7 @@ try {
 
   // SCRUM-127: a first-time visitor signs up, logs in, sets up a place with two appliances and sees it on
   // the dashboard next to the pilot floor, also after a reload. A fresh browser context, as for a new visitor.
-  const visitorContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const visitorContext = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
   const me = await open(visitorContext);
   await me.goto(`${base}demo/signup.html`, { waitUntil: 'networkidle' });
   check((await me.locator('.demo-note').textContent()).includes('Super Admin approves new accounts'), 'sign-up says the real app needs approval');
@@ -352,9 +353,9 @@ try {
   const board = await open(visitorContext);
   await board.goto(`${base}demo/ecoboard.html`, { waitUntil: 'networkidle' });
   await board.waitForFunction(() => document.getElementById('load').textContent !== '-' && document.getElementById('load').textContent !== '', null, { timeout: 5000 });
-  check((await board.locator('#zones').textContent()).endsWith('/ 6'), 'the Eco Board counts the pilot rooms and the visitor\'s room');
+  check((await board.locator('#zones').textContent()).endsWith('of 6'), 'the Eco Board counts the pilot rooms and the visitor\'s room');
   const run = extras.savings.latest;
-  check((await board.locator('#saved-kwh').textContent()) === (run.baseline_kwh - run.automated_kwh).toFixed(1), 'the Eco Board shows the recorded savings');
+  check((await board.locator('#saved-kwh').textContent()) === (run.baseline_kwh - run.automated_kwh).toFixed(2), 'the Eco Board shows the recorded savings');
   check(await board.locator('#error').isHidden(), 'the Eco Board loads without an error');
   await shot(board, 'ecoboard-1280');
   await visitorContext.close();
