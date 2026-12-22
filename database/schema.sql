@@ -87,8 +87,12 @@ CREATE TABLE sites (
     battery_kwh DECIMAL(6,2) NULL DEFAULT NULL COMMENT 'SCRUM-124: battery size in kWh; NULL = none',
     exports_to_grid TINYINT(1) NOT NULL DEFAULT 1 COMMENT 'CR-003: surplus solar is sold to the grid (net metering); 0 = curtailed',
     peak_grid_limit_kw DECIMAL(7,2) NULL DEFAULT NULL COMMENT 'CR-003: most kW to take from the grid in the peak hours; NULL = no limit',
+    parked_for INT UNSIGNED NULL DEFAULT NULL COMMENT 'CR-005: rooms set aside from this site; NULL = a place in use',
     PRIMARY KEY (id),
     KEY idx_sites_created_by (created_by),
+    UNIQUE KEY uk_sites_parked_for (parked_for),
+    CONSTRAINT fk_sites_parked_for FOREIGN KEY (parked_for) REFERENCES sites (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT fk_sites_created_by FOREIGN KEY (created_by) REFERENCES users (id)
         ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

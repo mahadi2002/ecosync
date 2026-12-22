@@ -195,6 +195,24 @@ Super Admin makes them), and **Finish** goes to the dashboard.
 
 The estimate comes from the label watts and your hours. Sensors replace it with measured values later.
 
+### 3.4a My place: set up a whole building, or change your plan
+
+Open **Rooms**, then **Change plan or add floors** (a new user can also press **Set up a building** on the
+set-up page).
+
+- **Set up a building.** Give it a name, the number of floors, the rooms on each floor and the kind of rooms
+  (classrooms, computer labs, offices, living rooms, shops or empty), and press **Fill the list**. Change any
+  floor in the list, then press **Create my building**. Every room gets its usual equipment, switched off, with
+  typical watts you can edit on the Rooms page. Up to 30 floors at a time, 36 rooms on a floor and 400 rooms for
+  one account.
+- **Change your plan.** Choose **Room**, **Home**, **Floor** or **Building**. Going up keeps every room and
+  device you have. Going down asks which room or floor to keep, and says how many rooms will be set aside.
+- **Set aside is not deleted.** Those rooms are switched off and leave the dashboard, the reports and the
+  schedules. Their devices, schedules and history are kept. Choose a bigger plan again and they come back.
+
+A room with a real, connected device cannot be set aside: remove the device first. The UIU campus runs the
+scenarios, so it always stays a building.
+
 ### 3.5 Add a room
 
 A room is any room or area with its own devices: a classroom, a lab, an office or the parking EV bay. The code and some older screenshots call it a zone.

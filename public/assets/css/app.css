@@ -996,3 +996,16 @@ tr.idle td { color: var(--text-3); }
 .floor-bar i { display: block; height: 100%; background: var(--line); transform-origin: left; }
 @media (max-width: 560px) { .floors { grid-template-columns: repeat(2, 1fr); } }
 #auto-off-list { max-height: 420px; overflow-y: auto; }
+
+/* ---------- My place: the plan and the building builder (CR-005) ---------- */
+.levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0 0; padding: 0; border: 0; min-width: 0; }
+label.level { position: relative; display: grid; justify-items: start; gap: 4px; margin: 0; padding: 16px; border: 1px solid var(--border-strong); border-radius: 22px; background: var(--surface); font-weight: 400; cursor: pointer; }
+label.level input { position: absolute; top: 16px; right: 16px; width: auto; margin: 0; accent-color: var(--text); }
+label.level svg { margin-bottom: 8px; }
+label.level:has(input:checked) { border-color: var(--text); background: var(--primary-soft); }
+label.level:has(input:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }
+label.level:has(input:disabled) { cursor: default; }
+.builder-fill { display: flex; align-items: flex-end; }
+.builder-table input, .builder-table select { margin: 0; min-width: 0; width: 100%; }
+.builder-table td { vertical-align: middle; }
+#builder .total { margin: 16px 0; font-weight: 600; font-variant-numeric: tabular-nums; }

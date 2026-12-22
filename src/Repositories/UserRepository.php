@@ -102,7 +102,7 @@ class UserRepository
         $rows = $this->pdo->query(
             'SELECT s.created_by AS user_id, COUNT(DISTINCT s.id) AS spaces, COUNT(z.id) AS rooms
              FROM sites s LEFT JOIN zones z ON z.site_id = s.id
-             WHERE s.created_by IS NOT NULL GROUP BY s.created_by'
+             WHERE s.created_by IS NOT NULL AND s.parked_for IS NULL GROUP BY s.created_by'
         )->fetchAll();
         $counts = [];
         foreach ($rows as $row) {

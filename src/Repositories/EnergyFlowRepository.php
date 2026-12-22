@@ -23,7 +23,7 @@ final class EnergyFlowRepository
     public function sites(): array
     {
         $rows = $this->pdo->query(
-            'SELECT id, name, created_by, solar_kw, battery_kwh, exports_to_grid, peak_grid_limit_kw FROM sites ORDER BY id'
+            'SELECT id, name, created_by, solar_kw, battery_kwh, exports_to_grid, peak_grid_limit_kw FROM sites WHERE parked_for IS NULL ORDER BY id'
         )->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static fn (array $r): array => [
             'id' => (int) $r['id'],

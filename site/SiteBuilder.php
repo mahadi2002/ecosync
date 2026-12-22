@@ -801,6 +801,9 @@ TXT;
             );
             // CR-002: a demo visitor has no account to report a problem about, so the link goes.
             $html = (string) preg_replace('~\s*<a id="problems-link">[^<]*</a>~', '', $html);
+            // CR-005: the demo has no plan page either.
+            $html = (string) preg_replace('~\s*<a class="button secondary" id="place-link">[^<]*</a>~', '', $html);
+            $html = (string) preg_replace('~\s*<div class="sample-box" id="building-box">.*?</div>~s', '', $html);
             $html = (string) preg_replace(
                 '~<button\b[^>]*\bid="logout"[^>]*>.*?</button>~s',
                 '<a class="button secondary" id="logout" href="../">Leave demo</a>',
