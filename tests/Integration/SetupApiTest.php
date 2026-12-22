@@ -29,9 +29,9 @@ final class SetupApiTest extends HttpApiTestCase
         $pdo->exec('DELETE FROM units WHERE site_id > 1');
         $pdo->exec('DELETE FROM floors WHERE site_id > 1');
         $pdo->exec('DELETE FROM sites WHERE id > 1');
-        $this->addAdmin(self::OWNER, self::PASSWORD);
-        $this->addAdmin(self::OTHER, self::PASSWORD);
-        $this->addAdmin('demo@setup-api.test', self::PASSWORD);
+        $this->addUser(self::OWNER, self::PASSWORD);
+        $this->addUser(self::OTHER, self::PASSWORD);
+        $this->addUser('demo@setup-api.test', self::PASSWORD);
         $this->startServer();
     }
 
@@ -93,9 +93,9 @@ final class SetupApiTest extends HttpApiTestCase
         self::assertSame(201, $status, 'the creator adds a device to a room of their own site');
         self::assertSame(200, $this->call('PUT', "api/devices.php?id=$fan", ['zone_id' => $zone, 'name' => 'Fan by the bed', 'category' => 'FAN', 'rated_watt' => 70], $csrf)[0]);
         self::assertSame(200, $this->call('DELETE', "api/devices.php?id={$made['data']['id']}", null, $csrf)[0], 'the creator deletes in their own site');
-        self::assertSame(403, $this->call('DELETE', "api/devices.php?id=$campusDevice", null, $csrf)[0], 'only the Super Admin deletes campus devices');
-        self::assertSame(201, $this->call('POST', 'api/devices.php', ['zone_id' => $campusZone, 'name' => 'Desk lamp', 'category' => 'LIGHTING', 'rated_watt' => 12], $csrf)[0],
-            'any admin still adds campus devices, as before');
+        self::assertSame(403, $this->call('DELETE', "api/devices.php?id=$campusDevice", null, $csrf)[0], 'CR-002: campus devices are the UIU account\'s');
+        self::assertSame(403, $this->call('POST', 'api/devices.php', ['zone_id' => $campusZone, 'name' => 'Desk lamp', 'category' => 'LIGHTING', 'rated_watt' => 12], $csrf)[0],
+            'and nobody else adds one');
 
         $this->cookie = '';
         $csrf = $this->logIn(self::OTHER, self::PASSWORD);
@@ -108,9 +108,11 @@ final class SetupApiTest extends HttpApiTestCase
 
         $this->cookie = '';
         $csrf = $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
-        self::assertSame(200, $this->call('DELETE', "api/devices.php?id=$fan2", null, $csrf)[0], 'the Super Admin manages every site');
+        self::assertSame(403, $this->call('DELETE', "api/devices.php?id=$fan2", null, $csrf)[0], 'the Super Admin manages accounts, not Spaces');
         [, , $options] = $this->call('GET', 'api/setup.php');
         self::assertFalse($options['data']['needs_setup'], 'the Super Admin is never sent to the wizard');
+        self::assertFalse($options['data']['can_save']);
+        self::assertSame(403, $this->call('POST', 'api/setup.php', self::flat(), $csrf)[0], 'nor saves a place');
     }
 
     public function testTheDemoAccountCannotSave(): void

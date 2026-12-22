@@ -817,3 +817,7 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
   background: var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2318181B' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19c8 0 14-6 14-14-8 0-14 6-14 14z'/%3E%3Cpath d='M5 19l7-7'/%3E%3C/svg%3E") center / 15px no-repeat;
 }
 #year { max-width: 9em; }
+
+/* CR-002: reported problems keep their line breaks; long words wrap. */
+.report-message { white-space: pre-wrap; overflow-wrap: anywhere; }
+#confirm-panel { border-color: var(--mid); }

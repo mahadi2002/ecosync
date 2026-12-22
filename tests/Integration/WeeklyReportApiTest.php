@@ -24,9 +24,9 @@ final class WeeklyReportApiTest extends DatabaseTestCase
         }
         $device = (int) $pdo->query('SELECT id FROM devices ORDER BY id LIMIT 1')->fetchColumn();
         $pdo->prepare('INSERT INTO energy_readings (device_id, watts, sim_time) VALUES (?, 6000, ?)')->execute([$device, '2026-12-22 10:00:00']);
-        $pdo->exec("UPDATE users SET status = 'INACTIVE' WHERE role = 'ADMIN'");
+        $pdo->exec("UPDATE users SET status = 'INACTIVE' WHERE role = 'USER' AND email <> 'uiu@ecosync.local'");
         $pdo->exec('DELETE FROM users WHERE email = "weekly-admin@test.local"');
-        $pdo->prepare("INSERT INTO users (full_name, email, password_hash, role, status) VALUES ('Weekly Admin', 'weekly-admin@test.local', ?, 'ADMIN', 'ACTIVE')")
+        $pdo->prepare("INSERT INTO users (full_name, email, password_hash, role, status) VALUES ('Weekly Admin', 'weekly-admin@test.local', ?, 'USER', 'ACTIVE')")
             ->execute([password_hash('Weekly#Pass1', PASSWORD_DEFAULT)]);
 
         $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $errstr);
@@ -49,7 +49,7 @@ final class WeeklyReportApiTest extends DatabaseTestCase
 
         $process = proc_open(
             [PHP_BINARY, '-d', 'auto_prepend_file=' . $this->prepend, '-S', "127.0.0.1:{$this->port}", '-t', $root . '/public'],
-            [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']],
+            array_fill(0, 3, ['file', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null', 'w']),
             $pipes
         );
         if (!is_resource($process)) {
@@ -140,9 +140,19 @@ final class WeeklyReportApiTest extends DatabaseTestCase
         }
     }
 
-    public function testAdminGetsTheReport(): void
+    /** CR-002: a report covers the viewer's own Spaces; the reading is of a UIU device. */
+    public function testAUserGetsTheReportOfTheirOwnSpacesOnly(): void
     {
         $this->logIn('weekly-admin@test.local', 'Weekly#Pass1');
+        [$status, , $body] = $this->call('GET', 'api/reports/weekly.php?week=2026-W52');
+        self::assertSame(200, $status);
+        self::assertSame(0.0, (float) $body['data']['totals']['kwh'], 'a User who owns no Space sees no UIU energy');
+        self::assertSame([], $body['data']['by_device']);
+    }
+
+    public function testTheUiuAccountGetsItsReport(): void
+    {
+        $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         [$status, , $body] = $this->call('GET', 'api/reports/weekly.php?week=2026-W52');
         self::assertSame(200, $status);
         self::assertTrue($body['ok']);
@@ -151,9 +161,16 @@ final class WeeklyReportApiTest extends DatabaseTestCase
         self::assertCount(7, $body['data']['days']);
     }
 
-    public function testSuperAdminGetsTheDefaultWeek(): void
+    public function testAnAccountManagerIsRefused(): void
     {
         $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        [$status] = $this->call('GET', 'api/reports/weekly.php?week=2026-W52');
+        self::assertSame(403, $status, 'CR-002: the Super Admin manages accounts, not Spaces');
+    }
+
+    public function testTheUiuAccountGetsTheDefaultWeek(): void
+    {
+        $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         [$status, , $body] = $this->call('GET', 'api/reports/weekly.php');
         self::assertSame(200, $status);
         self::assertSame('2026-W52', $body['data']['week']); // seeded sim_time is 21 Dec 2026

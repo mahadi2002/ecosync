@@ -23,6 +23,8 @@ final class SiteServiceTest extends DatabaseTestCase
     private User $owner;
     private User $other;
     private User $superAdmin;
+    /** CR-002: the seeded UIU account, owner of the UIU campus site. */
+    private User $uiu;
 
     protected function setUp(): void
     {
@@ -35,15 +37,16 @@ final class SiteServiceTest extends DatabaseTestCase
         $this->owner = $this->user('owner@sites.test');
         $this->other = $this->user('other@sites.test');
         $this->superAdmin = new User(1, 'EcoSync Super Admin', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
+        $this->uiu = new User(2, 'UIU Building', 'uiu@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00');
     }
 
     private function user(string $email): User
     {
         $pdo = $this->pdo();
         $pdo->prepare('DELETE FROM users WHERE email = ?')->execute([$email]);
-        $pdo->prepare("INSERT INTO users (full_name, email, password_hash, role, status) VALUES ('Site User', ?, 'x', 'ADMIN', 'ACTIVE')")
+        $pdo->prepare("INSERT INTO users (full_name, email, password_hash, role, status) VALUES ('Site User', ?, 'x', 'USER', 'ACTIVE')")
             ->execute([$email]);
-        return new User((int) $pdo->lastInsertId(), 'Site User', $email, 'x', User::ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
+        return new User((int) $pdo->lastInsertId(), 'Site User', $email, 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00');
     }
 
     private function sites(): SiteService
@@ -97,7 +100,7 @@ final class SiteServiceTest extends DatabaseTestCase
         }
     }
 
-    public function testOnlyTheOwnerAndTheSuperAdminManageASite(): void
+    public function testOnlyTheOwnerManagesASiteNotEvenTheSuperAdmin(): void
     {
         $b = $this->building($this->owner);
         $svc = $this->sites();
@@ -112,18 +115,20 @@ final class SiteServiceTest extends DatabaseTestCase
 
         self::assertSame('Green Tower Annex', $svc->updateSite($b['site'], ['name' => 'Green Tower Annex'], $this->owner)['name']);
         self::assertSame('Lobby', $svc->updateUnit($b['unit'], ['name' => 'Lobby', 'type' => 'COMMON_AREA'], $this->owner)['name']);
-        self::assertSame('Level 1', $svc->updateFloor($b['floor'], ['label' => 'Level 1'], $this->superAdmin)['label']);
-        self::assertSame('SOCIETY', $svc->updateSite($b['site'], ['name' => 'Green Society', 'type' => 'SOCIETY'], $this->superAdmin)['type']);
+        self::assertSame('Level 1', $svc->updateFloor($b['floor'], ['label' => 'Level 1'], $this->owner)['label']);
+        self::assertForbidden(fn () => $svc->updateSite($b['site'], ['name' => 'Green Society'], $this->superAdmin), 'the Super Admin manages accounts, not Spaces');
+        self::assertForbidden(fn () => $svc->createSite(['name' => 'Admin flat', 'type' => 'FLAT'], $this->superAdmin), 'nor makes one');
     }
 
-    public function testTheSeededUiuSiteIsManagedByTheSuperAdminOnly(): void
+    public function testTheSeededUiuSiteIsManagedByTheUiuAccountOnly(): void
     {
         $floor = (int) $this->pdo()->query("SELECT id FROM floors WHERE site_id = 1 AND label = 'Floor 3'")->fetchColumn();
 
-        self::assertForbidden(fn () => $this->sites()->createUnit(['floor_id' => $floor, 'name' => 'Corridor'], $this->owner), 'operator on UIU');
-        $unit = $this->sites()->createUnit(['floor_id' => $floor, 'name' => 'Corridor'], $this->superAdmin);
+        self::assertForbidden(fn () => $this->sites()->createUnit(['floor_id' => $floor, 'name' => 'Corridor'], $this->owner), 'another User on UIU');
+        self::assertForbidden(fn () => $this->sites()->createUnit(['floor_id' => $floor, 'name' => 'Corridor'], $this->superAdmin), 'the Super Admin on UIU');
+        $unit = $this->sites()->createUnit(['floor_id' => $floor, 'name' => 'Corridor'], $this->uiu);
         self::assertSame(1, $unit['site_id'], 'the unit takes the site of its floor');
-        $this->sites()->deleteUnit($unit['id'], $this->superAdmin);
+        $this->sites()->deleteUnit($unit['id'], $this->uiu);
     }
 
     public function testDeleteOnlyWhenEmpty(): void
@@ -152,7 +157,7 @@ final class SiteServiceTest extends DatabaseTestCase
     public function testTheDefaultSiteCannotBeDeleted(): void
     {
         $this->expectException(ConflictException::class);
-        $this->sites()->deleteSite(1, $this->superAdmin);
+        $this->sites()->deleteSite(1, $this->uiu);
     }
 
     public function testFloorLabelsAndUnitNamesAreUniqueWhereTheyLive(): void
@@ -190,15 +195,18 @@ final class SiteServiceTest extends DatabaseTestCase
     {
         $b = $this->building($this->owner);
         $tree = array_column($this->sites()->tree($this->owner), null, 'id');
-
-        self::assertSame('UIU campus', $tree[1]['name']);
-        self::assertTrue($tree[1]['is_default']);
-        self::assertFalse($tree[1]['can_manage']);
-        self::assertSame(['Floor 0', 'Floor 3', 'Floor 4'], array_column($tree[1]['floors'], 'label'));
-        self::assertSame(2, $tree[1]['floors'][1]['units'][0]['zone_count'], 'Room 301 and Room 302');
+        self::assertSame([$b['site']], array_keys($tree), 'CR-002: a User sees only their own Spaces');
         self::assertTrue($tree[$b['site']]['can_manage']);
         self::assertSame('Suite A', $tree[$b['site']]['floors'][0]['units'][0]['name']);
-        self::assertFalse(array_column($this->sites()->tree($this->other), null, 'id')[$b['site']]['can_manage']);
+        self::assertSame([], $this->sites()->tree($this->other), "another User's Space is not there");
+        self::assertSame([], $this->sites()->tree($this->superAdmin), 'nor for the Super Admin');
+
+        $uiu = array_column($this->sites()->tree($this->uiu), null, 'id');
+        self::assertSame('UIU campus', $uiu[1]['name']);
+        self::assertTrue($uiu[1]['is_default']);
+        self::assertTrue($uiu[1]['can_manage']);
+        self::assertSame(['Floor 0', 'Floor 3', 'Floor 4'], array_column($uiu[1]['floors'], 'label'));
+        self::assertSame(2, $uiu[1]['floors'][1]['units'][0]['zone_count'], 'Room 301 and Room 302');
     }
 
     public function testTwoSitesMayEachHaveARoomCalledRoom1ButOneSiteOnlyOnce(): void
@@ -224,10 +232,10 @@ final class SiteServiceTest extends DatabaseTestCase
 
         self::assertSame('Lab 4', $this->zones()->create(['name' => 'Lab 4', 'type' => 'LAB', 'unit_id' => $b['unit']], $this->owner)['name']);
         $this->expectException(ConflictException::class);
-        $this->zones()->create(['name' => 'Lab 4', 'floor' => '4', 'type' => 'LAB'], $this->owner);
+        $this->zones()->create(['name' => 'Lab 4', 'floor' => '4', 'type' => 'LAB'], $this->uiu);
     }
 
-    public function testOnlyTheOwnerAndTheSuperAdminChangeRoomsOfASite(): void
+    public function testOnlyTheOwnerChangesRoomsOfASite(): void
     {
         $b = $this->building($this->owner);
         $zones = $this->zones();
@@ -242,22 +250,29 @@ final class SiteServiceTest extends DatabaseTestCase
         $renamed = $zones->update($room['id'], ['name' => 'Room 2', 'type' => 'LAB', 'description' => 'Moved'], $this->owner);
         self::assertSame('Room 2', $renamed['name']);
         self::assertSame($b['unit'], $renamed['unit_id'], 'without unit_id the room stays in its unit');
-        $zones->delete($room['id'], $this->superAdmin);
+        self::assertForbidden(fn () => $zones->delete($room['id'], $this->superAdmin), 'the Super Admin deletes no room');
+        $zones->delete($room['id'], $this->owner);
         self::assertNull((new ZoneRepository($this->pdo()))->findById($room['id']));
     }
 
-    public function testUiuRoomsKeepTheirOldRules(): void
+    public function testUiuRoomsBelongToTheUiuAccount(): void
     {
         $zones = $this->zones();
-        $room = $zones->create(['name' => 'Seminar 9', 'floor' => '9', 'type' => 'CLASSROOM'], $this->owner);
+        $floors = (int) $this->pdo()->query('SELECT COUNT(*) FROM floors WHERE site_id = 1')->fetchColumn();
+        self::assertForbidden(fn () => $zones->create(['name' => 'Seminar 9', 'floor' => '9', 'type' => 'CLASSROOM'], $this->owner), 'another User adds no UIU room');
+        self::assertSame($floors, (int) $this->pdo()->query('SELECT COUNT(*) FROM floors WHERE site_id = 1')->fetchColumn(), 'and no floor appears');
+        $room = $zones->create(['name' => 'Seminar 9', 'floor' => '9', 'type' => 'CLASSROOM'], $this->uiu);
 
         self::assertSame('UIU campus', $room['site_name']);
         self::assertSame('Floor 9', $room['floor_name']);
         self::assertSame('Floor 9', $room['unit_name']);
-        $moved = $zones->update($room['id'], ['name' => 'Seminar 9', 'floor' => '3', 'type' => 'CLASSROOM'], $this->other);
+        self::assertForbidden(fn () => $zones->update($room['id'], ['name' => 'Seminar 9', 'floor' => '3', 'type' => 'CLASSROOM'], $this->other), 'nor edits one');
+        $moved = $zones->update($room['id'], ['name' => 'Seminar 9', 'floor' => '3', 'type' => 'CLASSROOM'], $this->uiu);
         self::assertSame('Floor 3', $moved['unit_name'], 'a new floor number moves the room to that floor');
-        self::assertForbidden(fn () => $zones->delete($room['id'], $this->owner), 'an operator deletes no UIU room');
-        $zones->delete($room['id'], $this->superAdmin);
+        self::assertForbidden(fn () => $zones->delete($room['id'], $this->owner), 'another User deletes no UIU room');
+        $zones->delete($room['id'], $this->uiu);
+        $this->pdo()->exec("DELETE FROM units WHERE site_id = 1 AND name = 'Floor 9'");
+        $this->pdo()->exec("DELETE FROM floors WHERE site_id = 1 AND label = 'Floor 9'");
     }
 
     public function testAZoneCannotPointAtAUnitOfAnotherSite(): void

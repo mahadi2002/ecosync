@@ -10,7 +10,7 @@ use PDOException;
 
 class UserRepository
 {
-    private const COLUMNS = 'id, full_name, email, password_hash, role, status, created_at';
+    private const COLUMNS = 'id, full_name, email, password_hash, role, status, created_at, last_login_at';
 
     public function __construct(private readonly PDO $pdo)
     {
@@ -75,6 +75,40 @@ class UserRepository
         $stmt = $this->pdo->prepare('UPDATE users SET status = ? WHERE id = ? AND status = ?');
         $stmt->execute([$to, $id, $from]);
         return $stmt->rowCount() === 1;
+    }
+
+    /** CR-002: an account manager promotes a User to Admin or back. False if the role was not $from any more. */
+    public function changeRole(int $id, string $from, string $to): bool
+    {
+        $stmt = $this->pdo->prepare('UPDATE users SET role = ? WHERE id = ? AND role = ? AND super_admin_flag IS NULL');
+        $stmt->execute([$to, $id, $from]);
+        return $stmt->rowCount() === 1;
+    }
+
+    /** CR-002: the time of the last successful sign-in, for the Users page. */
+    public function recordLogin(int $id): void
+    {
+        $this->pdo->prepare('UPDATE users SET last_login_at = NOW() WHERE id = ?')->execute([$id]);
+    }
+
+    /**
+     * CR-002: what an account manager may know about each account without opening its Spaces: how many Spaces it
+     * owns and how many rooms they hold. Never their names or contents.
+     *
+     * @return array<int, array{spaces: int, rooms: int}> user id => counts, only for users who own a Space
+     */
+    public function spaceCounts(): array
+    {
+        $rows = $this->pdo->query(
+            'SELECT s.created_by AS user_id, COUNT(DISTINCT s.id) AS spaces, COUNT(z.id) AS rooms
+             FROM sites s LEFT JOIN zones z ON z.site_id = s.id
+             WHERE s.created_by IS NOT NULL GROUP BY s.created_by'
+        )->fetchAll();
+        $counts = [];
+        foreach ($rows as $row) {
+            $counts[(int) $row['user_id']] = ['spaces' => (int) $row['spaces'], 'rooms' => (int) $row['rooms']];
+        }
+        return $counts;
     }
 
     /** False if no account has this email. */

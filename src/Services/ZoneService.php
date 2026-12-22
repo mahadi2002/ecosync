@@ -13,11 +13,10 @@ use App\Repositories\ZoneRepository;
 
 /**
  * Zones (rooms). SCRUM-110: every zone sits in a unit of a site, and names are unique per site.
- * Rooms of the default site (UIU campus) keep the rules they always had: any admin adds and edits
- * them, only the Super Admin deletes them, and a room sent with a floor number and no unit_id goes
- * to that floor's unit. Rooms of any other site are managed by the site's creator and the Super
- * Admin (SiteService::canManage). SCRUM-125: only the Super Admin moves a room into or out of the
- * default site; a move between two other sites needs the right to manage both.
+ * CR-002: a room is seen and managed only by the owner of its Space (SiteService::canManage); the UIU
+ * campus rooms by the UIU account. A room sent with a floor number and no unit_id goes to that floor's
+ * unit of the default site, so only the UIU account may send one. A move between two Spaces needs the
+ * right to manage both.
  */
 final class ZoneService
 {
@@ -33,19 +32,20 @@ final class ZoneService
     }
 
     /**
-     * SCRUM-129: with a $viewer, each room also says whether the viewer may add devices to it or edit
-     * its devices (can_manage, the rule of DeviceService) and whether it sits in the default site
-     * (site_is_default; only the Super Admin moves a device into or out of that site), so the device
-     * form lists only the rooms a device may go to.
+     * SCRUM-129: with a $viewer, only the rooms of the viewer's Spaces (CR-002), each saying whether the
+     * viewer may add devices to it or edit its devices (can_manage, the rule of DeviceService) and whether it
+     * sits in the default site (site_is_default), so the device form lists only the rooms a device may go to.
      *
      * @return list<array<string, mixed>>
      */
-    public function list(?User $viewer = null): array
+    public function list(?User $viewer = null, ?SpaceScope $scope = null): array
     {
         $zones = $this->zones->findAllWithDeviceCount();
         if ($viewer === null) {
             return $zones;
         }
+        $scope ??= $this->zones->scopeFor($viewer);
+        $zones = array_values(array_filter($zones, static fn (array $z): bool => $scope->includes(is_int($z['site_id']) ? $z['site_id'] : null)));
         $sites = [];
         return array_map(function (array $zone) use ($viewer, &$sites): array {
             $siteId = is_int($zone['site_id']) ? $zone['site_id'] : null;
@@ -54,11 +54,10 @@ final class ZoneService
             }
             $site = $siteId === null ? null : $sites[$siteId];
             $zone['site_is_default'] = (bool) ($site['is_default'] ?? false);
-            $zone['can_manage'] = $viewer->isSuperAdmin()
-                || ($site !== null && ($site['is_default'] || SiteService::canManage($viewer, $site['created_by'])));
+            $zone['can_manage'] = $site !== null && SiteService::canManage($viewer, $site['created_by']);
             // Audit M1: the QR token marks the room occupied or empty without a login, so only the
-            // Super Admin and the place's creator get it (the pilot floor's codes are the Super Admin's).
-            if (!$viewer->isSuperAdmin() && ($site === null || !SiteService::canManage($viewer, $site['created_by']))) {
+            // owner of the Space gets it (not the demo account watching the UIU Space).
+            if (!$zone['can_manage']) {
                 $zone['qr_token'] = null;
             }
             return $zone;
@@ -132,7 +131,7 @@ final class ZoneService
     /**
      * Site, unit and floor number for the zone.
      *  - unit_id sent: that unit; the floor number defaults to the floor's sort order. A unit of
-     *    another site moves the room to that site (SCRUM-125: see checkMove()).
+     *    another site moves the room to that site (the owner of both, CR-002).
      *  - no unit_id, a zone of another site being edited: it stays in its unit.
      *  - otherwise (the old way): the floor number picks the unit "Floor N" of the default site.
      *    An edit that keeps the floor number keeps the zone's unit.
@@ -152,10 +151,7 @@ final class ZoneService
                 throw new ValidationException('unit_id must be a positive number.');
             }
             $unit = $this->zones->unitPlacement($unitId) ?? throw new ValidationException('Unit not found.');
-            $this->checkAccess($unit['created_by'], $unit['is_default'], $actor, false);
-            if ($existing !== null && $unit['site_id'] !== (int) $existing['site_id']) {
-                $this->checkMove((int) $existing['site_id'], $unit['is_default'], $actor);
-            }
+            $this->checkAccess($unit['created_by'], $actor, false);
             $floor = $floorSent ? self::floor($input) : $unit['sort_order'];
             return [$unit['site_id'], $unit['unit_id'], $floor];
         }
@@ -170,47 +166,34 @@ final class ZoneService
         if ($existing !== null && $existing['unit_id'] !== null && (int) $existing['floor'] === $floor) {
             return [(int) $existing['site_id'], (int) $existing['unit_id'], $floor];
         }
+        if ($existing === null) {
+            // A new room by floor goes to UIU campus: check its owner first, as the next line may add a floor there.
+            $this->requireSiteAccess($this->zones->defaultSiteId() ?? 0, $actor, false);
+        }
         $place = $this->zones->defaultUnitForFloor($floor);
         return [$place['site_id'], $place['unit_id'], $floor];
     }
 
-    /**
-     * SCRUM-125: a room that moves to another site. Into or out of the default site (UIU campus):
-     * the Super Admin only, so an Operator cannot take a campus room into a place of their own.
-     * Between two other sites: whoever may manage both, which update() and checkAccess() have
-     * already checked. No actor means an internal call.
-     */
-    private function checkMove(int $fromSiteId, bool $toDefault, ?User $actor): void
-    {
-        if ($actor === null || $actor->isSuperAdmin()) {
-            return;
-        }
-        $fromDefault = $this->zones->siteAccess($fromSiteId)['is_default'] ?? false;
-        if ($fromDefault || $toDefault) {
-            throw new ForbiddenException('Only the Super Admin can move a room into or out of UIU campus.');
-        }
-    }
 
     private function requireSiteAccess(int $siteId, ?User $actor, bool $deleting): void
     {
         $site = $this->zones->siteAccess($siteId);
-        $this->checkAccess($site['created_by'] ?? null, $site['is_default'] ?? false, $actor, $deleting);
+        $this->checkAccess($site['created_by'] ?? null, $actor, $deleting);
     }
 
     /**
      * Default site: as before SCRUM-110 (any admin edits, the Super Admin deletes). Other sites:
      * the site's creator and the Super Admin. No actor means an internal call.
      */
-    private function checkAccess(?int $createdBy, bool $isDefault, ?User $actor, bool $deleting): void
+    private function checkAccess(?int $createdBy, ?User $actor, bool $deleting): void
     {
         if ($actor === null) {
             return;
         }
-        $allowed = $isDefault ? (!$deleting || $actor->isSuperAdmin()) : SiteService::canManage($actor, $createdBy);
-        if (!$allowed) {
-            throw new ForbiddenException($isDefault
-                ? 'Only the Super Admin can delete rooms.'
-                : 'Only the Super Admin and the user who created this site can change its rooms.');
+        if (!SiteService::canManage($actor, $createdBy)) {
+            throw new ForbiddenException($deleting
+                ? 'Only the owner of this Space can delete its rooms.'
+                : 'Only the owner of this Space can change its rooms.');
         }
     }
 

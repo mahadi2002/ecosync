@@ -41,11 +41,14 @@ final class AlertService
     ) {
     }
 
-    /** Alerts are for the Super Admin and the Admin Operator only. */
+    /**
+     * CR-002: alerts are about a Space's devices, so they are for Users (each sees their own Spaces' alerts,
+     * AlertRepository) and never for the Super Admin and Admins, who manage accounts.
+     */
     public static function assertMayAccess(User $user): void
     {
-        if (!in_array($user->role, [User::SUPER_ADMIN, User::ADMIN], true)) {
-            throw new ForbiddenException();
+        if ($user->role !== User::USER) {
+            throw new ForbiddenException('Account managers manage accounts, not Spaces. Open the Users page');
         }
     }
 
@@ -217,8 +220,8 @@ final class AlertService
     }
 
     /**
-     * Newest first. Who answered an after-hours alert is named only to a viewer who may answer it
-     * (AfterHoursService::mayAnswer): a place a user set up shows the name to that user and the Super Admin.
+     * Newest first, only the viewer's Spaces' alerts (the repository's scope). Who answered an after-hours alert
+     * is named only to a viewer who may answer it (AfterHoursService::mayAnswer): the owner of the Space.
      *
      * @return list<array<string, mixed>>
      */
@@ -245,8 +248,8 @@ final class AlertService
     }
 
     /**
-     * The read flag is shared by everyone, so only the Super Admin clears a CRITICAL alert
-     * (audit M2); anyone else's "mark read" leaves those unread. No $by: the scans and tests.
+     * Only alerts in the repository's scope change. The read flag is shared, so only the owner of the Space clears a
+     * CRITICAL alert (audit M2): the demo account watching the UIU Space leaves those unread. No $by: the scans and tests.
      *
      * @param list<mixed>|null $ids alert ids, or null for every unread alert
      * @return int alerts marked read
@@ -263,7 +266,7 @@ final class AlertService
                 throw new ValidationException('Send at most 500 ids at once');
             }
         }
-        return $this->alerts->markRead($ids, $by === null || $by->isSuperAdmin());
+        return $this->alerts->markRead($ids, $by === null || !DemoAccountService::isDemo($by));
     }
 
     private static function num(float $n): string

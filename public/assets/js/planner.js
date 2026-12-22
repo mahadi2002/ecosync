@@ -4,7 +4,7 @@
 // POST api/savings/whatif.php (SCRUM-83), which replays the day and changes nothing.
 // "Turn these rules on" is for the Super Admin; the server checks the role again.
 const $ = (id) => document.getElementById(id);
-const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'User' };
+const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin', USER: 'User' };
 const fmt = (n, digits) => Number(n).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 let me = null;
@@ -124,7 +124,7 @@ function render(answer, ids, scenarioFile, current) {
   $('kpi-bdt').textContent = `BDT ${fmt(answer.bdt, 2)}`;
   renderVs(answer, current);
   renderSplit(answer.by_rule);
-  $('apply-row').hidden = me.role !== 'SUPER_ADMIN' || sameSet(ids, enabledIds());
+  $('apply-row').hidden = me.operator !== true || sameSet(ids, enabledIds()); // CR-002: the building operator changes rules
 }
 
 async function compare() {
@@ -217,4 +217,9 @@ document.addEventListener('themechange', () => {
   $('role').textContent = ROLE_NAMES[me.role];
   $('users-link').hidden = me.role !== 'SUPER_ADMIN';
   await load();
+  if (me.operator === false) {
+    // CR-002: the what-if replays the UIU scenario day on the shared clock, so it is the building operator's.
+    $('compare').disabled = true;
+    showMessage('Only the building operator (the UIU account) can run a what-if: it replays the UIU scenario day.', false);
+  }
 })().catch((error) => showMessage(error.message, true));

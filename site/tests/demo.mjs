@@ -61,7 +61,7 @@ try {
   check((await dash.locator('.demo-banner[role="region"]').count()) === 1, 'dashboard shows the demo banner once');
   await dash.locator('#sim-clock').waitFor();
   check((await dash.locator('#who').textContent()) === 'Demo visitor', 'demo visitor is signed in');
-  check((await dash.locator('#role').textContent()) === 'User', 'demo visitor is a User (the Admin/Operator role)');
+  check((await dash.locator('#role').textContent()) === 'User', 'demo visitor is a User');
   await dash.locator('#sim-scenario option').first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
   check((await dash.locator('#sim-scenario option:checked').textContent()) === 'UIU weekday', 'the scenario picker shows the recorded day (SCRUM-84)');
   check((await dash.locator('#sim-scenario option').count()) === 3, 'the picker lists the three days (SCRUM-82)');

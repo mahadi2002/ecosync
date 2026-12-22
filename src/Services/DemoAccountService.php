@@ -14,8 +14,8 @@ use Throwable;
 
 /**
  * The public demo account (CR-001, SCRUM-102). DEMO_EMAIL in .env names it; empty turns it off.
- * It is an ordinary Admin/Operator: it watches, switches normal devices and checks in to rooms,
- * and the safety rule and the role checks apply to it as to anyone. It signs in with one button
+ * It is an ordinary User with no Space of its own (CR-002): it watches the UIU Space, switches its normal
+ * devices and checks in to rooms, and the safety rule and the role checks apply to it as to anyone. It signs in with one button
  * and no password, and every night bin/demo-reset.php puts the devices back (the snapshot).
  * It may not add or change zones and devices, nor switch a device with a real driver.
  */
@@ -35,14 +35,14 @@ final class DemoAccountService
         return $user !== null && self::email() !== '' && strtolower($user->email) === self::email();
     }
 
-    /** The demo user, only if configured, active and an Admin/Operator (never a Super Admin). */
+    /** The demo user, only if configured, active and an ordinary User (never an account manager). */
     public function user(): ?User
     {
         if (self::email() === '') {
             return null;
         }
         $user = $this->users->findByEmail(self::email());
-        return $user !== null && $user->isActive() && $user->role === User::ADMIN ? $user : null;
+        return $user !== null && $user->isActive() && $user->role === User::USER ? $user : null;
     }
 
     public function signInUser(): User
@@ -57,14 +57,14 @@ final class DemoAccountService
             throw new NotFoundException('Set DEMO_EMAIL in .env first');
         }
         $user = $this->users->findByEmail(self::email());
-        if ($user !== null && $user->role !== User::ADMIN) {
-            throw new NotFoundException('DEMO_EMAIL belongs to a Super Admin: choose another address');
+        if ($user !== null && $user->role !== User::USER) {
+            throw new NotFoundException('DEMO_EMAIL belongs to a Super Admin or an Admin: choose another address');
         }
         $id = $user !== null ? $user->id : $this->users->create(
             'Demo Operator',
             self::email(),
             AuthService::hashPassword(bin2hex(random_bytes(32))), // nobody knows it: the button signs in
-            User::ADMIN,
+            User::USER,
             User::ACTIVE
         );
         $this->transaction(function (): void {

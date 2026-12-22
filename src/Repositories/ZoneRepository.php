@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Database;
+use App\Models\User;
+use App\Services\SpaceScope;
 use App\Exceptions\ConflictException;
 use PDO;
 use PDOException;
@@ -15,6 +17,19 @@ final class ZoneRepository
     public function __construct(?PDO $pdo = null)
     {
         $this->pdo = $pdo ?? Database::connection();
+    }
+
+    /** The default site (UIU campus), or null when there is no site. */
+    public function defaultSiteId(): ?int
+    {
+        $id = $this->pdo->query('SELECT ' . SiteRepository::DEFAULT_SITE_SQL)->fetchColumn();
+        return $id === null || $id === false ? null : (int) $id;
+    }
+
+    /** CR-002: the Spaces $user may see, read from this repository's database. */
+    public function scopeFor(User $user): SpaceScope
+    {
+        return SpaceScope::of($user, $this->pdo);
     }
 
     /**

@@ -19,7 +19,7 @@ final class SimulationControlLiveApiTest extends HttpApiTestCase
 
     public function testControlsAreOffAndRefusedInLiveMode(): void
     {
-        $csrf = $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         [, , $body] = $this->call('GET', 'api/simulation/control.php');
         self::assertFalse($body['data']['can_control']);
         [$status, , $body] = $this->call('POST', 'api/simulation/control.php', ['action' => 'reset'], $csrf);

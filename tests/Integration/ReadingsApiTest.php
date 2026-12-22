@@ -19,7 +19,7 @@ final class ReadingsApiTest extends HttpApiTestCase
         $pdo->exec('UPDATE devices SET sensor_seen_at = NULL');
         $pdo->exec('UPDATE zones SET sensor_seen_at = NULL');
         $this->startServer();
-        $csrf = $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         [$status, , $body] = $this->call('POST', 'api/sensor-keys.php', ['device' => 'AC-301'], $csrf);
         self::assertSame(201, $status);
         $this->deviceKey = $body['data']['key'];
@@ -109,7 +109,7 @@ final class ReadingsApiTest extends HttpApiTestCase
         self::assertNotContains($this->deviceKey, $hashes);
         self::assertContains(hash('sha256', $this->deviceKey), $hashes);
 
-        $csrf = $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         [, , $list] = $this->call('GET', 'api/sensor-keys.php');
         self::assertStringNotContainsString($this->deviceKey, (string) json_encode($list));
         $id = (int) $this->pdo()->query('SELECT k.id FROM sensor_keys k JOIN devices d ON d.id = k.device_id')->fetchColumn();
@@ -121,7 +121,7 @@ final class ReadingsApiTest extends HttpApiTestCase
 
     public function testOnlyTheSuperAdminManagesKeys(): void
     {
-        $this->addAdmin('keys-op@test.local', 'Keys#Pass1');
+        $this->addUser('keys-op@test.local', 'Keys#Pass1');
         $csrf = $this->logIn('keys-op@test.local', 'Keys#Pass1');
         self::assertSame(403, $this->call('GET', 'api/sensor-keys.php')[0]);
         self::assertSame(403, $this->call('POST', 'api/sensor-keys.php', ['device' => 'AC-302'], $csrf)[0]);

@@ -24,9 +24,10 @@ final class SolarReportService
     {
     }
 
-    public static function create(): self
+    /** $scope: the Spaces the report covers (CR-002); none means every site. */
+    public static function create(?SpaceScope $scope = null): self
     {
-        return new self(new SolarRepository());
+        return new self(new SolarRepository(null, $scope));
     }
 
     /**

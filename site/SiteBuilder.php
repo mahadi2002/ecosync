@@ -799,6 +799,8 @@ TXT;
                 static fn (array $m): string => in_array($m[2], self::DEMO_PAGES, true) ? $m[0] : $m[1],
                 $html
             );
+            // CR-002: a demo visitor has no account to report a problem about, so the link goes.
+            $html = (string) preg_replace('~\s*<a id="problems-link">[^<]*</a>~', '', $html);
             $html = (string) preg_replace(
                 '~<button\b[^>]*\bid="logout"[^>]*>.*?</button>~s',
                 '<a class="button secondary" id="logout" href="../">Leave demo</a>',

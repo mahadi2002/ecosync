@@ -168,6 +168,40 @@ final class RuleEngineTest extends DatabaseTestCase
         self::assertCount(2, $this->log());
     }
 
+    /** CR-002 (the owner's decision): the rules are the UIU building's and never switch a device in another User's Space. */
+    public function testARuleNeverSwitchesADeviceInAnotherUsersSpace(): void
+    {
+        $pdo = $this->pdo();
+        $pdo->exec("DELETE FROM zones WHERE name = 'Test Home room'");
+        $pdo->exec("DELETE FROM sites WHERE name = 'Test home'");
+        $pdo->exec("INSERT INTO users (full_name, email, password_hash, role, status) VALUES ('Home Owner', 'home-owner@rules.test', 'x', 'USER', 'ACTIVE')
+                    ON DUPLICATE KEY UPDATE status = 'ACTIVE'");
+        $owner = (int) $pdo->query("SELECT id FROM users WHERE email = 'home-owner@rules.test'")->fetchColumn();
+        $pdo->exec("INSERT INTO sites (name, type, created_by) VALUES ('Test home', 'HOME', $owner)");
+        $site = (int) $pdo->lastInsertId();
+        $pdo->exec("INSERT INTO zones (site_id, name, floor, type, qr_token) VALUES ($site, 'Test Home room', '1', 'HOME_ROOM', MD5(RAND()))");
+        $room = (int) $pdo->lastInsertId();
+        $this->addDevice('Test Home EV', 'EV_CHARGER', $room, 'ON');
+        $this->addDevice('Test Home light', 'LIGHTING', $room, 'ON');
+        $this->addDevice('Test Campus EV', 'EV_CHARGER', 1, 'ON');
+        $this->occupancy($room, 0, '08:00:00');
+        $this->occupancy(1, 0, '08:00:00');
+        $this->carbon(700);
+
+        $this->engine()->run($this->at('10:00:00'));
+
+        self::assertSame('PAUSED', $this->state('Test Campus EV'), 'the UIU EV charger pauses at high carbon');
+        self::assertSame('OFF', $this->state('Lights-301'), 'and the empty UIU room\'s lights go off');
+        self::assertSame('ON', $this->state('Test Home EV'), "the rules never touch another User's Space");
+        self::assertSame('ON', $this->state('Test Home light'));
+        $homeLogs = $pdo->query("SELECT COUNT(*) FROM device_state_log l JOIN devices d ON d.id = l.device_id WHERE d.zone_id = $room")->fetchColumn();
+        self::assertSame(0, (int) $homeLogs);
+        $pdo->exec("DELETE FROM devices WHERE zone_id = $room");
+        $pdo->exec("DELETE FROM occupancy_log WHERE zone_id = $room");
+        $pdo->exec("DELETE FROM zones WHERE id = $room");
+        $pdo->exec("DELETE FROM sites WHERE id = $site");
+    }
+
     public function testLightsGoOffOnlyAfterTheZoneWasEmptyForThirtyMinutes(): void
     {
         $this->occupancy(1, 1, '08:30:00');
@@ -265,7 +299,7 @@ final class RuleEngineTest extends DatabaseTestCase
         $pdo->exec("UPDATE sim_state SET sim_time = '" . self::DAY . " 10:00:00' WHERE id = 1");
         $pdo->exec("UPDATE devices SET state = 'OFF' WHERE name = 'Lights-301'");
         $this->occupancy(1, 0, '08:00:00');
-        $admin = new User(1, 'Super', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-01-01 00:00:00');
+        $admin = new User(2, 'UIU Building', 'uiu@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-01-01 00:00:00');
         $toggle = new DeviceToggleService(new DeviceStateRepository($pdo), new SettingsRepository($pdo));
 
         $out = $toggle->toggle($admin, $this->id('Lights-301'), 'ON'); // override_minutes = 60
@@ -304,7 +338,7 @@ final class RuleEngineTest extends DatabaseTestCase
     {
         $pdo = $this->pdo();
         $pdo->exec("UPDATE sim_state SET sim_time = '" . self::DAY . " 09:00:00' WHERE id = 1");
-        $admin = new User(1, 'Super', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-01-01 00:00:00');
+        $admin = new User(2, 'UIU Building', 'uiu@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-01-01 00:00:00');
         (new DeviceToggleService(new DeviceStateRepository($pdo), new SettingsRepository($pdo)))
             ->toggle($admin, $this->id('Lights-301'), 'OFF'); // a person switches it off; override until 10:00
 
@@ -322,7 +356,7 @@ final class RuleEngineTest extends DatabaseTestCase
     {
         $pdo = $this->pdo();
         $pdo->exec("UPDATE sim_state SET sim_time = '" . self::DAY . " 08:30:00' WHERE id = 1");
-        $admin = new User(1, 'Super', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-01-01 00:00:00');
+        $admin = new User(2, 'UIU Building', 'uiu@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-01-01 00:00:00');
 
         (new DeviceToggleService(new DeviceStateRepository($pdo), new SettingsRepository($pdo)))
             ->toggle($admin, $this->id('AC-302'), 'ON');
@@ -427,7 +461,7 @@ final class RuleEngineTest extends DatabaseTestCase
     {
         $pdo = $this->pdo();
         $pdo->exec("UPDATE sim_state SET sim_time = '" . self::DAY . " 13:00:00' WHERE id = 1");
-        $admin = new User(1, 'Super', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-01-01 00:00:00');
+        $admin = new User(2, 'UIU Building', 'uiu@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-01-01 00:00:00');
         (new DeviceToggleService(new DeviceStateRepository($pdo), new SettingsRepository($pdo)))
             ->toggle($admin, $this->id('AC-301'), 'OFF'); // override until 14:00
         $this->occupancy(1, 1, '13:00:00');

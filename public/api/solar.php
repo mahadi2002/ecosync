@@ -12,7 +12,7 @@ use App\Http\Response;
 use App\Services\SolarService;
 
 Guard::method('GET');
-$user = Guard::requireLogin();
+$user = Guard::requireUserAccount(Guard::requireLogin());
 
 $now = new DateTimeImmutable();
 $service = SolarService::create();

@@ -28,9 +28,10 @@ final class MonthlyReportService
     ) {
     }
 
-    public static function create(): self
+    /** $scope: the Spaces the report covers (CR-002); none means every site. */
+    public static function create(?SpaceScope $scope = null): self
     {
-        return new self(WeeklyReportService::create(), new SimulationRepository(Database::connection()), SolarReportService::create());
+        return new self(WeeklyReportService::create($scope), new SimulationRepository(Database::connection()), SolarReportService::create($scope));
     }
 
     /**

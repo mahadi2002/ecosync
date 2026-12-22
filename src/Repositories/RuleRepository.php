@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Database;
+use App\Models\User;
+use App\Services\SpaceScope;
 use PDO;
 
 final class RuleRepository
@@ -15,6 +17,12 @@ final class RuleRepository
     public function __construct(?PDO $pdo = null)
     {
         $this->pdo = $pdo ?? Database::connection();
+    }
+
+    /** CR-002: the Spaces $user may see, read from this repository's database (isOperator() for rule changes). */
+    public function scopeFor(User $user): SpaceScope
+    {
+        return SpaceScope::of($user, $this->pdo);
     }
 
     /** @return list<array<string, mixed>> */

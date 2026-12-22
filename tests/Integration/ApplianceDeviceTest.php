@@ -26,14 +26,15 @@ final class ApplianceDeviceTest extends DatabaseTestCase
         return new DeviceService(new DeviceRepository($this->pdo()), new ApplianceCatalogue());
     }
 
+    /** CR-002: the UIU account, owner of the seeded rooms; it decides what is safety-critical. */
     private function admin(): User
     {
-        return new User(2, 'Operator', 'operator@ecosync.local', 'x', User::ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
+        return new User(2, 'UIU Building', 'uiu@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00');
     }
 
     private function superAdmin(): User
     {
-        return new User(1, 'EcoSync Super Admin', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
+        return $this->admin();
     }
 
     /** @return array<string, mixed> */
@@ -62,13 +63,13 @@ final class ApplianceDeviceTest extends DatabaseTestCase
         self::assertSame('ON', $fridge['state'], 'a fridge is running when it is added, and no rule switches it off');
     }
 
-    public function testAnOperatorCannotLowerTheDefaultButTheSuperAdminCan(): void
+    public function testTheOwnerMayLowerTheDefaultWhenAsked(): void
     {
         $byOperator = $this->service()->create(
-            ['zone_id' => 2, 'appliance_key' => 'refrigerator', 'name' => 'Test Fridge A', 'safety_critical' => false],
+            ['zone_id' => 2, 'appliance_key' => 'refrigerator', 'name' => 'Test Fridge A'],
             $this->admin()
         );
-        self::assertTrue($byOperator['safety_critical']);
+        self::assertTrue($byOperator['safety_critical'], 'without the field the catalogue default holds');
 
         $askedOn = $this->service()->create(
             ['zone_id' => 2, 'appliance_key' => 'deep_freezer', 'name' => 'Test Freezer', 'safety_critical' => true],
@@ -95,8 +96,8 @@ final class ApplianceDeviceTest extends DatabaseTestCase
         self::assertSame('LABEL', $fan['watt_source']);
         self::assertSame('OFF', $fan['state'], 'a device that may be switched off starts OFF');
 
-        $this->expectException(ForbiddenException::class);
-        $this->service()->create(['zone_id' => 1, 'appliance_key' => 'ceiling_fan', 'name' => 'Test Fan 2', 'safety_critical' => true], $this->admin());
+        $marked = $this->service()->create(['zone_id' => 1, 'appliance_key' => 'ceiling_fan', 'name' => 'Test Fan 2', 'safety_critical' => true], $this->admin());
+        self::assertTrue($marked['safety_critical'], 'the owner of the Space may mark one (CR-002)');
     }
 
     public function testHalfAnAmpIsSavedAs110WattsEstimated(): void

@@ -19,9 +19,10 @@ use App\Repositories\DashboardRepository;
 use App\Repositories\SettingsRepository;
 use App\Services\ComfortService;
 use App\Services\DemoAccountService;
+use App\Services\SpaceScope;
 
 Guard::method('GET', 'PUT');
-$user = Guard::requireLogin();
+$user = Guard::requireUserAccount(Guard::requireLogin());
 $pdo = Database::connection();
 $service = new ComfortService(
     new ComfortRepository($pdo),
@@ -31,7 +32,7 @@ $service = new ComfortService(
 );
 
 if (Request::method() === 'GET') {
-    Response::ok($service->list($user));
+    Response::ok($service->list($user, SpaceScope::of($user, $pdo)));
 }
 
 Guard::requireCsrf();

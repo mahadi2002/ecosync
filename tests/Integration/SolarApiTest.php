@@ -14,6 +14,8 @@ final class SolarApiTest extends HttpApiTestCase
     private const OTHER = 'other@solar-api.test';
     private const PASSWORD = 'Solar@Api2026';
     private const SUPER = ['superadmin@ecosync.local', 'EcoSync@2026'];
+    /** CR-002: the UIU account owns the UIU campus site and runs its sensor keys. */
+    private const UIU = ['uiu@ecosync.local', 'EcoSync@2026'];
 
     protected function setUp(): void
     {
@@ -27,20 +29,20 @@ final class SolarApiTest extends HttpApiTestCase
         $pdo->exec('DELETE FROM floors WHERE site_id > 1');
         $pdo->exec('DELETE FROM sites WHERE id > 1');
         $pdo->exec('UPDATE sites SET solar_kw = NULL, battery_kwh = NULL');
-        $this->addAdmin(self::OWNER, self::PASSWORD);
-        $this->addAdmin(self::OTHER, self::PASSWORD);
+        $this->addUser(self::OWNER, self::PASSWORD);
+        $this->addUser(self::OTHER, self::PASSWORD);
         $this->startServer();
     }
 
-    /** @return array<string, mixed> the site's row in GET api/solar.php */
-    private function solarSite(int $id): array
+    /** @return array<string, mixed>|null the site's row in GET api/solar.php, null when the viewer does not see it */
+    private function solarSite(int $id): ?array
     {
         [$status, , $body] = $this->call('GET', 'api/solar.php');
         self::assertSame(200, $status);
-        return array_column($body['data']['sites'], null, 'site_id')[$id];
+        return array_column($body['data']['sites'], null, 'site_id')[$id] ?? null;
     }
 
-    public function testTheCreatorAndTheSuperAdminSetTheSizeAndNobodyElse(): void
+    public function testOnlyTheOwnerSetsTheSize(): void
     {
         $csrf = $this->logIn(self::OWNER, self::PASSWORD);
         [, , $site] = $this->call('POST', 'api/sites.php', ['name' => 'Rooftop home', 'type' => 'HOME'], $csrf);
@@ -65,12 +67,17 @@ final class SolarApiTest extends HttpApiTestCase
         $this->cookie = '';
         $csrf = $this->logIn(self::OTHER, self::PASSWORD);
         self::assertSame(403, $this->call('PATCH', "api/sites.php?id=$id", ['solar_kw' => 9], $csrf)[0], 'another user');
-        self::assertFalse($this->solarSite($id)['can_manage']);
+        self::assertNull($this->solarSite($id), "CR-002: another User does not see the owner's Space");
 
         $this->cookie = '';
         $csrf = $this->logIn(...self::SUPER);
-        self::assertSame(200, $this->call('PATCH', "api/sites.php?id=$id", ['solar_kw' => 0], $csrf)[0], 'the Super Admin; 0 means none');
-        self::assertNull($this->solarSite($id)['solar_kw']);
+        self::assertSame(403, $this->call('PATCH', "api/sites.php?id=$id", ['solar_kw' => 0], $csrf)[0], 'nor does the Super Admin change it');
+        self::assertSame(403, $this->call('GET', 'api/solar.php')[0], 'or see it');
+
+        $this->cookie = '';
+        $csrf = $this->logIn(self::OWNER, self::PASSWORD);
+        self::assertSame(200, $this->call('PATCH', "api/sites.php?id=$id", ['solar_kw' => 0], $csrf)[0], '0 means none');
+        self::assertNull(($this->solarSite($id) ?? ['solar_kw' => 'missing'])['solar_kw']);
     }
 
     public function testTheWizardSavesAnOptionalSolarSize(): void
@@ -88,7 +95,7 @@ final class SolarApiTest extends HttpApiTestCase
 
     public function testAnInverterReadingMakesSolarNowMeasured(): void
     {
-        $csrf = $this->logIn(...self::SUPER);
+        $csrf = $this->logIn(...self::UIU);
         [, , $body] = $this->call('POST', 'api/sensor-keys.php', ['zone' => 'Room 301'], $csrf);
         $key = $body['data']['key'];
         $this->call('PATCH', 'api/sites.php?id=1', ['solar_kw' => 2], $csrf);
