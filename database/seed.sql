@@ -1,6 +1,6 @@
 -- EcoSync demo data (SCRUM-7). Run after schema.sql, on an empty database.
--- Contents: 1 Super Admin, the UIU campus site with 3 floors and their units, 4 UIU zones and
--- an EV bay, 13 devices, 5 settings, 8 rules, 3 scenarios and the simulation clock.
+-- Contents: 1 Super Admin, the local UIU account (owner of the UIU campus Space), the UIU campus site with 3 floors and their units, 4 UIU zones and
+-- an EV bay, 13 devices, 15 settings, 10 rules, 3 scenarios and the simulation clock.
 
 SET NAMES utf8mb4;
 START TRANSACTION;
@@ -11,11 +11,18 @@ START TRANSACTION;
 INSERT INTO users (full_name, email, password_hash, role, super_admin_flag, status) VALUES
 ('EcoSync Super Admin', 'superadmin@ecosync.local', '$2y$10$hdolH.1LE982S2f7FluWQeSvWsEsbndzEMMN1z1C0fYwr25SxCyvC', 'SUPER_ADMIN', 1, 'ACTIVE');
 
--- SCRUM-110: the UIU floor is the first site, so it is the default one. One unit per floor,
+-- CR-002: the UIU account, an ordinary User that owns the UIU campus Space (site 1) and so runs the building:
+-- the simulation clock, rules, sensor keys and the savings run. LOCAL DEMO ONLY, with the same documented demo
+-- password as above (README.md). On the live server the UIU account signs up like anyone else and
+-- bin/assign-space-owner.php makes it the owner; this row is never uploaded there.
+INSERT INTO users (full_name, email, password_hash, role, super_admin_flag, status) VALUES
+('UIU Building', 'uiu@ecosync.local', '$2y$10$hdolH.1LE982S2f7FluWQeSvWsEsbndzEMMN1z1C0fYwr25SxCyvC', 'USER', NULL, 'ACTIVE');
+
+-- SCRUM-110: the UIU floor is the first site, so it is the default one. CR-002: it belongs to the UIU account. One unit per floor,
 -- named like the floor, the same as migration 012 makes on an existing database.
 -- CR-003: the pilot floor has 30 kW of panels, a 15 kWh battery and at most 6 kW from the grid in the peak hours.
 INSERT INTO sites (id, name, type, created_by, solar_kw, battery_kwh, peak_grid_limit_kw) VALUES
-(1, 'UIU campus', 'CAMPUS', NULL, 30.00, 15.00, 6.00);
+(1, 'UIU campus', 'CAMPUS', (SELECT id FROM users WHERE email = 'uiu@ecosync.local'), 30.00, 15.00, 6.00);
 
 INSERT INTO floors (id, site_id, label, sort_order) VALUES
 (1, 1, 'Floor 0', 0),

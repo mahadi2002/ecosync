@@ -5,13 +5,15 @@
 // SCRUM-79: every rule reads as one sentence ("When ... for at least ... then ..."), in the list
 // and while it is being built, so nobody needs to know the condition and action codes.
 const $ = (id) => document.getElementById(id);
-const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'User' };
+const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin', USER: 'User' };
 // CONDITIONS and ACTIONS (the rule words) come from rule-words.js, shared with the Planner (SCRUM-84).
 let me = null;
 let rules = [];
 let editingId = null;
 
 const isSuperAdmin = () => me.role === 'SUPER_ADMIN';
+// CR-002: the building operator (the owner of the UIU Space) changes rules; other Users read them.
+const isOperator = () => me.operator === true;
 
 function showMessage(text, isError) {
   $('message').textContent = text;
@@ -87,7 +89,7 @@ async function load() {
 }
 
 function render() {
-  const canWrite = isSuperAdmin();
+  const canWrite = isOperator();
   $('rule-add').hidden = !canWrite;
   $('rules-read-only').hidden = canWrite; // SCRUM-129: say why an Admin/Operator sees no Add or Edit
   $('rule-rows').replaceChildren(...rules.map((rule) => {

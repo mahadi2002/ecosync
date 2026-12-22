@@ -14,8 +14,8 @@ use App\Repositories\DashboardRepository;
 use App\Repositories\SettingsRepository;
 
 /**
- * Comfort thresholds per zone (SCRUM-123). Anyone logged in sees them with the latest readings; only the
- * Super Admin and the user who created the zone's site change them (the UIU pilot: the Super Admin).
+ * Comfort thresholds per zone (SCRUM-123). CR-002: a User sees the rooms of their own Spaces with the latest
+ * readings and changes them; the UIU rooms belong to the UIU account. Account managers see none.
  */
 final class ComfortService
 {
@@ -32,14 +32,21 @@ final class ComfortService
     ) {
     }
 
-    /** @return array{defaults: array{hot_c: float, cold_c: float}, zones: list<array<string, mixed>>} */
-    public function list(User $viewer): array
+    /**
+     * $scope: the viewer's Spaces (SpaceScope::of); without one, the Spaces the viewer owns.
+     *
+     * @return array{defaults: array{hot_c: float, cold_c: float}, zones: list<array<string, mixed>>}
+     */
+    public function list(User $viewer, ?SpaceScope $scope = null): array
     {
         $defaults = $this->defaults();
         $own = $this->comfort->thresholds();
         $latest = $this->climate->latest($this->dashboard->simTime() ?? date('Y-m-d H:i:s'));
         $zones = [];
         foreach ($this->comfort->zones() as $z) {
+            if ($scope !== null ? !$scope->includes($z['site_id']) : !SiteService::canManage($viewer, $z['created_by'])) {
+                continue;
+            }
             $cfg = $own[$z['id']] ?? null;
             $zones[] = [
                 'id' => $z['id'],
@@ -73,7 +80,7 @@ final class ComfortService
             throw new NotFoundException('There is no zone with this id.');
         }
         if (!SiteService::canManage($actor, $zone['created_by'])) {
-            throw new ForbiddenException('Only the Super Admin and the user who created this site can change its comfort settings.');
+            throw new ForbiddenException('Only the owner of this Space can change its comfort settings.');
         }
         $hot = $input['hot_c'] ?? null;
         $cold = $input['cold_c'] ?? null;

@@ -96,7 +96,7 @@ final class AfterHoursKeepOnTest extends DatabaseTestCase
         $repo->insertPending($light, 'Lights-301 is ON outside working hours (18:30)', $this->time('18:30:00'), $this->time('19:00:00'));
         $repo->insertPending($light, 'Lights-301 is ON outside working hours (18:30)', $this->time('18:30:00'), $this->time('19:00:00'));
         $first = (int) $this->pdo()->query("SELECT MIN(id) FROM alerts WHERE type = 'AFTER_HOURS'")->fetchColumn();
-        $superAdmin = new User(1, 'EcoSync Super Admin', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
+        $superAdmin = new User(2, 'UIU Building', 'uiu@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00'); // CR-002: the UIU account runs the UIU Space
 
         $this->service()->answer($first, 'KEEP_ON', '21:00', $superAdmin);
         $result = $this->service()->tick($this->time('19:15:00')); // past the other alert's deadline

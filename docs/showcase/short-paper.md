@@ -6,14 +6,14 @@ Check the venue's page limit, font and reference rules there. Do not submit with
 Mahadi's approval. Items marked [TO ADD] wait for work that has not happened yet.
 -->
 
-> **Draft for the team (SCRUM-94).** Paste into the official IEEE conference template (Overleaf or Word) of the chosen venue before submission. Target: 4 IEEE pages, about 2,200 to 2,600 words of body text. Current length, abstract to conclusion: 2,434 words of text plus two tables (2,606 words with the tables), counted with `wc -w`. Every number is taken from the repository on `main` (commit f2dc242, 19 December 2026); the source file is named in the evidence table at the end of this file, which is not part of the paper.
+> **Draft for the team (SCRUM-94).** Paste into the official IEEE conference template (Overleaf or Word) of the chosen venue before submission. Target: 4 IEEE pages, about 2,200 to 2,600 words of body text. Current length, abstract to conclusion: about 2,600 words of text plus two tables (about 2,800 with the tables), counted with `wc -w`. Numbers are from the repository, updated on 22 December 2026; the source file is named in the evidence table at the end of this file, which is not part of the paper.
 
 # EcoSync: Carbon-Aware Rule-Based Energy Management for a University Campus Floor
 
 Mahadi Hasan Tanmay, Rohana, Masud Sarrowar, Nushrat Shormi
 *United International University, Dhaka, Bangladesh*
 
-***Abstract*—University classrooms often leave air conditioners, lights and projectors running in empty rooms, and in Bangladesh each wasted kilowatt-hour comes from a grid that runs mostly on fossil fuels. We present EcoSync, a carbon-aware building management web application for one campus floor. EcoSync tracks zones and devices, reads weather and grid carbon intensity, and runs eight priority-ordered rules: four that save energy when carbon is high, rooms are empty or sunlight is strong, and four that restore comfort once the reason for a saving has passed. A device state machine guarantees that no rule can switch off or pause a safety-critical device. To measure the effect, EcoSync replays the same simulated day twice, without and with the rules, and splits the saving per rule. A what-if planner runs the same replay for any rule set before it is switched on. On a modelled UIU weekday with five zones and 13 devices, the rules cut energy from 204.33 kWh to 173.34 kWh, a saving of 30.99 kWh (15.2%), 20.34 kg CO2 and BDT 247.92. An exam-week day saves 11.0%, and a holiday saves nothing. Most of the weekday saving comes from moving electric-vehicle charging out of the high-carbon evening. The system is written in plain PHP with MariaDB, runs on one laptop, and is checked by 1,087 automated tests with full line coverage of the rule engine and state machine. The results come from simulated days, not metered use, and a user trial is still to come.**
+***Abstract*—University classrooms often leave air conditioners, lights and projectors running in empty rooms, and in Bangladesh each wasted kilowatt-hour comes from a grid that runs mostly on fossil fuels. We present EcoSync, a carbon-aware building management web application for one campus floor. EcoSync tracks zones and devices, reads weather and grid carbon intensity, and runs ten priority-ordered rules: four that save energy when carbon is high, rooms are empty or sunlight is strong, four that restore comfort once the reason for a saving has passed, and two that manage rooftop solar and the grid peak. A device state machine guarantees that no rule can switch off or pause a safety-critical device. To measure the effect, EcoSync replays the same simulated day twice, without and with the rules, and splits the saving per rule. A what-if planner runs the same replay for any rule set before it is switched on. On a modelled UIU weekday with five zones and 13 devices, the rules cut energy from 204.33 kWh to 173.34 kWh, a saving of 30.99 kWh (15.2%), 20.34 kg CO2 and BDT 247.92. An exam-week day saves 11.0%, and a holiday saves nothing. Most of the weekday saving comes from moving electric-vehicle charging out of the high-carbon evening. The system is written in plain PHP with MariaDB, is hosted online, and is checked by 1,456 automated tests with full line coverage of the rule engine and state machine. The results come from simulated days, not metered use. A trial with five students gave a mean usability (SUS) score of 74.0; its task record has known gaps.**
 
 ***Index Terms*—building energy management, carbon-aware control, occupancy-based control, rule engine, safety-critical devices, simulation, smart campus.**
 
@@ -25,7 +25,7 @@ Commercial building management systems target whole buildings and budgets a sing
 
 EcoSync is a web application for one building floor. Its contributions are:
 
-1. a rule engine with eight priority-ordered rules that act on occupancy, grid carbon intensity, solar radiation and outdoor temperature, split into saving rules and comfort rules that undo only what a rule did;
+1. a rule engine with ten priority-ordered rules that act on occupancy, grid carbon intensity, solar power and outdoor temperature: saving rules, comfort rules that undo only what a rule did, and two solar and grid rules;
 2. a device state machine through which every change passes, so that no rule can switch off or pause a safety-critical device;
 3. a savings measurement that replays the same day with and without the rules and assigns each device's saving to exactly one rule, so the rows add up to the total;
 4. a what-if planner that runs the same replay for any rule set and scenario day before anyone switches the rules on.
@@ -52,26 +52,28 @@ EcoSync is plain PHP 8 with no framework and MariaDB, chosen so it runs on a lap
 
 ### C. Rules
 
-Rules run after every simulation tick in priority order, lowest number first, and the first rule that claims a device owns it for that run. Carbon levels are LOW below 400 g/kWh, MEDIUM from 400 and HIGH from 600. Table I lists the eight seeded rules.
+Rules run after every simulation tick in priority order, lowest number first, and the first rule that claims a device owns it for that run. Carbon levels are LOW below 400 g/kWh, MEDIUM from 400 and HIGH from 600. Table I lists the ten seeded rules.
 
-**TABLE I. The eight rules, in priority order**
+**TABLE I. The ten rules, in priority order**
 
 | # | Condition | Action |
 |---|---|---|
 | 1 | Carbon HIGH | Pause EV chargers |
 | 2 | Carbon HIGH | Raise each running AC from 24 °C to 26 °C, once |
+| 2 | Peak hours and grid import over the limit | Pause EV chargers |
 | 3 | Zone empty for 30 min | Lights off |
 | 4 | Solar ≥ 500 W/m² | Restart paused or throttled loads |
 | 5 | Zone in use | Lights back on, if a rule switched them off |
 | 6 | Carbon LOW or MEDIUM | Resume chargers a rule paused |
 | 7 | Carbon LOW or MEDIUM | Restore setpoints a rule raised |
 | 8 | Zone in use and ≥ 28 °C outside | ACs on |
+| 9 | Own surplus solar covers 80% of a charger | Restart chargers a rule paused |
 
-Rules 1 to 4 save energy; rules 5 to 8 give comfort back. Because the comfort rules have higher numbers, a saving rule wins when both want a device. Comfort rules undo only a change whose last source was a rule, never a person's change. With no carbon data, carbon does not count as normal, so nothing restarts on a guess. A manual switch wins over every rule for 60 simulated minutes. Rules are shown and edited as sentences, for example "When a zone is empty for at least 30 minutes, then switch the lights off", built from six conditions and eight actions.
+The # column is the priority. Rules 1 to 4 save energy; rules 5 to 8 give comfort back; the two other rows manage solar and the grid peak. Because the comfort rules have higher numbers, a saving rule wins when both want a device. Comfort rules undo only a change whose last source was a rule, never a person's change. With no carbon data, carbon does not count as normal, so nothing restarts on a guess. A manual switch wins over every rule for 60 simulated minutes. Rules are shown and edited as sentences, for example "When a zone is empty for at least 30 minutes, then switch the lights off", built from eight conditions and ten actions.
 
 ### D. Safety
 
-Three sources change a device: a person, a rule and the scenario. Every change passes through one state machine that checks the current and target state, the device category, the safety-critical flag and the source. A rule may never move a safety-critical device away from ON; the attempt is refused, logged as a blocked decision and raised as an alert. Pause and throttle states exist for EV chargers only, and the scenario never changes a device state. The MQTT plug driver adds a second check and never sends OFF to a safety-critical plug.
+A person, a rule, a schedule, comfort control, an after-hours alert or the scenario can act on a device. Every change passes through one state machine that checks the current and target state, the device category, the safety-critical flag and the source. A rule may never move a safety-critical device away from ON; the attempt is refused, logged as a blocked decision and raised as an alert. Pause and throttle states exist for EV chargers only, and the scenario never changes a device state. The MQTT plug driver adds a second check and never sends OFF to a safety-critical plug.
 
 ### E. Savings replay and what-if planner
 
@@ -83,7 +85,7 @@ Each device's saving belongs to the one saving rule that changed it in the autom
 
 ### A. Savings on three scenario days
 
-Table II shows one run with all eight rules on each shipped day.
+Table II shows one run with the seeded rules on each shipped day. The two solar and grid rules do not act in a replay, which runs without the energy flow.
 
 **TABLE II. Energy with and without rules**
 
@@ -99,19 +101,19 @@ The figure fell during development as the model became more honest: an earlier v
 
 ### B. Software checks
 
-On the `main` branch on 19 December 2026, continuous integration ran 1,087 PHPUnit tests with 3,506 assertions on PHP 8.1 and 8.2 against MariaDB: all passed, with 10 skipped. Line coverage was 93.12% overall and 100% for both the rule engine and the device state machine; CI fails a change that drops below 85% or loses a covered line in either class. PHPStan runs at level 6 with no baseline. A Postman collection of 184 requests covers every API file, and all 427 checks passed on a fresh install. Of 42 manual test cases, 35 passed through the API after one fix; 7 that need a browser, phone or stopwatch are still to run. Four Selenium tests pass, and the scripted demo runs offline in about 37 seconds.
+On 22 December 2026, continuous integration ran 1,456 PHPUnit tests with 8,557 assertions on PHP 8.1 and 8.2 against MariaDB: all passed, with 10 skipped. Line coverage was 89.95% overall and 100% for both the rule engine and the device state machine; CI fails a change that drops below 85% or loses a covered line in either class. PHPStan runs at level 6 with no baseline. A Postman collection of 229 requests covers 35 of the 37 API files, and all 529 checks passed on a fresh install on 21 December. Of 82 manual test cases, 69 were run and passed, two of them after a fix; 13 that need a browser, phone, stopwatch or lab laptop are still to run. Four Selenium tests pass, and the scripted demo runs offline in about 37 seconds.
 
 ### C. Usability
 
-[TO ADD: System Usability Scale score and task completion from the student trial (SCRUM-43). Not run yet; no score exists.] The dashboard's update time after a tick (target: within one second) has not been measured yet.
+Five students who had not seen EcoSync tried it on 21 December 2026. The mean System Usability Scale score was 74.0, below the target of above 75. They are recorded as completing 25 of 40 task attempts without help, but one task's recorded answer was wrong, which makes it 20 of 40. The task list in the results does not match the trial script, so these task figures are indicative only. No participant is recorded as creating a rule, finding the saving per rule or explaining why the safety-critical server rack stayed on. The dashboard's update time after a tick (target: within one second) has not been measured yet.
 
 ## V. Limitations
 
-The results describe modelled scenario days, not measured use. Occupancy and loads come from the UIU calendar and routine, and the scenario's carbon and solar values are illustrative. Real sensors and plugs are supported but not installed; MQTT was tested only with a local broker. Live grid carbon needs an Electricity Maps key that the team does not have, so without it the app uses a fixed, labelled estimate of 550 g/kWh; weather stays live. The setpoint saving is an estimate, and most of the weekday saving is load shifting with a cost to the EV user. The rule language has a fixed set of conditions and actions, so a new kind of rule needs code. The system covers one floor, uses one flat tariff, and does not read room temperature, humidity, light level or indoor CO2. The app is not hosted online: the public showcase replays a recorded day, so visitors cannot change a real system. The related-work figures are still being checked by the team.
+The results describe modelled scenario days, not measured use. Occupancy and loads come from the UIU calendar and routine, and the scenario's carbon and solar values are illustrative. Real sensors and plugs are supported but not installed; MQTT was tested only with a local broker. Live grid carbon needs an Electricity Maps key that the team does not have, so without it the app uses a fixed, labelled estimate of 550 g/kWh; weather stays live. The setpoint saving is an estimate, and most of the weekday saving is load shifting with a cost to the EV user. The rule language has a fixed set of conditions and actions, so a new kind of rule needs code. The system covers one floor, uses one flat tariff, and does not read humidity or light level; room temperature, CO2 and PM2.5 have been tried only with scenario values. The app is hosted online on shared hosting, where its devices are simulated and its clock plays a recorded scenario day. The related-work figures are still being checked by the team.
 
 ## VI. Conclusion
 
-EcoSync shows that a small, framework-free web application can combine carbon-aware rules, a hard safety guarantee and an honest before-and-after savings measure for a campus floor. On a modelled UIU weekday the rules save 30.99 kWh (15.2%) and 20.34 kg CO2, mostly by moving EV charging out of the evening peak and switching lights off in empty rooms, while never touching safety-critical equipment. The per-rule split and the what-if planner let a facility manager see where a saving comes from before switching anything on. Next steps are a student usability trial, real sensors on one room, a checked carbon data source, and per-room temperature readings to replace the outdoor stand-in. A recorded demo is at https://ecosync.mahadihasantanmay.com.
+EcoSync shows that a small, framework-free web application can combine carbon-aware rules, a hard safety guarantee and an honest before-and-after savings measure for a campus floor. On a modelled UIU weekday the rules save 30.99 kWh (15.2%) and 20.34 kg CO2, mostly by moving EV charging out of the evening peak and switching lights off in empty rooms, while never touching safety-critical equipment. The per-rule split and the what-if planner let a facility manager see where a saving comes from before switching anything on. Next steps are fixes for the problems found in the trial, real sensors on one room and a checked carbon data source. The app is at https://ecosync.mahadihasantanmay.com.
 
 ## References
 
@@ -166,13 +168,14 @@ EcoSync shows that a small, framework-free web application can combine carbon-aw
 | Safety state machine, MQTT check | `docs/final-report.md` §3.2, ADR-4 |
 | Replay method, CO2 by hour (0.55 fallback), 8 BDT/kWh | `README.md` "Savings report"; `docs/final-report.md` §4 |
 | Table II, per-rule split, history of the figure | `docs/final-report.md` §6; `site/demo-data/extras.json` |
-| 1,087 tests, 3,506 assertions, 10 skipped, 93.12% lines, RuleEngine 144/144, DeviceStateMachine 31/31 | GitHub Actions CI run 50530338582 on commit 690dece (19 Dec 2026) |
+| 1,456 tests, 8,557 assertions, 10 skipped, 89.95% lines, RuleEngine 169/169, DeviceStateMachine 31/31 | GitHub Actions CI run 50969941080 on c55d2f9 (22 Dec 2026) |
+| Trial figures | `docs/final-report.md` §5.7, `docs/testing/user-trial.md` |
 | PHPStan level 6, 85% gate | `docs/final-report.md` §5.2, §8.5 |
-| Postman 184 requests, 427/427 | `docs/final-report.md` §5.5 |
-| Manual tests 42, 35 passed, 7 pending | `docs/final-report.md` §5.6 |
+| Postman 229 requests, 529/529 | `docs/final-report.md` §5.5 |
+| Manual tests 82, 69 passed, 13 to run | `docs/final-report.md` §5.6 |
 | Selenium 4 passed, offline dry run about 37 s | `docs/final-report.md` §5.3, §5.4a |
 | Limitations | `docs/final-report.md` §9, §10 |
 | References [1] to [4], [9] to [11], [16] to [18] | `docs/research-figures.md`. Its own note says most values were read from search extracts; SCRUM-72 checks them. Re-check each before submission |
 | References [5] to [8], [12] to [15] | Read for `comparison.md` on 19 December 2026 |
 
-Still missing: the SUS score and trial results (SCRUM-43), the NFR-02 stopwatch measurement (SCRUM-71), figures (the IEEE template version should add the architecture diagram from `docs/diagrams/` and the per-rule chart), and the venue's own page limit and template.
+Still missing: a confirmed trial record (SCRUM-43), the NFR-02 stopwatch measurement (SCRUM-71), figures (the IEEE template version should add the architecture diagram from `docs/diagrams/` and the per-rule chart), and the venue's own page limit and template.

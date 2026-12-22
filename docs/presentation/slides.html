@@ -151,7 +151,7 @@ ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; widt
       <div class="eyebrow">Rule engine and safety</div>
       <h2>Rules act. Safety wins.</h2>
       <ul class="points">
-        <li>Four rules, run in priority order: 1 beats 4.</li>
+        <li>Ten rules, run in priority order: the lower number wins.</li>
         <li>A grace period: lights wait 30 minutes in an empty room.</li>
         <li>Every change passes one state machine and is logged.</li>
         <li>No rule can switch off the Server Rack; a try raises a critical alert.</li>
@@ -167,8 +167,7 @@ ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; widt
   <div class="eyebrow" style="justify-content: center;">Live demo</div>
   <h1>Let's run a day</h1>
   <p class="lead" style="margin: 40px auto 0;">Accounts, rooms, the simulation, a QR check-in, the rules and the saving.</p>
-  <p class="lead" style="margin: 64px auto 0; font-size: 30px;">If anything fails: the backup video on this laptop and the USB stick, or the recorded day at</p>
-  <div class="demo-url" style="margin-top: 16px;">ecosync.mahadihasantanmay.com/demo/</div>
+  <p class="lead" style="margin: 64px auto 0; font-size: 30px;">If anything fails: the backup video on this laptop and the USB stick.</p>
   <div class="num">6</div><div class="who">Everyone</div>
 </section>
 
@@ -203,7 +202,7 @@ ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; widt
         <li>Rules read as sentences, with a live preview.</li>
         <li>Saving split per rule, and a printable weekly report.</li>
         <li>Real smart plugs over MQTT: a working proof of concept.</li>
-        <li>A public site with the real app running a recorded day.</li>
+        <li>The real app online, its simulated clock running a recorded scenario day.</li>
       </ul>
     </div>
     <img class="shot" src="img/ecoboard.png" alt="Eco Board with the greenest-rooms leaderboard">
@@ -216,12 +215,12 @@ ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; widt
   <div class="eyebrow">Quality evidence</div>
   <h2>Tested before it is shown</h2>
   <div class="grid-q">
-    <div class="q"><div class="v">1,429</div><div class="t">PHPUnit tests on every pull request, PHP 8.1 and 8.2</div><span class="chip ok">passing</span></div>
-    <div class="q"><div class="v">91.2%</div><div class="t">line coverage; 100% on the rule engine and state machine</div><span class="chip ok">gate at 85%</span></div>
+    <div class="q"><div class="v">1,456</div><div class="t">PHPUnit tests on every pull request, PHP 8.1 and 8.2</div><span class="chip ok">passing</span></div>
+    <div class="q"><div class="v">89.95%</div><div class="t">line coverage; 100% on the rule engine and state machine</div><span class="chip ok">gate at 85%</span></div>
     <div class="q"><div class="v">Level 6</div><div class="t">PHPStan static analysis, no baseline</div><span class="chip ok">clean</span></div>
     <div class="q"><div class="v">4 / 4</div><div class="t">Selenium browser tests: login and the safety switch</div><span class="chip ok">passing</span></div>
     <div class="q"><div class="v">37 s</div><div class="t">automated run of the whole demo script, offline</div><span class="chip ok">PASS</span></div>
-    <div class="q"><div class="v">Trial</div><div class="t">Postman, manual cases, devices, accessibility and a 5-student trial with SUS score</div><span class="chip todo">results in January</span></div>
+    <div class="q"><div class="v">74.0</div><div class="t">SUS score, 5-student trial (target above 75); 20 of 40 tasks correct without help, and the task record has gaps</div><span class="chip todo">below target</span></div>
   </div>
   <div class="num">9</div><div class="who">Nushrat</div>
 </section>
@@ -233,9 +232,9 @@ ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; widt
   <ul class="points">
     <li>Six Jira sprints, each with a goal and work for every member.</li>
     <li>Tickets with user stories and Given / When / Then acceptance criteria.</li>
-    <li>59 pull requests, each with a checklist and CI before merge.</li>
-    <li>The site deploys a preview on every merge; production only after checks.</li>
-    <li>Six releases of ecosync.mahadihasantanmay.com, all on free tiers.</li>
+    <li>122 pull requests, 112 merged (22 December 2026), with CI checks.</li>
+    <li>The live app is released by hand, after CI passes and the owner agrees.</li>
+    <li>ecosync.mahadihasantanmay.com runs on a hosting plan already paid for: no added cost.</li>
   </ul>
   <div class="num">10</div><div class="who">Mahadi</div>
 </section>
@@ -256,7 +255,7 @@ ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; widt
       <div class="eyebrow">Next</div>
       <h2>Where it goes</h2>
       <ul class="points">
-        <li>January: room climate sensors with comfort rules.</li>
+        <li>Next: one sign-in page and joining a shared Space (proposed).</li>
         <li>After the course: a real smart plug, a view for each tenant and an always-on server.</li>
         <li>Then brand clouds such as Tuya, and our own hardware.</li>
       </ul>

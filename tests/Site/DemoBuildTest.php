@@ -141,7 +141,7 @@ final class DemoBuildTest extends TestCase
     {
         $this->assertSame([], $this->build());
         $html = $this->out('demo/ecoboard.html');
-        $this->assertMatchesRegularExpression('~<script src="assets/demo-api\.js" defer></script>\s*<script src="assets/js/ecoboard\.js" defer></script>~', $html);
+        $this->assertMatchesRegularExpression('~<script src="assets/demo-api\.js" defer></script>\s*<script src="assets/js/ecoboard\.js(\?v=\w+)?" defer></script>~', $html);
     }
 
     public function testSetUpDataComesFromTheAppClasses(): void
@@ -172,6 +172,7 @@ final class DemoBuildTest extends TestCase
             $html = $this->out("demo/$page.html");
             $this->assertStringContainsString('<a class="brand" href="../">', $html, $page);
             $this->assertStringNotContainsString('users.html', $html, $page);
+            $this->assertStringNotContainsString('problems-link', $html, $page);
             $this->assertStringContainsString('id="users-link" hidden', $html, $page);
             $this->assertMatchesRegularExpression('~<a [^>]*id="logout"[^>]*href="\.\./"[^>]*>|<a [^>]*href="\.\./"[^>]*id="logout"[^>]*>~', $html, $page);
             $this->assertStringNotContainsString('<button class="secondary" type="button" id="logout">', $html, $page);
@@ -290,7 +291,7 @@ final class DemoBuildTest extends TestCase
     {
         $this->assertSame([], $this->build());
         $html = $this->out('demo/signup.html');
-        $this->assertStringNotContainsString('A Super Admin approves new accounts before the first login.', $html);
+        $this->assertStringNotContainsString('A Super Admin approves new accounts before the first sign-in.', $html);
         $this->assertStringContainsString('In the real app a Super Admin approves new accounts', $html);
     }
 

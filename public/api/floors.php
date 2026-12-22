@@ -14,7 +14,7 @@ use App\Services\SiteService;
 // POST {site_id, label, sort_order?}. PUT ?id=N {label?, sort_order?}. DELETE ?id=N: only a floor without units.
 // All of them: the site's creator or the Super Admin.
 Guard::method('POST', 'PUT', 'DELETE');
-$user = Guard::requireLogin();
+$user = Guard::requireUserAccount(Guard::requireLogin());
 Guard::requireCsrf();
 
 if (DemoAccountService::isDemo($user)) {

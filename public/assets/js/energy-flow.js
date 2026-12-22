@@ -18,13 +18,34 @@
   const bdt = (n) => `BDT ${fmt(n)}`;
   const pct = (n) => (n === null ? '-' : `${Math.round(n * 100)}%`);
 
+  // A line carrying power turns its colour and its pulses travel from source to use. Three speeds by kW, so
+  // a refresh only changes the pace when the power moves to another band (no jump on every reload).
   function line(id, value) {
-    const path = $(id);
     const on = value > ON_KW;
-    path.classList.toggle('on', on);
-    // Faster power, faster dashes (1 to 4 s per cycle); idle lines stay still and grey.
-    path.style.setProperty('--speed', `${Math.max(1, 4 - value / 3).toFixed(2)}s`);
+    $(id).classList.toggle('on', on);
+    const pulses = $(id.replace('ef-', 'ep-'));
+    pulses.classList.toggle('on', on);
+    const band = value > 6 ? 'fast' : value > 2 ? 'mid' : 'slow';
+    if (pulses.dataset.band !== band) {
+      pulses.dataset.band = band;
+      pulses.classList.remove('fast', 'mid', 'slow');
+      pulses.classList.add(band);
+    }
     return on;
+  }
+
+  // The real state behind the "power dip": grid import above the place's limit in the peak hours. The grid
+  // node and the import line turn red, and the place flickers once when the state starts.
+  let wasOver = false;
+  function overload(over) {
+    const card = $('energy');
+    card.classList.toggle('over-limit', over);
+    if (over && !wasOver) {
+      card.classList.remove('dip');
+      void card.offsetWidth; // restart the one-shot flicker
+      card.classList.add('dip');
+    }
+    wasOver = over;
   }
 
   function stat(term, value, sub) {
@@ -35,13 +56,16 @@
     dd.textContent = value; // never innerHTML
     box.append(dt, dd);
     if (sub) {
-      const p = document.createElement('p');
-      p.className = 'muted';
-      p.textContent = sub;
-      box.append(p);
+      // inside the dd: a dl's groups may hold only dt and dd (axe definition-list)
+      const note = document.createElement('span');
+      note.className = 'muted stat-sub';
+      note.textContent = sub;
+      dd.append(note);
     }
     return box;
   }
+
+  let lastFlows = '';
 
   function render(data) {
     const site = data.sites.find((s) => (s.solar_kw > 0 || s.battery_kwh > 0) && s.now !== null);
@@ -54,26 +78,40 @@
     $('energy-sub').textContent = `${site.name}: ${fmt(site.solar_kw, 0)} kW solar`
       + `${site.battery_kwh > 0 ? `, ${fmt(site.battery_kwh, 0)} kWh battery` : ''}`
       + `${site.exports ? ', sells surplus to the grid' : ''}. Solar first, then the battery, then the grid.`;
+    const limit = site.peak_limit_kw;
+    const over = n.peak && limit !== null && n.import_kw > limit;
     const peak = $('energy-peak');
-    peak.textContent = n.peak ? `Peak hours ${data.peak.start}-${data.peak.end}` : `Peak hours from ${data.peak.start}`;
+    peak.textContent = over
+      ? `Over the peak limit: ${kw(n.import_kw)} of ${kw(limit)}`
+      : n.peak ? `Peak hours ${data.peak.start}-${data.peak.end}` : `Peak hours from ${data.peak.start}`;
     peak.classList.toggle('on', n.peak);
+    peak.classList.toggle('over', over);
+    overload(over);
+    // Selling to the grid is a setting of the place: when it is off, the export breaker is drawn open.
+    $('ef-breaker').classList.toggle('open', !site.exports);
 
     line('ef-sun-home', n.solar_used_kw);
     line('ef-sun-batt', n.battery_charge_kw);
     line('ef-sun-grid', n.export_kw);
     line('ef-grid-home', n.import_kw);
     line('ef-batt-home', n.battery_discharge_kw);
+    // Tell motion.js when what flows changes (a line starts or stops, or the place goes over its peak limit).
+    const flows = ['ef-sun-home', 'ef-sun-batt', 'ef-sun-grid', 'ef-grid-home', 'ef-batt-home']
+      .map((id) => ($(id).classList.contains('on') ? '1' : '0')).join('') + (over ? 'x' : '');
+    if (flows !== lastFlows) {
+      lastFlows = flows;
+      if (typeof EcoMotion !== 'undefined') EcoMotion.wake($('energy').querySelector('[data-motion-loop]'));
+    }
     $('ev-solar').textContent = kw(n.solar_kw);
     $('ev-home').textContent = kw(n.load_kw);
     $('ev-grid').textContent = n.import_kw > ON_KW ? `${kw(n.import_kw)} in` : 'idle';
-    $('ev-export').textContent = n.export_kw > ON_KW ? `${kw(n.export_kw)} sold` : '';
+    $('ev-export').textContent = !site.exports ? 'export off' : n.export_kw > ON_KW ? `${kw(n.export_kw)} sold` : '';
     $('ev-batt').textContent = site.battery_kwh > 0
       ? `${pct(n.battery_share)}${n.battery_charge_kw > ON_KW ? ' charging' : n.battery_discharge_kw > ON_KW ? ' covering' : ''}`
       : 'none';
-    const level = $('ef-batt-level');
-    level.setAttribute('width', String(Math.round(20 * (n.battery_share ?? 0))));
+    // The battery's charge: the level grows or shrinks to it (transform, set through the CSSOM).
+    $('ef-batt-level').style.setProperty('--level', String(Math.max(0, Math.min(1, n.battery_share ?? 0))));
 
-    const limit = site.peak_limit_kw;
     $('energy-stats').replaceChildren(
       stat('Solar today', kwh(t.solar_kwh), `${pct(t.self_consumption)} kept on site`),
       stat('Covered without the grid', pct(t.self_sufficiency), `of ${kwh(t.load_kwh)} used`),

@@ -11,8 +11,10 @@ use App\Database;
 use App\Http\Guard;
 use App\Http\Response;
 use App\Services\EnergyFlowService;
+use App\Services\SpaceScope;
 
 Guard::method('GET');
-$user = Guard::requireLogin();
+$user = Guard::requireUserAccount(Guard::requireLogin());
+$pdo = Database::connection();
 
-Response::ok(EnergyFlowService::create(Database::connection())->today($user));
+Response::ok(EnergyFlowService::create($pdo)->today($user, SpaceScope::of($user, $pdo))); // CR-002: the user's own Spaces

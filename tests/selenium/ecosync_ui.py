@@ -79,7 +79,7 @@ def wait_for_dashboard(driver):
 
 
 def log_out_from_header(driver):
-    """Uses the Log out button that the dashboard and users pages share."""
+    """Uses the Sign out button that the dashboard and users pages share."""
     driver.find_element(By.ID, "logout").click()
     wait(driver).until(EC.url_contains("login.html"))
     wait(driver).until(EC.visibility_of_element_located((By.ID, "login-form")))
@@ -163,8 +163,8 @@ def sign_up(driver, base_url, full_name, email, password):
     # The role choice shows only while no Super Admin exists. The seeded database has one,
     # so the new account is an Admin/Operator and the role field stays hidden.
     driver.find_element(By.ID, "full_name").send_keys(full_name)
-    driver.find_element(By.ID, "email").send_keys(email)
-    driver.find_element(By.ID, "password").send_keys(password)
+    driver.find_element(By.ID, "signup-email").send_keys(email)
+    driver.find_element(By.ID, "signup-password").send_keys(password)
     driver.find_element(By.CSS_SELECTOR, "#signup-form button[type=submit]").click()
     return visible_message(driver)
 

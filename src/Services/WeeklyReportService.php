@@ -28,10 +28,11 @@ final class WeeklyReportService
     ) {
     }
 
-    public static function create(): self
+    /** $scope: the Spaces the report covers (CR-002); none means every site. */
+    public static function create(?SpaceScope $scope = null): self
     {
         $pdo = Database::connection();
-        return new self(new WeeklyReportRepository($pdo), new SettingsRepository($pdo), new SimulationRepository($pdo));
+        return new self(new WeeklyReportRepository($pdo, $scope), new SettingsRepository($pdo), new SimulationRepository($pdo));
     }
 
     /**

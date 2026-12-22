@@ -19,7 +19,7 @@ use App\Services\DemoAccountService;
 use App\Services\ScheduleService;
 
 Guard::method('GET', 'PUT', 'DELETE');
-$user = Guard::requireLogin();
+$user = Guard::requireUserAccount(Guard::requireLogin());
 $service = new ScheduleService();
 $method = Request::method();
 

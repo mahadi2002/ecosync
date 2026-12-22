@@ -8,6 +8,7 @@ use App\Exceptions\ForbiddenException;
 use App\Exceptions\UnauthorizedException;
 use App\Models\User;
 use App\Repositories\UserRepository;
+use App\Services\SpaceScope;
 
 /** Access checks for the top of every API file (NFR-01). */
 final class Guard
@@ -50,6 +51,31 @@ final class Guard
         if (!in_array($user->role, $roles, true)) {
             throw new ForbiddenException();
         }
+    }
+
+    /**
+     * 403 for the Super Admin and Admins on every Space endpoint (CR-002): they manage accounts and never see
+     * a Space's rooms, devices, readings, rules or reports. Returns the user for chaining.
+     */
+    public static function requireUserAccount(User $user): User
+    {
+        if ($user->isAccountManager()) {
+            throw new ForbiddenException('Account managers manage accounts, not Spaces. Open the Users page');
+        }
+        return $user;
+    }
+
+    /**
+     * 403 unless the user is the building operator, the owner of the UIU Space (CR-002): the shared simulation
+     * clock, the rules, sensor keys and the savings run are theirs. Returns the user's scope.
+     */
+    public static function requireOperator(User $user): SpaceScope
+    {
+        $scope = SpaceScope::of(self::requireUserAccount($user), Database::connection());
+        if (!$scope->isOperator()) {
+            throw new ForbiddenException('Only the building operator (the owner of the UIU Space) can do this');
+        }
+        return $scope;
     }
 
     /** 403 unless the X-CSRF-Token header matches this session. Call it on every write. */

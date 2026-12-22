@@ -136,12 +136,12 @@ either. Students check in by scanning the room's QR code, with no login, and the
 
 **Setup:** the Super Admin on **Rules**.
 
-**Shots:** scroll the eight rules. Point the cursor at "When a zone is empty for at least 30 minutes, then switch
+**Shots:** scroll the ten rules. Point the cursor at "When a zone is empty for at least 30 minutes, then switch
 the lights off." Optional: **Add rule**, change the condition after **When** to show the sentence change, then
 **Cancel**.
 
-**Say:** "Each rule reads as one sentence. Eight rules come with EcoSync: four that save energy when the grid is
-dirty, rooms are empty or the sun is strong, and four that give comfort back. Only the Super Admin can change them."
+**Say:** "Each rule reads as one sentence. Ten rules come with EcoSync: four that save energy when the grid is
+dirty, rooms are empty or the sun is strong, four that give comfort back, and two that manage solar and the grid. Only the Super Admin can change them."
 
 ### 7. After-hours alert: Keep on or Turn off (2:50 to 3:20), Rohana
 

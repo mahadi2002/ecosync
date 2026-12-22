@@ -11,7 +11,7 @@ use App\Services\ExternalDataService;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 
-/** Weather and carbon fetching, caching and fallback (FR-09, NFR-05). No network, no database. */
+/** Weather, carbon and outdoor air fetching, caching and fallback (FR-09, NFR-05). No network, no database. */
 final class ExternalDataServiceTest extends TestCase
 {
     private const NOW = '2026-12-17 15:00:00';
@@ -90,7 +90,7 @@ final class ExternalDataServiceTest extends TestCase
         $cache = $this->createMock(ExternalCacheRepository::class);
         $cache->method('states')->willReturn([]);
         $cache->method('tryLock')->willReturn(true);
-        $cache->expects($this->exactly(2))->method('saveGood');
+        $cache->expects($this->exactly(3))->method('saveGood');
         $cache->expects($this->never())->method('markFailed');
         $cache->expects($this->once())->method('unlock');
 
@@ -100,31 +100,39 @@ final class ExternalDataServiceTest extends TestCase
             public function get(string $url, array $headers = [], int $timeoutSeconds = 5): array
             {
                 $this->calls[] = [$url, $headers];
-                return str_contains($url, 'open-meteo')
-                    ? ['current' => ['temperature_2m' => 24.0, 'cloud_cover' => 5, 'shortwave_radiation' => 400]]
-                    : ['zone' => 'BD', 'data' => ['value' => 550]];
+                return match (true) {
+                    str_contains($url, 'air-quality') => ['current' => ['us_aqi' => 152, 'pm2_5' => 58.4]],
+                    str_contains($url, 'open-meteo') => ['current' => ['temperature_2m' => 24.0, 'cloud_cover' => 5, 'shortwave_radiation' => 400]],
+                    default => ['zone' => 'BD', 'data' => ['value' => 550]],
+                };
             }
         };
 
         $result = $this->service($cache, $client, 'secret-key')->refreshIfDue(new DateTimeImmutable(self::NOW));
 
-        $this->assertSame(['WEATHER' => 'REFRESHED', 'CARBON' => 'REFRESHED'], $result);
+        $this->assertSame(['WEATHER' => 'REFRESHED', 'CARBON' => 'REFRESHED', 'AIR' => 'REFRESHED'], $result);
         $this->assertSame(['auth-token' => 'secret-key'], $client->calls[1][1]);
-        $this->assertStringStartsWith('https://', $client->calls[0][0]);
+        $this->assertSame([], $client->calls[2][1], 'Open-Meteo needs no key');
+        foreach ($client->calls as [$url]) {
+            $this->assertStringStartsWith('https://', $url);
+        }
+        $this->assertStringStartsWith('https://air-quality-api.open-meteo.com/v1/air-quality?', $client->calls[2][0]);
+        $this->assertStringContainsString('current=us_aqi%2Cpm2_5%2Cpm10', $client->calls[2][0]);
+        $this->assertStringContainsString('hourly=us_aqi', $client->calls[2][0]);
     }
 
     public function testFailureKeepsTheLastGoodValue(): void
     {
         $old = ['fetched_at' => '2026-12-17 14:00:00', 'ok' => 1, 'last_attempt_at' => '2026-12-17 14:00:00'];
         $cache = $this->createMock(ExternalCacheRepository::class);
-        $cache->method('states')->willReturn(['WEATHER' => $old, 'CARBON' => $old]);
+        $cache->method('states')->willReturn(['WEATHER' => $old, 'CARBON' => $old, 'AIR' => $old]);
         $cache->method('tryLock')->willReturn(true);
         $cache->expects($this->never())->method('saveGood');
         $cache->expects($this->never())->method('saveFallback');
-        $cache->expects($this->exactly(2))->method('markFailed');
+        $cache->expects($this->exactly(3))->method('markFailed');
 
         $result = $this->service($cache, $this->failingClient(), 'key')->refreshIfDue(new DateTimeImmutable(self::NOW));
-        $this->assertSame(['WEATHER' => 'FAILED', 'CARBON' => 'FAILED'], $result);
+        $this->assertSame(['WEATHER' => 'FAILED', 'CARBON' => 'FAILED', 'AIR' => 'FAILED'], $result);
     }
 
     public function testFirstRunWithoutNetworkStoresTheFallbackFile(): void
@@ -132,10 +140,54 @@ final class ExternalDataServiceTest extends TestCase
         $cache = $this->createMock(ExternalCacheRepository::class);
         $cache->method('states')->willReturn([]);
         $cache->method('tryLock')->willReturn(true);
-        $cache->expects($this->exactly(2))->method('saveFallback')
-            ->with($this->anything(), $this->isType('array'), '2026-12-17 12:00:00', $this->anything());
+        $saved = [];
+        $cache->expects($this->exactly(3))->method('saveFallback')
+            ->willReturnCallback(function (string $source, array $payload, string $recordedAt) use (&$saved): void {
+                $saved[$source] = [$payload, $recordedAt];
+            });
 
         $this->service($cache, $this->failingClient(), 'key')->refreshIfDue(new DateTimeImmutable(self::NOW));
+
+        $this->assertSame('2026-12-17 12:00:00', $saved['WEATHER'][1]);
+        $this->assertSame('2026-12-17 12:00:00', $saved['CARBON'][1]);
+        // No recorded air value exists on purpose: an empty row only marks the try, at the time of the try.
+        $this->assertSame([[], self::NOW], $saved['AIR']);
+    }
+
+    public function testAirAnswerKeepsAqiAndParticles(): void
+    {
+        $out = ExternalDataService::normalizeAir([
+            'latitude' => 23.8,
+            'current' => ['time' => '2026-12-17T15:00', 'interval' => 3600, 'us_aqi' => 161.6, 'pm2_5' => 74.36, 'pm10' => 101.04],
+        ]);
+        $this->assertSame(['time' => '2026-12-17T15:00', 'us_aqi' => 162, 'pm2_5' => 74.4, 'pm10' => 101.0, 'hourly' => []], $out);
+    }
+
+    public function testAirKeepsTodaysHourlyAqi(): void
+    {
+        $out = ExternalDataService::normalizeAir([
+            'current' => ['us_aqi' => 150],
+            'hourly' => ['time' => ['2026-12-17T00:00', '2026-12-17T01:00', 'bad', '2026-12-17T03:00', '2026-12-17T04:00'], 'us_aqi' => [171.4, null, 160, -5, 140]],
+        ]);
+        $this->assertSame([['hour' => '00:00', 'us_aqi' => 171], ['hour' => '04:00', 'us_aqi' => 140]], $out['hourly']);
+    }
+
+    public function testAirAnswerWithOnlyPm25IsKept(): void
+    {
+        $out = ExternalDataService::normalizeAir(['current' => ['pm2_5' => 12, 'us_aqi' => null, 'pm10' => -1]]);
+        $this->assertSame(['time' => null, 'us_aqi' => null, 'pm2_5' => 12.0, 'pm10' => null, 'hourly' => []], $out);
+    }
+
+    public function testAirAnswerWithoutValuesIsRefused(): void
+    {
+        foreach ([[], ['current' => 'x'], ['current' => ['us_aqi' => 'bad', 'pm2_5' => null]], ['current' => ['us_aqi' => -3]]] as $data) {
+            try {
+                ExternalDataService::normalizeAir($data);
+                $this->fail('accepted ' . json_encode($data));
+            } catch (ExternalFetchException) {
+                $this->addToAssertionCount(1);
+            }
+        }
     }
 
     public function testMissingKeyMakesNoCarbonCall(): void
@@ -158,6 +210,31 @@ final class ExternalDataServiceTest extends TestCase
         $this->assertSame('FAILED', $result['CARBON']);
     }
 
+    public function testACacheWriteErrorFailsOnlyThatSource(): void
+    {
+        $cache = $this->createMock(ExternalCacheRepository::class);
+        $cache->method('states')->willReturn([]);
+        $cache->method('tryLock')->willReturn(true);
+        $cache->method('saveGood')->willReturnCallback(static function (string $source): void {
+            if ($source === 'AIR') {
+                throw new \PDOException('CONSTRAINT chk_external_cache_source failed');
+            }
+        });
+        $cache->expects($this->once())->method('unlock');
+        $client = new class () implements JsonClient {
+            public function get(string $url, array $headers = [], int $timeoutSeconds = 5): array
+            {
+                return match (true) {
+                    str_contains($url, 'air-quality') => ['current' => ['us_aqi' => 80]],
+                    str_contains($url, 'open-meteo') => ['current' => ['temperature_2m' => 24.0]],
+                    default => ['data' => ['value' => 500]],
+                };
+            }
+        };
+        $result = $this->service($cache, $client, 'key')->refreshIfDue(new DateTimeImmutable(self::NOW));
+        $this->assertSame(['WEATHER' => 'REFRESHED', 'CARBON' => 'REFRESHED', 'AIR' => 'FAILED'], $result);
+    }
+
     public function testBusyLockMeansNoFetch(): void
     {
         $cache = $this->createMock(ExternalCacheRepository::class);
@@ -165,7 +242,7 @@ final class ExternalDataServiceTest extends TestCase
         $cache->method('tryLock')->willReturn(false);
         $cache->expects($this->never())->method('unlock');
         $result = $this->service($cache, $this->failingClient(), 'key')->refreshIfDue(new DateTimeImmutable(self::NOW));
-        $this->assertSame(['WEATHER' => 'BUSY', 'CARBON' => 'BUSY'], $result);
+        $this->assertSame(['WEATHER' => 'BUSY', 'CARBON' => 'BUSY', 'AIR' => 'BUSY'], $result);
     }
 
     public function testFallbackFileHasBothSources(): void

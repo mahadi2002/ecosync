@@ -22,9 +22,9 @@ final class ClimateApiTest extends HttpApiTestCase
         }
         $pdo->exec("DELETE FROM occupancy_log WHERE source = 'SENSOR'");
         $pdo->exec('UPDATE zones SET sensor_seen_at = NULL');
-        $this->addAdmin(self::ADMIN, self::PASSWORD);
+        $this->addUser(self::ADMIN, self::PASSWORD);
         $this->startServer();
-        $csrf = $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         [, , $body] = $this->call('POST', 'api/sensor-keys.php', ['zone' => 'Room 301'], $csrf);
         $this->zoneKey = $body['data']['key'];
         $this->cookie = '';
@@ -59,7 +59,7 @@ final class ClimateApiTest extends HttpApiTestCase
 
         // The dashboard shows them on Room 301 at the clock (the sensor wrote real time; put the clock there).
         $this->pdo()->exec("UPDATE sim_state SET sim_time = NOW() WHERE id = 1");
-        $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         [, , $dash] = $this->call('GET', 'api/dashboard.php');
         $room = array_values(array_filter($dash['data']['zones'], static fn (array $z): bool => $z['name'] === 'Room 301'))[0];
         self::assertSame([27.4, 1350, 12.5, true, false], [
@@ -69,19 +69,22 @@ final class ClimateApiTest extends HttpApiTestCase
         $this->pdo()->exec("UPDATE sim_state SET sim_time = '2026-12-21 00:00:00' WHERE id = 1");
     }
 
-    public function testComfortThresholdsNeedTheCreatorOrTheSuperAdmin(): void
+    public function testComfortThresholdsNeedTheOwner(): void
     {
         // assertEquals for the degrees: JSON sends 29.0 as 29.
         $csrf = $this->logIn(self::ADMIN, self::PASSWORD);
         [$status, , $list] = $this->call('GET', 'api/comfort.php');
         self::assertSame(200, $status);
         self::assertEquals(['hot_c' => 29.0, 'cold_c' => 18.0], $list['data']['defaults']);
-        $room = array_values(array_filter($list['data']['zones'], static fn (array $z): bool => $z['name'] === 'Room 301'))[0];
-        self::assertEquals([false, false, 29.0, 18.0, true], [$room['can_manage'], $room['own'], $room['hot_c'], $room['cold_c'], $room['enabled']]);
-        self::assertSame(403, $this->call('PUT', "api/comfort.php?zone_id={$room['id']}", ['hot_c' => 27, 'cold_c' => 17], $csrf)[0]);
+        self::assertSame([], $list['data']['zones'], 'CR-002: another User sees no UIU room');
+        $roomId = (int) $this->pdo()->query("SELECT id FROM zones WHERE name = 'Room 301'")->fetchColumn();
+        self::assertSame(403, $this->call('PUT', "api/comfort.php?zone_id=$roomId", ['hot_c' => 27, 'cold_c' => 17], $csrf)[0]);
 
         $this->cookie = '';
-        $csrf = $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
+        [, , $list] = $this->call('GET', 'api/comfort.php');
+        $room = array_values(array_filter($list['data']['zones'], static fn (array $z): bool => $z['name'] === 'Room 301'))[0];
+        self::assertEquals([true, false, 29.0, 18.0, true], [$room['can_manage'], $room['own'], $room['hot_c'], $room['cold_c'], $room['enabled']]);
         self::assertSame(403, $this->call('PUT', "api/comfort.php?zone_id={$room['id']}", ['hot_c' => 27, 'cold_c' => 17])[0], 'CSRF');
         [$status, , $saved] = $this->call('PUT', "api/comfort.php?zone_id={$room['id']}", ['hot_c' => 27.5, 'cold_c' => 17, 'enabled' => false], $csrf);
         self::assertSame(200, $status);

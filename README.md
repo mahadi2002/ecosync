@@ -37,20 +37,39 @@ Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS +
    C:\xampp\mysql\bin\mysql -u root ecosync < database\seed.sql
    ```
 6. Open http://localhost/ecosync/public/ in the browser and log in with the demo account below.
-   The pages are Dashboard, Zones, Reports, Alerts, Rules and Users (Super Admin only), plus the
-   lobby screen `ecoboard.html` and the phone check-in page `checkin.html`.
+   The pages are Dashboard, Zones, Reports, Alerts, Rules, Planner and Report a problem for Users, and the
+   Account panel (`users.html`) for the Super Admin and Admins, plus the lobby screen `ecoboard.html` and the phone
+   check-in page `checkin.html`.
 
 Re-running `schema.sql` drops and recreates all tables, so it also wipes the data. Run `seed.sql` again after it.
 
-**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, the savings split per rule needs `004_savings_by_rule.sql`, real devices over MQTT (SCRUM-93) need `005_device_driver.sql`, the exam-week and holiday scenarios (SCRUM-82) need `009_scenario_days.sql`, sites, floors and units above rooms (SCRUM-110) need `012_sites_floors_units.sql`, which puts every existing room under the site "UIU campus", the household appliance categories and amps entry (SCRUM-111) need `013_appliance_categories.sql`, device schedules (SCRUM-121) need `014_device_schedules.sql`, after-hours alerts that can be answered (SCRUM-122) need `015_after_hours.sql`, room temperature, CO2 and PM2.5 with comfort rules (SCRUM-123) need `016_room_climate.sql`, "something else" places in the set-up wizard (SCRUM-120) need `017_site_type_other.sql`, rooftop solar and the yearly report (SCRUM-124) need `018_site_solar.sql`, and solar first, battery, grid export and the peak limit (CR-003) need `019_solar_grid.sql`. Import them in number order.
+**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, the savings split per rule needs `004_savings_by_rule.sql`, real devices over MQTT (SCRUM-93) need `005_device_driver.sql`, the exam-week and holiday scenarios (SCRUM-82) need `009_scenario_days.sql`, sites, floors and units above rooms (SCRUM-110) need `012_sites_floors_units.sql`, which puts every existing room under the site "UIU campus", the household appliance categories and amps entry (SCRUM-111) need `013_appliance_categories.sql`, device schedules (SCRUM-121) need `014_device_schedules.sql`, after-hours alerts that can be answered (SCRUM-122) need `015_after_hours.sql`, room temperature, CO2 and PM2.5 with comfort rules (SCRUM-123) need `016_room_climate.sql`, "something else" places in the set-up wizard (SCRUM-120) need `017_site_type_other.sql`, rooftop solar and the yearly report (SCRUM-124) need `018_site_solar.sql`, solar first, battery, grid export and the peak limit (CR-003) need `019_solar_grid.sql`, outdoor air quality on the Eco Board needs `020_external_cache_air.sql`, account roles (User, Admin, Super Admin) need
+`021_account_roles.sql`, reported problems need `022_problem_reports.sql` and the account audit trail needs
+`023_account_events.sql`. Import them in number order. After 021, make your UIU account the owner of the UIU campus
+Space with `php bin/assign-space-owner.php <email>` (see "Roles" below).
 
 ### Demo login
 
-`seed.sql` creates one Super Admin for local demos:
+`seed.sql` creates two accounts for local demos (local only: never on a shared or live database):
 
-| Email | Password |
-|---|---|
-| `superadmin@ecosync.local` | `EcoSync@2026` |
+| Email | Password | Role |
+|---|---|---|
+| `superadmin@ecosync.local` | `EcoSync@2026` | Super Admin: the Account panel only |
+| `uiu@ecosync.local` | `EcoSync@2026` | User that owns the UIU campus Space: the building operator |
+
+### Roles (CR-002)
+
+| Role | Manages | Sees |
+|---|---|---|
+| Super Admin (one) | Every account: Admins (add by email, remove), approvals, deactivation, reported problems | The Account panel: accounts, their counts of Spaces and rooms, reports, recent account actions. No Space data |
+| Admin | User accounts: approve or reject, deactivate or reactivate, answer their reports | The same for Users only. No Space data |
+| User | Their own Spaces: rooms, appliances, schedules, comfort, after-hours hours | Only their own Spaces |
+| Owner of UIU campus (the UIU account) | Also the building controls: simulation clock and scenario, rules (they act on the UIU Space only), Planner what-if, savings run, sensor keys | The UIU Space |
+
+Every Space endpoint filters by owner in its query (`SpaceScope`) and answers 403 to the Super Admin and Admins.
+The public Eco Board and QR check-in stay public. The demo account (CR-001) watches and switches the UIU Space
+without owning it. On the live site the UIU account signs up like anyone else; then run once
+`php bin/assign-space-owner.php <its email>` (refuses account managers, safe to run twice).
 
 After 5 failed logins for one email, login is blocked for up to 15 minutes. To unblock it at once, run `DELETE FROM login_attempts;` in phpMyAdmin.
 
@@ -72,9 +91,9 @@ PHP's built-in server also works, for example on a laptop that has PHP and MySQL
 php -S localhost:8090 -t public
 ```
 
-### Live weather and carbon data
+### Live weather, air and carbon data
 
-The dashboard refreshes weather (Open-Meteo, no key) and grid carbon (Electricity Maps) by itself when the cached values are older than 5 minutes. To refresh by hand, or from Windows Task Scheduler:
+The dashboard and the Eco Board refresh weather and outdoor air quality (Open-Meteo Forecast and Air Quality APIs, no key) and grid carbon (Electricity Maps) by themselves when the cached values are older than 5 minutes. To refresh by hand, or from Windows Task Scheduler:
 
 ```
 C:\xampp\php\php.exe bin\refresh-external.php
@@ -82,6 +101,7 @@ C:\xampp\php\php.exe bin\refresh-external.php
 
 - Put the Electricity Maps key in `.env` as `CARBON_API_KEY`. Without it, carbon shows the sample value from `scenarios/fallback-external.json`, marked as not live.
 - When an API is down, the dashboard keeps the last good value and shows its time. A dead API is retried once a minute.
+- Outdoor air (US AQI, PM2.5, PM10) has no sample value on purpose: a made-up AQI would read as a real one. With no network the Eco Board says the air reading is not available.
 - If the PHP error log says **SSL certificate problem**, XAMPP's PHP has no CA bundle. Download `cacert.pem` from https://curl.se/docs/caextract.html, save it as `C:\xampp\php\extras\ssl\cacert.pem`, set `curl.cainfo` to that path in `C:\xampp\php\php.ini`, and restart Apache. Do not turn certificate checks off.
 
 ## Tests
@@ -257,19 +277,21 @@ Rules run after every tick in `priority` order, lowest number first. The first r
 |---|---|---|---|
 | 1 | Pause EV chargers at high carbon | carbon 600 g or more | pause the EV chargers |
 | 2 | Raise AC setpoint at high carbon | carbon 600 g or more | raise each running AC from 24 to 26 °C, once |
+| 2 | Keep peak grid use under the limit (CR-003) | peak hours and grid import above the place's limit | pause the EV chargers |
 | 3 | Lights off in empty zones | zone empty for 30 min | switch the lights off |
 | 4 | Start delayed heavy loads at high solar | solar 500 W/m² or more | restart paused or throttled loads |
 | 5 | Lights on when a zone fills (SCRUM-77) | zone in use | switch back on the lights a rule switched off |
 | 6 | Resume EV chargers when carbon is normal (SCRUM-90) | carbon LOW or MEDIUM | restart the chargers a rule paused |
 | 7 | Restore AC setpoint when carbon is normal (SCRUM-90) | carbon LOW or MEDIUM | put back to 24 °C the setpoints a rule raised |
 | 8 | AC on when an occupied room is hot (SCRUM-90) | zone in use and 28 °C or more outside | switch on the zone's ACs |
+| 9 | Run EV chargers on surplus solar (CR-003) | own surplus solar covers 80% of a charger | restart the chargers a rule paused |
 
 - **Saving rules (1 to 4) and comfort rules (5 to 8).** The comfort rules have the higher numbers, so the saving rules win when both want the same device.
 - **What comfort rules undo.** They only undo what a rule did (the device's last change is a RULE row), never a person's change.
 - **Unknown carbon.** With no carbon data, the carbon is not "normal", so nothing is restarted on a guess.
 - **Temperature.** Rule 8 uses the outdoor temperature from the weather API, standing in for a room sensor.
 - **Savings split.** A comfort rule's effect is netted into the saving rule that changed the same device (`StateTrackingRunner`).
-- **Seeding.** New installs get the rules from `seed.sql`; existing databases from migrations `008_rule5_lights_on.sql` and `010_comfort_rules.sql`.
+- **Seeding.** New installs get the rules from `seed.sql`; existing databases from migrations `008_rule5_lights_on.sql`, `010_comfort_rules.sql` and `019_solar_grid.sql`.
 
 **Scenario picker (SCRUM-84).** For the Super Admin, the simulation panel has a "Kind of day" dropdown (the scenarios from `GET /api/scenarios.php`). Picking another day asks to confirm, then sends `reset` with its `scenario_id`: the clock goes back to 00:00, pauses, and the day replays that scenario. With one scenario the dropdown is shown but disabled.
 
@@ -361,9 +383,9 @@ How a run works:
 - A reading counts from its time until that device's next reading or midnight. OFF and PAUSED draw nothing; a device that goes ON again draws its last reading. THROTTLED (EV chargers only) counts as half.
 - Afterwards the device states and overrides, the clock, and the day's readings and scenario occupancy are put back as they were. Rule log rows written during the replays are removed, since those decisions never happened.
 
-`SavingsCalculatorFactory` passes the `RuleEngine` to the automated replay. On the seeded `uiu-weekday.csv` day with the 8 seeded rules, a run saves 30.99 kWh (204.33 baseline, 173.34 automated), 20.34 kg CO2 and BDT 247.92. CO2 is counted at the grid carbon the scenario sets at each moment (680 g/kWh from 17:00 to 20:00), so the evening EV pause weighs more than a noon saving; the `carbon_factor_kg_per_kwh` setting is used only where the scenario sets no carbon. Money is one tariff all day. The Reports page has the **Run savings comparison** button for the Super Admin.
+`SavingsCalculatorFactory` passes the `RuleEngine` to the automated replay. On the seeded `uiu-weekday.csv` day with the 10 seeded rules (the two CR-003 rules do not act in a replay), a run saves 30.99 kWh (204.33 baseline, 173.34 automated), 20.34 kg CO2 and BDT 247.92. CO2 is counted at the grid carbon the scenario sets at each moment (680 g/kWh from 17:00 to 20:00), so the evening EV pause weighs more than a noon saving; the `carbon_factor_kg_per_kwh` setting is used only where the scenario sets no carbon. Money is one tariff all day. The Reports page has the **Run savings comparison** button for the Super Admin.
 
-**Saving per rule (SCRUM-78).** Each run also stores `by_rule` (`savings_runs.by_rule`, migration `004_savings_by_rule.sql`): `{ rules: [{rule_id, name, decisions, kwh, kg, bdt}], combined }`, biggest saving first. A device's saving (baseline kWh minus automated kWh) belongs to the one rule that changed it during the automated replay. A device that two rules changed goes to `combined`, shown as "Combined effects", so the rows always add up to the total. On the seeded weekday, all 14.62 kWh is rule 3, "Lights off in empty zones" (4 decisions). Runs stored before this change have `by_rule: null`, and the Reports page says the split is not available for them.
+**Saving per rule (SCRUM-78).** Each run also stores `by_rule` (`savings_runs.by_rule`, migration `004_savings_by_rule.sql`): `{ rules: [{rule_id, name, decisions, kwh, kg, bdt}], combined }`, biggest saving first. A device's saving (baseline kWh minus automated kWh) belongs to the one rule that changed it during the automated replay. A device that two rules changed goes to `combined`, shown as "Combined effects", so the rows always add up to the total. On the seeded weekday, the split of 30.99 kWh is: "Pause EV chargers at high carbon" 20.40 kWh, "Lights off in empty zones" 8.40 kWh and "Raise AC setpoint at high carbon" 2.19 kWh (`docs/final-report.md` §6). Runs stored before this change have `by_rule: null`, and the Reports page says the split is not available for them.
 
 The dashboard's carbon-saved card (`kpis.carbon_saved`) now shows `{ kg, run_at }` of the latest run, and `kg: null` before the first run.
 

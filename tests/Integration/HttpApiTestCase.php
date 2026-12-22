@@ -10,6 +10,9 @@ namespace Tests\Integration;
  */
 abstract class HttpApiTestCase extends DatabaseTestCase
 {
+    /** Where the server's output goes: nowhere (NUL on Windows, so the tests run there too). */
+    private const NULL_DEVICE = PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
+
     /** @var resource|null */
     private $server = null;
     protected int $port = 0;
@@ -46,7 +49,7 @@ abstract class HttpApiTestCase extends DatabaseTestCase
 
         $process = proc_open(
             [PHP_BINARY, '-d', 'auto_prepend_file=' . $this->prepend, '-S', "127.0.0.1:{$this->port}", '-t', $root . '/public'],
-            [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']],
+            [0 => ['file', self::NULL_DEVICE, 'r'], 1 => ['file', self::NULL_DEVICE, 'w'], 2 => ['file', self::NULL_DEVICE, 'w']],
             $pipes
         );
         if (!is_resource($process)) {
@@ -123,11 +126,12 @@ abstract class HttpApiTestCase extends DatabaseTestCase
         return $this->csrf();
     }
 
-    protected function addAdmin(string $email, string $password): void
+    /** An active ordinary User account (CR-002) that owns no Space. */
+    protected function addUser(string $email, string $password): void
     {
         $pdo = $this->pdo();
         $pdo->prepare('DELETE FROM users WHERE email = ?')->execute([$email]);
-        $pdo->prepare("INSERT INTO users (full_name, email, password_hash, role, status) VALUES ('Test Operator', ?, ?, 'ADMIN', 'ACTIVE')")
+        $pdo->prepare("INSERT INTO users (full_name, email, password_hash, role, status) VALUES ('Test Operator', ?, ?, 'USER', 'ACTIVE')")
             ->execute([$email, password_hash($password, PASSWORD_DEFAULT)]);
     }
 }

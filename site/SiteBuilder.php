@@ -58,7 +58,7 @@ final class SiteBuilder
         'alerts.html' => 'The alerts and activity feed for the recorded day: every rule decision and manual change with its time.',
         'planner.html' => 'The EcoSync what-if planner: tick rules, pick a kind of day, and see what they would save before turning them on.',
         'rules.html' => 'The eight EcoSync rules in priority order, each written as one sentence.',
-        'login.html' => 'Log in to the EcoSync demo with the account you made here, or continue with the demo account.',
+        'login.html' => 'Sign in to the EcoSync demo with the account you made here, or continue with the demo account.',
         'signup.html' => 'Make a demo account for EcoSync. It stays in your browser: nothing is sent anywhere.',
         'setup.html' => 'Set up your own home, office or building in the EcoSync demo: rooms, appliances and an energy estimate.',
         'monthly.html' => 'The EcoSync monthly summary, built from the recorded day: energy, CO2, money and the split per device.',
@@ -91,7 +91,7 @@ final class SiteBuilder
      */
     private const DEMO_PAGE_NOTES = [
         'signup.html' => 'Demo: your account is approved at once and kept in this browser only. In the real app a Super Admin approves new accounts. Do not use a real password here.',
-        'login.html' => 'Demo: log in with an account you made on this site, in this browser. Nothing is sent anywhere.',
+        'login.html' => 'Demo: sign in with an account you made on this site, in this browser. Nothing is sent anywhere.',
         'setup.html' => 'Demo: your place is saved in this browser only. Its devices have no sensors, so they show on the dashboard without energy readings.',
         'monthly.html' => 'Demo: this month is built from the recorded day, the one day the online demo holds, so it is the only day with energy. Your switches are not counted.',
         'yearly.html' => 'Demo: this year is built from the recorded day, the one day the online demo holds, so only December has energy. Your switches are not counted.',
@@ -776,9 +776,9 @@ TXT;
             $html = (string) file_get_contents($from);
             if (in_array($page, self::DEMO_PAGES_WITHOUT_API, true)) {
                 // The Eco Board reads its public API with fetch(); demo-api.js answers that call too (SCRUM-128).
-                $swapped = preg_replace('~(<script src="assets/js/[a-z0-9-]+\.js" defer></script>)~', '<script src="assets/demo-api.js" defer></script>' . "\n  " . '$1', $html, 1, $count);
+                $swapped = preg_replace('~(<script src="assets/js/[a-z0-9-]+\.js(?:\?[^"]*)?" defer></script>)~', '<script src="assets/demo-api.js" defer></script>' . "\n  " . '$1', $html, 1, $count);
             } else {
-                $swapped = preg_replace('~<script src="assets/js/api\.js" defer></script>~', '<script src="assets/demo-api.js" defer></script>', $html, -1, $count);
+                $swapped = preg_replace('~<script src="assets/js/api\.js(?:\?[^"]*)?" defer></script>~', '<script src="assets/demo-api.js" defer></script>', $html, -1, $count);
             }
             if ($count !== 1 || $swapped === null) {
                 $this->errors[] = "public/$page has no assets/js/api.js script to swap for demo-api.js";
@@ -789,6 +789,8 @@ TXT;
             $this->copyDemoAssets($page, $html);
 
             $html = str_replace('</head>', '  <link rel="stylesheet" href="assets/demo.css">' . "\n</head>", $html);
+            // A demo copy is not the app page itself: drop the app's canonical link (the live address).
+            $html = (string) preg_replace('~\s*<link rel="canonical" href="[^"]*">~', '', $html);
             $html = (string) preg_replace('~<a class="brand" href="\./">~', '<a class="brand" href="../">', $html);
             // A nav link to an app page the demo does not hold (Users, and pages newer than the
             // recording) keeps its text but loses its href, so the demo has no broken links.
@@ -797,6 +799,8 @@ TXT;
                 static fn (array $m): string => in_array($m[2], self::DEMO_PAGES, true) ? $m[0] : $m[1],
                 $html
             );
+            // CR-002: a demo visitor has no account to report a problem about, so the link goes.
+            $html = (string) preg_replace('~\s*<a id="problems-link">[^<]*</a>~', '', $html);
             $html = (string) preg_replace(
                 '~<button\b[^>]*\bid="logout"[^>]*>.*?</button>~s',
                 '<a class="button secondary" id="logout" href="../">Leave demo</a>',

@@ -3,7 +3,7 @@
 The live app on an Oracle Cloud Always Free VM. Everything below is free. Secrets never go in this
 repository: they live in `/srv/ecosync/.env` on the VM and in the Mosquitto password file.
 
-Status: **not deployed.** On 2026-12-19 Oracle had no free capacity in Mumbai and Mahadi chose to skip a
+Status: **not deployed.** Since 22 December 2026 the live app runs on cPanel shared hosting instead (`docs/deploy-cpanel.md`). On 2026-12-19 Oracle had no free capacity in Mumbai and Mahadi chose to skip a
 live server (CR-001 amendment). The kit is kept for anyone who hosts the app later; it is tested piece
 by piece but has never run on a real VM. It also fits the free 1 GB VM.Standard.E2.1.Micro (swap file,
 smaller MariaDB and PHP-FPM settings) and opens ports in Oracle's iptables rules itself.

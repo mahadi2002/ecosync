@@ -31,8 +31,8 @@ use App\Repositories\SiteRepository;
  * KEEP_ON keeps it on until a chosen time or until working hours next begin, and no new alert is
  * raised for it before then. An answer, or a switch-off when nobody answered, claims the alert before it
  * switches the device, and puts it back to PENDING if the switch is refused. A device its schedule wants ON at that moment (SCRUM-121, such as a
- * light from dusk to dawn) is on after hours on purpose: it gets no alert, and an open one is closed. Answering needs the alerts role (Super Admin or Admin) and is not for the
- * demo account.
+ * light from dusk to dawn) is on after hours on purpose: it gets no alert, and an open one is closed. Answering is for the owner of the device's Space
+ * (CR-002) and not for the demo account.
  */
 final class AfterHoursService
 {
@@ -91,10 +91,11 @@ final class AfterHoursService
             $grace = $hoursFor($d['site_id'])->graceMinutes;
             if ($p['deadline'] === null && $d['auto_off_after_hours'] === 1 && $grace > 0) {
                 // Marked "switch off if nobody answers" after this alert came: the wait starts now.
-                $p['deadline'] = date('Y-m-d H:i:s', (int) strtotime("$simTime +$grace minutes"));
+                $p['deadline'] = self::deadline($simTime, $grace, $d['override_until']);
                 $this->repo->setDeadline($p['alert_id'], $p['deadline']);
             }
-            if ($p['deadline'] !== null && $p['deadline'] <= $simTime && $d['auto_off_after_hours'] === 1) {
+            if ($p['deadline'] !== null && $p['deadline'] <= $simTime && $d['auto_off_after_hours'] === 1
+                && ($d['override_until'] === null || $d['override_until'] <= $simTime)) { // a person's override wins (audit M6)
                 try {
                     $machine->assertAllowed($d, 'OFF', 'AFTER_HOURS'); // never a safety-critical device
                     // Claim the alert first, so a person answering at the same moment and this pass never both act.
@@ -122,7 +123,7 @@ final class AfterHoursService
                 continue;
             }
             $deadline = $d['auto_off_after_hours'] === 1 && $hours->graceMinutes > 0
-                ? date('Y-m-d H:i:s', (int) strtotime("$simTime +{$hours->graceMinutes} minutes"))
+                ? self::deadline($simTime, $hours->graceMinutes, $d['override_until'])
                 : null;
             $this->repo->insertPending(
                 $d['id'],
@@ -133,6 +134,17 @@ final class AfterHoursService
             $result['raised']++;
         }
         return $result;
+    }
+
+    /**
+     * When an unanswered alert may switch its device off: $grace minutes from now, or when the
+     * device's manual override ends if that is later (audit M6: rules, schedules and comfort all
+     * respect the override, and so does the after-hours switch-off).
+     */
+    private static function deadline(string $simTime, int $grace, ?string $overrideUntil): string
+    {
+        $deadline = date('Y-m-d H:i:s', (int) strtotime("$simTime +$grace minutes"));
+        return $overrideUntil !== null && $overrideUntil > $deadline ? $overrideUntil : $deadline;
     }
 
     /** Switches a device off for an alert already claimed as $claimedAs; a refused switch puts the alert back to PENDING. */
@@ -162,15 +174,14 @@ final class AfterHoursService
     }
 
     /**
-     * Who may answer an alert, and so see it in the banner: for a device on the UIU campus, the staff
-     * who see the alerts (as for switching it); for a device in a place a user set up, that user and
-     * the Super Admin, as for changing its devices.
+     * Who may answer an alert, and so see it in the banner (CR-002): the owner of the device's Space, as for
+     * changing its devices. On the UIU campus that is the UIU account.
      *
      * @param array{is_default: bool, created_by: ?int} $place
      */
     public static function mayAnswer(User $user, array $place): bool
     {
-        return $place['is_default'] || SiteService::canManage($user, $place['created_by']);
+        return SiteService::canManage($user, $place['created_by']);
     }
 
     /**
@@ -192,7 +203,7 @@ final class AfterHoursService
         }
         $place = $this->repo->deviceAccess($alert['device_id']) ?? throw new NotFoundException('There is no device with this id.');
         if (!self::mayAnswer($user, $place)) {
-            throw new ForbiddenException('Only the Super Admin and the user who set up this place can answer its alerts.');
+            throw new ForbiddenException('Only the owner of this Space can answer its alerts.');
         }
         if ($alert['action_status'] !== 'PENDING') {
             throw new ConflictException('This alert was already answered or is no longer needed.');
@@ -242,7 +253,10 @@ final class AfterHoursService
      */
     public function siteSettings(int $siteId, User $viewer): array
     {
-        $site = $this->siteRepo()->findSite($siteId) ?? throw new NotFoundException('There is no site with this id.');
+        $site = $this->siteRepo()->findSite($siteId);
+        if ($site === null || !$this->siteRepo()->scopeFor($viewer)->includes($siteId)) {
+            throw new NotFoundException('There is no site with this id.'); // CR-002: another User's Space is not there
+        }
         $custom = $this->repo->siteHours()[$siteId] ?? null;
         $hours = $this->hoursFor($siteId);
         return [
@@ -268,7 +282,7 @@ final class AfterHoursService
     {
         $site = $this->siteRepo()->findSite($siteId) ?? throw new NotFoundException('There is no site with this id.');
         if (!SiteService::canManage($actor, $site['created_by'])) {
-            throw new ForbiddenException('Only the Super Admin and the user who created this site can change its working hours.');
+            throw new ForbiddenException('Only the owner of this Space can change its working hours.');
         }
         $start = $input['work_start'] ?? null;
         $end = $input['work_end'] ?? null;
@@ -299,7 +313,7 @@ final class AfterHoursService
         }
         $device = $this->repo->deviceAccess($deviceId) ?? throw new NotFoundException('There is no device with this id.');
         if (!SiteService::canManage($actor, $device['created_by'])) {
-            throw new ForbiddenException('Only the Super Admin and the user who created this site can change its devices.');
+            throw new ForbiddenException('Only the owner of this Space can change its devices.');
         }
         if ($autoOff && $device['safety_critical']) {
             throw new ValidationException("{$device['name']} is safety-critical, so it is never switched off after hours.");

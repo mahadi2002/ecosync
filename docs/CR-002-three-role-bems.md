@@ -1,6 +1,28 @@
 # Change request CR-002: EcoSync as a BEMS, with accounts and Spaces kept apart
 
-Date: 2026-12-22 · Status: **proposed by Mahadi, for team review** (not approved, nothing built)
+Date: 2026-12-22 · Status: **accounts and private Spaces built** (branch `feat/account-roles`); sharing a Space by
+link, code or QR stays **proposed**
+
+## Status (23 December 2026)
+
+**Built now:**
+
+- Account roles `SUPER_ADMIN`, `ADMIN`, `USER` (migration 021). Sign-up makes a User. The Super Admin adds an Admin
+  by the email of an active User and removes one; an Admin manages User accounts only.
+- The **Account panel** (`users.html`): Admins (Super Admin only), pending approvals (approve, reject), reported
+  problems (reply, resolve, reopen), all accounts with search, recent account actions. A count on the Users link.
+- **Report a problem** for Users (migration 022), and an audit trail of every account action (migration 023).
+- **Private Spaces without sharing:** each place is seen and changed only by the account that created it. Every data
+  endpoint filters by owner inside its query (`SpaceScope`): dashboard, rooms, devices, activity, alerts, energy flow,
+  solar, reports, comfort, schedules, after-hours. The Super Admin and Admins get 403 on all of them.
+- **The UIU Space:** the UIU campus site belongs to a UIU account (a User), made its owner once with
+  `bin/assign-space-owner.php`. Its owner is the **building operator**: the shared clock and scenario day, the rules
+  (which now act on the UIU Space only, the owner's decision), the Planner what-if, the savings run and sensor keys.
+- Safety-critical devices: the owner of the device's Space switches them off and marks them.
+- The demo account watches and switches the UIU Space without owning it.
+
+**Still proposed:** membership with Owner, Manager, Operator and Viewer permissions; invitations by link, short code
+or QR; room-limited members; per-Space rules; sensor keys for every owner; a public Eco Board per Space.
 Revised the same day after Mahadi's answers: account roles manage accounts only, and each user's setup is a Space.
 Affects: the roles in the final report (§2.2, FR-01 to FR-03), `database/schema.sql`, the access checks in
 `src/Services` and `public/api`, sign-up, the Users page, the tests that check roles, the user manual
@@ -66,15 +88,44 @@ Checked on `main` and on the live app, 22 December 2026.
 2. **Spaces** are today's places (`sites`). A new table holds membership:
    `space_members (site_id, user_id, permission ENUM('OWNER','MANAGER','OPERATOR','VIEWER'), PRIMARY KEY (site_id, user_id))`,
    with an optional `space_member_rooms (site_id, user_id, zone_id)` for room-limited members.
-3. **Invitations:** `space_invites (token CHAR(32), site_id, permission, rooms JSON NULL, expires_at, uses_left,
-   created_by)`. A link `join.html?code=…`, the same code typed by hand, or a QR of the link. An existing account
-   joins at once; a new person signs up from the link and is active at once (see Decided). The owner can revoke an
-   invitation or remove a member. Invitation codes are random (128 bits), single-Space, and rate-limited like login.
+3. **Invitations:** `space_invites (id, code_hash CHAR(64), site_id, permission, rooms JSON NULL, expires_at,
+   uses_left, revoked_at, created_by)`. See "Joining a shared Space" below.
 4. **Every data endpoint checks membership and permission** (dashboard, rooms, devices, toggle, schedules, rules,
    alerts, reports, savings, planner, sensor keys, comfort, solar). No role bypasses it, the Super Admin included.
 5. **The shared parts move into Spaces:** the UIU pilot floor becomes a Space owned by the team; its simulation clock,
    savings run and sensor keys belong to its Owner and Managers; the Eco Board becomes a public page a Space's Owner
    can turn on for that Space.
+
+## Joining a shared Space
+
+A person first creates their own account, then adds the Space's security code, typed or scanned from its QR code.
+
+**Steps.**
+1. The new person creates an account (Sign in page, CR-004). It is not yet approved.
+2. They enter the code, or scan the QR code and sign in when asked. An account waiting for approval can sign in only
+   far enough to enter a code; it sees no other page or data. This changes FR-01, which refuses such a sign-in today.
+3. A screen names the Space, who invited them, the permission and any room limit, with **Join** and **Cancel**.
+4. On **Join** the account becomes active if it was waiting, the membership is added, and the Space's dashboard opens.
+   A deactivated account cannot join.
+
+**The code.**
+- 128 random bits from `random_bytes(16)`, written as 26 characters (Crockford Base32, so no I, L, O or U), shown in
+  groups for typing: `XXXXX-XXXXX-XXXXX-XXXXX-XXXXXX`. Case, spaces and hyphens are ignored.
+- Only a hash is stored. The code and its QR are shown when the invitation is made; a lost one is replaced.
+- The QR holds `join.html#code=…`. The part after `#` is not sent to the server, so it stays out of access logs.
+
+**Limits.**
+- Expiry: 7 days by default, 30 at most. Uses: 1 by default, 50 at most (a class or a team).
+- Permission: Viewer by default, or Operator or Manager; never Owner. Optionally only some rooms. An Owner can invite
+  with any of the three; a Manager with Operator or Viewer.
+- Attempts are limited per account and per IP address, like sign-in. An unknown, expired, used-up and revoked code all
+  get the same message.
+- Revoking a code stops new joins at once. It does not remove people who already joined; the Owner removes those on
+  the members page. The Owner sees each invitation's expiry, remaining uses and who joined with it.
+
+**Not the room check-in QR.** The check-in QR (`zones.qr_token`, `checkin.html`) marks a room as in use. It needs no
+account, is printed in the room and gives no access. An invitation QR needs an account, makes the person a member of
+a Space, expires and can be revoked. The two pages must say which one they are.
 
 ## Options
 
@@ -91,9 +142,9 @@ taken further, with privacy from the platform's own admins.
 
 ## Decided
 
-- **Joining by invitation counts as approval** (Mahadi, 22 Dec 2026). Someone who signs up through a valid
-  invitation link, code or QR is active at once and lands in that Space with the invitation's permission. Someone
-  who signs up without an invitation (to set up their own Space) still waits for an Admin or the Super Admin.
+- **Joining by invitation counts as approval** (Mahadi, 22 Dec 2026). A new person first creates their own account,
+  then enters a valid code or scans its QR; the account is then active and lands in that Space with the invitation's
+  permission. Someone without an invitation (setting up their own Space) still waits for an Admin or the Super Admin.
   An Admin can still deactivate any User account later.
 
 ## Questions for the team
@@ -108,7 +159,7 @@ taken further, with privacy from the platform's own admins.
 
 1. **Backup:** export the database from cPanel phpMyAdmin before the migration; restore it once into a local copy to
    prove the file works.
-2. **Move:** migration `019_spaces.sql`:
+2. **Move:** a new migration, `NNN_spaces.sql`, with the next free number (019 is taken by CR-003):
    - add `USER` to `users.role`; every existing `ADMIN` account becomes `USER` unless the team names it an Admin;
    - create `space_members`, `space_member_rooms` and `space_invites`;
    - for every place, its `created_by` becomes its Owner; the UIU pilot floor gets the Owner and Managers from

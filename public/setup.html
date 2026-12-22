@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script src="assets/js/theme.js"></script>
+  <script src="assets/js/motion.js"></script>
   <title>Set up a place - EcoSync</title>
   <meta name="description" content="EcoSync is a building energy management system for electricity: it shows where power goes in each room, switches off what empty rooms do not need, and shows the saving in kWh, CO2 and taka.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -27,12 +28,13 @@
         <a href="planner.html">Planner</a>
         <a href="alerts.html" id="alerts-link">Alerts <span class="badge count" id="alerts-count" hidden></span></a>
         <a href="rules.html">Rules</a>
+        <a href="problems.html" id="problems-link">Report a problem</a>
         <a href="users.html" id="users-link" hidden>Users</a>
       </nav>
       <div class="top-actions">
         <span class="who"><span id="who"></span> <span class="badge role" id="role"></span></span>
         <button class="secondary" type="button" id="refresh">Refresh</button>
-        <button class="secondary" type="button" id="logout">Log out</button>
+        <button class="secondary" type="button" id="logout">Sign out</button>
       </div>
     </div>
     <button type="button" class="icon-btn theme-toggle" aria-label="Switch to dark theme" aria-pressed="false">
@@ -153,7 +155,7 @@
     <section class="panel done" id="done" aria-labelledby="done-title" hidden>
       <h2 id="done-title" tabindex="-1">Your place is saved</h2>
       <p id="done-line"></p>
-      <p class="muted" id="done-sensor-note" hidden>Only the Super Admin can make sensor keys today. Ask them for one key for each meter, smart plug or room sensor.</p>
+      <p class="muted" id="done-sensor-note" hidden>Sensor keys are made by the building operator today, for the UIU Space only. Keys for your own Space come in a later release.</p>
       <div class="actions">
         <a class="button secondary" id="connect" href="zones.html#sensor-keys">Connect sensors</a>
         <a class="button" id="finish" href="dashboard.html">Finish</a>

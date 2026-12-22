@@ -106,13 +106,15 @@ Every line ran in at least one test. It does not prove the tests check the right
 of inputs was tried. That is why the tests assert outcomes, and why we also run manual cases and a user trial.
 
 **19. What is checked on every pull request?**
-PHPUnit (1,429 tests) on PHP 8.1 and 8.2 against MariaDB, PHPStan level 6, and a coverage gate that fails below 85%
-(currently about 91%). The showcase site is built and smoke-tested, and production is deployed only by hand after
-the preview passes.
+PHPUnit (1,456 tests, 8,557 assertions, 10 skipped; CI run 50969941080 on c55d2f9, 22 Dec) on PHP 8.1 and 8.2 against MariaDB, PHPStan level 6, and a coverage gate that fails below 85%
+(89.95% in that run). The showcase site is also built and smoke-tested. The live app on cPanel hosting is deployed
+by hand: a zip built from a commit is uploaded after CI passes and the owner agrees (`docs/deploy-cpanel.md`).
 
 **20. How did you test with real users?**
-Nushrat runs a trial with 5 or more students (SCRUM-43): set tasks, timing, problems found and a SUS score. Each
-problem became a Jira bug, logged in `docs/testing/bug-log.md` and fixed or listed as a known limit (SCRUM-44).
+We ran a trial with 5 students on 21 December 2026 (SCRUM-43). The average SUS score was 74.0, just below our target
+of above 75. 25 of 40 tasks are recorded as done without help, but the planner question was answered wrong by all
+five, so 20 of 40 is correct. The recorded tasks also differ from the trial script. Three problems were logged
+(SCRUM-132 to 134) and are still open (`docs/final-report.md` §5.7).
 
 ## Process and teamwork
 

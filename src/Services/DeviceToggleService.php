@@ -12,9 +12,9 @@ use App\Repositories\DeviceStateRepository;
 use App\Repositories\SettingsRepository;
 
 /**
- * Manual ON/OFF from the dashboard (FR-06, NFR-03, NFR-04). SCRUM-125: switching follows the rule for
- * editing the device's place: in the default site (UIU campus) any admin, in another site only its
- * creator and the Super Admin. Rules, schedules and the simulation do not come through here.
+ * Manual ON/OFF from the dashboard (FR-06, NFR-03, NFR-04). CR-002: only the owner of the device's Space
+ * switches it (and the public demo account in the UIU Space); the Super Admin and Admins never do. Only the
+ * owner switches a safety-critical device off. Rules, schedules and the simulation do not come through here.
  */
 final class DeviceToggleService
 {
@@ -40,12 +40,12 @@ final class DeviceToggleService
             throw new ValidationException('state must be ON or OFF');
         }
         $device = $this->devices->find($deviceId) ?? throw new NotFoundException('Device not found');
-        $this->checkPlace($user, $deviceId);
+        $owner = $this->checkPlace($user, $deviceId);
         if ($device['state'] === $state) {
             return self::output($device);
         }
 
-        self::checkRole($state, (bool) $device['safety_critical'], $user->role);
+        self::checkSafety($state, (bool) $device['safety_critical'], $owner);
         // CR-001: the public demo account plays with simulated devices only, never with real equipment.
         if (($device['driver'] ?? null) !== null && DemoAccountService::isDemo($user)) {
             throw new ForbiddenException('The demo account cannot switch real devices');
@@ -53,39 +53,43 @@ final class DeviceToggleService
         $this->machine->assertAllowed($device, $state, 'MANUAL');
 
         $minutes = max(1, (int) ($this->settings->all()['override_minutes'] ?? 60));
-        $mayStop = $user->role === User::SUPER_ADMIN;
+        $mayStop = $owner;
         if (!$this->devices->changeState($deviceId, $device['state'], $state, 'MANUAL', $user->id, $minutes, $mayStop)) {
             throw new ConflictException('This device changed a moment ago. Refresh and try again');
         }
         return self::output($this->devices->find($deviceId) ?? throw new NotFoundException('Device not found'));
     }
 
-    /** Throws when this person may not make this manual change (role check, then the state machine). */
-    public static function checkManualChange(string $from, string $to, bool $safetyCritical, string $role, string $category): void
+    /**
+     * Throws when this person may not make this manual change (the safety rule, then the state machine).
+     * $isOwner: the person owns the device's Space, so may switch a safety-critical device off.
+     */
+    public static function checkManualChange(string $from, string $to, bool $safetyCritical, bool $isOwner, string $category): void
     {
-        self::checkRole($to, $safetyCritical, $role);
+        self::checkSafety($to, $safetyCritical, $isOwner);
         $reason = DeviceStateMachine::refusal($from, $to, $category, $safetyCritical, 'MANUAL');
         if ($reason !== null) {
             throw new ConflictException($reason);
         }
     }
 
-    /** SCRUM-125: the place rule, as for editing a device (DeviceService) and answering its alerts (AfterHoursService). */
-    private function checkPlace(User $user, int $deviceId): void
+    /**
+     * CR-002: the Space rule, as for editing a device (DeviceService) and answering its alerts (AfterHoursService).
+     * True when the user owns the Space.
+     */
+    private function checkPlace(User $user, int $deviceId): bool
     {
-        if ($user->isSuperAdmin()) {
-            return;
-        }
         $place = $this->devices->placeAccess($deviceId) ?? throw new NotFoundException('Device not found');
-        if (!$place['is_default'] && !SiteService::canManage($user, $place['created_by'])) {
-            throw new ForbiddenException('Only the Super Admin and the user who created this site can switch its devices');
+        if (!SiteService::canSwitch($user, $place['created_by'], $place['is_default'])) {
+            throw new ForbiddenException('Only the owner of this Space can switch its devices');
         }
+        return SiteService::canManage($user, $place['created_by']);
     }
 
-    private static function checkRole(string $to, bool $safetyCritical, string $role): void
+    private static function checkSafety(string $to, bool $safetyCritical, bool $isOwner): void
     {
-        if ($to === 'OFF' && $safetyCritical && $role !== User::SUPER_ADMIN) {
-            throw new ForbiddenException('Safety-critical devices can only be switched off by the Super Admin');
+        if ($to === 'OFF' && $safetyCritical && !$isOwner) {
+            throw new ForbiddenException('Safety-critical devices can only be switched off by the owner of their Space');
         }
     }
 

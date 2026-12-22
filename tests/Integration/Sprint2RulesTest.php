@@ -72,7 +72,7 @@ final class Sprint2RulesTest extends DatabaseTestCase
     public function testOperatorCannotSwitchOffSafetyCriticalDevice(): void
     {
         $deviceId = (int) $this->pdo()->query("SELECT id FROM devices WHERE name = 'Server Rack'")->fetchColumn();
-        $operator = new User(999, 'Operator', 'op@test.local', 'x', User::ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
+        $operator = new User(999, 'Operator', 'op@test.local', 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00');
         $service = new DeviceToggleService(new DeviceStateRepository($this->pdo()), new SettingsRepository($this->pdo()));
 
         try {
