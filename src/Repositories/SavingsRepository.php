@@ -42,18 +42,21 @@ class SavingsRepository
     }
 
     /**
-     * Everything a replay changes, so it can be put back afterwards.
+     * Everything a replay changes, so it can be put back afterwards. The day's readings, which can be
+     * hundreds of thousands of rows in a large building, stay in the database, in a temporary table.
      *
-     * @return array{devices: list<array<string, mixed>>, readings: list<array<string, mixed>>,
+     * @return array{devices: list<array<string, mixed>>,
      *               occupancy: list<array<string, mixed>>, climate: list<array<string, mixed>>, last_state_log_id: int}
      */
     public function snapshot(string $dayStart, string $dayEnd): array
     {
         $devices = $this->pdo->query('SELECT id, state, override_until, setpoint_c FROM devices ORDER BY id')->fetchAll();
 
-        $stmt = $this->pdo->prepare('SELECT device_id, watts, sim_time FROM energy_readings WHERE sim_time BETWEEN ? AND ? ORDER BY id');
-        $stmt->execute([$dayStart, $dayEnd]);
-        $readings = $stmt->fetchAll();
+        $this->pdo->exec('DROP TEMPORARY TABLE IF EXISTS replay_readings');
+        $this->pdo->exec('CREATE TEMPORARY TABLE replay_readings (id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+                          device_id INT UNSIGNED NOT NULL, watts DECIMAL(8,2) NOT NULL, sim_time DATETIME NOT NULL) ENGINE=InnoDB');
+        $this->pdo->prepare('INSERT INTO replay_readings SELECT id, device_id, watts, sim_time FROM energy_readings WHERE sim_time BETWEEN ? AND ?')
+            ->execute([$dayStart, $dayEnd]);
 
         $stmt = $this->pdo->prepare(
             "SELECT zone_id, occupied, source, sim_time, created_at FROM occupancy_log
@@ -72,7 +75,7 @@ class SavingsRepository
         $stmt->execute([$dayStart, $dayEnd]);
         $climate = $stmt->fetchAll();
 
-        return ['devices' => $devices, 'readings' => $readings, 'occupancy' => $occupancy, 'climate' => $climate, 'last_state_log_id' => $lastLogId];
+        return ['devices' => $devices, 'occupancy' => $occupancy, 'climate' => $climate, 'last_state_log_id' => $lastLogId];
     }
 
     /**
@@ -80,7 +83,7 @@ class SavingsRepository
      * scenario occupancy rows. Rule log rows written during the replay are removed, because
      * those decisions never happened in the building.
      *
-     * @param array{devices: list<array<string, mixed>>, readings: list<array<string, mixed>>,
+     * @param array{devices: list<array<string, mixed>>,
      *              occupancy: list<array<string, mixed>>, climate?: list<array<string, mixed>>, last_state_log_id: int} $snapshot
      */
     public function restore(array $snapshot, string $dayStart, string $dayEnd): void
@@ -91,10 +94,7 @@ class SavingsRepository
         }
 
         $this->pdo->prepare('DELETE FROM energy_readings WHERE sim_time BETWEEN ? AND ?')->execute([$dayStart, $dayEnd]);
-        $reading = $this->pdo->prepare('INSERT INTO energy_readings (device_id, watts, sim_time) VALUES (?, ?, ?)');
-        foreach ($snapshot['readings'] as $row) {
-            $reading->execute([$row['device_id'], $row['watts'], $row['sim_time']]);
-        }
+        $this->pdo->exec('INSERT INTO energy_readings (device_id, watts, sim_time) SELECT device_id, watts, sim_time FROM replay_readings ORDER BY id');
 
         $this->pdo->prepare("DELETE FROM occupancy_log WHERE source = 'SCENARIO' AND sim_time BETWEEN ? AND ?")
             ->execute([$dayStart, $dayEnd]);

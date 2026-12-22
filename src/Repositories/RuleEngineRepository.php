@@ -55,6 +55,8 @@ class RuleEngineRepository
      * run by the UIU account, so they act on the UIU Space (the default site) only. Other Spaces are automated by
      * their own schedules, after-hours hours and comfort settings.
      *
+     * Only the categories a rule can act on (RuleEngine::intents): PAUSED and THROTTLED are EV charger states.
+     *
      * @return list<array<string, mixed>>
      */
     public function devices(): array
@@ -62,8 +64,9 @@ class RuleEngineRepository
         return $this->pdo->query(
             'SELECT d.id, d.zone_id, d.name, d.category, d.setpoint_c, d.safety_critical, d.state, d.override_until
              FROM devices d JOIN zones z ON z.id = d.zone_id
-             WHERE z.site_id = ' . SiteRepository::DEFAULT_SITE_SQL . '
-             ORDER BY d.id'
+             WHERE z.site_id = ' . SiteRepository::DEFAULT_SITE_SQL . "
+               AND d.category IN ('LIGHTING', 'HVAC', 'EV_CHARGER')
+             ORDER BY d.id"
         )->fetchAll();
     }
 
