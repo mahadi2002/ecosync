@@ -65,6 +65,8 @@
     return box;
   }
 
+  let lastFlows = '';
+
   function render(data) {
     const site = data.sites.find((s) => (s.solar_kw > 0 || s.battery_kwh > 0) && s.now !== null);
     $('energy').hidden = !site;
@@ -93,6 +95,14 @@
     line('ef-sun-grid', n.export_kw);
     line('ef-grid-home', n.import_kw);
     line('ef-batt-home', n.battery_discharge_kw);
+    // The circuit plays for a few seconds when what flows changes (a line starts or stops, or the place goes
+    // over its peak limit), then rests (motion.js); a refresh with the same flows does not restart it.
+    const flows = ['ef-sun-home', 'ef-sun-batt', 'ef-sun-grid', 'ef-grid-home', 'ef-batt-home']
+      .map((id) => ($(id).classList.contains('on') ? '1' : '0')).join('') + (over ? 'x' : '');
+    if (flows !== lastFlows) {
+      lastFlows = flows;
+      if (typeof EcoMotion !== 'undefined') EcoMotion.wake($('energy').querySelector('[data-motion-loop]'));
+    }
     $('ev-solar').textContent = kw(n.solar_kw);
     $('ev-home').textContent = kw(n.load_kw);
     $('ev-grid').textContent = n.import_kw > ON_KW ? `${kw(n.import_kw)} in` : 'idle';
