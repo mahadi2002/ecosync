@@ -272,7 +272,8 @@ Not measured: humidity and light level. Each would need a new reading type and a
 ### 5.1 Automated tests (PHPUnit)
 - 1,087 tests, 3,506 assertions, 10 skipped. All pass on `main` (19 December 2026, GitHub Actions CI run 50530338582 on commit 690dece).
 - Since that run, 19 test files were added for the platform features: `ScheduleWindowTest`, `ScheduleRunnerTest`, `ScheduleServiceTest`, `SchedulesApiTest` and `Migration014Test` (schedules); `WorkingHoursTest`, `AfterHoursServiceTest`, `AfterHoursKeepOnTest`, `AfterHoursFollowupsTest`, `AfterHoursApiTest` and `Migration015Test` (after-hours alerts); `SetupChoicesTest` and `Migration017Test` (the wizard's choices); `SolarMathTest`, `SolarReportTest`, `SolarFollowupsTest`, `SolarApiTest` and `Migration018Test` (solar and the yearly report); and `PlaceMovesTest` (SCRUM-125). Counted in the files on `main` at bb15df9: 104 test files under `tests/` with 810 test methods (`grep -c "public function test"` over every `*Test.php`), against 85 files and 690 methods at 690dece. A method with a data provider runs once per data row, so CI's count of tests is higher than the count of methods.
-- After the platform features and room climate (SCRUM-120 to SCRUM-129) were merged: 1,429 tests, 5,251 assertions, 10 skipped, all passing (21 December 2026, GitHub Actions CI run 50669048743 on `main` at f9e093d). The same totals on `main` at 17e1378, after the audit fixes (PR #112) and before the release for the project show (CI run 50788965281, 21 December 2026): the audit changed CSS, page JavaScript and documents, and added no tests. Update this line once more if tests are added before the hand-in.
+- After the platform features and room climate (SCRUM-120 to SCRUM-129) were merged: 1,429 tests, 5,251 assertions, 10 skipped, all passing (21 December 2026, GitHub Actions CI run 50669048743 on `main` at f9e093d). The same totals on `main` at 17e1378, after the audit fixes (PR #112) and before the release for the project show (CI run 50788965281, 21 December 2026): the audit changed CSS, page JavaScript and documents, and added no tests.
+- With CR-003 (solar and grid): 1,456 tests, 8,557 assertions, 10 skipped, no failures (CI run 50969941080 on c55d2f9, 22 Dec 2026, on `feat/solar-grid-bems`, PR #121). Update this line if tests are added before the hand-in.
 - They run in CI on every pull request, on PHP 8.1 and 8.2 with MariaDB.
 - Every new feature is merged with a regression proof: the new test was shown to fail with the change removed.
 
@@ -281,18 +282,18 @@ TEST_DB_USER=... TEST_DB_PASS=... TEST_DB_REQUIRED=1 vendor/bin/phpunit
 ```
 
 ### 5.2 Coverage (NFR-06)
-Measured with PCOV by the CI coverage job on `main` at f9e093d (1,429 tests, CI run 50669048743, 21 December 2026), after the platform features and room climate were merged:
+Measured with PCOV by the CI coverage job (CI run 50969941080 on c55d2f9, 22 Dec 2026, 1,456 tests):
 
 | Scope | Lines |
 |---|---|
-| Whole codebase | 91.19% (4345 / 4765) |
-| `RuleEngine` | 100% (147 / 147) |
+| Whole codebase | 89.95% (4573 / 5084) |
+| `RuleEngine` | 100% (169 / 169) |
 | `DeviceStateMachine` | 100% (31 / 31) |
 | `AlertService` | 97.41% (113 / 116) |
 | `RuleService` | 97.78% (44 / 45) |
 | `SavingsCalculator` | 97.51% (196 / 201) |
 
-The whole-codebase figure was the same, 91.19% (4345 / 4765), on `main` at 17e1378 (CI run 50788965281, 21 December 2026); the per-class rows above were not re-read for that run. On 19 December 2026, before those features, the whole codebase was at 93.12% (3250 / 3490 lines, 1,087 tests). CI fails a pull request when line coverage drops below 85%, or when `RuleEngine` or `DeviceStateMachine` loses a covered line (`bin/coverage-gate.php`, SCRUM-80). CI also runs PHPStan at level 6 on `src/` and `public/api/`, with no baseline.
+Before CR-003, on `main` at f9e093d (CI run 50669048743, 21 December 2026), the whole codebase was at 91.19% (4345 / 4765) with `RuleEngine` at 147 / 147; the whole-codebase figure was the same on `main` at 17e1378 (CI run 50788965281). On 19 December 2026, before those features, the whole codebase was at 93.12% (3250 / 3490 lines, 1,087 tests). CI fails a pull request when line coverage drops below 85%, or when `RuleEngine` or `DeviceStateMachine` loses a covered line (`bin/coverage-gate.php`, SCRUM-80). CI also runs PHPStan at level 6 on `src/` and `public/api/`, with no baseline.
 
 NFR-06 is met: the rule engine and state machine are well above 80%.
 
@@ -318,7 +319,7 @@ Every page was checked with Playwright at 390x844 (phone) and 1920x1080 (lobby s
 
 ### 5.4a Website, showcase and demo checks
 - `site/tests/smoke.mjs`: every page of the built site at 390 and 1280 px; fails on console errors, failed requests or sideways scrolling.
-- `site/tests/demo.mjs`: 33 checks of the recorded demo (dashboard, zones, reports, alerts, rules, check-in), including the savings figure and the per-rule split.
+- `site/tests/demo.mjs`: 134 checks of the recorded demo (dashboard, zones, reports, alerts, rules, check-in and other pages), including the savings figure and the per-rule split (Site run on c55d2f9, 22 December 2026).
 - A content-security check opens every page with the live CSP in light and dark at both widths; any blocked script or style is an error.
 - `tests/rehearsal/dry-run.mjs --offline`: the full 5-minute demo script on a fresh database with every outside host blocked. It passes in about 37 seconds.
 - Audit of the live app, 22 December 2026 (`AUDIT.md` on `chore/audit-22dec`, fixes in PR #119), after the move to cPanel (ADR-6). Every role was used on the live app. A visitor gets 401 from all 21 protected endpoints; a pending account is refused at login ("Account not active"; a deactivated one goes through the same check, `AuthService::login`); an Admin/Operator gets 403 for the clock, the savings run, the users list and sensor keys; the Super Admin opens all 12 app pages. axe-core found no violations on any of the 12 app pages as either role, and no page scrolled sideways in light or dark (as the Super Admin at 375, 768, 1280 and 1920 px, as an Admin/Operator at 375 and 1280 px). After the fixes (English-only appliance names, the phone login form on the first screen, the role shown as "User", bcrypt cost 12, a favicon, meta and social tags, a 404 page) and the new landing page, Lighthouse on the live site scored 99 to 100 in Performance, Accessibility, Best practices and SEO on the landing, login and Eco Board pages, on mobile and desktop. A savings run on the live server took 1.6 seconds and gave the same 30.99 kWh, 20.34 kg CO2 and BDT 247.92 as §6.

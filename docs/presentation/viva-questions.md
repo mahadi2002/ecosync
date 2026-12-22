@@ -106,8 +106,8 @@ Every line ran in at least one test. It does not prove the tests check the right
 of inputs was tried. That is why the tests assert outcomes, and why we also run manual cases and a user trial.
 
 **19. What is checked on every pull request?**
-PHPUnit (1,429 tests) on PHP 8.1 and 8.2 against MariaDB, PHPStan level 6, and a coverage gate that fails below 85%
-(currently about 91%). The showcase site is built and smoke-tested, and production is deployed only by hand after
+PHPUnit (1,456 tests, 8,557 assertions, 10 skipped; CI run 50969941080 on c55d2f9, 22 Dec) on PHP 8.1 and 8.2 against MariaDB, PHPStan level 6, and a coverage gate that fails below 85%
+(89.95% in that run). The showcase site is built and smoke-tested, and production is deployed only by hand after
 the preview passes.
 
 **20. How did you test with real users?**
