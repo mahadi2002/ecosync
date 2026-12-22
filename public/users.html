@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script src="assets/js/theme.js"></script>
   <script src="assets/js/motion.js"></script>
-  <title>Users - EcoSync</title>
+  <title>Account panel - EcoSync</title>
   <meta name="description" content="EcoSync is a building energy management system for electricity: it shows where power goes in each room, switches off what empty rooms do not need, and shows the saving in kWh, CO2 and taka.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
@@ -21,7 +21,7 @@
     <div class="topbar-menu" id="topbar-menu">
       <!-- CR-002: the Super Admin and Admins manage accounts only, so their one page is this one. -->
       <nav class="nav" aria-label="Main">
-        <a href="users.html" id="users-link" aria-current="page">Users</a>
+        <a href="users.html" id="users-link" aria-current="page">Users <span class="badge count" id="users-count" hidden></span></a>
       </nav>
       <div class="top-actions">
         <span class="who"><span id="who"></span> <span class="badge role" id="role"></span></span>
@@ -39,19 +39,77 @@
   </header>
 
   <main class="page">
-    <h1>Users</h1>
+    <h1>Account panel</h1>
     <p class="muted" id="scope-note"></p>
-    <p class="muted" id="summary"></p>
     <p class="message" id="message" role="status" hidden></p>
 
-    <div class="table-wrap" id="table" hidden>
-      <table>
-        <thead>
-          <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Signed up</th><th scope="col">Last sign-in</th><th scope="col">Spaces</th><th scope="col">Rooms</th><th scope="col">Action</th></tr>
-        </thead>
-        <tbody id="rows"></tbody>
-      </table>
+    <!-- CR-002: confirm step for adding or removing an Admin (an in-page panel, so it follows the page's theme). -->
+    <div class="card-form" id="confirm-panel" role="alertdialog" aria-labelledby="confirm-text" hidden>
+      <p id="confirm-text"></p>
+      <div class="row-actions">
+        <button type="button" id="confirm-yes">Confirm</button>
+        <button type="button" class="secondary" id="confirm-no">Cancel</button>
+      </div>
     </div>
+
+    <section class="panel" id="admins-section" aria-labelledby="admins-title" hidden>
+      <h2 id="admins-title">Admins</h2>
+      <p class="muted">An Admin approves User accounts and handles their reported problems. To add one, the person signs up first; then enter the email of their active account. Removing an Admin makes them a User again.</p>
+      <form class="card-form" id="add-admin" novalidate>
+        <label for="admin-email">Email of an active User account</label>
+        <input type="email" id="admin-email" name="email" autocomplete="off" maxlength="190" required>
+        <div class="row-actions"><button type="submit">Add admin</button></div>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Status</th><th scope="col">Since</th><th scope="col">Action</th></tr></thead>
+          <tbody id="admin-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="pending-title">
+      <h2 id="pending-title">Pending approvals <span class="badge count" id="pending-count" hidden></span></h2>
+      <p class="muted" id="pending-empty" hidden>No accounts are waiting for approval.</p>
+      <div class="table-wrap" id="pending-table" hidden>
+        <table>
+          <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Signed up</th><th scope="col">Action</th></tr></thead>
+          <tbody id="pending-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="reports-title">
+      <h2 id="reports-title">Reported problems <span class="badge count" id="reports-count" hidden></span></h2>
+      <label for="report-filter">Show</label>
+      <select id="report-filter">
+        <option value="OPEN">Open</option>
+        <option value="RESOLVED">Resolved</option>
+        <option value="ALL">All</option>
+      </select>
+      <p class="muted" id="reports-empty" hidden>No reports here.</p>
+      <div id="report-list"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="accounts-title">
+      <h2 id="accounts-title">All accounts</h2>
+      <label for="account-search">Search by name or email</label>
+      <input type="search" id="account-search" autocomplete="off" maxlength="100">
+      <div class="table-wrap" id="table" hidden>
+        <table>
+          <thead>
+            <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Signed up</th><th scope="col">Last sign-in</th><th scope="col">Spaces</th><th scope="col">Rooms</th><th scope="col">Action</th></tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="events-title">
+      <h2 id="events-title">Recent account actions</h2>
+      <p class="muted" id="events-note"></p>
+      <ul class="feed-list" id="event-list"></ul>
+    </section>
   </main>
 </body>
 </html>

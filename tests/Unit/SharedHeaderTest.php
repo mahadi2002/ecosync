@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class SharedHeaderTest extends TestCase
 {
-    private const PAGES = ['dashboard', 'zones', 'reports', 'planner', 'alerts', 'rules', 'weekly', 'monthly', 'yearly'];
+    private const PAGES = ['dashboard', 'zones', 'reports', 'planner', 'alerts', 'rules', 'weekly', 'monthly', 'yearly', 'problems'];
 
     private static function header(string $page): string
     {
@@ -38,7 +38,7 @@ final class SharedHeaderTest extends TestCase
     {
         $header = self::header('users');
         self::assertSame(1, preg_match_all('~<a href="[^"]+\.html"~', $header), 'one page link');
-        self::assertStringContainsString('<a href="users.html" id="users-link" aria-current="page">Users</a>', $header);
+        self::assertStringContainsString('<a href="users.html" id="users-link" aria-current="page">Users <span class="badge count" id="users-count" hidden></span></a>', $header);
         foreach (['who', 'role', 'refresh', 'logout', 'menu-toggle', 'topbar-menu'] as $id) {
             self::assertStringContainsString('id="' . $id . '"', $header, $id);
         }
