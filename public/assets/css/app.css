@@ -382,8 +382,11 @@ td.details-cell, th.details-cell { display: none; }
 .sentence-form input[type=number] { width: 5.5em; }
 .rule-preview { margin: 10px 0 0; padding: 10px 12px; border-left: 3px solid var(--line); border-radius: 0 12px 12px 0; background: var(--surface-2); color: var(--text); }
 
+/* Motion off: the visitor's "Pause animations" choice (motion.js) or the device's reduced-motion setting,
+   unless the visitor turned motion back on (html.motion-on). */
+html.motion-off *, html.motion-off *::before, html.motion-off *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  html:not(.motion-on) *, html:not(.motion-on) *::before, html:not(.motion-on) *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
 
 
@@ -453,7 +456,7 @@ a:not([href]) { color: inherit; text-decoration: none; cursor: default; }
 .auth-aside-text { margin: 0; max-width: 440px; color: var(--band-text-2); line-height: 1.6; }
 .grid-scene { width: 100%; max-width: 440px; margin-top: auto; }
 .grid-scene-lines { stroke: var(--band-border); }
-.grid-scene-flow { stroke: var(--primary); animation: grid-flow 1.6s linear infinite; }
+.grid-scene-flow { stroke: var(--primary); animation: grid-flow 1.6s linear 4; } /* a few cycles, then still */
 @keyframes grid-flow { to { stroke-dashoffset: -36; } }
 @media (prefers-reduced-motion: reduce) { .grid-scene-flow { animation: none; } }
 .demo-button { width: 100%; min-height: 52px; margin-top: 8px; font-weight: 700; }
@@ -626,41 +629,81 @@ dialog.schedule-dialog .edit-row input[type="time"] { flex: 0 0 8.5rem; }
 .badge.climate-warn { background: var(--high-soft); color: var(--high); border-color: transparent; white-space: normal; }
 .comfort-table input[type="number"] { width: 6rem; }
 
-/* Motion (22 Dec 2026). Transform and opacity only, so nothing moves the layout. Entrances play once;
-   loops run only where something is live. Never on lists a page rebuilds on every refresh (room cards,
-   the Eco Board ranking). The prefers-reduced-motion rule above switches all of it off. */
+/* ---------- Motion system (22 Dec 2026) ----------
+   One set of durations and curves for the whole site. Rules: transform and opacity only (nothing moves the
+   layout); entrances play once; loops run only where something real is live, only while on screen
+   ([data-motion-loop] + .is-offscreen) and never in a hidden tab; nothing animates lists a page rebuilds on
+   every refresh. html.motion-off (the Pause button) and reduced motion switch all of it off (above). */
+:root {
+  --dur-press: 120ms;   /* button press */
+  --dur-hover: 180ms;   /* hover and colour changes */
+  --dur-ui: 240ms;      /* small state changes: a line turning on, a pill */
+  --dur-enter: 520ms;   /* entrances and reveals */
+  --dur-fill: 900ms;    /* bars, battery and gauges growing to their value; count-ups */
+  --dur-flow: 2.4s;     /* one pulse travelling along a power line */
+  --stagger: 60ms;      /* between siblings in an entrance */
+  --ease-out: cubic-bezier(.23, 1, .32, 1);       /* entering, filling */
+  --ease-in-out: cubic-bezier(.77, 0, .175, 1);   /* moving on screen */
+  --ease-hover: ease;
+}
 @keyframes rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes slide-in { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
 @keyframes pulse-ring { from { transform: scale(1); opacity: .55; } to { transform: scale(2.8); opacity: 0; } }
-@keyframes energy-line { to { background-position: 28px 0; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Loops pause off screen and in a hidden tab. */
+.is-offscreen, .is-offscreen *, .is-offscreen *::before, .is-offscreen *::after,
+html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { animation-play-state: paused !important; }
+
+/* Scroll reveal (motion.js): blocks below the fold wait, then rise in once, one after another. */
+.reveal { transition: opacity var(--dur-enter) var(--ease-out), transform var(--dur-enter) var(--ease-out); transition-delay: calc(var(--i, 0) * var(--stagger)); }
+.reveal.reveal-wait { opacity: 0; transform: translateY(18px); }
+@media print {
+  .reveal, .reveal.reveal-wait { opacity: 1 !important; transform: none !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .motion-toggle, .load-bar { display: none !important; }
+}
+
+/* Hover and press: buttons press in (above); cards that are links or controls lift a little on a real pointer. */
+@media (hover: hover) and (pointer: fine) {
+  .lift { transition: translate var(--dur-hover) var(--ease-out), box-shadow var(--dur-hover) var(--ease-hover), border-color var(--dur-hover) var(--ease-hover); }
+  .lift:hover { translate: 0 -2px; box-shadow: var(--shadow); border-color: var(--border-strong); }
+}
+
+/* Pause / play, beside every theme toggle (motion.js adds it). */
+.motion-toggle .i-play { display: none; }
+.motion-toggle[aria-pressed="true"] .i-pause { display: none; }
+.motion-toggle[aria-pressed="true"] .i-play { display: block; }
+
+/* Loading bar: a thin line at the very top while data loads (only loads over 250 ms; motion.js). It creeps
+   towards 90 %, then completes and fades. Fixed and transform-only, so it never moves anything. */
+.load-bar { position: fixed; inset: 0 0 auto; z-index: 50; height: 3px; background: var(--primary); transform-origin: left center; transform: scaleX(0); opacity: 0; pointer-events: none; }
+.load-bar.on { opacity: 1; transform: scaleX(.9); transition: transform 2.6s var(--ease-out), opacity var(--dur-hover) linear; }
+.load-bar.on.done { transform: scaleX(1); opacity: 0; transition: transform var(--dur-ui) var(--ease-out), opacity 300ms linear 150ms; }
 
 /* Every app page: the content rises in once. */
-.topbar ~ main.page { animation: rise-in .35s cubic-bezier(.2, .8, .2, 1) both; }
-
-/* The top bar carries a thin line of power flowing along it, like the grid line on the landing page. */
+.topbar ~ main.page { animation: rise-in var(--dur-enter) var(--ease-out) both; }
 .topbar { position: relative; }
-.topbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; opacity: .55; pointer-events: none;
-  background: repeating-linear-gradient(90deg, var(--primary) 0 10px, transparent 10px 28px); animation: energy-line 2.4s linear infinite; }
 
 /* Dashboard figures arrive one after another on first load. */
-.kpis .kpi { animation: rise-in .45s cubic-bezier(.2, .8, .2, 1) both; }
-.kpis .kpi:nth-child(2) { animation-delay: .05s; } .kpis .kpi:nth-child(3) { animation-delay: .1s; }
-.kpis .kpi:nth-child(4) { animation-delay: .15s; } .kpis .kpi:nth-child(5) { animation-delay: .2s; }
-.kpis .kpi:nth-child(6) { animation-delay: .25s; }
+.kpis .kpi { animation: rise-in var(--dur-enter) var(--ease-out) both; }
+.kpis .kpi:nth-child(2) { animation-delay: calc(1 * var(--stagger)); } .kpis .kpi:nth-child(3) { animation-delay: calc(2 * var(--stagger)); }
+.kpis .kpi:nth-child(4) { animation-delay: calc(3 * var(--stagger)); } .kpis .kpi:nth-child(5) { animation-delay: calc(4 * var(--stagger)); }
+.kpis .kpi:nth-child(6) { animation-delay: calc(5 * var(--stagger)); }
 
 /* A new line in Live activity slides in (rows are only ever added, never redrawn). */
-.feed-item { animation: slide-in .35s cubic-bezier(.2, .8, .2, 1) both; }
+.feed-item { animation: slide-in var(--dur-ui) var(--ease-out) both; }
 
-/* The simulation badge shows a pulsing dot while the clock runs. */
+/* The simulation badge shows a pulsing dot while the clock runs: the one loop on an app page, because it is live. */
 #sim-status.active { position: relative; padding-left: 22px; }
 #sim-status.active::before, #sim-status.active::after { content: ""; position: absolute; left: 9px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: currentColor; }
-#sim-status.active::after { animation: pulse-ring 1.8s ease-out infinite; }
+#sim-status.active::after { animation: pulse-ring 1.8s var(--ease-out) 4; } /* four pulses on start, then a still dot */
 
 /* Log in and sign up: the card rises in, after the panel's words. */
-.auth main { animation: rise-in .45s cubic-bezier(.2, .8, .2, 1) .08s both; }
-.auth-aside > * { animation: rise-in .5s cubic-bezier(.2, .8, .2, 1) both; }
-.auth-aside > :nth-child(2) { animation-delay: .06s; } .auth-aside > :nth-child(3) { animation-delay: .12s; }
-.auth-aside > :nth-child(4) { animation-delay: .18s; }
+.auth main { animation: rise-in var(--dur-enter) var(--ease-out) .08s both; }
+.auth-aside > * { animation: rise-in var(--dur-enter) var(--ease-out) both; }
+.auth-aside > :nth-child(2) { animation-delay: calc(1 * var(--stagger)); } .auth-aside > :nth-child(3) { animation-delay: calc(2 * var(--stagger)); }
+.auth-aside > :nth-child(4) { animation-delay: calc(3 * var(--stagger)); }
 
 /* Energy flow card (CR-003): solar, battery, grid and the place, with the lines that carry power moving.
    Idle lines are thin and grey; a line carrying power is coloured and its dashes flow from source to use. */
