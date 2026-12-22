@@ -41,7 +41,8 @@ final class DeviceService
     public function list(?int $zoneId = null, ?SpaceScope $scope = null): array
     {
         $scope ??= SpaceScope::everything();
-        if ($zoneId !== null && !$scope->includes($this->devices->zoneAccess($zoneId)['site_id'] ?? null)) {
+        $zone = $zoneId === null ? null : $this->devices->zoneAccess($zoneId);
+        if ($zoneId !== null && ($zone === null || !$scope->includes($zone['site_id']))) {
             throw new NotFoundException('Zone not found.');
         }
 

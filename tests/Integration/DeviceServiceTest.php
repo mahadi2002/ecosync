@@ -36,14 +36,29 @@ final class DeviceServiceTest extends DatabaseTestCase
         return new DeviceService(new DeviceRepository($this->pdo()));
     }
 
+    /** CR-002: the seeded UIU account, the owner of the Space these rooms are in. */
     private function admin(): User
     {
-        return new User(2, 'Operator', 'operator@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00');
+        return new User(2, 'UIU Building', 'uiu@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00');
     }
 
+    /** The owner decides whether a device is safety-critical (CR-002). */
     private function superAdmin(): User
     {
-        return new User(1, 'EcoSync Super Admin', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
+        return $this->admin();
+    }
+
+    /** A User who does not own the Space. */
+    private function stranger(): User
+    {
+        return new User(999, 'Stranger', 'stranger@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00');
+    }
+
+    public function testTheSuperAdminCannotAddOrChangeDevices(): void
+    {
+        $realSuperAdmin = new User(1, 'EcoSync Super Admin', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
+        $this->expectException(ForbiddenException::class);
+        $this->service()->create($this->input(), $realSuperAdmin);
     }
 
     /** @param array<string, mixed> $overrides */
@@ -107,10 +122,10 @@ final class DeviceServiceTest extends DatabaseTestCase
     public function testAdminCannotCreateSafetyCriticalDevice(): void
     {
         try {
-            $this->service()->create($this->input(['safety_critical' => true]), $this->admin());
+            $this->service()->create($this->input(['safety_critical' => true]), $this->stranger());
             self::fail('Expected ForbiddenException');
         } catch (ForbiddenException $e) {
-            self::assertSame('Only Super Admin can set safety_critical.', $e->getMessage());
+            self::assertSame('Only the owner of this Space can change its devices.', $e->getMessage());
         }
         self::assertSame(3, $this->deviceCount(), 'nothing is written after a refusal');
     }
@@ -266,7 +281,7 @@ final class DeviceServiceTest extends DatabaseTestCase
         $id = $this->id('AC-A');
 
         $this->expectException(ForbiddenException::class);
-        $this->service()->update($id, $this->input(['name' => 'AC-A', 'category' => 'HVAC', 'zone_id' => 1, 'safety_critical' => true]), $this->admin());
+        $this->service()->update($id, $this->input(['name' => 'AC-A', 'category' => 'HVAC', 'zone_id' => 1, 'safety_critical' => true]), $this->stranger());
     }
 
     public function testAdminCannotClearSafetyCriticalOnAnExistingDevice(): void
@@ -274,10 +289,10 @@ final class DeviceServiceTest extends DatabaseTestCase
         $id = $this->id('Server');
 
         try {
-            $this->service()->update($id, $this->input(['name' => 'Server', 'category' => 'IT_LOAD', 'zone_id' => 1, 'safety_critical' => false]), $this->admin());
+            $this->service()->update($id, $this->input(['name' => 'Server', 'category' => 'IT_LOAD', 'zone_id' => 1, 'safety_critical' => false]), $this->stranger());
             self::fail('Expected ForbiddenException');
         } catch (ForbiddenException $e) {
-            self::assertSame('Only Super Admin can change safety_critical.', $e->getMessage());
+            self::assertSame('Only the owner of this Space can change its devices.', $e->getMessage());
         }
         self::assertSame(1, (int) $this->pdo()->query("SELECT safety_critical FROM devices WHERE id = {$id}")->fetchColumn());
     }
