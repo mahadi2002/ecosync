@@ -166,7 +166,7 @@ EcoSync shows that a small, framework-free web application can combine carbon-aw
 | Safety state machine, MQTT check | `docs/final-report.md` §3.2, ADR-4 |
 | Replay method, CO2 by hour (0.55 fallback), 8 BDT/kWh | `README.md` "Savings report"; `docs/final-report.md` §4 |
 | Table II, per-rule split, history of the figure | `docs/final-report.md` §6; `site/demo-data/extras.json` |
-| 1,087 tests, 3,506 assertions, 10 skipped, 93.12% lines, RuleEngine 144/144, DeviceStateMachine 31/31 | GitHub Actions CI run 50530338582 on commit 690dece (19 Dec 2026) |
+| 1,087 tests, 3,506 assertions, 10 skipped, 93.12% lines, RuleEngine 144/144, DeviceStateMachine 31/31 | GitHub Actions CI run 50530338582 on commit 489ab19, now 690dece (19 Dec 2026) (history rewritten 21 Dec; commit times match) |
 | PHPStan level 6, 85% gate | `docs/final-report.md` §5.2, §8.5 |
 | Postman 184 requests, 427/427 | `docs/final-report.md` §5.5 |
 | Manual tests 42, 35 passed, 7 pending | `docs/final-report.md` §5.6 |

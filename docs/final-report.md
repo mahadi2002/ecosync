@@ -270,9 +270,9 @@ Not measured: humidity and light level. Each would need a new reading type and a
 ## 5. Testing
 
 ### 5.1 Automated tests (PHPUnit)
-- 1,087 tests, 3,506 assertions, 10 skipped. All pass on `main` (19 December 2026, GitHub Actions CI run 50530338582 on commit 690dece).
+- 1,087 tests, 3,506 assertions, 10 skipped. All pass on `main` (19 December 2026, GitHub Actions CI run 50530338582 on commit 489ab19, which is 690dece on `main` now (history rewritten 21 Dec; commit times match)).
 - Since that run, 19 test files were added for the platform features: `ScheduleWindowTest`, `ScheduleRunnerTest`, `ScheduleServiceTest`, `SchedulesApiTest` and `Migration014Test` (schedules); `WorkingHoursTest`, `AfterHoursServiceTest`, `AfterHoursKeepOnTest`, `AfterHoursFollowupsTest`, `AfterHoursApiTest` and `Migration015Test` (after-hours alerts); `SetupChoicesTest` and `Migration017Test` (the wizard's choices); `SolarMathTest`, `SolarReportTest`, `SolarFollowupsTest`, `SolarApiTest` and `Migration018Test` (solar and the yearly report); and `PlaceMovesTest` (SCRUM-125). Counted in the files on `main` at bb15df9: 104 test files under `tests/` with 810 test methods (`grep -c "public function test"` over every `*Test.php`), against 85 files and 690 methods at 690dece. A method with a data provider runs once per data row, so CI's count of tests is higher than the count of methods.
-- After the platform features and room climate (SCRUM-120 to SCRUM-129) were merged: 1,429 tests, 5,251 assertions, 10 skipped, all passing (21 December 2026, GitHub Actions CI run 50669048743 on `main` at f9e093d). The same totals on `main` at 17e1378, after the audit fixes (PR #112) and before the release for the project show (CI run 50788965281, 21 December 2026): the audit changed CSS, page JavaScript and documents, and added no tests.
+- After the platform features and room climate (SCRUM-120 to SCRUM-129) were merged: 1,429 tests, 5,251 assertions, 10 skipped, all passing (21 December 2026, GitHub Actions CI run 50669048743 on `main` at a7f8dd4, now f9e093d). The same totals on `main` at 17e1378, after the audit fixes (PR #112) and before the release for the project show (CI run 50788965281, 21 December 2026): the audit changed CSS, page JavaScript and documents, and added no tests.
 - With CR-003 (solar and grid): 1,456 tests, 8,557 assertions, 10 skipped, no failures (CI run 50969941080 on c55d2f9, 22 Dec 2026, on `feat/solar-grid-bems`, PR #121). Update this line if tests are added before the hand-in.
 - They run in CI on every pull request, on PHP 8.1 and 8.2 with MariaDB.
 - Every new feature is merged with a regression proof: the new test was shown to fail with the change removed.
@@ -293,7 +293,7 @@ Measured with PCOV by the CI coverage job (CI run 50969941080 on c55d2f9, 22 Dec
 | `RuleService` | 97.78% (44 / 45) |
 | `SavingsCalculator` | 97.51% (196 / 201) |
 
-Before CR-003, on `main` at f9e093d (CI run 50669048743, 21 December 2026), the whole codebase was at 91.19% (4345 / 4765) with `RuleEngine` at 147 / 147; the whole-codebase figure was the same on `main` at 17e1378 (CI run 50788965281). On 19 December 2026, before those features, the whole codebase was at 93.12% (3250 / 3490 lines, 1,087 tests). CI fails a pull request when line coverage drops below 85%, or when `RuleEngine` or `DeviceStateMachine` loses a covered line (`bin/coverage-gate.php`, SCRUM-80). CI also runs PHPStan at level 6 on `src/` and `public/api/`, with no baseline.
+Before CR-003, on `main` at a7f8dd4, now f9e093d (CI run 50669048743, 21 December 2026), the whole codebase was at 91.19% (4345 / 4765) with `RuleEngine` at 147 / 147; the whole-codebase figure was the same on `main` at 17e1378 (CI run 50788965281). On 19 December 2026, before those features, the whole codebase was at 93.12% (3250 / 3490 lines, 1,087 tests). CI fails a pull request when line coverage drops below 85%, or when `RuleEngine` or `DeviceStateMachine` loses a covered line (`bin/coverage-gate.php`, SCRUM-80). CI also runs PHPStan at level 6 on `src/` and `public/api/`, with no baseline.
 
 NFR-06 is met: the rule engine and state machine are well above 80%.
 
