@@ -229,18 +229,20 @@ something. Rules run in priority order, 1 first.
 
 ![Rules, with Add rule boxed](user-manual/17-rules.png)
 
-The 8 rules that come with EcoSync:
+The 10 rules that come with EcoSync:
 
 | Priority | Rule | What it does |
 |---|---|---|
 | 1 | Pause EV chargers at high carbon | Stops charging while the grid is dirtiest |
 | 2 | Raise AC setpoint at high carbon | Sets the ACs 2 °C warmer while the grid is dirtiest |
+| 2 | Keep peak grid use under the limit | Pauses EV chargers in the peak hours when the grid draw is over the place's limit |
 | 3 | Lights off in empty zones | Lights off after a room has been empty for 30 minutes |
 | 4 | Start delayed heavy loads at high solar | Runs waiting heavy loads when the sun is strong |
 | 5 | Lights on when a zone fills | Switches back on the lights rule 3 switched off |
 | 6 | Resume EV chargers when carbon is normal | Restarts the chargers rule 1 paused |
 | 7 | Restore AC setpoint when carbon is normal | Puts the ACs back to 24 °C |
 | 8 | AC on when an occupied room is hot | Turns the AC on in a room in use when it is 28 °C or more outside |
+| 9 | Run EV chargers on surplus solar | Restarts paused chargers when the place's own solar can run them |
 
 To add a rule:
 
