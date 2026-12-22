@@ -71,6 +71,8 @@
     });
   }
 
+  // Pages that load first in a visitor's eye (landing page, Eco Board) carry the button in their markup, so
+  // the header never re-lays out; on the other pages it is added here.
   function addButtons() {
     document.querySelectorAll('.theme-toggle').forEach(function (theme) {
       if (theme.previousElementSibling && theme.previousElementSibling.classList.contains('motion-toggle')) return;
@@ -79,6 +81,11 @@
       button.className = 'icon-btn motion-toggle';
       button.appendChild(icon('i-pause', 'M9 6v12M15 6v12'));
       button.appendChild(icon('i-play', 'M8 5.5v13l10.5-6.5z'));
+      theme.parentNode.insertBefore(button, theme);
+    });
+    document.querySelectorAll('.motion-toggle').forEach(function (button) {
+      if (button.dataset.bound) return;
+      button.dataset.bound = '1';
       button.addEventListener('click', function () {
         try {
           localStorage.setItem(KEY, enabled() ? 'off' : 'on');
@@ -90,7 +97,6 @@
         syncButtons();
         document.dispatchEvent(new Event('motionchange'));
       });
-      theme.parentNode.insertBefore(button, theme);
     });
     syncButtons();
   }
@@ -109,23 +115,29 @@
   function reveal() {
     var blocks = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
     if (!blocks.length || !enabled() || !('IntersectionObserver' in window)) return;
-    var fold = window.innerHeight;
-    var waiting = blocks.filter(function (el) { return el.getBoundingClientRect().top > fold; });
-    // Siblings in one group rise one after another (the stagger), set through the CSSOM.
-    waiting.forEach(function (el) {
-      var group = el.parentElement ? Array.prototype.filter.call(el.parentElement.children, function (c) { return c.classList.contains('reveal'); }) : [el];
-      el.style.setProperty('--i', String(Math.max(0, group.indexOf(el))));
-      el.classList.add('reveal-wait');
-    });
+    var waiting = [];
+    // The observer's first answer says which blocks start off screen: only those wait (they are not seen,
+    // so hiding them never flashes), and no layout is forced to find out.
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
+        var el = e.target;
+        if (!el.dataset.revealSeen) {
+          el.dataset.revealSeen = '1';
+          if (e.isIntersecting) { io.unobserve(el); return; }
+          // Siblings in one group rise one after another (the stagger), set through the CSSOM.
+          var group = Array.prototype.filter.call(el.parentElement ? el.parentElement.children : [el], function (c) { return c.classList.contains('reveal'); });
+          el.style.setProperty('--i', String(Math.max(0, group.indexOf(el))));
+          el.classList.add('reveal-wait');
+          waiting.push(el);
+          return;
+        }
         if (!e.isIntersecting) return;
-        e.target.classList.remove('reveal-wait');
-        e.target.dispatchEvent(new Event('revealed'));
-        io.unobserve(e.target);
+        el.classList.remove('reveal-wait');
+        el.dispatchEvent(new Event('revealed'));
+        io.unobserve(el);
       });
     }, { rootMargin: '0px 0px -8% 0px' });
-    waiting.forEach(function (el) { io.observe(el); });
+    blocks.forEach(function (el) { io.observe(el); });
     // In print every block shows (app.css), and nothing waits after printing.
     window.addEventListener('beforeprint', function () {
       waiting.forEach(function (el) { el.classList.remove('reveal-wait'); });
