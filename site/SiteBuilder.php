@@ -58,7 +58,7 @@ final class SiteBuilder
         'alerts.html' => 'The alerts and activity feed for the recorded day: every rule decision and manual change with its time.',
         'planner.html' => 'The EcoSync what-if planner: tick rules, pick a kind of day, and see what they would save before turning them on.',
         'rules.html' => 'The eight EcoSync rules in priority order, each written as one sentence.',
-        'login.html' => 'Log in to the EcoSync demo with the account you made here, or continue with the demo account.',
+        'login.html' => 'Sign in to the EcoSync demo with the account you made here, or continue with the demo account.',
         'signup.html' => 'Make a demo account for EcoSync. It stays in your browser: nothing is sent anywhere.',
         'setup.html' => 'Set up your own home, office or building in the EcoSync demo: rooms, appliances and an energy estimate.',
         'monthly.html' => 'The EcoSync monthly summary, built from the recorded day: energy, CO2, money and the split per device.',
@@ -91,7 +91,7 @@ final class SiteBuilder
      */
     private const DEMO_PAGE_NOTES = [
         'signup.html' => 'Demo: your account is approved at once and kept in this browser only. In the real app a Super Admin approves new accounts. Do not use a real password here.',
-        'login.html' => 'Demo: log in with an account you made on this site, in this browser. Nothing is sent anywhere.',
+        'login.html' => 'Demo: sign in with an account you made on this site, in this browser. Nothing is sent anywhere.',
         'setup.html' => 'Demo: your place is saved in this browser only. Its devices have no sensors, so they show on the dashboard without energy readings.',
         'monthly.html' => 'Demo: this month is built from the recorded day, the one day the online demo holds, so it is the only day with energy. Your switches are not counted.',
         'yearly.html' => 'Demo: this year is built from the recorded day, the one day the online demo holds, so only December has energy. Your switches are not counted.',
