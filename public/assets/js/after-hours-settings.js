@@ -42,6 +42,7 @@
       input.disabled = true;
       try {
         await Api.put(`api/after-hours.php?device_id=${device.id}`, { auto_off: input.checked });
+        device.auto_off_after_hours = input.checked; // kept when another floor is shown and this one again
         showMessage(`${device.name}: ${input.checked ? 'switched off' : 'left on'} when nobody answers.`, false);
       } catch (error) {
         input.checked = !input.checked;
@@ -64,11 +65,17 @@
     $('after-hours-own').textContent = current.own_hours
       ? 'This place has its own working hours.'
       : 'This place uses the default working hours from the settings until you save its own.';
-    const list = $('auto-off-list');
-    list.replaceChildren();
-    if (current.devices.length === 0) list.append(el('li', 'muted', 'No devices in this place yet.'));
-    else list.append(...current.devices.map((d) => deviceRow(d, current.can_manage)));
+    showDevices();
   }
+
+  function showDevices() {
+    if (!current) return;
+    const devices = current.devices.filter((d) => Floors.includes(d.zone)); // the floor picker (floors.js)
+    $('auto-off-list').replaceChildren(...(devices.length === 0
+      ? [el('li', 'muted', 'No devices here yet.')]
+      : devices.map((d) => deviceRow(d, current.can_manage))));
+  }
+  document.addEventListener('ecosync:floor', showDevices);
 
   $('after-hours-form').addEventListener('submit', async (event) => {
     event.preventDefault();

@@ -10,10 +10,11 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261224">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261225">
   <script src="assets/js/api.js" defer></script>
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
+  <script src="assets/js/floors.js" defer></script>
   <script src="assets/js/zones.js" defer></script>
   <script src="assets/js/solar-settings.js" defer></script>
   <script src="assets/js/sensor-keys.js" defer></script>
@@ -55,6 +56,8 @@
     <h1>Rooms and devices</h1>
     <p class="message" id="message" role="status" hidden></p>
 
+    <div class="floors" id="floors" role="group" aria-label="Floor" hidden></div>
+
     <section class="panel" aria-labelledby="zones-title">
       <div class="panel-head">
         <h2 id="zones-title">Rooms</h2>
@@ -79,6 +82,7 @@
               <option value="LAB">Lab</option>
               <option value="OFFICE">Office</option>
               <option value="HOME_ROOM">Home room</option>
+              <option value="COMMON">Common area</option>
               <option value="EV_BAY">EV bay</option>
             </select>
           </div>

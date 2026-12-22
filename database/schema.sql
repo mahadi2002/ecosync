@@ -183,7 +183,7 @@ CREATE TABLE zones (
     unit_id          INT UNSIGNED NULL DEFAULT NULL,
     name             VARCHAR(100) NOT NULL,
     floor            VARCHAR(20)  NOT NULL,
-    type             ENUM('CLASSROOM', 'LAB', 'OFFICE', 'HOME_ROOM', 'EV_BAY') NOT NULL,
+    type             ENUM('CLASSROOM', 'LAB', 'OFFICE', 'HOME_ROOM', 'EV_BAY', 'COMMON') NOT NULL,
     description      TEXT NULL,
     occupied         TINYINT(1) NOT NULL DEFAULT 0,
     last_occupied_at DATETIME NULL DEFAULT NULL,

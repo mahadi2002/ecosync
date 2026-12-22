@@ -9,14 +9,31 @@ START TRANSACTION;
 SET @site := (SELECT MIN(id) FROM sites);
 -- The pilot floor's solar, battery and peak limit, scaled to the building (modelled); your own values are kept.
 INSERT INTO scenarios (name, csv_path) SELECT 'UIU building', 'uiu-building.csv' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM scenarios WHERE csv_path = 'uiu-building.csv');
+UPDATE floors SET label = 'Ground floor' WHERE site_id = @site AND sort_order = 0 AND label = 'Floor 0';
 UPDATE sites SET solar_kw = 200, battery_kwh = 200, peak_grid_limit_kw = 60 WHERE id = @site AND solar_kw = 30 AND battery_kwh = 15 AND peak_grid_limit_kw = 6;
 
--- Ground floor: 6 rooms
+-- Basement: 1 rooms and areas
+INSERT INTO floors (site_id, label, sort_order) SELECT @site, 'Basement', -1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM floors WHERE site_id = @site AND sort_order = -1);
+SET @floor := (SELECT MIN(id) FROM floors WHERE site_id = @site AND sort_order = -1);
+INSERT INTO units (floor_id, site_id, name, type) SELECT @floor, @site, 'Basement', 'OTHER' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM units WHERE floor_id = @floor);
+SET @unit := (SELECT MIN(id) FROM units WHERE floor_id = @floor);
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Underground Parking', 'Basement', 'COMMON', 'Car parking in the basement', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Underground Parking');
+SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Underground Parking');
+INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
+SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
+  SELECT 'Lights-Parking (60)' AS name, 'LIGHTING' AS category, 1200 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'Exhaust fans-Parking (8)' AS name, 'FAN' AS category, 3000 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'CC camera-Parking (12)' AS name, 'IT_LOAD' AS category, 60 AS watt, NULL AS setpoint, 1 AS critical, 'ON' AS state
+) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
+INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '07:00', '21:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Lights-Parking (60)') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
+INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '07:30', '19:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Exhaust fans-Parking (8)') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
+
+-- Ground floor: 10 rooms and areas
 INSERT INTO floors (site_id, label, sort_order) SELECT @site, 'Ground floor', 0 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM floors WHERE site_id = @site AND sort_order = 0);
 SET @floor := (SELECT MIN(id) FROM floors WHERE site_id = @site AND sort_order = 0);
 INSERT INTO units (floor_id, site_id, name, type) SELECT @floor, @site, 'Ground floor', 'OTHER' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM units WHERE floor_id = @floor);
 SET @unit := (SELECT MIN(id) FROM units WHERE floor_id = @floor);
-INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Canteen', '0', 'OFFICE', 'Main canteen with three vendors, Ground floor', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Canteen');
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Canteen', '0', 'COMMON', 'Main canteen with three vendors, Ground floor', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Canteen');
 SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Canteen');
 INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
 SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
@@ -33,7 +50,7 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
   UNION ALL SELECT 'Kitchen-Canteen' AS name, 'KITCHEN' AS category, 6000 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
 ) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '11:00', '15:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Kitchen-Canteen') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
-INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Shaheed Irfan Library', '0', 'OFFICE', 'Central library, Ground floor', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Shaheed Irfan Library');
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Shaheed Irfan Library', '0', 'COMMON', 'Central library, Ground floor', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Shaheed Irfan Library');
 SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Shaheed Irfan Library');
 INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
 SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
@@ -65,7 +82,7 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
   UNION ALL SELECT 'Smart board-G001' AS name, 'IT_LOAD' AS category, 150 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
 ) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '09:00', '17:30' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Computer-G001', 'Projector-G001', 'Smart board-G001') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
-INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Bookshop', '0', 'OFFICE', 'Bookshop, Ground floor', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Bookshop');
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Bookshop', '0', 'COMMON', 'Bookshop, Ground floor', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Bookshop');
 SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Bookshop');
 INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
 SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
@@ -89,7 +106,7 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
   UNION ALL SELECT 'CC camera-Accounts (2)' AS name, 'IT_LOAD' AS category, 10 AS watt, NULL AS setpoint, 1 AS critical, 'ON' AS state
 ) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '09:00', '17:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Computers-Accounts (8)') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
-INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Unimart', '0', 'OFFICE', 'Shop, Ground floor', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Unimart');
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Unimart', '0', 'COMMON', 'Shop, Ground floor', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Unimart');
 SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Unimart');
 INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
 SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
@@ -99,7 +116,43 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
   UNION ALL SELECT 'CC camera-Unimart (4)' AS name, 'IT_LOAD' AS category, 20 AS watt, NULL AS setpoint, 1 AS critical, 'ON' AS state
   UNION ALL SELECT 'Fridges-Unimart (4)' AS name, 'REFRIGERATION' AS category, 800 AS watt, NULL AS setpoint, 1 AS critical, 'ON' AS state
 ) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
-INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Ground floor corridor', '0', 'OFFICE', 'Corridor and lobby: shared lights, CC cameras and two 44-inch TVs', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Ground floor corridor');
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Bike Parking', '0', 'COMMON', 'Bicycle and motorbike parking, Ground floor', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Bike Parking');
+SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Bike Parking');
+INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
+SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
+  SELECT 'Lights-Bike parking (12)' AS name, 'LIGHTING' AS category, 240 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'CC camera-Bike parking (4)' AS name, 'IT_LOAD' AS category, 20 AS watt, NULL AS setpoint, 1 AS critical, 'ON' AS state
+) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
+INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '07:00', '21:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Lights-Bike parking (12)') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Gymnasium', '0', 'COMMON', 'Gym for students, Ground floor', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Gymnasium');
+SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Gymnasium');
+INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
+SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
+  SELECT 'Lights-Gym (16)' AS name, 'LIGHTING' AS category, 320 AS watt, NULL AS setpoint, 0 AS critical, 'ON' AS state
+  UNION ALL SELECT 'Fans-Gym (8)' AS name, 'FAN' AS category, 600 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'AC-Gym-1' AS name, 'HVAC' AS category, 2400 AS watt, 24.0 AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'AC-Gym-2' AS name, 'HVAC' AS category, 2400 AS watt, 24.0 AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'AC-Gym-3' AS name, 'HVAC' AS category, 2400 AS watt, 24.0 AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'AC-Gym-4' AS name, 'HVAC' AS category, 2400 AS watt, 24.0 AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'Treadmills-Gym (6)' AS name, 'OTHER' AS category, 4500 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'TV-Gym' AS name, 'ENTERTAINMENT' AS category, 80 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'CC camera-Gym (2)' AS name, 'IT_LOAD' AS category, 10 AS watt, NULL AS setpoint, 1 AS critical, 'ON' AS state
+) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
+INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '15:00', '18:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Treadmills-Gym (6)') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
+INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '09:00', '18:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('TV-Gym') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Indoor Games Room', '0', 'COMMON', 'Indoor games room, Ground floor', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Indoor Games Room');
+SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Indoor Games Room');
+INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
+SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
+  SELECT 'Lights-Games (12)' AS name, 'LIGHTING' AS category, 240 AS watt, NULL AS setpoint, 0 AS critical, 'ON' AS state
+  UNION ALL SELECT 'Fans-Games (6)' AS name, 'FAN' AS category, 450 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'AC-Games-1' AS name, 'HVAC' AS category, 1800 AS watt, 24.0 AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'AC-Games-2' AS name, 'HVAC' AS category, 1800 AS watt, 24.0 AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'TV-Games' AS name, 'ENTERTAINMENT' AS category, 80 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'CC camera-Games (2)' AS name, 'IT_LOAD' AS category, 10 AS watt, NULL AS setpoint, 1 AS critical, 'ON' AS state
+) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
+INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '10:00', '18:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('TV-Games') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Ground floor corridor', '0', 'COMMON', 'Corridor and lobby: shared lights, CC cameras and two 44-inch TVs', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Ground floor corridor');
 SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Ground floor corridor');
 INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
 SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
@@ -111,7 +164,7 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '07:30', '20:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Corridor lights-F0 (24)') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '08:00', '18:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('TV 44-inch-F0-1', 'TV 44-inch-F0-2') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 
--- Floor 1: 19 rooms
+-- Floor 1: 20 rooms and areas
 INSERT INTO floors (site_id, label, sort_order) SELECT @site, 'Floor 1', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM floors WHERE site_id = @site AND sort_order = 1);
 SET @floor := (SELECT MIN(id) FROM floors WHERE site_id = @site AND sort_order = 1);
 INSERT INTO units (floor_id, site_id, name, type) SELECT @floor, @site, 'Floor 1', 'OTHER' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM units WHERE floor_id = @floor);
@@ -368,7 +421,7 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
   UNION ALL SELECT 'Smart board-Admission' AS name, 'IT_LOAD' AS category, 150 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
 ) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '09:00', '17:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Computer-Admission', 'Projector-Admission', 'Smart board-Admission') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
-INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Coffee Shop', '1', 'OFFICE', 'Coffee shop, 1st floor', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Coffee Shop');
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Coffee Shop', '1', 'COMMON', 'Coffee shop, 1st floor', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Coffee Shop');
 SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Coffee Shop');
 INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
 SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
@@ -380,7 +433,7 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
   UNION ALL SELECT 'Coffee machine' AS name, 'KITCHEN' AS category, 800 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
 ) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '09:00', '17:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Coffee machine') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
-INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Floor 1 corridor', '1', 'OFFICE', 'Corridor and lobby: shared lights, CC cameras and two 44-inch TVs', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Floor 1 corridor');
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Floor 1 corridor', '1', 'COMMON', 'Corridor and lobby: shared lights, CC cameras and two 44-inch TVs', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Floor 1 corridor');
 SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Floor 1 corridor');
 INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
 SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
@@ -392,7 +445,7 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '07:30', '20:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Corridor lights-F1 (24)') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '08:00', '18:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('TV 44-inch-F1-1', 'TV 44-inch-F1-2') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 
--- Floor 2: 20 rooms
+-- Floor 2: 21 rooms and areas
 INSERT INTO floors (site_id, label, sort_order) SELECT @site, 'Floor 2', 2 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM floors WHERE site_id = @site AND sort_order = 2);
 SET @floor := (SELECT MIN(id) FROM floors WHERE site_id = @site AND sort_order = 2);
 INSERT INTO units (floor_id, site_id, name, type) SELECT @floor, @site, 'Floor 2', 'OTHER' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM units WHERE floor_id = @floor);
@@ -678,7 +731,7 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
   UNION ALL SELECT 'Smart board-232' AS name, 'IT_LOAD' AS category, 150 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
 ) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '08:30', '17:30' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Computer-232', 'Projector-232', 'Smart board-232') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
-INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Floor 2 corridor', '2', 'OFFICE', 'Corridor and lobby: shared lights, CC cameras and two 44-inch TVs', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Floor 2 corridor');
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Floor 2 corridor', '2', 'COMMON', 'Corridor and lobby: shared lights, CC cameras and two 44-inch TVs', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Floor 2 corridor');
 SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Floor 2 corridor');
 INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
 SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
@@ -690,11 +743,59 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '07:30', '20:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Corridor lights-F2 (24)') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '08:00', '18:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('TV 44-inch-F2-1', 'TV 44-inch-F2-2') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 
--- Floor 3: 20 rooms
+-- Floor 3: 23 rooms and areas
 INSERT INTO floors (site_id, label, sort_order) SELECT @site, 'Floor 3', 3 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM floors WHERE site_id = @site AND sort_order = 3);
 SET @floor := (SELECT MIN(id) FROM floors WHERE site_id = @site AND sort_order = 3);
 INSERT INTO units (floor_id, site_id, name, type) SELECT @floor, @site, 'Floor 3', 'OTHER' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM units WHERE floor_id = @floor);
 SET @unit := (SELECT MIN(id) FROM units WHERE floor_id = @floor);
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Lab 4', '3', 'LAB', 'Computer lab', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Lab 4');
+SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Lab 4');
+INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
+SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
+  SELECT 'Fans-Lab4 (6)' AS name, 'FAN' AS category, 450 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'AC-Lab4-2' AS name, 'HVAC' AS category, 1800 AS watt, 24.0 AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'Computer-Lab4' AS name, 'IT_LOAD' AS category, 200 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'CC camera-Lab4' AS name, 'IT_LOAD' AS category, 5 AS watt, NULL AS setpoint, 1 AS critical, 'ON' AS state
+  UNION ALL SELECT 'Projector-Lab4' AS name, 'IT_LOAD' AS category, 300 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'Smart board-Lab4' AS name, 'IT_LOAD' AS category, 150 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
+INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '08:30', '16:30' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Computer-Lab4', 'Projector-Lab4', 'Smart board-Lab4') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Faculty Office', '3', 'OFFICE', 'Faculty office', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Faculty Office');
+SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Faculty Office');
+INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
+SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
+  SELECT 'Fans-Faculty (6)' AS name, 'FAN' AS category, 450 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'AC-Faculty-2' AS name, 'HVAC' AS category, 1800 AS watt, 24.0 AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'Computer-Faculty' AS name, 'IT_LOAD' AS category, 200 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'CC camera-Faculty' AS name, 'IT_LOAD' AS category, 5 AS watt, NULL AS setpoint, 1 AS critical, 'ON' AS state
+  UNION ALL SELECT 'Projector-Faculty' AS name, 'IT_LOAD' AS category, 300 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'Smart board-Faculty' AS name, 'IT_LOAD' AS category, 150 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
+INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '09:00', '17:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Computer-Faculty', 'Projector-Faculty', 'Smart board-Faculty') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Room 301', '3', 'CLASSROOM', 'Classroom', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Room 301');
+SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Room 301');
+INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
+SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
+  SELECT 'Fans-301 (6)' AS name, 'FAN' AS category, 450 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'AC-301-2' AS name, 'HVAC' AS category, 1800 AS watt, 24.0 AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'Computer-301' AS name, 'IT_LOAD' AS category, 200 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'CC camera-301' AS name, 'IT_LOAD' AS category, 5 AS watt, NULL AS setpoint, 1 AS critical, 'ON' AS state
+  UNION ALL SELECT 'Projector-301' AS name, 'IT_LOAD' AS category, 300 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'Smart board-301' AS name, 'IT_LOAD' AS category, 150 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
+INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '08:30', '16:30' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Computer-301', 'Projector-301', 'Smart board-301') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Room 302', '3', 'CLASSROOM', 'Classroom', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Room 302');
+SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Room 302');
+INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
+SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
+  SELECT 'Fans-302 (6)' AS name, 'FAN' AS category, 450 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'AC-302-2' AS name, 'HVAC' AS category, 1800 AS watt, 24.0 AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'Computer-302' AS name, 'IT_LOAD' AS category, 200 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'CC camera-302' AS name, 'IT_LOAD' AS category, 5 AS watt, NULL AS setpoint, 1 AS critical, 'ON' AS state
+  UNION ALL SELECT 'Projector-302' AS name, 'IT_LOAD' AS category, 300 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'Smart board-302' AS name, 'IT_LOAD' AS category, 150 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
+INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '08:30', '16:30' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Computer-302', 'Projector-302', 'Smart board-302') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Room 303', '3', 'CLASSROOM', 'Classroom, from the published class routine', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Room 303');
 SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Room 303');
 INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
@@ -949,7 +1050,7 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
   UNION ALL SELECT 'Smart board-337' AS name, 'IT_LOAD' AS category, 150 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
 ) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '09:00', '17:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Computer-337', 'Projector-337', 'Smart board-337') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
-INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Floor 3 corridor', '3', 'OFFICE', 'Corridor and lobby: shared lights, CC cameras and two 44-inch TVs', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Floor 3 corridor');
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Floor 3 corridor', '3', 'COMMON', 'Corridor and lobby: shared lights, CC cameras and two 44-inch TVs', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Floor 3 corridor');
 SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Floor 3 corridor');
 INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
 SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
@@ -961,7 +1062,7 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '07:30', '20:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Corridor lights-F3 (24)') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '08:00', '18:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('TV 44-inch-F3-1', 'TV 44-inch-F3-2') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 
--- Floor 4: 22 rooms
+-- Floor 4: 23 rooms and areas
 INSERT INTO floors (site_id, label, sort_order) SELECT @site, 'Floor 4', 4 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM floors WHERE site_id = @site AND sort_order = 4);
 SET @floor := (SELECT MIN(id) FROM floors WHERE site_id = @site AND sort_order = 4);
 INSERT INTO units (floor_id, site_id, name, type) SELECT @floor, @site, 'Floor 4', 'OTHER' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM units WHERE floor_id = @floor);
@@ -1278,7 +1379,7 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
   UNION ALL SELECT 'Smart board-430' AS name, 'IT_LOAD' AS category, 150 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
 ) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '09:00', '17:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Computer-430', 'Projector-430', 'Smart board-430') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
-INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Floor 4 corridor', '4', 'OFFICE', 'Corridor and lobby: shared lights, CC cameras and two 44-inch TVs', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Floor 4 corridor');
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Floor 4 corridor', '4', 'COMMON', 'Corridor and lobby: shared lights, CC cameras and two 44-inch TVs', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Floor 4 corridor');
 SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Floor 4 corridor');
 INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
 SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
@@ -1290,7 +1391,7 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '07:30', '20:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Corridor lights-F4 (24)') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '08:00', '18:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('TV 44-inch-F4-1', 'TV 44-inch-F4-2') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 
--- Floor 5: 21 rooms
+-- Floor 5: 22 rooms and areas
 INSERT INTO floors (site_id, label, sort_order) SELECT @site, 'Floor 5', 5 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM floors WHERE site_id = @site AND sort_order = 5);
 SET @floor := (SELECT MIN(id) FROM floors WHERE site_id = @site AND sort_order = 5);
 INSERT INTO units (floor_id, site_id, name, type) SELECT @floor, @site, 'Floor 5', 'OTHER' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM units WHERE floor_id = @floor);
@@ -1605,7 +1706,7 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
   UNION ALL SELECT 'Smart board-537' AS name, 'IT_LOAD' AS category, 150 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
 ) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '09:00', '17:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Computer-537', 'Projector-537', 'Smart board-537') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
-INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Floor 5 corridor', '5', 'OFFICE', 'Corridor and lobby: shared lights, CC cameras and two 44-inch TVs', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Floor 5 corridor');
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Floor 5 corridor', '5', 'COMMON', 'Corridor and lobby: shared lights, CC cameras and two 44-inch TVs', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Floor 5 corridor');
 SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Floor 5 corridor');
 INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
 SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
@@ -1617,7 +1718,7 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '07:30', '20:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Corridor lights-F5 (24)') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '08:00', '18:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('TV 44-inch-F5-1', 'TV 44-inch-F5-2') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 
--- Floor 6: 10 rooms
+-- Floor 6: 11 rooms and areas
 INSERT INTO floors (site_id, label, sort_order) SELECT @site, 'Floor 6', 6 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM floors WHERE site_id = @site AND sort_order = 6);
 SET @floor := (SELECT MIN(id) FROM floors WHERE site_id = @site AND sort_order = 6);
 INSERT INTO units (floor_id, site_id, name, type) SELECT @floor, @site, 'Floor 6', 'OTHER' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM units WHERE floor_id = @floor);
@@ -1763,7 +1864,7 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
   UNION ALL SELECT 'Smart board-612' AS name, 'IT_LOAD' AS category, 150 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
 ) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '09:00', '17:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Computer-612', 'Projector-612', 'Smart board-612') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
-INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Floor 6 corridor', '6', 'OFFICE', 'Corridor and lobby: shared lights, CC cameras and two 44-inch TVs', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Floor 6 corridor');
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Floor 6 corridor', '6', 'COMMON', 'Corridor and lobby: shared lights, CC cameras and two 44-inch TVs', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Floor 6 corridor');
 SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Floor 6 corridor');
 INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
 SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
@@ -1775,7 +1876,7 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '07:30', '20:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Corridor lights-F6 (24)') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '08:00', '18:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('TV 44-inch-F6-1', 'TV 44-inch-F6-2') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 
--- Floor 7: 16 rooms
+-- Floor 7: 17 rooms and areas
 INSERT INTO floors (site_id, label, sort_order) SELECT @site, 'Floor 7', 7 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM floors WHERE site_id = @site AND sort_order = 7);
 SET @floor := (SELECT MIN(id) FROM floors WHERE site_id = @site AND sort_order = 7);
 INSERT INTO units (floor_id, site_id, name, type) SELECT @floor, @site, 'Floor 7', 'OTHER' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM units WHERE floor_id = @floor);
@@ -2002,7 +2103,7 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
   UNION ALL SELECT 'Projector-732' AS name, 'IT_LOAD' AS category, 300 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
   UNION ALL SELECT 'Smart board-732' AS name, 'IT_LOAD' AS category, 150 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
 ) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
-INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Floor 7 corridor', '7', 'OFFICE', 'Corridor and lobby: shared lights, CC cameras and two 44-inch TVs', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Floor 7 corridor');
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Floor 7 corridor', '7', 'COMMON', 'Corridor and lobby: shared lights, CC cameras and two 44-inch TVs', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Floor 7 corridor');
 SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Floor 7 corridor');
 INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
 SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
@@ -2014,7 +2115,7 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '07:30', '20:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Corridor lights-F7 (24)') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '08:00', '18:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('TV 44-inch-F7-1', 'TV 44-inch-F7-2') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 
--- Floor 8: 8 rooms
+-- Floor 8: 9 rooms and areas
 INSERT INTO floors (site_id, label, sort_order) SELECT @site, 'Floor 8', 8 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM floors WHERE site_id = @site AND sort_order = 8);
 SET @floor := (SELECT MIN(id) FROM floors WHERE site_id = @site AND sort_order = 8);
 INSERT INTO units (floor_id, site_id, name, type) SELECT @floor, @site, 'Floor 8', 'OTHER' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM units WHERE floor_id = @floor);
@@ -2133,7 +2234,7 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
   UNION ALL SELECT 'PCs-827 (36)' AS name, 'IT_LOAD' AS category, 7200 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
 ) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '14:00', '16:30' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Computer-827', 'Projector-827', 'Smart board-827', 'PCs-827 (36)') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
-INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Floor 8 corridor', '8', 'OFFICE', 'Corridor and lobby: shared lights, CC cameras and two 44-inch TVs', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Floor 8 corridor');
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Floor 8 corridor', '8', 'COMMON', 'Corridor and lobby: shared lights, CC cameras and two 44-inch TVs', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Floor 8 corridor');
 SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Floor 8 corridor');
 INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
 SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
@@ -2145,7 +2246,7 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '07:30', '20:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Corridor lights-F8 (24)') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '08:00', '18:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('TV 44-inch-F8-1', 'TV 44-inch-F8-2') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 
--- Floor 9: 3 rooms
+-- Floor 9: 4 rooms and areas
 INSERT INTO floors (site_id, label, sort_order) SELECT @site, 'Floor 9', 9 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM floors WHERE site_id = @site AND sort_order = 9);
 SET @floor := (SELECT MIN(id) FROM floors WHERE site_id = @site AND sort_order = 9);
 INSERT INTO units (floor_id, site_id, name, type) SELECT @floor, @site, 'Floor 9', 'OTHER' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM units WHERE floor_id = @floor);
@@ -2192,7 +2293,7 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
   UNION ALL SELECT 'Smart board-927' AS name, 'IT_LOAD' AS category, 150 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
   UNION ALL SELECT 'PCs-927 (36)' AS name, 'IT_LOAD' AS category, 7200 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
 ) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
-INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Floor 9 corridor', '9', 'OFFICE', 'Corridor and lobby: shared lights, CC cameras and two 44-inch TVs', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Floor 9 corridor');
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Floor 9 corridor', '9', 'COMMON', 'Corridor and lobby: shared lights, CC cameras and two 44-inch TVs', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Floor 9 corridor');
 SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Floor 9 corridor');
 INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
 SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
@@ -2204,7 +2305,7 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '07:30', '20:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Corridor lights-F9 (24)') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '08:00', '18:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('TV 44-inch-F9-1', 'TV 44-inch-F9-2') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 
--- Floor 10: 1 rooms
+-- Floor 10: 2 rooms and areas
 INSERT INTO floors (site_id, label, sort_order) SELECT @site, 'Floor 10', 10 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM floors WHERE site_id = @site AND sort_order = 10);
 SET @floor := (SELECT MIN(id) FROM floors WHERE site_id = @site AND sort_order = 10);
 INSERT INTO units (floor_id, site_id, name, type) SELECT @floor, @site, 'Floor 10', 'OTHER' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM units WHERE floor_id = @floor);
@@ -2223,7 +2324,7 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
   UNION ALL SELECT 'Smart board-1001' AS name, 'IT_LOAD' AS category, 150 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
 ) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '09:00', '17:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Computer-1001', 'Projector-1001', 'Smart board-1001') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
-INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Floor 10 corridor', '10', 'OFFICE', 'Corridor and lobby: shared lights, CC cameras and two 44-inch TVs', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Floor 10 corridor');
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Floor 10 corridor', '10', 'COMMON', 'Corridor and lobby: shared lights, CC cameras and two 44-inch TVs', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Floor 10 corridor');
 SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Floor 10 corridor');
 INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
 SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
@@ -2235,12 +2336,12 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '07:30', '20:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Corridor lights-F10 (24)') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '08:00', '18:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('TV 44-inch-F10-1', 'TV 44-inch-F10-2') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 
--- Floor 11: 0 rooms
+-- Floor 11: 1 rooms and areas
 INSERT INTO floors (site_id, label, sort_order) SELECT @site, 'Floor 11', 11 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM floors WHERE site_id = @site AND sort_order = 11);
 SET @floor := (SELECT MIN(id) FROM floors WHERE site_id = @site AND sort_order = 11);
 INSERT INTO units (floor_id, site_id, name, type) SELECT @floor, @site, 'Floor 11', 'OTHER' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM units WHERE floor_id = @floor);
 SET @unit := (SELECT MIN(id) FROM units WHERE floor_id = @floor);
-INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Floor 11 corridor', '11', 'OFFICE', 'Corridor and lobby: shared lights, CC cameras and two 44-inch TVs', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Floor 11 corridor');
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Floor 11 corridor', '11', 'COMMON', 'Corridor and lobby: shared lights, CC cameras and two 44-inch TVs', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Floor 11 corridor');
 SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Floor 11 corridor');
 INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
 SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
@@ -2251,5 +2352,82 @@ SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 
 ) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '07:30', '20:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Corridor lights-F11 (24)') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '08:00', '18:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('TV 44-inch-F11-1', 'TV 44-inch-F11-2') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
+
+-- Campus grounds: 8 rooms and areas
+INSERT INTO floors (site_id, label, sort_order) SELECT @site, 'Campus grounds', 20 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM floors WHERE site_id = @site AND sort_order = 20);
+SET @floor := (SELECT MIN(id) FROM floors WHERE site_id = @site AND sort_order = 20);
+INSERT INTO units (floor_id, site_id, name, type) SELECT @floor, @site, 'Campus grounds', 'OTHER' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM units WHERE floor_id = @floor);
+SET @unit := (SELECT MIN(id) FROM units WHERE floor_id = @floor);
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Playground', 'Campus grounds', 'COMMON', 'The field in front of the building, 700 x 300 ft, with lampposts around it', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Playground');
+SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Playground');
+INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
+SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
+  SELECT 'Field lampposts (24)' AS name, 'LIGHTING' AS category, 2400 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'CC camera-Playground (6)' AS name, 'IT_LOAD' AS category, 30 AS watt, NULL AS setpoint, 1 AS critical, 'ON' AS state
+) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
+INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', 'DUSK', '23:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Field lampposts (24)') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Campus Road', 'Campus grounds', 'COMMON', 'Campus road and walkways', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Campus Road');
+SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Campus Road');
+INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
+SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
+  SELECT 'Road lampposts (20)' AS name, 'LIGHTING' AS category, 1200 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'CC camera-Road (8)' AS name, 'IT_LOAD' AS category, 40 AS watt, NULL AS setpoint, 1 AS critical, 'ON' AS state
+) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
+INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', 'DUSK', 'DAWN' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Road lampposts (20)') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Main Gate Guard Post', 'Campus grounds', 'COMMON', 'Guard post', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Main Gate Guard Post');
+SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Main Gate Guard Post');
+INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
+SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
+  SELECT 'Lights-Main Gate guard post' AS name, 'LIGHTING' AS category, 40 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'Fan-Main Gate guard post' AS name, 'FAN' AS category, 75 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'CC camera-Main Gate guard post (2)' AS name, 'IT_LOAD' AS category, 10 AS watt, NULL AS setpoint, 1 AS critical, 'ON' AS state
+) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
+INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', 'DUSK', 'DAWN' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Lights-Main Gate guard post') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'East Guard Post', 'Campus grounds', 'COMMON', 'Guard post', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'East Guard Post');
+SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'East Guard Post');
+INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
+SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
+  SELECT 'Lights-East guard post' AS name, 'LIGHTING' AS category, 40 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'Fan-East guard post' AS name, 'FAN' AS category, 75 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'CC camera-East guard post (2)' AS name, 'IT_LOAD' AS category, 10 AS watt, NULL AS setpoint, 1 AS critical, 'ON' AS state
+) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
+INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', 'DUSK', 'DAWN' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Lights-East guard post') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'West Guard Post', 'Campus grounds', 'COMMON', 'Guard post', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'West Guard Post');
+SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'West Guard Post');
+INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
+SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
+  SELECT 'Lights-West guard post' AS name, 'LIGHTING' AS category, 40 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'Fan-West guard post' AS name, 'FAN' AS category, 75 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'CC camera-West guard post (2)' AS name, 'IT_LOAD' AS category, 10 AS watt, NULL AS setpoint, 1 AS critical, 'ON' AS state
+) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
+INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', 'DUSK', 'DAWN' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Lights-West guard post') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Rear Guard Post', 'Campus grounds', 'COMMON', 'Guard post', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Rear Guard Post');
+SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Rear Guard Post');
+INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
+SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
+  SELECT 'Lights-Rear guard post' AS name, 'LIGHTING' AS category, 40 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'Fan-Rear guard post' AS name, 'FAN' AS category, 75 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'CC camera-Rear guard post (2)' AS name, 'IT_LOAD' AS category, 10 AS watt, NULL AS setpoint, 1 AS critical, 'ON' AS state
+) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
+INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', 'DUSK', 'DAWN' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Lights-Rear guard post') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Shuttle and Bus Parking', 'Campus grounds', 'COMMON', 'Parking for the university shuttle and route buses', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Shuttle and Bus Parking');
+SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Shuttle and Bus Parking');
+INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
+SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
+  SELECT 'Lampposts-Bus parking (8)' AS name, 'LIGHTING' AS category, 800 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'CC camera-Bus parking (4)' AS name, 'IT_LOAD' AS category, 20 AS watt, NULL AS setpoint, 1 AS critical, 'ON' AS state
+) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
+INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', 'DUSK', 'DAWN' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Lampposts-Bus parking (8)') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
+INSERT INTO zones (site_id, unit_id, name, floor, type, description, qr_token) SELECT @site, @unit, 'Shuttle Waiting Area', 'Campus grounds', 'COMMON', 'Waiting area for the university shuttle', MD5(CONCAT(UUID(), RAND(), NOW(6))) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM zones WHERE site_id = @site AND name = 'Shuttle Waiting Area');
+SET @zone := (SELECT id FROM zones WHERE site_id = @site AND name = 'Shuttle Waiting Area');
+INSERT INTO devices (zone_id, name, category, rated_watt, watt_source, setpoint_c, priority, safety_critical, state)
+SELECT @zone, n.name, n.category, n.watt, 'TYPICAL', n.setpoint, IF(n.critical, 'HIGH', 'LOW'), n.critical, n.state FROM (
+  SELECT 'Lights-Shuttle (8)' AS name, 'LIGHTING' AS category, 160 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'Fans-Shuttle (4)' AS name, 'FAN' AS category, 300 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'TV 44-inch-Shuttle' AS name, 'ENTERTAINMENT' AS category, 80 AS watt, NULL AS setpoint, 0 AS critical, 'OFF' AS state
+  UNION ALL SELECT 'CC camera-Shuttle (2)' AS name, 'IT_LOAD' AS category, 10 AS watt, NULL AS setpoint, 1 AS critical, 'ON' AS state
+) n WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.zone_id = @zone AND d.name = n.name);
+INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', 'DUSK', '21:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('Lights-Shuttle (8)') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
+INSERT INTO device_schedules (device_id, days, on_at, off_at) SELECT d.id, 'SAT,SUN,MON,TUE,WED', '07:00', '19:00' FROM devices d WHERE d.zone_id = @zone AND d.name IN ('TV 44-inch-Shuttle') AND NOT EXISTS (SELECT 1 FROM device_schedules s WHERE s.device_id = d.id);
 
 COMMIT;

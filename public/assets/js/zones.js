@@ -5,7 +5,7 @@
 // Every check here is for convenience; the server validates again (rated_watt 1-20000, enums, roles).
 const $ = (id) => document.getElementById(id);
 const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin', USER: 'User' };
-const TYPE_NAMES = { CLASSROOM: 'Classroom', LAB: 'Lab', OFFICE: 'Office', HOME_ROOM: 'Home room', EV_BAY: 'EV bay' };
+const TYPE_NAMES = { CLASSROOM: 'Classroom', LAB: 'Lab', OFFICE: 'Office', HOME_ROOM: 'Home room', EV_BAY: 'EV bay', COMMON: 'Common area' };
 const CATEGORY_NAMES = {
   HVAC: 'HVAC',
   LIGHTING: 'Lighting',
@@ -22,6 +22,7 @@ const CATEGORY_NAMES = {
 
 let me = null;
 let zones = [];
+let floorZones = []; // the rooms on screen
 let editingZoneId = null;
 let editingDeviceId = null;
 // SCRUM-105: devices are grouped under their zone. On a phone a group starts folded and each device
@@ -110,7 +111,7 @@ function openZoneForm(zone) {
 }
 
 function renderZones() {
-  $('zone-rows').replaceChildren(...zones.map((zone) => {
+  $('zone-rows').replaceChildren(...floorZones.map((zone) => {
     const actions = el('div', 'row-actions');
     actions.append(button('Edit', 'secondary', `Edit ${zone.name}`, () => openZoneForm(zone)));
     actions.append(button('Devices', 'secondary', `Show devices in ${zone.name}`, () => {
@@ -158,8 +159,8 @@ function renderZones() {
   const filtered = $('zone-filter').value;
   const all = el('option', '', 'All rooms');
   all.value = '';
-  $('zone-filter').replaceChildren(all, ...zoneOptions(zones));
-  $('zone-filter').value = zones.some((zone) => String(zone.id) === filtered) ? filtered : '';
+  $('zone-filter').replaceChildren(all, ...zoneOptions(floorZones));
+  $('zone-filter').value = floorZones.some((zone) => String(zone.id) === filtered) ? filtered : '';
 }
 
 function zoneOptions(list) {
@@ -177,12 +178,21 @@ function deviceRooms(device) {
   return zones.filter((zone) => (device && zone.id === device.zone_id) || zone.can_manage !== false);
 }
 
+// One floor at a time in a large building (floors.js); every room in a small place.
+function showFloor() {
+  floorZones = Floors.filter($('floors'), zones, () => {
+    showFloor();
+    loadDevices().catch((error) => showMessage(error.message, true));
+  });
+  renderZones();
+}
+
 // After a write: a failed reload is shown, never left as an unhandled error.
 const reload = () => loadZones().catch((error) => showMessage(error.message, true));
 
 async function loadZones() {
   zones = await Api.get('api/zones.php');
-  renderZones();
+  showFloor();
   await loadDevices();
 }
 
@@ -207,6 +217,9 @@ $('zone-form').addEventListener('submit', async (event) => {
     : Api.put(`api/zones.php?id=${id}`, body)), `${body.name} was saved.`);
   if (saved) {
     await reload();
+    Floors.showRoom(zones, body.name);
+    showFloor();
+    await loadDevices().catch((error) => showMessage(error.message, true));
     flashRow('zone-rows', body.name);
     closeForm('zone-form', 'zone-add');
   }
@@ -237,7 +250,7 @@ function openDeviceForm(device) {
 }
 
 function groupRow(zoneId, count, rows) {
-  const open = groupOpen.get(zoneId) ?? !PHONE.matches;
+  const open = groupOpen.get(zoneId) ?? !(PHONE.matches || Floors.active());
   const toggle = el('button', 'group-toggle', `${zoneName(zoneId)} (${count} ${count === 1 ? 'device' : 'devices'})`);
   toggle.type = 'button';
   toggle.setAttribute('aria-expanded', String(open));
@@ -318,7 +331,9 @@ function renderDevices(devices) {
 
 async function loadDevices() {
   const zoneId = $('zone-filter').value;
-  renderDevices(await Api.get(zoneId ? `api/devices.php?zone_id=${encodeURIComponent(zoneId)}` : 'api/devices.php'));
+  const devices = await Api.get(zoneId ? `api/devices.php?zone_id=${encodeURIComponent(zoneId)}` : 'api/devices.php');
+  const ids = new Set(floorZones.map((zone) => zone.id));
+  renderDevices(floorZones.length === zones.length ? devices : devices.filter((device) => ids.has(device.zone_id)));
 }
 
 $('zone-filter').addEventListener('change', () => loadDevices().catch((error) => showMessage(error.message, true)));

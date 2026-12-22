@@ -978,3 +978,21 @@ tr.idle td { color: var(--text-3); }
 .step-back { animation: step-from-left var(--dur-ui) var(--ease-out) both; }
 /* Row actions in a table cell stay on one line on wider screens (Delete no longer drops under Edit). */
 @media (min-width: 561px) { td .row-actions { flex-wrap: nowrap; } td:has(> .row-actions) { white-space: nowrap; width: 1%; } }
+
+/* ---------- Floor picker of a large building (floors.js) ---------- */
+.floors { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 0 0 20px; }
+.floors[hidden] { display: none; }
+.floor {
+  display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 8px; padding: 10px 12px; min-height: 44px;
+  text-align: left; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  transition: border-color var(--dur-hover) var(--ease-hover), background-color var(--dur-hover) var(--ease-hover);
+}
+.floor:hover { background: var(--surface-2); border-color: var(--border-strong); }
+.floor[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+.floor-name { font-weight: 600; }
+.floor-load { font-variant-numeric: tabular-nums; }
+.floor-meta { grid-column: 1 / -1; font-size: 13px; font-weight: 400; color: var(--text-2); }
+.floor-bar { grid-column: 1 / -1; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--surface-3); overflow: hidden; }
+.floor-bar i { display: block; height: 100%; background: var(--line); transform-origin: left; }
+@media (max-width: 560px) { .floors { grid-template-columns: repeat(2, 1fr); } }
+#auto-off-list { max-height: 420px; overflow-y: auto; }
