@@ -789,6 +789,8 @@ TXT;
             $this->copyDemoAssets($page, $html);
 
             $html = str_replace('</head>', '  <link rel="stylesheet" href="assets/demo.css">' . "\n</head>", $html);
+            // A demo copy is not the app page itself: drop the app's canonical link (the live address).
+            $html = (string) preg_replace('~\s*<link rel="canonical" href="[^"]*">~', '', $html);
             $html = (string) preg_replace('~<a class="brand" href="\./">~', '<a class="brand" href="../">', $html);
             // A nav link to an app page the demo does not hold (Users, and pages newer than the
             // recording) keeps its text but loses its href, so the demo has no broken links.
