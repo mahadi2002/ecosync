@@ -40,6 +40,15 @@ use DateTimeImmutable;
  * paused, rule 7 puts a setpoint a rule raised back to 24 C (both when carbon is not high), and
  * rule 8 switches on the ACs of an occupied room when it is 28 C or more outside (the outdoor
  * temperature stands in for a room sensor).
+ *
+ * Solar and grid (CR-003), per place, from the energy flow of the minute just recorded ($energy):
+ *  - SOLAR_SURPLUS holds in the rooms of a place whose sun alone would run its EV chargers;
+ *    RUN_ON_SURPLUS_SOLAR restarts the chargers a rule paused there, and the high-carbon pause leaves
+ *    chargers there alone (they run on the place's own solar, not on the grid's carbon).
+ *  - PEAK_OVER_LIMIT holds in the rooms of a place whose grid import in the peak hours, with its
+ *    paused chargers counted back in, is above the place's limit; PAUSE_EV_AT_PEAK pauses its chargers.
+ *    It has priority 2, so while it holds the carbon comfort rule cannot restart them.
+ * Without $energy (the savings replays) neither condition ever holds.
  */
 final class RuleEngine implements RuleRunner
 {
@@ -61,6 +70,8 @@ final class RuleEngine implements RuleRunner
      *        carbon and solar the scenario sets at a simulated time (SCRUM-89); they win over the live cache
      * @param (Closure(string): list<int>)|null $keptOn device ids a schedule keeps ON at a simulated time
      *        (Y-m-d H:i:s): no rule switches them OFF then (SCRUM-121)
+     * @param (Closure(string): array<int, array{zones: list<int>, surplus_covers_chargers: bool, peak_over_limit: bool}>)|null $energy
+     *        each place's solar surplus and peak state at a simulated time (CR-003)
      */
     public function __construct(
         private readonly RuleEngineRepository $rules,
@@ -70,6 +81,7 @@ final class RuleEngine implements RuleRunner
         ?DeviceStateMachine $machine = null,
         private readonly ?Closure $scenarioLevels = null,
         private readonly ?Closure $keptOn = null,
+        private readonly ?Closure $energy = null,
     ) {
         $this->machine = $machine ?? new DeviceStateMachine();
     }
@@ -86,7 +98,7 @@ final class RuleEngine implements RuleRunner
         foreach ($deviceRows as $d) {
             $byId[(int) $d['id']] = $d;
         }
-        $context = ['now' => $now, 'devices' => $deviceRows, 'levels' => null];
+        $context = ['now' => $now, 'devices' => $deviceRows, 'levels' => null, 'energy' => null];
 
         $owned = [];
         $keptOn = $this->keptOn === null ? [] : array_fill_keys(($this->keptOn)($now), true);
@@ -96,7 +108,12 @@ final class RuleEngine implements RuleRunner
             if ($zones === null) {
                 continue;
             }
+            // CR-003: a charger running on the place's own surplus solar is not on the grid's carbon.
+            $onSolar = $rule['action_key'] === 'PAUSE_EV_CHARGERS' ? array_flip($this->energyZones($context, 'surplus_covers_chargers')) : [];
             foreach ($this->intents($rule['action_key'], $deviceRows, $zones) as [$id, $to]) {
+                if (isset($onSolar[(int) $byId[$id]['zone_id']])) {
+                    continue;
+                }
                 if (isset($owned[$id])) {
                     continue; // a rule with a better priority number already decided this device
                 }
@@ -119,7 +136,7 @@ final class RuleEngine implements RuleRunner
      * for (null entry list means "everywhere" for the global conditions).
      *
      * @param array<string, mixed> $rule
-     * @param array{now: string, devices: list<array<string, mixed>>, levels: array{carbon: string, solar: string, temperature_c: float|null}|null} $context
+     * @param array{now: string, devices: list<array<string, mixed>>, levels: array{carbon: string, solar: string, temperature_c: float|null}|null, energy: array<int, array{zones: list<int>, surplus_covers_chargers: bool, peak_over_limit: bool}>|null} $context
      * @return list<int>|true|null
      */
     private function condition(array $rule, array &$context): array|bool|null
@@ -155,13 +172,40 @@ final class RuleEngine implements RuleRunner
             case 'ZONE_OCCUPIED':
                 $zones = $this->rules->occupiedZoneIds($context['now']);
                 return $zones === [] ? null : $zones;
+            case 'SOLAR_SURPLUS':
+                $zones = $this->energyZones($context, 'surplus_covers_chargers');
+                return $zones === [] ? null : $zones;
+            case 'PEAK_OVER_LIMIT':
+                $zones = $this->energyZones($context, 'peak_over_limit');
+                return $zones === [] ? null : $zones;
             default:
                 return null;
         }
     }
 
     /**
-     * @param array{now: string, devices: list<array<string, mixed>>, levels: array{carbon: string, solar: string, temperature_c: float|null}|null} $context
+     * The rooms of the places where $flag holds now (CR-003), read once per run.
+     *
+     * @param array{now: string, devices: list<array<string, mixed>>, levels: array{carbon: string, solar: string, temperature_c: float|null}|null, energy: array<int, array{zones: list<int>, surplus_covers_chargers: bool, peak_over_limit: bool}>|null} $context
+     * @return list<int>
+     */
+    private function energyZones(array &$context, string $flag): array
+    {
+        if ($this->energy === null) {
+            return [];
+        }
+        $context['energy'] ??= ($this->energy)($context['now']);
+        $zones = [];
+        foreach ($context['energy'] as $site) {
+            if ($site[$flag]) {
+                array_push($zones, ...$site['zones']);
+            }
+        }
+        return $zones;
+    }
+
+    /**
+     * @param array{now: string, devices: list<array<string, mixed>>, levels: array{carbon: string, solar: string, temperature_c: float|null}|null, energy: array<int, array{zones: list<int>, surplus_covers_chargers: bool, peak_over_limit: bool}>|null} $context
      * @return array{carbon: string, solar: string, temperature_c: float|null} read once per run, with the dashboard's thresholds.
      * A value the scenario sets at this simulated time wins over the live cache (SCRUM-89).
      */
@@ -216,6 +260,12 @@ final class RuleEngine implements RuleRunner
                     && $this->rules->lastSetpointSource($id) === 'RULE' ? 'SETPOINT_RESTORE' : null,
                 'AC_ON_OCCUPIED' => $d['category'] === 'HVAC' && $d['state'] === 'OFF'
                     && is_array($zones) && in_array((int) $d['zone_id'], $zones, true) ? 'ON' : null,
+                // CR-003: only chargers a rule paused run on surplus solar; a person's pause stands.
+                'RUN_ON_SURPLUS_SOLAR' => $d['category'] === 'EV_CHARGER' && in_array($d['state'], ['PAUSED', 'THROTTLED'], true)
+                    && is_array($zones) && in_array((int) $d['zone_id'], $zones, true)
+                    && $this->rules->lastChangeSource($id) === 'RULE' ? 'ON' : null,
+                'PAUSE_EV_AT_PEAK' => $d['category'] === 'EV_CHARGER'
+                    && is_array($zones) && in_array((int) $d['zone_id'], $zones, true) ? 'PAUSED' : null,
                 default => null,
             };
             if ($want !== null) {
