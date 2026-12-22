@@ -257,19 +257,21 @@ Rules run after every tick in `priority` order, lowest number first. The first r
 |---|---|---|---|
 | 1 | Pause EV chargers at high carbon | carbon 600 g or more | pause the EV chargers |
 | 2 | Raise AC setpoint at high carbon | carbon 600 g or more | raise each running AC from 24 to 26 °C, once |
+| 2 | Keep peak grid use under the limit (CR-003) | peak hours and grid import above the place's limit | pause the EV chargers |
 | 3 | Lights off in empty zones | zone empty for 30 min | switch the lights off |
 | 4 | Start delayed heavy loads at high solar | solar 500 W/m² or more | restart paused or throttled loads |
 | 5 | Lights on when a zone fills (SCRUM-77) | zone in use | switch back on the lights a rule switched off |
 | 6 | Resume EV chargers when carbon is normal (SCRUM-90) | carbon LOW or MEDIUM | restart the chargers a rule paused |
 | 7 | Restore AC setpoint when carbon is normal (SCRUM-90) | carbon LOW or MEDIUM | put back to 24 °C the setpoints a rule raised |
 | 8 | AC on when an occupied room is hot (SCRUM-90) | zone in use and 28 °C or more outside | switch on the zone's ACs |
+| 9 | Run EV chargers on surplus solar (CR-003) | own surplus solar covers 80% of a charger | restart the chargers a rule paused |
 
 - **Saving rules (1 to 4) and comfort rules (5 to 8).** The comfort rules have the higher numbers, so the saving rules win when both want the same device.
 - **What comfort rules undo.** They only undo what a rule did (the device's last change is a RULE row), never a person's change.
 - **Unknown carbon.** With no carbon data, the carbon is not "normal", so nothing is restarted on a guess.
 - **Temperature.** Rule 8 uses the outdoor temperature from the weather API, standing in for a room sensor.
 - **Savings split.** A comfort rule's effect is netted into the saving rule that changed the same device (`StateTrackingRunner`).
-- **Seeding.** New installs get the rules from `seed.sql`; existing databases from migrations `008_rule5_lights_on.sql` and `010_comfort_rules.sql`.
+- **Seeding.** New installs get the rules from `seed.sql`; existing databases from migrations `008_rule5_lights_on.sql`, `010_comfort_rules.sql` and `019_solar_grid.sql`.
 
 **Scenario picker (SCRUM-84).** For the Super Admin, the simulation panel has a "Kind of day" dropdown (the scenarios from `GET /api/scenarios.php`). Picking another day asks to confirm, then sends `reset` with its `scenario_id`: the clock goes back to 00:00, pauses, and the day replays that scenario. With one scenario the dropdown is shown but disabled.
 
@@ -361,7 +363,7 @@ How a run works:
 - A reading counts from its time until that device's next reading or midnight. OFF and PAUSED draw nothing; a device that goes ON again draws its last reading. THROTTLED (EV chargers only) counts as half.
 - Afterwards the device states and overrides, the clock, and the day's readings and scenario occupancy are put back as they were. Rule log rows written during the replays are removed, since those decisions never happened.
 
-`SavingsCalculatorFactory` passes the `RuleEngine` to the automated replay. On the seeded `uiu-weekday.csv` day with the 8 seeded rules, a run saves 30.99 kWh (204.33 baseline, 173.34 automated), 20.34 kg CO2 and BDT 247.92. CO2 is counted at the grid carbon the scenario sets at each moment (680 g/kWh from 17:00 to 20:00), so the evening EV pause weighs more than a noon saving; the `carbon_factor_kg_per_kwh` setting is used only where the scenario sets no carbon. Money is one tariff all day. The Reports page has the **Run savings comparison** button for the Super Admin.
+`SavingsCalculatorFactory` passes the `RuleEngine` to the automated replay. On the seeded `uiu-weekday.csv` day with the 10 seeded rules (the two CR-003 rules do not act in a replay), a run saves 30.99 kWh (204.33 baseline, 173.34 automated), 20.34 kg CO2 and BDT 247.92. CO2 is counted at the grid carbon the scenario sets at each moment (680 g/kWh from 17:00 to 20:00), so the evening EV pause weighs more than a noon saving; the `carbon_factor_kg_per_kwh` setting is used only where the scenario sets no carbon. Money is one tariff all day. The Reports page has the **Run savings comparison** button for the Super Admin.
 
 **Saving per rule (SCRUM-78).** Each run also stores `by_rule` (`savings_runs.by_rule`, migration `004_savings_by_rule.sql`): `{ rules: [{rule_id, name, decisions, kwh, kg, bdt}], combined }`, biggest saving first. A device's saving (baseline kWh minus automated kWh) belongs to the one rule that changed it during the automated replay. A device that two rules changed goes to `combined`, shown as "Combined effects", so the rows always add up to the total. On the seeded weekday, all 14.62 kWh is rule 3, "Lights off in empty zones" (4 decisions). Runs stored before this change have `by_rule: null`, and the Reports page says the split is not available for them.
 
