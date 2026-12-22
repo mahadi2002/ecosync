@@ -976,3 +976,5 @@ tr.idle td { color: var(--text-3); }
 @keyframes step-from-left { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
 .step-fwd { animation: step-from-right var(--dur-ui) var(--ease-out) both; }
 .step-back { animation: step-from-left var(--dur-ui) var(--ease-out) both; }
+/* Row actions in a table cell stay on one line on wider screens (Delete no longer drops under Edit). */
+@media (min-width: 561px) { td .row-actions { flex-wrap: nowrap; } td:has(> .row-actions) { white-space: nowrap; width: 1%; } }
