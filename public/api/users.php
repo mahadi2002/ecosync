@@ -3,24 +3,49 @@ declare(strict_types=1);
 
 // Account managers only (FR-03, CR-002): the Super Admin manages every account, an Admin the User accounts.
 // GET: the accounts this manager manages, each with status, dates and how many Spaces and rooms it owns.
-// PATCH ?id= {action: approve | deactivate | reactivate | make_admin | make_user}: change one account.
+// GET ?view=counts: {pending, open_reports} for the header badge. GET ?view=events: recent account actions
+//   (the Super Admin: everyone's last 20; an Admin: their own).
+// PATCH ?id= {action: approve | reject | deactivate | reactivate | make_admin | make_user}: change one account.
 //   make_admin and make_user: the Super Admin only. Nobody changes their own account here.
+// POST {action: "make_admin", email}: "Add admin", the Super Admin makes an existing active User an Admin.
+// Every change is written to the audit trail (account_events). Writes need the CSRF token.
 require __DIR__ . '/../../src/bootstrap.php';
 
 use App\Database;
+use App\Exceptions\ValidationException;
 use App\Http\Guard;
 use App\Http\Request;
 use App\Http\Response;
 use App\Models\User;
+use App\Repositories\AccountEventRepository;
+use App\Repositories\ProblemReportRepository;
 use App\Repositories\UserRepository;
 use App\Services\AuthService;
+use App\Services\ProblemReportService;
 
-Guard::method('GET', 'PATCH');
+Guard::method('GET', 'PATCH', 'POST');
 $actor = Guard::requireLogin();
 Guard::requireRole($actor, User::SUPER_ADMIN, User::ADMIN);
 
-$auth = new AuthService(new UserRepository(Database::connection()));
+$pdo = Database::connection();
+$events = new AccountEventRepository($pdo);
+$auth = new AuthService(new UserRepository($pdo), $events);
 
+if (Request::method() === 'GET' && ($_GET['view'] ?? '') === 'counts') {
+    $reports = new ProblemReportService(new ProblemReportRepository($pdo), $events);
+    Response::ok(['pending' => $auth->pendingCount($actor), 'open_reports' => $reports->countOpen($actor)]);
+}
+if (Request::method() === 'GET' && ($_GET['view'] ?? '') === 'events') {
+    Response::ok($events->recent(20, $actor->isSuperAdmin() ? null : $actor->id));
+}
+if (Request::method() === 'POST') {
+    Guard::requireCsrf();
+    $body = Request::json();
+    if (($body['action'] ?? null) !== 'make_admin') {
+        throw new ValidationException('POST takes {"action": "make_admin", "email": ...}');
+    }
+    Response::ok($auth->promoteByEmail($body['email'] ?? null, $actor)->toArray());
+}
 if (Request::method() === 'PATCH') {
     Guard::requireCsrf();
     $user = $auth->changeStatus(Request::queryId(), Request::json()['action'] ?? null, $actor);

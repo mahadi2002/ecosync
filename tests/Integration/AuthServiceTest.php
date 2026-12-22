@@ -9,6 +9,8 @@ use App\Exceptions\NotFoundException;
 use App\Exceptions\UnauthorizedException;
 use App\Exceptions\ValidationException;
 use App\Models\User;
+use App\Exceptions\UnprocessableException;
+use App\Repositories\AccountEventRepository;
 use App\Repositories\UserRepository;
 use App\Services\AuthService;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -291,7 +293,7 @@ final class AuthServiceTest extends DatabaseTestCase
     public function testChangeStatusRejectsAnUnknownAction(mixed $action): void
     {
         $this->expectException(ValidationException::class);
-        $this->expectExceptionMessage('Action must be approve, deactivate, reactivate, make_admin, make_user');
+        $this->expectExceptionMessage('Action must be approve, deactivate, reactivate, reject, make_admin, make_user');
         $this->auth()->changeStatus($this->superAdminId + 1, $action, $this->superAdmin());
     }
 
@@ -310,7 +312,7 @@ final class AuthServiceTest extends DatabaseTestCase
 
     public function testChangingAnAccountFromTheWrongStatusIsAConflictAndChangesNothing(): void
     {
-        $id = $this->addUser('Staff', 'staff@ecosync.local', 'x-password', User::USER, User::ACTIVE);
+        $id = $this->addUser('Staff', 'staff@ecosync.local', 'x-password', User::USER, User::INACTIVE);
 
         try {
             $this->auth()->changeStatus($id, 'approve', $this->superAdmin());
@@ -318,7 +320,7 @@ final class AuthServiceTest extends DatabaseTestCase
         } catch (ConflictException $e) {
             self::assertSame('Cannot approve this account now. Refresh the list', $e->getMessage());
         }
-        self::assertSame(User::ACTIVE, $this->statusOf($id));
+        self::assertSame(User::INACTIVE, $this->statusOf($id));
     }
 
     public function testRepositoryFindByEmailReturnsNullForAnUnknownAddress(): void
@@ -358,6 +360,68 @@ final class AuthServiceTest extends DatabaseTestCase
         $id = $this->repository()->create('Staff Member', 'staff@ecosync.local', 'hash', User::USER, User::PENDING);
 
         self::assertSame(User::PENDING, $this->repository()->findById($id)->status);
+    }
+
+    private function auditedAuth(): AuthService
+    {
+        return new AuthService($this->repository(), new AccountEventRepository($this->pdo()));
+    }
+
+    /** @return list<array{string, ?string, ?string}> action, actor name, target name, oldest first */
+    private function events(): array
+    {
+        return array_reverse(array_map(
+            static fn (array $e): array => [$e['action'], $e['actor'], $e['target']],
+            (new AccountEventRepository($this->pdo()))->recent(50)
+        ));
+    }
+
+    public function testEveryAccountActionIsAuditedOnceAndADoubleClickChangesNothing(): void
+    {
+        $this->pdo()->exec('DELETE FROM account_events');
+        $auth = $this->auditedAuth();
+        $pending = $this->addUser('Pat Pending', 'pat@ecosync.local', 'x-password', User::USER, User::PENDING);
+        $spam = $this->addUser('Spam Signup', 'spam@ecosync.local', 'x-password', User::USER, User::PENDING);
+
+        self::assertSame(User::ACTIVE, $auth->changeStatus($pending, 'approve', $this->superAdmin())->status);
+        self::assertSame(User::ACTIVE, $auth->changeStatus($pending, 'approve', $this->superAdmin())->status, 'a second click is harmless');
+        self::assertSame(User::INACTIVE, $auth->changeStatus($spam, 'reject', $this->superAdmin())->status, 'a sign-up that is not approved');
+        self::assertSame(User::ADMIN, $auth->promoteByEmail(' PAT@ecosync.local ', $this->superAdmin())->role, 'Add admin by email');
+        self::assertSame(User::ADMIN, $auth->promoteByEmail('pat@ecosync.local', $this->superAdmin())->role);
+        self::assertSame(User::USER, $auth->changeStatus($pending, 'make_user', $this->superAdmin())->role, 'Remove admin');
+
+        self::assertSame([
+            ['APPROVE', 'EcoSync Super Admin', 'Pat Pending'],
+            ['DEACTIVATE', 'EcoSync Super Admin', 'Spam Signup'],
+            ['PROMOTE_ADMIN', 'EcoSync Super Admin', 'Pat Pending'],
+            ['DEMOTE_ADMIN', 'EcoSync Super Admin', 'Pat Pending'],
+        ], $this->events());
+    }
+
+    public function testOnlyTheSuperAdminAddsAnAdminAndOnlyAnActiveUser(): void
+    {
+        $auth = $this->auditedAuth();
+        $admin = $this->account($this->addUser('An Admin', 'admin2@ecosync.local', 'x-password', User::ADMIN, User::ACTIVE));
+        $this->addUser('Off User', 'off@ecosync.local', 'x-password', User::USER, User::INACTIVE);
+        foreach ([
+            [fn () => $auth->promoteByEmail('operator@ecosync.local', $admin), ForbiddenException::class],
+            [fn () => $auth->promoteByEmail('off@ecosync.local', $this->superAdmin()), UnprocessableException::class],
+            [fn () => $auth->promoteByEmail('nobody@ecosync.local', $this->superAdmin()), NotFoundException::class],
+            [fn () => $auth->promoteByEmail('not an email', $this->superAdmin()), ValidationException::class],
+            [fn () => $auth->promoteByEmail('superadmin@ecosync.local', $this->superAdmin()), ConflictException::class],
+            [fn () => $auth->changeStatus($this->superAdminId, 'make_user', $this->superAdmin()), ConflictException::class],
+        ] as $i => [$call, $expected]) {
+            try {
+                $call();
+                self::fail("case $i: expected $expected");
+            } catch (\App\Exceptions\HttpException $e) {
+                self::assertInstanceOf($expected, $e, "case $i");
+            }
+        }
+        self::assertSame(User::USER, $this->repository()->findByEmail('operator@ecosync.local')?->role);
+        $this->addUser('New One', 'new1@ecosync.local', 'x-password', User::USER, User::PENDING);
+        self::assertSame(1, $auth->pendingCount($this->superAdmin()), 'the header count for the Super Admin');
+        self::assertSame(1, $auth->pendingCount($admin), 'and for an Admin (pending Users)');
     }
 
     public function testSignupWithTheOldUserChoiceAdminStillCreatesAUser(): void
@@ -407,12 +471,12 @@ final class AuthServiceTest extends DatabaseTestCase
         $owner = $this->addUser('Space Owner', 'owner@ecosync.local', 'x-password', User::USER, User::ACTIVE);
         $this->pdo()->exec("INSERT INTO sites (name, type, created_by) VALUES ('Owner flat', 'FLAT', $owner)");
         $waiting = $this->addUser('Waiting', 'waiting2@ecosync.local', 'x-password', User::USER, User::PENDING);
-        foreach ([$owner, $waiting] as $id) {
+        foreach ([[$owner, ConflictException::class], [$waiting, UnprocessableException::class]] as [$id, $expected]) {
             try {
                 $this->auth()->changeStatus($id, 'make_admin', $this->superAdmin());
-                self::fail('expected a conflict');
-            } catch (ConflictException) {
-                $this->addToAssertionCount(1);
+                self::fail('expected a refusal');
+            } catch (ConflictException | UnprocessableException $e) {
+                self::assertInstanceOf($expected, $e);
             }
             self::assertSame(User::USER, $this->account($id)->role);
         }

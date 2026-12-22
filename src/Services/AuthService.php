@@ -9,6 +9,8 @@ use App\Exceptions\NotFoundException;
 use App\Exceptions\UnauthorizedException;
 use App\Exceptions\ValidationException;
 use App\Models\User;
+use App\Exceptions\UnprocessableException;
+use App\Repositories\AccountEventRepository;
 use App\Repositories\UserRepository;
 
 /** Accounts: signup, login and approval (FR-01, FR-02, FR-03, NFR-01). */
@@ -19,6 +21,13 @@ final class AuthService
         'approve' => [User::PENDING, User::ACTIVE],
         'deactivate' => [User::ACTIVE, User::INACTIVE],
         'reactivate' => [User::INACTIVE, User::ACTIVE],
+        'reject' => [User::PENDING, User::INACTIVE], // CR-002: a sign-up the managers do not approve
+    ];
+
+    /** action => the audit trail's action (account_events) */
+    private const EVENTS = [
+        'approve' => 'APPROVE', 'deactivate' => 'DEACTIVATE', 'reactivate' => 'REACTIVATE', 'reject' => 'DEACTIVATE',
+        'make_admin' => 'PROMOTE_ADMIN', 'make_user' => 'DEMOTE_ADMIN',
     ];
 
     /** CR-002, the Super Admin only: action => [role before, role after] */
@@ -33,7 +42,8 @@ final class AuthService
     /** Hash of a random string nobody knows, at the cost above: an unknown email takes as long as a known one. */
     private const DUMMY_HASH = '$2y$12$w2PMOTci.WQJGMrsIA7oq.kg0BuYpeub051JmtuZmjtiVsIs0us4O';
 
-    public function __construct(private readonly UserRepository $users)
+    /** $events: the audit trail (CR-002); without it nothing is recorded (older callers and tests). */
+    public function __construct(private readonly UserRepository $users, private readonly ?AccountEventRepository $events = null)
     {
     }
 
@@ -140,10 +150,34 @@ final class AuthService
         return $rows;
     }
 
+    /** CR-002: pending sign-ups this manager may approve (the Super Admin: all; an Admin: Users). */
+    public function pendingCount(User $viewer): int
+    {
+        return count(array_filter($this->listUsers($viewer), static fn (array $u): bool => $u['status'] === User::PENDING));
+    }
+
     /**
-     * Approves, deactivates or reactivates an account (FR-03), or (the Super Admin only) makes a User an Admin
-     * or an Admin a User again (CR-002). An Admin manages User accounts only; nobody changes their own account
-     * here, and the Super Admin account cannot be changed.
+     * CR-002, the Super Admin only: "Add admin" makes the ACTIVE User with exactly this email an Admin. The person
+     * signs up first; nobody makes an account or a password for someone else.
+     */
+    public function promoteByEmail(mixed $email, User $actor): User
+    {
+        if (!$actor->isSuperAdmin()) {
+            throw new ForbiddenException('Only the Super Admin can add an Admin');
+        }
+        $email = is_string($email) ? strtolower(trim($email)) : '';
+        if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            throw new ValidationException('Enter the email address of an existing account');
+        }
+        $user = $this->users->findByEmail($email) ?? throw new NotFoundException('No account has this email. Ask the person to sign up first');
+        return $this->changeStatus($user->id, 'make_admin', $actor);
+    }
+
+    /**
+     * Approves, rejects, deactivates or reactivates an account (FR-03), or (the Super Admin only) makes a User an
+     * Admin or an Admin a User again (CR-002). An Admin manages User accounts only; nobody changes their own account
+     * here, and the Super Admin account cannot be changed. Asking for what the account already is changes nothing
+     * and records nothing, so a double click is harmless. Every change is written to the audit trail.
      */
     public function changeStatus(int $userId, mixed $action, User $actor): User
     {
@@ -169,9 +203,13 @@ final class AuthService
             return $this->changeRole($user, $action, $actor);
         }
         [$from, $to] = self::STATUS_ACTIONS[$action];
+        if ($user->status === $to) {
+            return $user; // already done, for example by a double click
+        }
         if (!$this->users->changeStatus($userId, $from, $to)) {
             throw new ConflictException("Cannot $action this account now. Refresh the list");
         }
+        $this->events?->record($actor->id, $userId, self::EVENTS[$action]);
         return $this->users->findById($userId);
     }
 
@@ -181,9 +219,12 @@ final class AuthService
             throw new ForbiddenException('Only the Super Admin can make or unmake an Admin');
         }
         [$from, $to] = self::ROLE_ACTIONS[$action];
+        if ($user->role === $to) {
+            return $user; // already done
+        }
         if ($to === User::ADMIN) {
             if (!$user->isActive()) {
-                throw new ConflictException('Approve or reactivate the account before making it an Admin');
+                throw new UnprocessableException('Only an active User can become an Admin. Approve or reactivate the account first');
             }
             // An Admin never opens a Space, so an account that owns one would leave it with nobody to run it.
             $spaces = $this->users->spaceCounts()[$user->id]['spaces'] ?? 0;
@@ -194,6 +235,7 @@ final class AuthService
         if (!$this->users->changeRole($user->id, $from, $to)) {
             throw new ConflictException('Cannot change this account now. Refresh the list');
         }
+        $this->events?->record($actor->id, $user->id, self::EVENTS[$action]);
         return $this->users->findById($user->id) ?? throw new NotFoundException('User not found');
     }
 
