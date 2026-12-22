@@ -1,6 +1,6 @@
 # Change request CR-003: solar first, the grid only when it is needed
 
-Date: 2026-12-22 · Status: **proposed by Mahadi; built on branch `feat/solar-grid-bems` (PR #121)**
+Date: 2026-12-22 · Status: **proposed by Mahadi; built and deployed live on 22 December 2026** (branch `feat/solar-grid-bems`, commits up to c55d2f9, PR #121, not yet merged into `main`). Migration 019 was applied to the live database after a backup.
 Affects: the simulation clock (`SimulationEngine`), the rule engine (two new rules), the database
 (migration 019), the dashboard (Energy flow card), the landing page, the user manual and the final report.
 
@@ -116,6 +116,7 @@ code ignores them.
 - [x] Migration 019, schema.sql, seed.sql
 - [x] Unit tests (`EnergyFlowTest`), integration tests (`SolarGridTest`, `Migration019Test`)
 - [x] Dashboard card, landing section, rule words
-- [ ] User manual: Energy flow card and the two rules
-- [ ] Final report: FR for solar dispatch, the rules table, §10
-- [ ] README: `api/energy.php`, migration 019
+- [x] User manual: Energy flow card and the two rules
+- [x] Final report: scope (§1.3), the rules table (§2.4), §10
+- [ ] Final report: a numbered FR for solar dispatch (§2.2)
+- [x] README: `api/energy.php`, migration 019
