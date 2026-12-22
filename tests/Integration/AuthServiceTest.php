@@ -29,7 +29,7 @@ final class AuthServiceTest extends DatabaseTestCase
         $pdo = $this->pdo();
         $pdo->exec('DELETE FROM users');
         $this->superAdminId = $this->addUser('EcoSync Super Admin', 'superadmin@ecosync.local', self::SUPER_PASSWORD, User::SUPER_ADMIN, User::ACTIVE);
-        $this->addUser('Operator One', 'operator@ecosync.local', self::ADMIN_PASSWORD, User::ADMIN, User::ACTIVE);
+        $this->addUser('Operator One', 'operator@ecosync.local', self::ADMIN_PASSWORD, User::USER, User::ACTIVE);
     }
 
     private function auth(): AuthService
@@ -50,6 +50,16 @@ final class AuthServiceTest extends DatabaseTestCase
         return (int) $this->pdo()->lastInsertId();
     }
 
+    private function superAdmin(): User
+    {
+        return $this->repository()->findById($this->superAdminId) ?? throw new \RuntimeException('no Super Admin');
+    }
+
+    private function account(int $id): User
+    {
+        return $this->repository()->findById($id) ?? throw new \RuntimeException("no account $id");
+    }
+
     private function statusOf(int $id): string
     {
         $stmt = $this->pdo()->prepare('SELECT status FROM users WHERE id = ?');
@@ -67,11 +77,11 @@ final class AuthServiceTest extends DatabaseTestCase
         ], $overrides);
     }
 
-    public function testSignupCreatesAPendingAdminWithALowercaseEmail(): void
+    public function testSignupCreatesAPendingUserWithALowercaseEmail(): void
     {
         $user = $this->auth()->signup($this->signupInput());
 
-        self::assertSame(User::ADMIN, $user->role);
+        self::assertSame(User::USER, $user->role);
         self::assertSame(User::PENDING, $user->status);
         self::assertSame('rahim@example.com', $user->email);
         self::assertSame('Rahim Uddin', $user->fullName);
@@ -218,7 +228,7 @@ final class AuthServiceTest extends DatabaseTestCase
 
     public function testPendingAccountIsForbiddenEvenWithTheRightPassword(): void
     {
-        $this->addUser('New Signup', 'new@ecosync.local', 'pending password', User::ADMIN, User::PENDING);
+        $this->addUser('New Signup', 'new@ecosync.local', 'pending password', User::USER, User::PENDING);
 
         try {
             $this->auth()->login('new@ecosync.local', 'pending password');
@@ -230,7 +240,7 @@ final class AuthServiceTest extends DatabaseTestCase
 
     public function testInactiveAccountIsForbiddenEvenWithTheRightPassword(): void
     {
-        $this->addUser('Old Staff', 'old@ecosync.local', 'old password', User::ADMIN, User::INACTIVE);
+        $this->addUser('Old Staff', 'old@ecosync.local', 'old password', User::USER, User::INACTIVE);
 
         $this->expectException(ForbiddenException::class);
         $this->auth()->login('old@ecosync.local', 'old password');
@@ -238,20 +248,20 @@ final class AuthServiceTest extends DatabaseTestCase
 
     public function testListUsersShowsPendingAccountsFirstThenByName(): void
     {
-        $this->addUser('Zed Staff', 'zed@ecosync.local', 'x-password', User::ADMIN, User::ACTIVE);
-        $this->addUser('Amy Staff', 'amy@ecosync.local', 'x-password', User::ADMIN, User::ACTIVE);
-        $this->addUser('Bob Waiting', 'bob@ecosync.local', 'x-password', User::ADMIN, User::PENDING);
+        $this->addUser('Zed Staff', 'zed@ecosync.local', 'x-password', User::USER, User::ACTIVE);
+        $this->addUser('Amy Staff', 'amy@ecosync.local', 'x-password', User::USER, User::ACTIVE);
+        $this->addUser('Bob Waiting', 'bob@ecosync.local', 'x-password', User::USER, User::PENDING);
 
-        $names = array_map(static fn (User $u): string => $u->fullName, $this->auth()->listUsers());
+        $names = array_column($this->auth()->listUsers($this->superAdmin()), 'full_name');
 
         self::assertSame(['Bob Waiting', 'Amy Staff', 'EcoSync Super Admin', 'Operator One', 'Zed Staff'], $names);
     }
 
     public function testApproveMovesAPendingAccountToActive(): void
     {
-        $id = $this->addUser('New Signup', 'new@ecosync.local', 'pending password', User::ADMIN, User::PENDING);
+        $id = $this->addUser('New Signup', 'new@ecosync.local', 'pending password', User::USER, User::PENDING);
 
-        $user = $this->auth()->changeStatus($id, 'approve');
+        $user = $this->auth()->changeStatus($id, 'approve', $this->superAdmin());
 
         self::assertSame(User::ACTIVE, $user->status);
         self::assertSame(User::ACTIVE, $this->statusOf($id));
@@ -259,16 +269,16 @@ final class AuthServiceTest extends DatabaseTestCase
 
     public function testDeactivateMovesAnActiveAccountToInactive(): void
     {
-        $id = $this->addUser('Old Staff', 'old@ecosync.local', 'old password', User::ADMIN, User::ACTIVE);
+        $id = $this->addUser('Old Staff', 'old@ecosync.local', 'old password', User::USER, User::ACTIVE);
 
-        self::assertSame(User::INACTIVE, $this->auth()->changeStatus($id, 'deactivate')->status);
+        self::assertSame(User::INACTIVE, $this->auth()->changeStatus($id, 'deactivate', $this->superAdmin())->status);
     }
 
     public function testReactivateMovesAnInactiveAccountBackToActive(): void
     {
-        $id = $this->addUser('Old Staff', 'old@ecosync.local', 'old password', User::ADMIN, User::INACTIVE);
+        $id = $this->addUser('Old Staff', 'old@ecosync.local', 'old password', User::USER, User::INACTIVE);
 
-        self::assertSame(User::ACTIVE, $this->auth()->changeStatus($id, 'reactivate')->status);
+        self::assertSame(User::ACTIVE, $this->auth()->changeStatus($id, 'reactivate', $this->superAdmin())->status);
     }
 
     /** @return array<string, array{mixed}> */
@@ -281,29 +291,29 @@ final class AuthServiceTest extends DatabaseTestCase
     public function testChangeStatusRejectsAnUnknownAction(mixed $action): void
     {
         $this->expectException(ValidationException::class);
-        $this->expectExceptionMessage('Action must be approve, deactivate or reactivate');
-        $this->auth()->changeStatus($this->superAdminId + 1, $action);
+        $this->expectExceptionMessage('Action must be approve, deactivate, reactivate, make_admin, make_user');
+        $this->auth()->changeStatus($this->superAdminId + 1, $action, $this->superAdmin());
     }
 
     public function testChangeStatusOnAnUnknownUserIsNotFound(): void
     {
         $this->expectException(NotFoundException::class);
-        $this->auth()->changeStatus(999, 'approve');
+        $this->auth()->changeStatus(999, 'approve', $this->superAdmin());
     }
 
     public function testTheSuperAdminAccountCannotBeChanged(): void
     {
         $this->expectException(ConflictException::class);
         $this->expectExceptionMessage('The Super Admin account cannot be changed');
-        $this->auth()->changeStatus($this->superAdminId, 'deactivate');
+        $this->auth()->changeStatus($this->superAdminId, 'deactivate', $this->superAdmin());
     }
 
     public function testChangingAnAccountFromTheWrongStatusIsAConflictAndChangesNothing(): void
     {
-        $id = $this->addUser('Staff', 'staff@ecosync.local', 'x-password', User::ADMIN, User::ACTIVE);
+        $id = $this->addUser('Staff', 'staff@ecosync.local', 'x-password', User::USER, User::ACTIVE);
 
         try {
-            $this->auth()->changeStatus($id, 'approve');
+            $this->auth()->changeStatus($id, 'approve', $this->superAdmin());
             self::fail('Expected ConflictException');
         } catch (ConflictException $e) {
             self::assertSame('Cannot approve this account now. Refresh the list', $e->getMessage());
@@ -345,8 +355,69 @@ final class AuthServiceTest extends DatabaseTestCase
 
     public function testRepositoryCreateReturnsTheNewId(): void
     {
-        $id = $this->repository()->create('Staff Member', 'staff@ecosync.local', 'hash', User::ADMIN, User::PENDING);
+        $id = $this->repository()->create('Staff Member', 'staff@ecosync.local', 'hash', User::USER, User::PENDING);
 
         self::assertSame(User::PENDING, $this->repository()->findById($id)->status);
+    }
+
+    public function testSignupWithTheOldUserChoiceAdminStillCreatesAUser(): void
+    {
+        // Older sign-up pages send role ADMIN for their "User" choice; nobody signs up as an Admin (CR-002).
+        self::assertSame(User::USER, $this->auth()->signup($this->signupInput(['role' => User::ADMIN]))->role);
+    }
+
+    public function testLoginRecordsTheLastSignIn(): void
+    {
+        self::assertNull($this->repository()->findByEmail('operator@ecosync.local')?->lastLoginAt);
+        $user = $this->auth()->login('operator@ecosync.local', self::ADMIN_PASSWORD);
+        self::assertNotNull($user->lastLoginAt);
+    }
+
+    public function testAnAdminSeesAndManagesUserAccountsOnly(): void
+    {
+        $admin = $this->account($this->addUser('An Admin', 'admin@ecosync.local', 'x-password', User::ADMIN, User::ACTIVE));
+        $other = $this->addUser('Other Admin', 'other-admin@ecosync.local', 'x-password', User::ADMIN, User::ACTIVE);
+        $waiting = $this->addUser('Waiting User', 'waiting@ecosync.local', 'x-password', User::USER, User::PENDING);
+
+        self::assertSame(['Waiting User', 'Operator One'], array_column($this->auth()->listUsers($admin), 'full_name'));
+        self::assertSame(User::ACTIVE, $this->auth()->changeStatus($waiting, 'approve', $admin)->status);
+
+        foreach ([[$other, 'deactivate'], [$waiting, 'make_admin'], [$admin->id, 'deactivate']] as [$id, $action]) {
+            try {
+                $this->auth()->changeStatus($id, $action, $admin);
+                self::fail("an Admin must not $action account $id");
+            } catch (ForbiddenException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+        self::assertSame(User::ACTIVE, $this->statusOf($other), 'the other Admin is untouched');
+    }
+
+    public function testTheSuperAdminMakesAUserAnAdminAndBack(): void
+    {
+        $id = $this->addUser('Helper', 'helper@ecosync.local', 'x-password', User::USER, User::ACTIVE);
+        self::assertSame(User::ADMIN, $this->auth()->changeStatus($id, 'make_admin', $this->superAdmin())->role);
+        self::assertSame(User::USER, $this->auth()->changeStatus($id, 'make_user', $this->superAdmin())->role);
+        $rows = array_column($this->auth()->listUsers($this->superAdmin()), null, 'email');
+        self::assertSame(0, $rows['helper@ecosync.local']['spaces']);
+    }
+
+    public function testAnAccountThatOwnsASpaceOrIsNotActiveCannotBecomeAnAdmin(): void
+    {
+        $owner = $this->addUser('Space Owner', 'owner@ecosync.local', 'x-password', User::USER, User::ACTIVE);
+        $this->pdo()->exec("INSERT INTO sites (name, type, created_by) VALUES ('Owner flat', 'FLAT', $owner)");
+        $waiting = $this->addUser('Waiting', 'waiting2@ecosync.local', 'x-password', User::USER, User::PENDING);
+        foreach ([$owner, $waiting] as $id) {
+            try {
+                $this->auth()->changeStatus($id, 'make_admin', $this->superAdmin());
+                self::fail('expected a conflict');
+            } catch (ConflictException) {
+                $this->addToAssertionCount(1);
+            }
+            self::assertSame(User::USER, $this->account($id)->role);
+        }
+        $rows = array_column($this->auth()->listUsers($this->superAdmin()), null, 'email');
+        self::assertSame(1, $rows['owner@ecosync.local']['spaces'], 'the Users page counts the Spaces, never shows them');
+        $this->pdo()->exec("DELETE FROM sites WHERE name = 'Owner flat'");
     }
 }

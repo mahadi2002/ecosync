@@ -166,10 +166,11 @@ final class ZoneService
         if ($existing !== null && $existing['unit_id'] !== null && (int) $existing['floor'] === $floor) {
             return [(int) $existing['site_id'], (int) $existing['unit_id'], $floor];
         }
-        $place = $this->zones->defaultUnitForFloor($floor);
         if ($existing === null) {
-            $this->requireSiteAccess($place['site_id'], $actor, false); // a new room by floor goes to UIU campus
+            // A new room by floor goes to UIU campus: check its owner first, as the next line may add a floor there.
+            $this->requireSiteAccess($this->zones->defaultSiteId() ?? 0, $actor, false);
         }
+        $place = $this->zones->defaultUnitForFloor($floor);
         return [$place['site_id'], $place['unit_id'], $floor];
     }
 

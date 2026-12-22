@@ -20,14 +20,22 @@ final class RuleServiceTest extends DatabaseTestCase
         return new RuleService(new RuleRepository($this->pdo()));
     }
 
+    /** CR-002: the building operator, the seeded UIU account that owns the UIU Space (site 1). */
     private function superAdmin(): User
     {
-        return new User(1, 'EcoSync Super Admin', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
+        return new User(2, 'UIU Building', 'uiu@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00');
     }
 
+    /** An ordinary User who owns no Space: reads the rules, changes none. */
     private function operator(): User
     {
-        return new User(2, 'Operator', 'op@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00');
+        return new User(999, 'Operator', 'op@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00');
+    }
+
+    public function testTheSuperAdminCannotChangeRulesAnyMore(): void
+    {
+        $this->expectException(ForbiddenException::class);
+        $this->svc()->create($this->valid('By the Super Admin'), new User(1, 'EcoSync Super Admin', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-12-17 00:00:00'));
     }
 
     /** @return array<string, mixed> */
@@ -47,7 +55,7 @@ final class RuleServiceTest extends DatabaseTestCase
     public function testCreateSetsCreatedByAndDefaults(): void
     {
         $rule = $this->svc()->create($this->valid('Created rule'), $this->superAdmin());
-        self::assertSame(1, $rule['created_by']);
+        self::assertSame(2, $rule['created_by']);
         self::assertSame('Created rule', $rule['name']);
         self::assertTrue($rule['enabled']);
         self::assertSame(10, $rule['grace_minutes']);
