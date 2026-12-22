@@ -137,7 +137,7 @@ taken further, with privacy from the platform's own admins.
 
 1. **Backup:** export the database from cPanel phpMyAdmin before the migration; restore it once into a local copy to
    prove the file works.
-2. **Move:** migration `019_spaces.sql`:
+2. **Move:** a new migration, `NNN_spaces.sql`, with the next free number (019 is taken by CR-003):
    - add `USER` to `users.role`; every existing `ADMIN` account becomes `USER` unless the team names it an Admin;
    - create `space_members`, `space_member_rooms` and `space_invites`;
    - for every place, its `created_by` becomes its Owner; the UIU pilot floor gets the Owner and Managers from
