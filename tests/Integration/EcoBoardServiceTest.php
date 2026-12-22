@@ -19,7 +19,8 @@ final class EcoBoardServiceTest extends DatabaseTestCase
 
     private function board(): array
     {
-        return (new EcoBoardService(new DashboardRepository($this->pdo())))->build(new DateTimeImmutable('2026-12-17 10:00:00'));
+        // The same board the public endpoint serves.
+        return EcoBoardService::publicBoard($this->pdo())->build(new DateTimeImmutable('2026-12-17 10:00:00'));
     }
 
     protected function setUp(): void

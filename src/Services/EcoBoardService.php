@@ -62,7 +62,8 @@ final class EcoBoardService
     public static function publicBoard(PDO $pdo): self
     {
         $site = (new SiteRepository($pdo))->defaultSiteId();
-        $scope = SpaceScope::sites($site === null ? [] : [$site]);
+        // operator: the savings run is the UIU building's own figure, so its public board may show it.
+        $scope = SpaceScope::sites($site === null ? [] : [$site], $site !== null);
         return new self(new DashboardRepository($pdo, $scope), new ClimateRepository($pdo));
     }
 
