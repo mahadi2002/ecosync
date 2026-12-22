@@ -173,7 +173,7 @@
           <svg class="art ds-art" viewBox="0 0 560 320" aria-hidden="true" focusable="false">
             <rect class="ds-sky-day" x="0" y="0" width="560" height="280" rx="14"/>
             <rect class="ds-sky-night" x="0" y="0" width="560" height="280" rx="14"/>
-            <path class="ds-path" d="M73.2 253.5A210 210 0 0 1 486.8 253.5"/>
+            <path class="ds-path" d="M82.7 218.2A210 210 0 0 1 403.4 120.1"/>
             <g class="ds-arc"><circle class="a-halo" cx="280" cy="80" r="30"/><circle class="a-disc" cx="280" cy="80" r="17"/></g>
             <path class="ds-moon" d="M438 52a15 15 0 1 0 11 26 12 12 0 1 1-11-26z"/>
             <rect class="a-ground" x="0" y="280" width="560" height="40"/>
@@ -197,13 +197,14 @@
             </g>
 
             <!-- Wires: grey when idle; a coloured copy fades in while it carries power (drawn over the walls, as conduits) -->
-            <path class="ds-wire" d="M290 170V270M136 270H290M362 182 442 148"/>
+            <path class="ds-wire" d="M290 170V270M136 270H290M374 228 448 178"/>
             <path class="ds-wire-on w-sun" d="M290 170V262"/>
             <path class="ds-wire-on w-charge" d="M290 170V270H136"/>
-            <path class="ds-wire-on w-export" d="M362 182 442 148"/>
+            <path class="ds-wire-on w-export" d="M374 228 448 178"/>
             <path class="ds-wire-on w-discharge" d="M136 270H282"/>
-            <path class="ds-wire-on w-import" d="M442 148 362 182"/>
+            <path class="ds-wire-on w-import" d="M448 178 374 228"/>
             <rect class="ds-hub" x="280" y="262" width="20" height="16" rx="3"/>
+            <rect class="ds-meter" x="362" y="220" width="12" height="16" rx="2"/>
             <!-- Battery cabinet: its level rises with spare sun and falls through the evening peak -->
             <g class="ds-batt">
               <rect class="a-body" x="96" y="216" width="40" height="64" rx="6"/>
@@ -216,6 +217,7 @@
               <path class="a-ln" d="M452 280 465 140h14l13 140M465 140l7-16 7 16"/>
               <path class="a-ln" d="M440 148h64M448 172h48"/>
               <path class="a-dt" d="M455 250 489 220M489 250 458 220M458 220 486 190M486 220 461 190M461 190 483 160M483 190 463 160"/>
+              <path class="a-ln" d="M448 172v6M496 172v6M442 148v6M502 148v6"/>
             </g>
 
             <!-- Pulses: each travels one wire; its group shows only in its phase -->

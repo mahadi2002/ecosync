@@ -154,7 +154,8 @@
       const max = Math.max(200, ...hours.map((h) => h.us_aqi));
       bars.replaceChildren(...hours.map((h) => {
         const b = document.createElement('span');
-        b.className = `ab b-${h.category}`;
+        b.className = `ab k-${h.category}`;
+        b.title = `${h.hour}: AQI ${h.us_aqi}`;
         b.dataset.hour = h.hour.slice(0, 2);
         b.style.setProperty('--h', String(Math.max(0.04, h.us_aqi / max)));
         return b;
@@ -258,7 +259,10 @@
       zone.textContent = `${row.rank}. ${row.zone}`;
       const score = document.createElement('span');
       score.className = 'green-score';
-      score.textContent = `${fixed(2)(row.kwh_per_occupied_hour)} kWh per occupied hour`;
+      // 0 kWh means none of the room's devices drew power while people were in it: say that in words.
+      score.textContent = row.kwh_per_occupied_hour > 0
+        ? `${fixed(2)(row.kwh_per_occupied_hour)} kWh per hour in use`
+        : 'no power drawn while in use';
       item.append(zone, score);
       list.append(item);
     }
