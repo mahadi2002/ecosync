@@ -154,8 +154,17 @@ function loadSample() {
 // ---------- Steps ----------
 
 function goTo(step, focus = true) {
+  // The new step slides in from the side it comes from: Next from the right, Back from the left (motion
+  // tied to moving through the wizard; transform and opacity only).
+  const from = state.step;
   state.step = step;
   for (let i = 1; i <= LAST_STEP; i++) $(`step-${i}`).hidden = i !== step;
+  const panel = $(`step-${step}`);
+  panel.classList.remove('step-fwd', 'step-back');
+  if (from && from !== step) {
+    void panel.offsetWidth;
+    panel.classList.add(step > from ? 'step-fwd' : 'step-back');
+  }
   document.querySelectorAll('#steps li').forEach((li) => {
     const n = Number(li.dataset.step);
     li.hidden = n === 3 && isOneRoom();

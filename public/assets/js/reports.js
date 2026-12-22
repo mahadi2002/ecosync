@@ -37,11 +37,17 @@ function el(tag, className, text) {
 
 const fmt = (n, digits) => Number(n).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
+let justRan = false; // set by the Run button: the new figures count up once (motion tied to a finished run)
+
 function renderKpis(run) {
-  $('kpi-kwh').textContent = `${fmt(run.saved_kwh, 2)} kWh`;
+  const put = (id, value, format) => {
+    if (justRan && typeof EcoMotion !== 'undefined') EcoMotion.countTo($(id), value, format, 900);
+    else $(id).textContent = format(value);
+  };
+  put('kpi-kwh', run.saved_kwh, (n) => `${fmt(n, 2)} kWh`);
   $('kpi-kwh-sub').textContent = `${fmt(run.baseline_kwh, 2)} baseline, ${fmt(run.automated_kwh, 2)} automated`;
-  $('kpi-co2').textContent = `${fmt(run.co2_saved_kg, 2)} kg`;
-  $('kpi-bdt').textContent = `BDT ${fmt(run.bdt_saved, 2)}`;
+  put('kpi-co2', run.co2_saved_kg, (n) => `${fmt(n, 2)} kg`);
+  put('kpi-bdt', run.bdt_saved, (n) => `BDT ${fmt(n, 2)}`);
 }
 
 function renderTable(runs) {
@@ -89,7 +95,9 @@ function renderSplit(run) {
     rows.push({ name: rule.name, decisions: '0', kwh: 0, kg: 0, bdt: 0, note: rule.enabled ? NOTHING_YET : 'switched off' });
   });
   $('rule-rows').replaceChildren(...rows.map((r) => {
-    const row = el('tr');
+    // A rule that saved nothing stays listed but quiet: muted text and a dash for each zero.
+    const idle = r.kwh === 0 && r.kg === 0 && r.bdt === 0;
+    const row = el('tr', idle ? 'idle' : '');
     const td = (className, text, label) => {
       const cell = el('td', className, text);
       if (label) cell.dataset.label = label;
@@ -97,12 +105,13 @@ function renderSplit(run) {
     };
     const name = el('td', '', r.name);
     if (r.note) name.append(' ', el('span', 'muted', `(${r.note})`));
+    const n = (value, digits) => (value === 0 ? '–' : fmt(value, digits));
     row.append(
       name,
       td('num', r.decisions, 'Decisions'),
-      td('num', fmt(r.kwh, 3), 'Saved kWh'),
-      td('num', fmt(r.kg, 3), 'CO2 saved kg'),
-      td('num', fmt(r.bdt, 2), 'BDT saved'),
+      td(idle ? 'num zero' : 'num', n(r.kwh, 2), 'Saved kWh'),
+      td(idle ? 'num zero' : 'num', n(r.kg, 2), 'CO2 saved kg'),
+      td(idle ? 'num zero' : 'num', n(r.bdt, 2), 'BDT saved'),
     );
     return row;
   }));
@@ -214,13 +223,18 @@ $('run-savings').addEventListener('click', async () => {
   const button = $('run-savings');
   button.disabled = true;
   button.textContent = 'Running...';
+  button.classList.add('running'); // a fill creeps across the button while the replay runs
   try {
     const run = await Api.post('api/savings/run.php', {});
+    justRan = true;
     await refresh();
+    justRan = false;
     showMessage(`Saved ${fmt(run.saved_kwh, 2)} kWh in this run.`, false);
   } catch (error) {
     showMessage(error.message, true);
   } finally {
+    justRan = false;
+    button.classList.remove('running');
     button.disabled = !canRun;
     button.textContent = 'Run savings comparison';
   }

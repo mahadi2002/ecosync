@@ -1,11 +1,12 @@
 'use strict';
 
 // Live activity feed panel on the dashboard (FR-15).
-// Polls api/activity.php every 5 s with since=next_since, newest first, keeps 30 items,
-// and pauses while the tab is hidden. Start it once: ActivityFeed.start().
+// Polls api/activity.php every 5 s with since=next_since, newest first, keeps the latest 8 items (the
+// dashboard is a glance; Alerts has the rest), and pauses while the tab is hidden. Start it once:
+// ActivityFeed.start().
 const ActivityFeed = (() => {
   const POLL_MS = 5000;
-  const KEEP = 30;
+  const KEEP = 8;
   let since = null;
   let timer = null;
   let busy = false;

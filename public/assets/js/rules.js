@@ -97,26 +97,48 @@ function render() {
     li.id = `rule-${rule.id}`;
     li.tabIndex = -1; // focus target after saving
     const head = el('div', 'rule-head');
-    head.append(el('h3', null, rule.name),
-      el('span', `badge ${rule.enabled ? 'active' : ''}`, rule.enabled ? 'Enabled' : 'Disabled'));
+    head.append(el('span', 'rule-priority', String(rule.priority)), el('h3', null, rule.name));
+    if (canWrite) {
+      // On/off is a switch on the card (the same control as a device); Edit is a quiet text button.
+      head.append(ruleSwitch(rule, li));
+    } else {
+      head.append(el('span', `badge ${rule.enabled ? 'active' : ''}`, rule.enabled ? 'On' : 'Off'));
+    }
     const meta = el('p', 'rule-meta', `Priority ${rule.priority}${rule.priority === 1 ? ', runs first' : ''}`);
     li.append(head, sentence(rule), meta);
     if (canWrite) {
       const actions = el('div', 'row-actions');
-      actions.append(button('Edit', 'secondary', `Edit ${rule.name}`, () => openForm(rule)));
-      const toggle = button(rule.enabled ? 'Disable' : 'Enable', 'secondary',
-        `${rule.enabled ? 'Disable' : 'Enable'} ${rule.name}`, () => {
-          run(toggle, async () => {
-            await Api.patch(`api/rules.php?id=${rule.id}`, { enabled: !rule.enabled });
-            await load();
-            $(`rule-${rule.id}`)?.focus();
-          }, `${rule.name} is now ${rule.enabled ? 'disabled' : 'enabled'}.`);
-        });
-      actions.append(toggle);
+      actions.append(button('Edit', 'link-like', `Edit ${rule.name}`, () => openForm(rule)));
       li.append(actions);
     }
     return li;
   }));
+}
+
+// The switch updates the card in place (no redraw), so focus stays on it and the card dims smoothly.
+function ruleSwitch(rule, card) {
+  const label = el('label', 'switch');
+  const input = el('input');
+  input.type = 'checkbox';
+  input.setAttribute('role', 'switch');
+  input.checked = rule.enabled;
+  input.setAttribute('aria-label', `${rule.name} on`);
+  input.addEventListener('change', async () => {
+    const enabled = input.checked;
+    input.disabled = true;
+    const ok = await run(input, async () => {
+      await Api.patch(`api/rules.php?id=${rule.id}`, { enabled });
+    }, `${rule.name} is now ${enabled ? 'on' : 'off'}.`);
+    input.disabled = false;
+    if (ok) {
+      rule.enabled = enabled;
+      card.classList.toggle('off', !enabled);
+    } else {
+      input.checked = !enabled;
+    }
+  });
+  label.append(input, el('span', 'slider'));
+  return label;
 }
 
 function openForm(rule) {
