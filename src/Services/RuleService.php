@@ -12,8 +12,8 @@ use App\Models\User;
 use App\Repositories\RuleRepository;
 
 /**
- * FR-11: rules management. CR-002: Users read the rules (they act on their devices too); only the building
- * operator, the owner of the UIU Space, changes them. Account managers do neither.
+ * FR-11: rules management. CR-002: the rules act on the UIU Space only (RuleEngineRepository), so only the building
+ * operator, the owner of the UIU Space, reads (api/rules.php) and changes them.
  */
 final class RuleService
 {
