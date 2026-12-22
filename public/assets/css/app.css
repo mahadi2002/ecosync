@@ -970,3 +970,9 @@ tr.idle td { color: var(--text-3); }
 @keyframes cw-r { from { transform: translateX(-12px); } }
 @keyframes cw-spark { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
 .nf-links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 20px 0 0; }
+
+/* Set-up wizard: the next step slides in from the direction of travel. */
+@keyframes step-from-right { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@keyframes step-from-left { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+.step-fwd { animation: step-from-right var(--dur-ui) var(--ease-out) both; }
+.step-back { animation: step-from-left var(--dur-ui) var(--ease-out) both; }
