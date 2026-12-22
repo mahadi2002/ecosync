@@ -95,8 +95,7 @@
     line('ef-sun-grid', n.export_kw);
     line('ef-grid-home', n.import_kw);
     line('ef-batt-home', n.battery_discharge_kw);
-    // The circuit plays for a few seconds when what flows changes (a line starts or stops, or the place goes
-    // over its peak limit), then rests (motion.js); a refresh with the same flows does not restart it.
+    // Tell motion.js when what flows changes (a line starts or stops, or the place goes over its peak limit).
     const flows = ['ef-sun-home', 'ef-sun-batt', 'ef-sun-grid', 'ef-grid-home', 'ef-batt-home']
       .map((id) => ($(id).classList.contains('on') ? '1' : '0')).join('') + (over ? 'x' : '');
     if (flows !== lastFlows) {
