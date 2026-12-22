@@ -60,6 +60,15 @@ function button(label, className, ariaLabel, onClick) {
 }
 
 const isSuperAdmin = () => me.role === 'SUPER_ADMIN';
+
+// After a save, the saved row flashes once (a soft green, opacity only) so the eye finds what changed.
+function flashRow(tbodyId, name) {
+  const row = [...($(tbodyId)?.querySelectorAll('tr') ?? [])].find((tr) => tr.cells[0]?.textContent.trim().startsWith(name));
+  if (!row) return;
+  row.classList.remove('just-saved');
+  void row.offsetWidth;
+  row.classList.add('just-saved');
+}
 const zoneName = (id) => zones.find((zone) => zone.id === id)?.name ?? `Room ${id}`;
 
 // Runs a write, shows the outcome and keeps the button from being pressed twice.
@@ -198,6 +207,7 @@ $('zone-form').addEventListener('submit', async (event) => {
     : Api.put(`api/zones.php?id=${id}`, body)), `${body.name} was saved.`);
   if (saved) {
     await reload();
+    flashRow('zone-rows', body.name);
     closeForm('zone-form', 'zone-add');
   }
 });
@@ -341,6 +351,7 @@ $('device-form').addEventListener('submit', async (event) => {
     : Api.put(`api/devices.php?id=${id}`, body)), `${body.name} was saved.`);
   if (saved) {
     await reload(); // device counts change too
+    flashRow('device-rows', body.name);
     closeForm('device-form', 'device-add');
   }
 });

@@ -906,9 +906,9 @@ label.switch input { width: 100%; height: 100%; }
 /* State-tied motion */
 /* A value that just changed (a device switched): its figure counts and a soft flash confirms it. */
 @keyframes flash-soft { from { opacity: .9; } to { opacity: 0; } }
-.just-saved { position: relative; }
-.just-saved::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--save-soft); opacity: 0; pointer-events: none; animation: flash-soft 900ms var(--ease-out) 1; }
-td.just-saved::after, tr.just-saved > td::after { border-radius: 0; }
+/* The flash sits under the text (z-index -1 inside an isolated box), so the words never fade. */
+li.just-saved, tr.just-saved > td { position: relative; isolation: isolate; }
+li.just-saved::after, tr.just-saved > td::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--save-soft); opacity: 0; pointer-events: none; animation: flash-soft 1100ms var(--ease-out) 1; }
 /* A new alert slides in at the top (alerts.js marks only ids it has not shown before). */
 .alert-row.is-new { animation: slide-in var(--dur-ui) var(--ease-out) both; }
 /* The nav badge ticks when the unread count changes. */
@@ -949,3 +949,24 @@ td.just-saved::after, tr.just-saved > td::after { border-radius: 0; }
 table.one-basis th:nth-child(3), table.one-basis td:nth-child(3) { display: none; }
 tr.idle td { color: var(--text-3); }
 @media print { tr.idle td { color: inherit; } }
+
+/* Check-in: the room's light beside its name; it fades on when someone checks in and off when the room is
+   marked empty (opacity only). */
+.room-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.room-bulb { flex: none; width: 48px; height: 48px; }
+.bulb-glass { fill: var(--surface-2); stroke: var(--text-3); stroke-width: 2; stroke-linejoin: round; transition: fill var(--dur-ui) var(--ease-hover), stroke var(--dur-ui) var(--ease-hover); }
+.bulb-base { fill: none; stroke: var(--text-3); stroke-width: 2; stroke-linecap: round; }
+.bulb-glow { fill: var(--primary); opacity: 0; transition: opacity var(--dur-enter) var(--ease-out); }
+.room-bulb.lit .bulb-glow { opacity: .28; }
+.room-bulb.lit .bulb-glass { fill: var(--primary); stroke: var(--line); }
+
+/* 404: the cut wire plays once (transform/opacity) and two ways out. */
+.cut-wire { display: block; width: 120px; height: 32px; margin: 8px 0 4px; fill: none; stroke: var(--text-3); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.cut-wire .cw-spark { stroke: var(--primary-hover); opacity: 0; }
+.cut-wire .cw-l { animation: cw-l 700ms var(--ease-out) .3s both; }
+.cut-wire .cw-r { animation: cw-r 700ms var(--ease-out) .3s both; }
+.cut-wire .cw-spark { animation: cw-spark 800ms ease-out .3s both; }
+@keyframes cw-l { from { transform: translateX(12px); } }
+@keyframes cw-r { from { transform: translateX(-12px); } }
+@keyframes cw-spark { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+.nf-links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 20px 0 0; }

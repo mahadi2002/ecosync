@@ -15,6 +15,7 @@ function showRoom(zone) {
   $('room-floor').textContent = `Floor ${zone.floor}`;
   $('room-state').textContent = zone.occupied ? 'In use' : 'Empty';
   $('room-state').className = `badge ${zone.occupied ? 'active' : ''}`;
+  $('room-bulb').classList.toggle('lit', Boolean(zone.occupied)); // the light fades on or off with the state
   // Both buttons stay usable: the person in the room knows better than the last record.
   $('check-in').disabled = false;
   $('check-out').disabled = false;
