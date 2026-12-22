@@ -21,7 +21,7 @@ $user = Guard::requireLogin();
 $pdo = Database::connection();
 $now = new DateTimeImmutable();
 
-// Refresh weather and carbon if the cache is older than 5 minutes (FR-09).
+// Refresh weather, carbon and outdoor air if the cache is older than 5 minutes (FR-09).
 // A refresh problem must never blank the dashboard (NFR-05), so it is only logged.
 try {
     ExternalDataServiceFactory::create($pdo)->refreshIfDue($now);

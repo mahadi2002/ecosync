@@ -10,8 +10,8 @@ use DateTimeImmutable;
 use ErrorException;
 
 /**
- * Fetches weather (Open-Meteo, no key) and grid carbon (Electricity Maps, key in .env)
- * from the backend only, and caches each answer for 5 minutes (FR-09, NFR-05).
+ * Fetches weather and outdoor air quality (Open-Meteo, no key) and grid carbon (Electricity Maps,
+ * key in .env) from the backend only, and caches each answer for 5 minutes (FR-09, NFR-05).
  *
  * XAMPP has no background jobs, so GET /api/dashboard.php calls refreshIfDue() and
  * bin/refresh-external.php can be run by hand or by Windows Task Scheduler.
@@ -22,6 +22,9 @@ final class ExternalDataService
 {
     public const WEATHER = 'WEATHER';
     public const CARBON = 'CARBON';
+    /** Outdoor air at the site: US AQI, PM2.5 and PM10 from the Open-Meteo Air Quality API (CAMS model). */
+    public const AIR = 'AIR';
+    public const SOURCES = [self::WEATHER, self::CARBON, self::AIR];
 
     /** A good answer is reused for this long. */
     public const CACHE_MINUTES = 5;
@@ -31,6 +34,7 @@ final class ExternalDataService
 
     private const WEATHER_URL = 'https://api.open-meteo.com/v1/forecast';
     private const CARBON_URL = 'https://api.electricitymaps.com/v5/carbon-intensity/actuals/latest';
+    private const AIR_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality';
 
     public function __construct(
         private readonly ExternalCacheRepository $cache,
@@ -51,10 +55,10 @@ final class ExternalDataService
     {
         $states = $this->cache->states();
         $due = array_values(array_filter(
-            [self::WEATHER, self::CARBON],
+            self::SOURCES,
             static fn (string $source): bool => self::isDue($states[$source] ?? null, $now)
         ));
-        $result = [self::WEATHER => 'SKIPPED', self::CARBON => 'SKIPPED'];
+        $result = array_fill_keys(self::SOURCES, 'SKIPPED');
         if ($due === []) {
             return $result;
         }
@@ -94,7 +98,11 @@ final class ExternalDataService
     private function refresh(string $source, DateTimeImmutable $now, bool $hasRow): string
     {
         try {
-            $payload = $source === self::WEATHER ? $this->fetchWeather() : $this->fetchCarbon();
+            $payload = match ($source) {
+                self::WEATHER => $this->fetchWeather(),
+                self::AIR => $this->fetchAir(),
+                default => $this->fetchCarbon(),
+            };
             $this->cache->saveGood($source, $payload, $now);
             return 'REFRESHED';
         } catch (ExternalFetchException | ErrorException $e) {
@@ -122,6 +130,18 @@ final class ExternalDataService
         ]);
         $data = $this->client->get($url, [], self::TIMEOUT_SECONDS);
         return self::normalizeWeather($data);
+    }
+
+    /** @return array{time: string|null, us_aqi: int|null, pm2_5: float|null, pm10: float|null} */
+    private function fetchAir(): array
+    {
+        $url = self::AIR_URL . '?' . http_build_query([
+            'latitude' => $this->latitude,
+            'longitude' => $this->longitude,
+            'current' => 'us_aqi,pm2_5,pm10',
+            'timezone' => 'Asia/Dhaka',
+        ]);
+        return self::normalizeAir($this->client->get($url, [], self::TIMEOUT_SECONDS));
     }
 
     /** @return array{zone: string|null, carbonIntensity: int, datetime: string|null, isEstimated: bool|null} */
@@ -205,10 +225,39 @@ final class ExternalDataService
         ];
     }
 
+    /**
+     * Open-Meteo Air Quality's "current" block. The US AQI is an integer 0-500; PM in micrograms per m3.
+     * An answer with neither an AQI nor a PM2.5 value is refused.
+     *
+     * @param array<mixed> $data
+     * @return array{time: string|null, us_aqi: int|null, pm2_5: float|null, pm10: float|null}
+     */
+    public static function normalizeAir(array $data): array
+    {
+        $current = is_array($data['current'] ?? null) ? $data['current'] : [];
+        $number = static fn (mixed $v): ?float => self::isNumber($v) && $v >= 0 ? (float) $v : null;
+        $aqi = $number($current['us_aqi'] ?? null);
+        $pm25 = $number($current['pm2_5'] ?? null);
+        $pm10 = $number($current['pm10'] ?? null);
+        if ($aqi === null && $pm25 === null) {
+            throw new ExternalFetchException('Air quality answer has no AQI or PM2.5');
+        }
+        return [
+            'time' => is_string($current['time'] ?? null) ? $current['time'] : null,
+            'us_aqi' => $aqi === null ? null : (int) round($aqi),
+            'pm2_5' => $pm25 === null ? null : round($pm25, 1),
+            'pm10' => $pm10 === null ? null : round($pm10, 1),
+        ];
+    }
+
     private function storeFallback(string $source, DateTimeImmutable $now): void
     {
         $json = is_file($this->fallbackFile) ? json_decode((string) file_get_contents($this->fallbackFile), true) : null;
         if (!is_array($json) || !is_array($json[$source] ?? null)) {
+            // No recorded value for this source (outdoor air has none on purpose: a sample AQI would
+            // read as a real one). An empty row marks the try, so it is retried once a minute, not on
+            // every request, and readers show "not available".
+            $this->cache->saveFallback($source, [], $now->format('Y-m-d H:i:s'), $now);
             return;
         }
         $recordedAt = is_string($json['recorded_at'] ?? null) ? $json['recorded_at'] : $now->format('Y-m-d H:i:s');
