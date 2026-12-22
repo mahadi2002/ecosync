@@ -1,9 +1,10 @@
 <?php
 declare(strict_types=1);
 
-// Super Admin only (FR-03).
-// GET: all users with status.
-// PATCH ?id= {action: approve | deactivate | reactivate}: change one account.
+// Account managers only (FR-03, CR-002): the Super Admin manages every account, an Admin the User accounts.
+// GET: the accounts this manager manages, each with status, dates and how many Spaces and rooms it owns.
+// PATCH ?id= {action: approve | deactivate | reactivate | make_admin | make_user}: change one account.
+//   make_admin and make_user: the Super Admin only. Nobody changes their own account here.
 require __DIR__ . '/../../src/bootstrap.php';
 
 use App\Database;
@@ -15,14 +16,15 @@ use App\Repositories\UserRepository;
 use App\Services\AuthService;
 
 Guard::method('GET', 'PATCH');
-Guard::requireRole(Guard::requireLogin(), User::SUPER_ADMIN);
+$actor = Guard::requireLogin();
+Guard::requireRole($actor, User::SUPER_ADMIN, User::ADMIN);
 
 $auth = new AuthService(new UserRepository(Database::connection()));
 
 if (Request::method() === 'PATCH') {
     Guard::requireCsrf();
-    $user = $auth->changeStatus(Request::queryId(), Request::json()['action'] ?? null);
+    $user = $auth->changeStatus(Request::queryId(), Request::json()['action'] ?? null, $actor);
     Response::ok($user->toArray());
 }
 
-Response::ok(array_map(static fn (User $user): array => $user->toArray(), $auth->listUsers()));
+Response::ok($auth->listUsers($actor));

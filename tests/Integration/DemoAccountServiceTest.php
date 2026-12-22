@@ -34,7 +34,7 @@ final class DemoAccountServiceTest extends DatabaseTestCase
         $id = $this->service()->setUp();
         self::assertSame($id, $this->service()->setUp(), 'a second run keeps the same account');
         $user = $this->service()->signInUser();
-        self::assertSame('ADMIN', $user->role);
+        self::assertSame('USER', $user->role);
         self::assertTrue(DemoAccountService::isDemo($user));
         self::assertFalse(DemoAccountService::isDemo(null));
         self::assertSame(
