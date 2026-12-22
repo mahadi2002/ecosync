@@ -2,7 +2,7 @@
 
 // Savings report (SCRUM-38). Built on GET api/savings.php: { automation_available, latest, runs }.
 const $ = (id) => document.getElementById(id);
-const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'User' };
+const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin', USER: 'User' };
 let chart = null;
 let ruleChart = null;
 let canRun = true; // false while automation is unavailable (no new runs possible)
@@ -240,6 +240,6 @@ $('logout').addEventListener('click', async () => {
   $('who').textContent = me.full_name;
   $('role').textContent = ROLE_NAMES[me.role];
   $('users-link').hidden = me.role !== 'SUPER_ADMIN';
-  $('run-row').hidden = me.role !== 'SUPER_ADMIN';
+  $('run-row').hidden = me.operator !== true; // CR-002: the savings run is the building operator's
   await refresh();
 })().catch((error) => showMessage(error.message, true));

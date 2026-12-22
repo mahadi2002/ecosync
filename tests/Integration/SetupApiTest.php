@@ -29,9 +29,9 @@ final class SetupApiTest extends HttpApiTestCase
         $pdo->exec('DELETE FROM units WHERE site_id > 1');
         $pdo->exec('DELETE FROM floors WHERE site_id > 1');
         $pdo->exec('DELETE FROM sites WHERE id > 1');
-        $this->addAdmin(self::OWNER, self::PASSWORD);
-        $this->addAdmin(self::OTHER, self::PASSWORD);
-        $this->addAdmin('demo@setup-api.test', self::PASSWORD);
+        $this->addUser(self::OWNER, self::PASSWORD);
+        $this->addUser(self::OTHER, self::PASSWORD);
+        $this->addUser('demo@setup-api.test', self::PASSWORD);
         $this->startServer();
     }
 
@@ -107,7 +107,7 @@ final class SetupApiTest extends HttpApiTestCase
             'nor moves a campus device into it');
 
         $this->cookie = '';
-        $csrf = $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         self::assertSame(200, $this->call('DELETE', "api/devices.php?id=$fan2", null, $csrf)[0], 'the Super Admin manages every site');
         [, , $options] = $this->call('GET', 'api/setup.php');
         self::assertFalse($options['data']['needs_setup'], 'the Super Admin is never sent to the wizard');

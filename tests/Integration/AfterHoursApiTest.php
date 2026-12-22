@@ -22,7 +22,7 @@ final class AfterHoursApiTest extends HttpApiTestCase
         $pdo->exec('DELETE FROM site_hours');
         $pdo->exec("UPDATE devices SET state = 'ON', override_until = NULL, auto_off_after_hours = 0 WHERE name = 'Lights-301'");
         $pdo->exec("UPDATE sim_state SET sim_time = '2026-12-21 18:30:00', running = 0 WHERE id = 1");
-        $this->addAdmin(self::ADMIN, self::PASSWORD);
+        $this->addUser(self::ADMIN, self::PASSWORD);
         $this->startServer();
     }
 
@@ -79,7 +79,7 @@ final class AfterHoursApiTest extends HttpApiTestCase
         self::assertSame(403, $this->call('PUT', "api/after-hours.php?device_id=$lights", ['auto_off' => true], $csrf)[0]);
 
         $this->cookie = '';
-        $csrf = $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         [$status, , $saved] = $this->call('PUT', 'api/after-hours.php?site_id=1', $hours, $csrf);
         self::assertSame(200, $status);
         self::assertSame([true, ['MON', 'SUN'], 20], [$saved['data']['own_hours'], $saved['data']['work_days'], $saved['data']['grace_minutes']]);

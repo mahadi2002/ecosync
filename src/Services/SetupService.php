@@ -70,13 +70,13 @@ final class SetupService
     }
 
     /**
-     * True for an ACTIVE user who is not the Super Admin nor the demo account and has created no
+     * True for an ACTIVE User (not an account manager, CR-002) who is not the demo account and has created no
      * site yet: the login page then opens the wizard.
      */
     public function needsSetup(User $user): bool
     {
         return $user->isActive()
-            && !$user->isSuperAdmin()
+            && !$user->isAccountManager()
             && !DemoAccountService::isDemo($user)
             && $this->sites->countSitesCreatedBy($user->id) === 0;
     }
@@ -90,7 +90,7 @@ final class SetupService
     {
         return [
             'needs_setup' => $this->needsSetup($user),
-            'can_save' => $user->isActive() && !DemoAccountService::isDemo($user),
+            'can_save' => $user->isActive() && !$user->isAccountManager() && !DemoAccountService::isDemo($user),
             'tariff_bdt_per_kwh' => $this->tariff(),
             'days_per_month' => EnergyEstimate::DAYS_PER_MONTH,
             'place_types' => self::PLACE_TYPES,
@@ -117,7 +117,7 @@ final class SetupService
      */
     public function save(array $input, User $actor): array
     {
-        if (!$actor->isActive() || DemoAccountService::isDemo($actor)) {
+        if (!$actor->isActive() || $actor->isAccountManager() || DemoAccountService::isDemo($actor)) {
             throw new ForbiddenException('This account cannot save a place.');
         }
         $plan = $this->plan($input);

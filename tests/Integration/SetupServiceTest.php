@@ -28,8 +28,8 @@ final class SetupServiceTest extends DatabaseTestCase
         $pdo->exec('DELETE FROM floors WHERE site_id > 1');
         $pdo->exec('DELETE FROM sites WHERE id > 1');
         $pdo->prepare('DELETE FROM users WHERE email = ?')->execute(['owner@setup.test']);
-        $pdo->exec("INSERT INTO users (full_name, email, password_hash, role, status) VALUES ('Setup User', 'owner@setup.test', 'x', 'ADMIN', 'ACTIVE')");
-        $this->owner = new User((int) $pdo->lastInsertId(), 'Setup User', 'owner@setup.test', 'x', User::ADMIN, User::ACTIVE, '2026-12-19 00:00:00');
+        $pdo->exec("INSERT INTO users (full_name, email, password_hash, role, status) VALUES ('Setup User', 'owner@setup.test', 'x', 'USER', 'ACTIVE')");
+        $this->owner = new User((int) $pdo->lastInsertId(), 'Setup User', 'owner@setup.test', 'x', User::USER, User::ACTIVE, '2026-12-19 00:00:00');
     }
 
     private function service(): SetupService
@@ -234,7 +234,7 @@ final class SetupServiceTest extends DatabaseTestCase
     {
         $superAdmin = new User(1, 'EcoSync Super Admin', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
         self::assertFalse($this->service()->needsSetup($superAdmin), 'the Super Admin runs the campus');
-        $pending = new User($this->owner->id, 'Setup User', 'owner@setup.test', 'x', User::ADMIN, User::PENDING, '2026-12-19 00:00:00');
+        $pending = new User($this->owner->id, 'Setup User', 'owner@setup.test', 'x', User::USER, User::PENDING, '2026-12-19 00:00:00');
         self::assertFalse($this->service()->needsSetup($pending));
 
         $options = $this->service()->options($this->owner);

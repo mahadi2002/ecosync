@@ -2,7 +2,7 @@
 
 // Dashboard (FR-07, FR-08). Built on the GET api/dashboard.php shape documented in README.md.
 const $ = (id) => document.getElementById(id);
-const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'User' };
+const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin', USER: 'User' };
 const LEVEL_NAMES = { LOW: 'Low', MEDIUM: 'Moderate', HIGH: 'High', UNKNOWN: 'Unknown' };
 const STATUS_NAMES = { LIVE: 'live', STALE: 'last known value', NO_DATA: 'no data' };
 const CATEGORY_NAMES = {

@@ -14,7 +14,8 @@ use DateTimeImmutable;
 /**
  * Real sensors (CR-001, SCRUM-99).
  *
- * Keys: the Super Admin creates one per device (watts) or per zone (occupancy) and sees it once.
+ * Keys: the building operator (the UIU account, CR-002) creates one per device (watts) or per zone (occupancy)
+ * in their own Spaces and sees it once.
  * A key is "esk_" + 64 hex characters (32 random bytes); only its SHA-256 is stored. A key that
  * random cannot be guessed, so a fast hash is enough, and lookup is one index read per request.
  *

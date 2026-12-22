@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/../../src/bootstrap.php';
 
+use App\Database;
 use App\Exceptions\ValidationException;
 use App\Exceptions\ForbiddenException;
 use App\Http\Guard;
@@ -11,9 +12,10 @@ use App\Http\Response;
 use App\Http\TextInput;
 use App\Services\DemoAccountService;
 use App\Services\DeviceService;
+use App\Services\SpaceScope;
 
 Guard::method('GET', 'POST', 'PUT', 'DELETE');
-$user = Guard::requireLogin();
+$user = Guard::requireUserAccount(Guard::requireLogin());
 
 $service = new DeviceService();
 $method = Request::method();
@@ -28,7 +30,7 @@ if ($method === 'GET') {
         $zoneId = (int) $rawZoneId;
     }
 
-    Response::ok($service->list($zoneId));
+    Response::ok($service->list($zoneId, SpaceScope::of($user, Database::connection()))); // CR-002
 }
 
 Guard::requireCsrf();

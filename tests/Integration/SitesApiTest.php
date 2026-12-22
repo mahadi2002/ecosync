@@ -23,8 +23,8 @@ final class SitesApiTest extends HttpApiTestCase
         $pdo->exec('DELETE FROM units WHERE site_id > 1');
         $pdo->exec('DELETE FROM floors WHERE site_id > 1');
         $pdo->exec('DELETE FROM sites WHERE id > 1');
-        $this->addAdmin(self::OWNER, self::PASSWORD);
-        $this->addAdmin(self::OTHER, self::PASSWORD);
+        $this->addUser(self::OWNER, self::PASSWORD);
+        $this->addUser(self::OTHER, self::PASSWORD);
         $this->startServer();
     }
 
@@ -69,7 +69,7 @@ final class SitesApiTest extends HttpApiTestCase
         self::assertSame(201, $this->call('POST', 'api/sites.php', ['name' => 'Other home', 'type' => 'HOME'], $csrf)[0], 'any active user creates a site');
 
         $this->cookie = '';
-        $csrf = $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         [$status, , $body] = $this->call('PUT', "api/units.php?id={$b['unit']}", ['name' => 'Office 102'], $csrf);
         self::assertSame(200, $status, 'the Super Admin manages every site');
         self::assertSame('Office 102', $body['data']['name']);
@@ -146,7 +146,7 @@ final class SitesApiTest extends HttpApiTestCase
         self::assertTrue($room301['site_is_default']);
 
         $this->cookie = '';
-        $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         [, , $dashboard] = $this->call('GET', 'api/dashboard.php');
         self::assertTrue(array_column($dashboard['data']['zones'], null, 'id')[$roomId]['can_manage'], 'the Super Admin manages every room');
         [, , $list] = $this->call('GET', 'api/zones.php');

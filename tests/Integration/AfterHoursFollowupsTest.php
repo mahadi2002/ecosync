@@ -80,9 +80,9 @@ final class AfterHoursFollowupsTest extends DatabaseTestCase
     {
         $pdo = $this->pdo();
         $pdo->prepare('DELETE FROM users WHERE email = ?')->execute([$email]);
-        $pdo->prepare("INSERT INTO users (full_name, email, password_hash, role, status) VALUES (?, ?, 'x', 'ADMIN', 'ACTIVE')")
+        $pdo->prepare("INSERT INTO users (full_name, email, password_hash, role, status) VALUES (?, ?, 'x', 'USER', 'ACTIVE')")
             ->execute([$name, $email]);
-        return new User((int) $pdo->lastInsertId(), $name, $email, 'x', User::ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
+        return new User((int) $pdo->lastInsertId(), $name, $email, 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00');
     }
 
     private function service(?DeviceStateRepository $states = null): AfterHoursService

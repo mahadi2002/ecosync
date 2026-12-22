@@ -11,7 +11,7 @@ final class SimulationControlApiTest extends HttpApiTestCase
         $pdo = $this->pdo();
         $pdo->exec('DELETE FROM login_attempts');
         $pdo->exec("UPDATE sim_state SET sim_time = '2026-12-21 08:15:00', running = 0, last_tick_real = NULL");
-        $this->addAdmin('control-op@test.local', 'Control#Pass1');
+        $this->addUser('control-op@test.local', 'Control#Pass1');
         $this->startServer();
     }
 
@@ -30,7 +30,7 @@ final class SimulationControlApiTest extends HttpApiTestCase
 
     public function testTheSuperAdminControlsTheClock(): void
     {
-        $csrf = $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         [, , $body] = $this->call('GET', 'api/simulation/control.php');
         self::assertTrue($body['data']['can_control']);
         self::assertSame('simulation', $body['data']['mode']);

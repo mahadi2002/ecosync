@@ -3,7 +3,7 @@
 // Monthly energy report (SCRUM-111). Built on GET api/reports/monthly.php?month=YYYY-MM, which uses
 // the weekly report's calculation, so the same days show the same kWh on both pages.
 const $ = (id) => document.getElementById(id);
-const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'User' };
+const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin', USER: 'User' };
 const ALERT_NAMES = {
   OVER_RATED: 'Over rated power',
   LONG_RUNTIME: 'Long runtime',

@@ -20,7 +20,7 @@ final class SchedulesApiTest extends HttpApiTestCase
         $pdo->exec('DELETE FROM device_schedules');
         $pdo->exec("UPDATE devices SET state = 'OFF', override_until = NULL WHERE name = 'Projector-301'");
         $pdo->exec("UPDATE sim_state SET sim_time = '2026-12-21 08:00:00', running = 0 WHERE id = 1");
-        $this->addAdmin(self::ADMIN, self::PASSWORD);
+        $this->addUser(self::ADMIN, self::PASSWORD);
         $this->startServer();
     }
 
@@ -39,7 +39,7 @@ final class SchedulesApiTest extends HttpApiTestCase
     public function testSuperAdminSchedulesADeviceAndTheTickSwitchesIt(): void
     {
         $id = $this->projector();
-        $csrf = $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         $body = ['days' => ['MON', 'TUE', 'WED', 'THU', 'FRI'], 'on_at' => '08:10', 'off_at' => '09:00'];
 
         self::assertSame(403, $this->call('PUT', "api/schedules.php?device_id=$id", $body)[0], 'CSRF on every write');
