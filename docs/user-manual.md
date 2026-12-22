@@ -26,13 +26,19 @@ safety-critical equipment, and it shows the saving in kWh, kg of CO2 and taka.
 Every room sits in a **place** (a site), on a **floor**, in a **unit** such as an office or a flat. The seed data is
 one place, "UIU campus", with floors 0, 3 and 4.
 
-There are three kinds of user:
+**Accounts and Spaces (CR-002).** Each place is a **Space** and belongs to the account that set it up. Only that
+account sees and changes it. The people who manage accounts never see inside a Space.
 
 | Role | Who | Can do |
 |---|---|---|
-| **Super Admin** | One per building: the facility manager | Everything: approve users, add and delete rooms and devices, write rules, control the simulation, run savings reports, create sensor keys, and switch off safety-critical devices |
-| **User** (Admin/Operator in the report) | Staff who run the floor day to day, or anyone managing their own home, flat or office | Set up their own place with its rooms and appliances, watch the dashboard, switch devices (but not switch off safety-critical ones), add and edit rooms and devices, read alerts and reports, and try rules in the Planner |
+| **Super Admin** | One for the whole system | Manages every account on the **Account panel**: adds and removes Admins, approves or rejects sign-ups, deactivates and reactivates accounts, answers reported problems, reads the recent account actions. Never sees a Space's rooms, devices, readings, rules or reports |
+| **Admin** | Made by the Super Admin from an existing User | Manages User accounts on the Account panel: approves or rejects sign-ups, deactivates and reactivates Users, answers the problems Users report. Never sees a Space, never changes an Admin or the Super Admin |
+| **User** | Anyone managing their own home, flat, office or building | Sets up their own Spaces with rooms and appliances, watches their dashboard, switches their devices (safety-critical ones too, as the owner), sets schedules, comfort and after-hours hours, reads their alerts and reports, and reports a problem to the account managers |
+| **UIU account** (a User) | The UIU building team | Owns the **UIU campus** Space, so it is the **building operator**: it runs the shared simulation clock and the scenario day, the rules (which act on the UIU Space only), the Planner's what-if, the savings run and the sensor keys |
 | **Visitor** | Students and guests, with no account | Read the Eco Board in the lobby, and check in to a room with its QR code |
+
+In the sections below, "the Super Admin" in steps about rooms, devices, rules, the clock, sensor keys or savings now
+means **the owner of the place**: the UIU account for the UIU campus, or the User who set up any other place.
 
 ## 2. Install on Windows with XAMPP
 
@@ -77,7 +83,30 @@ This follows the README section "Setup on XAMPP (Windows)". It takes about 15 mi
 Importing `schema.sql` again wipes all data, so only do it for a fresh start. After updating the code, import the new
 files in `database/migrations/` instead.
 
-## 3. For the Super Admin
+## 3. Accounts, and running a place
+
+### 3.0 The Account panel (Super Admin and Admin)
+
+After signing in, the Super Admin and Admins land on the **Account panel** (`users.html`); it is their only page.
+The **Users** link in the menu shows a red count: sign-ups waiting plus reported problems still open.
+
+- **Admins** (Super Admin only). To add an Admin, the person first signs up and is approved as a normal User. Type the
+  email of that active account and click **Add admin**, then **Confirm**. **Remove admin** (with a confirm step) makes
+  them a User again. An account that owns a Space cannot become an Admin: use a separate account.
+- **Pending approvals.** **Approve** lets the person sign in; **Reject** turns the sign-up down (the account becomes
+  inactive). Admins see sign-ups of Users only.
+- **Reported problems.** Choose Open, Resolved or All. Each report shows who sent it, when, and the message. Write a
+  reply (optional) and click **Mark resolved** or **Send reply**; **Reopen** brings a report back. The User reads the
+  reply on their **Report a problem** page. Admins see reports from Users only.
+- **All accounts.** Search by name or email. **Deactivate** signs an account out at once; **Reactivate** brings it
+  back. Nobody changes the Super Admin, nobody changes their own account here, and an Admin never changes an Admin.
+  The list shows how many Spaces and rooms each account owns, never what is in them.
+- **Recent account actions.** The last 20 approvals, rejections, deactivations, reactivations, Admin changes and
+  report actions: who did what to whom, and when. An Admin sees the actions they took.
+
+**Report a problem (Users).** Every app page has **Report a problem** in the menu. Write a subject (up to 120
+characters) and what happened (up to 2,000), then **Send report**. At most 5 reports an hour. Nothing from your Space
+is attached. Replies show under **Your reports**.
 
 ### 3.1 A new user signs up
 
@@ -100,7 +129,7 @@ login is blocked for 15 minutes.
 
 ### 3.3 Approve a user
 
-1. Click **Users** in the top menu (only the Super Admin sees it).
+1. Open the **Account panel** (the Super Admin and Admins land on it after signing in).
 2. Find the person with the **Pending** badge.
 3. Click **Approve**.
 
@@ -229,18 +258,20 @@ something. Rules run in priority order, 1 first.
 
 ![Rules, with Add rule boxed](user-manual/17-rules.png)
 
-The 8 rules that come with EcoSync:
+The 10 rules that come with EcoSync:
 
 | Priority | Rule | What it does |
 |---|---|---|
 | 1 | Pause EV chargers at high carbon | Stops charging while the grid is dirtiest |
 | 2 | Raise AC setpoint at high carbon | Sets the ACs 2 °C warmer while the grid is dirtiest |
+| 2 | Keep peak grid use under the limit | Pauses EV chargers in the peak hours when the grid draw is over the place's limit |
 | 3 | Lights off in empty zones | Lights off after a room has been empty for 30 minutes |
 | 4 | Start delayed heavy loads at high solar | Runs waiting heavy loads when the sun is strong |
 | 5 | Lights on when a zone fills | Switches back on the lights rule 3 switched off |
 | 6 | Resume EV chargers when carbon is normal | Restarts the chargers rule 1 paused |
 | 7 | Restore AC setpoint when carbon is normal | Puts the ACs back to 24 °C |
 | 8 | AC on when an occupied room is hot | Turns the AC on in a room in use when it is 28 °C or more outside |
+| 9 | Run EV chargers on surplus solar | Restarts paused chargers when the place's own solar can run them |
 
 To add a rule:
 
@@ -614,15 +645,21 @@ Next to "Updated at", a badge says where the outside data comes from:
 
 ### 5.1 The Eco Board
 
-The **Eco Board** (`ecoboard.html`) is for a screen in the lobby: no login, large numbers, dark by default. It
-updates by itself.
+The **Eco Board** (`ecoboard.html`) is for a screen in the lobby: no login, large numbers, dark by default, and it
+fits a 1920 x 1080 screen without scrolling. It updates by itself every 15 seconds. Each figure names its source and
+the time it was fetched; a source with no fresh value says so instead of showing a number.
 
 It shows:
-- power in use;
-- rooms in use;
-- grid carbon;
-- the greenest rooms today;
-- the energy, CO2 and money saved by the latest report.
+- power in use now, where it goes (always-on, EV charging, cooling, lighting, IT) and today's load curve; with no
+  room in use it says what keeps running;
+- outdoor air in Dhaka: the US AQI with its category, PM2.5 and PM10, advice, and today's AQI hour by hour
+  (Open-Meteo Air Quality), with the rooms' indoor PM2.5 beside it when sensors report it;
+- the sun and temperature now and today's hourly sun (Open-Meteo);
+- grid carbon, only from a live Electricity Maps feed (without a key it says so; no sample value is shown);
+- rooms in use and the greenest rooms today;
+- the energy, CO2 and money saved by the latest savings report, with its date.
+
+The buttons at the top right pause the animations (the choice is kept on every page) and switch the theme.
 
 ![The Eco Board](user-manual/34-eco-board.png)
 

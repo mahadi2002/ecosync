@@ -8,11 +8,15 @@ use App\Database;
 use App\Http\Guard;
 use App\Http\Request;
 use App\Http\Response;
+use App\Repositories\LoginAttemptRepository;
 use App\Repositories\UserRepository;
 use App\Services\AuthService;
+use App\Services\SignupThrottle;
 
 Guard::method('POST');
 Guard::requireCsrf();
+// Audit M4: REMOTE_ADDR only, as for login (a client can write anything into X-Forwarded-For).
+(new SignupThrottle(new LoginAttemptRepository(Database::connection())))->attempt($_SERVER['REMOTE_ADDR']);
 
 $user = (new AuthService(new UserRepository(Database::connection())))->signup(Request::json());
 Response::created($user->toArray());

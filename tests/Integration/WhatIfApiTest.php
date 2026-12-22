@@ -13,7 +13,7 @@ final class WhatIfApiTest extends HttpApiTestCase
         $pdo = $this->pdo();
         $pdo->exec('DELETE FROM login_attempts');
         $pdo->exec("UPDATE sim_state SET sim_time = '2026-12-21 08:15:00', running = 0, last_tick_real = NULL");
-        $this->addAdmin('whatif-op@test.local', 'WhatIf#Pass1');
+        $this->addUser('whatif-op@test.local', 'WhatIf#Pass1');
         $this->startServer();
     }
 
@@ -23,17 +23,22 @@ final class WhatIfApiTest extends HttpApiTestCase
         self::assertSame(401, $status);
     }
 
-    public function testAnOperatorMayCompareAndListTheScenarios(): void
+    public function testOnlyTheBuildingOperatorComparesAndAnyUserListsTheScenarios(): void
     {
         $csrf = $this->logIn('whatif-op@test.local', 'WhatIf#Pass1');
-        [$status, , $body] = $this->call('POST', self::URL, ['rule_ids' => [1], 'scenario' => 'uiu-weekday.csv'], $csrf);
-        self::assertSame(200, $status, 'the Planner page compares for an Admin/Operator too (SCRUM-84)');
-        self::assertSame('uiu-weekday.csv', $body['data']['scenario']['file']);
+        [$status] = $this->call('POST', self::URL, ['rule_ids' => [1], 'scenario' => 'uiu-weekday.csv'], $csrf);
+        self::assertSame(403, $status, 'CR-002: the what-if replays the UIU day, so it is the building operator\'s');
 
         [$status, , $body] = $this->call('GET', 'api/scenarios.php');
         self::assertSame(200, $status);
         self::assertContains(['id' => $body['data'][0]['id'], 'name' => 'UIU weekday', 'file' => 'uiu-weekday.csv'], $body['data']);
         self::assertSame(405, $this->call('POST', 'api/scenarios.php', [], $csrf)[0]);
+
+        $this->cookie = '';
+        $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
+        [$status, , $body] = $this->call('POST', self::URL, ['rule_ids' => [1], 'scenario' => 'uiu-weekday.csv'], $csrf);
+        self::assertSame(200, $status, 'the UIU account compares (SCRUM-84)');
+        self::assertSame('uiu-weekday.csv', $body['data']['scenario']['file']);
     }
 
     public function testTheScenarioListNeedsALogin(): void
@@ -43,14 +48,14 @@ final class WhatIfApiTest extends HttpApiTestCase
 
     public function testWithoutTheCsrfTokenIs403(): void
     {
-        $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         [$status] = $this->call('POST', self::URL, ['rule_ids' => [1], 'scenario' => 'uiu-weekday.csv']);
         self::assertSame(403, $status);
     }
 
     public function testBadInputIs400(): void
     {
-        $csrf = $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         foreach ([
             ['rule_ids' => [1], 'scenario' => '../../etc/passwd'],
             ['rule_ids' => [1], 'scenario' => 'unknown.csv'],
@@ -68,7 +73,7 @@ final class WhatIfApiTest extends HttpApiTestCase
 
     public function testTheSuperAdminGetsTheAnswerInUnderFiveSeconds(): void
     {
-        $csrf = $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         $start = microtime(true);
         [$status, , $body] = $this->call('POST', self::URL, ['rule_ids' => [1, 2], 'scenario' => 'uiu-weekday.csv'], $csrf);
         $seconds = microtime(true) - $start;

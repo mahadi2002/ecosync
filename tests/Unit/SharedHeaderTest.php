@@ -8,11 +8,11 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * SCRUM-105: every signed-in page has the same header (nav with the Alerts badge, the name and role,
- * Refresh, Log out, the theme button and the phone menu button). Only the current page's link differs.
+ * Refresh, Sign out, the theme button and the phone menu button). Only the current page's link differs.
  */
 final class SharedHeaderTest extends TestCase
 {
-    private const PAGES = ['dashboard', 'zones', 'reports', 'planner', 'alerts', 'rules', 'users', 'weekly', 'monthly', 'yearly'];
+    private const PAGES = ['dashboard', 'zones', 'reports', 'planner', 'alerts', 'rules', 'weekly', 'monthly', 'yearly', 'problems'];
 
     private static function header(string $page): string
     {
@@ -31,6 +31,20 @@ final class SharedHeaderTest extends TestCase
             $first ??= $plain;
             $this->assertSame($first, $plain, "$page header differs from dashboard's");
         }
+    }
+
+    /** CR-002: the Users page is the account managers' only page, so its nav holds the Users link alone and it polls no alerts. */
+    public function testTheUsersPageHeaderHasOnlyTheUsersLink(): void
+    {
+        $header = self::header('users');
+        self::assertSame(1, preg_match_all('~<a href="[^"]+\.html"~', $header), 'one page link');
+        self::assertStringContainsString('<a href="users.html" id="users-link" aria-current="page">Users <span class="badge count" id="users-count" hidden></span></a>', $header);
+        foreach (['who', 'role', 'refresh', 'logout', 'menu-toggle', 'topbar-menu'] as $id) {
+            self::assertStringContainsString('id="' . $id . '"', $header, $id);
+        }
+        $plain = static fn (string $h): string => (string) preg_replace('~<nav class="nav".*?</nav>~s', '', $h);
+        self::assertSame($plain(self::header('dashboard')), (string) preg_replace('~\s*<!--.*?-->~s', '', $plain($header)), 'the rest of the header is the shared one');
+        self::assertStringNotContainsString('nav-alerts.js', (string) file_get_contents(__DIR__ . '/../../public/users.html'));
     }
 
     public function testTheHeaderHoldsWhatEveryPageScriptExpects(): void

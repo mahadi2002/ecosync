@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Site\Recorder;
 
 use App\Exceptions\HttpException;
-use App\Models\User;
 use App\Repositories\ActivityRepository;
 use App\Repositories\AlertRepository;
 use App\Repositories\DashboardRepository;
@@ -196,7 +195,7 @@ final class Recorder
         return self::encode($timeline);
     }
 
-    /** Every from x to x safety-critical x category as an Admin Operator: null (allowed) or { status, message }. */
+    /** Every from x to x safety-critical x category as a visitor who does not own the Space: null (allowed) or { status, message }. */
     private function recordRefusals(): string
     {
         // Named arguments: the parameter order changed when the category check arrived (SCRUM-13).
@@ -210,7 +209,9 @@ final class Recorder
             foreach (self::TARGETS as $to) {
                 foreach ([0, 1] as $safety) {
                     foreach (self::CATEGORIES as $category) {
-                        $args = ['from' => $from, 'to' => $to, 'safetyCritical' => $safety === 1, 'role' => User::ADMIN];
+                        // CR-002 replaced the role with whether the person owns the Space; the demo visitor does not.
+                        $args = ['from' => $from, 'to' => $to, 'safetyCritical' => $safety === 1]
+                            + (in_array('isOwner', $params, true) ? ['isOwner' => false] : ['role' => 'ADMIN']);
                         if ($takesCategory) {
                             $args['category'] = $category;
                         }

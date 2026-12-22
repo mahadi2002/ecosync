@@ -10,11 +10,11 @@ EcoSync watches each room and the grid. When a room is empty, the lights go off.
 
 The one number: on a modelled UIU weekday, EcoSync saves 31 kilowatt-hours, fifteen percent, and 20 kilograms of CO2.
 
-Try it now: open ecosync.mahadihasantanmay.com on your phone and press play on the recorded demo.
+Try it now: open ecosync.mahadihasantanmay.com on your phone. The lobby Eco Board is open to everyone.
 
 ---
 
-**Word count: 125** (the four paragraphs between the lines, counted with `wc -w`; limit 140).
+**Word count: 126** (the four paragraphs between the lines, counted with `wc -w`; limit 140).
 
 ## Where the facts come from
 
@@ -26,11 +26,11 @@ Try it now: open ecosync.mahadihasantanmay.com on your phone and press play on t
 | Shows what a rule would save before it is on | What-if planner, `README.md` "What-if API (SCRUM-83)" and "Planner page (SCRUM-84)" |
 | 31 kWh, fifteen percent, 20 kg CO2 | 30.99 kWh (15.2%), 20.34 kg on the UIU weekday: `docs/final-report.md` §6; `site/demo-data/extras.json`; `site/src/index.html` ("30.99 kWh ... energy saved (15%)") |
 | Grid burns gas, oil and coal | `docs/final-report.md` §1.1 |
-| Try it at ecosync.mahadihasantanmay.com | The static showcase site with the recorded demo (`docs/final-report.md` §7, ADR-5). There is no live server: the real app runs on the team laptop |
+| Try it at ecosync.mahadihasantanmay.com | The live app on cPanel hosting (`docs/final-report.md` §7, ADR-6). The Eco Board needs no account; a new account waits for approval. Its clock is simulated and plays a recorded scenario day |
 
 ## Notes for whoever gives the pitch
 
 - Say "modelled weekday". The number comes from a simulated day, not a meter.
 - If asked where most of the saving comes from: two thirds is pausing the EV charger in the evening, so the car leaves with less charge. Say it plainly.
-- If asked about users: the student trial (SCRUM-43) has not run yet. No usability score exists.
-- If the team laptop is on the stand, the real app can be shown there instead of the website.
+- If asked about users: 5 students tried it on 21 December 2026 and the average SUS score was 74.0, below our target of above 75. 25 of 40 tasks are recorded as done without help, but one task's recorded answer was wrong, so say 20 of 40 (`docs/final-report.md` §5.7). The task list in the results does not match the trial script.
+- If the network fails at the stand, the app on the team laptop is the fallback.

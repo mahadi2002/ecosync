@@ -4,16 +4,22 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Database;
+use App\Services\SpaceScope;
 use PDO;
 
-/** SQL for rooftop solar (SCRUM-124): each site's size, its inverter's readings, and the radiation seen each hour. */
+/**
+ * SQL for rooftop solar (SCRUM-124): each site's size, its inverter's readings, and the radiation seen each hour.
+ * CR-002: sites() keeps to $scope (the reports of one User); without one, every site.
+ */
 final class SolarRepository
 {
     private PDO $pdo;
+    private readonly SpaceScope $scope;
 
-    public function __construct(?PDO $pdo = null)
+    public function __construct(?PDO $pdo = null, ?SpaceScope $scope = null)
     {
         $this->pdo = $pdo ?? Database::connection();
+        $this->scope = $scope ?? SpaceScope::everything();
     }
 
     /**
@@ -29,6 +35,7 @@ final class SolarRepository
              FROM sites s
              LEFT JOIN site_solar_readings r ON r.id = (
                  SELECT r2.id FROM site_solar_readings r2 WHERE r2.site_id = s.id ORDER BY r2.recorded_at DESC, r2.id DESC LIMIT 1)
+             WHERE ' . $this->scope->sql('s.id') . '
              ORDER BY s.id'
         )->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static fn (array $r): array => [

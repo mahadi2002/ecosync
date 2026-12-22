@@ -96,7 +96,7 @@ final class SolarService
     {
         $site = $this->sites->findSite($siteId) ?? throw new NotFoundException('Site not found.');
         if (!SiteService::canManage($actor, $site['created_by'])) {
-            throw new ForbiddenException('Only the Super Admin and the user who created this site can change it.');
+            throw new ForbiddenException('Only the owner of this Space can change it.');
         }
         if (!array_key_exists('solar_kw', $input) && !array_key_exists('battery_kwh', $input)) {
             throw new ValidationException('Send solar_kw, battery_kwh or both.');
@@ -120,7 +120,11 @@ final class SolarService
         $since = $now->modify('-' . EnergyBasis::WINDOW_MINUTES . ' minutes')->format('Y-m-d H:i:s');
         $loads = $this->solar->loadNow($since);
         $sites = [];
+        $scope = $this->sites->scopeFor($viewer); // CR-002: only the viewer's Spaces
         foreach ($this->solar->sites() as $site) {
+            if (!$scope->includes($site['id'])) {
+                continue;
+            }
             $sites[] = [
                 'site_id' => $site['id'],
                 'name' => $site['name'],

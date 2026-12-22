@@ -154,7 +154,7 @@ final class RecorderTest extends TestCase
         $this->assertGreaterThan(0, $allowed);
 
         $this->assertSame(403, $refusals['ON>OFF|1|IT_LOAD']['status']);
-        $this->assertSame('Safety-critical devices can only be switched off by the Super Admin', $refusals['ON>OFF|1|IT_LOAD']['message']);
+        $this->assertSame('Safety-critical devices can only be switched off by the owner of their Space', $refusals['ON>OFF|1|IT_LOAD']['message']);
         $this->assertNull($refusals['ON>OFF|0|IT_LOAD']);
         $this->assertSame(409, $refusals['THROTTLED>ON|0|HVAC']['status']);
         $this->assertSame('A THROTTLED device cannot be switched ON by hand', $refusals['THROTTLED>ON|0|HVAC']['message']);

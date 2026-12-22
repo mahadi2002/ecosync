@@ -13,7 +13,7 @@ final class PasswordChangeSessionTest extends HttpApiTestCase
     protected function setUp(): void
     {
         $this->pdo()->exec('DELETE FROM login_attempts');
-        $this->addAdmin(self::EMAIL, 'Old#Pass123');
+        $this->addUser(self::EMAIL, 'Old#Pass123');
         $this->startServer();
     }
 

@@ -10,7 +10,7 @@ use PDO;
 final class AfterHoursRepository
 {
     private const DEVICE_COLUMNS =
-        'd.id, d.name, d.category, d.state, d.safety_critical, d.auto_off_after_hours, z.site_id';
+        'd.id, d.name, d.category, d.state, d.safety_critical, d.auto_off_after_hours, d.override_until, z.site_id';
 
     private readonly PDO $pdo;
 
@@ -49,7 +49,7 @@ final class AfterHoursRepository
         $this->pdo->prepare('DELETE FROM site_hours WHERE site_id = ?')->execute([$siteId]);
     }
 
-    /** @return list<array{id: int, name: string, category: string, state: string, safety_critical: int, auto_off_after_hours: int, site_id: ?int}> */
+    /** @return list<array{id: int, name: string, category: string, state: string, safety_critical: int, auto_off_after_hours: int, override_until: ?string, site_id: ?int}> */
     public function devicesOn(): array
     {
         $rows = $this->pdo->query(
@@ -111,7 +111,7 @@ final class AfterHoursRepository
     /**
      * Unanswered AFTER_HOURS alerts with their device as it is now.
      *
-     * @return list<array{alert_id: int, deadline: ?string, device: array{id: int, name: string, category: string, state: string, safety_critical: int, auto_off_after_hours: int, site_id: ?int}}>
+     * @return list<array{alert_id: int, deadline: ?string, device: array{id: int, name: string, category: string, state: string, safety_critical: int, auto_off_after_hours: int, override_until: ?string, site_id: ?int}}>
      */
     public function pending(): array
     {
@@ -242,7 +242,7 @@ final class AfterHoursRepository
 
     /**
      * @param array<string, mixed> $r
-     * @return array{id: int, name: string, category: string, state: string, safety_critical: int, auto_off_after_hours: int, site_id: ?int}
+     * @return array{id: int, name: string, category: string, state: string, safety_critical: int, auto_off_after_hours: int, override_until: ?string, site_id: ?int}
      */
     private static function device(array $r): array
     {
@@ -253,6 +253,7 @@ final class AfterHoursRepository
             'state' => (string) $r['state'],
             'safety_critical' => (int) $r['safety_critical'],
             'auto_off_after_hours' => (int) $r['auto_off_after_hours'],
+            'override_until' => $r['override_until'] !== null ? (string) $r['override_until'] : null,
             'site_id' => $r['site_id'] !== null ? (int) $r['site_id'] : null,
         ];
     }

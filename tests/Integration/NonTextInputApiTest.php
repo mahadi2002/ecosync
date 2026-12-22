@@ -14,7 +14,7 @@ final class NonTextInputApiTest extends HttpApiTestCase
 
     public function testListsInTextFieldsAre400WithAMessage(): void
     {
-        $csrf = $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         $zone = ['name' => 'Room 998', 'floor' => 9, 'type' => 'LAB', 'description' => 'x'];
         $device = ['zone_id' => 1, 'name' => 'Fan-998', 'category' => 'HVAC', 'rated_watt' => 100, 'priority' => 'LOW'];
         $rule = ['name' => 'Rule 998', 'condition_key' => 'ZONE_EMPTY', 'action_key' => 'LIGHTS_OFF', 'priority' => 50, 'grace_minutes' => 10];
@@ -39,7 +39,7 @@ final class NonTextInputApiTest extends HttpApiTestCase
 
     public function testAListAsTheZoneFilterIs400(): void
     {
-        $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         [$status, , $answer] = $this->call('GET', 'api/devices.php?zone_id[]=1');
         self::assertSame(400, $status);
         self::assertSame('zone_id must be text', $answer['error'] ?? null);

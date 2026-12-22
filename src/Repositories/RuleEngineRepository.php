@@ -50,19 +50,29 @@ class RuleEngineRepository
         ], $rows);
     }
 
-    /** @return list<array<string, mixed>> */
+    /**
+     * The devices the rules act on. CR-002 (decided by the owner, 22 Dec 2026): the rules are the UIU building's,
+     * run by the UIU account, so they act on the UIU Space (the default site) only. Other Spaces are automated by
+     * their own schedules, after-hours hours and comfort settings.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function devices(): array
     {
         return $this->pdo->query(
-            'SELECT id, zone_id, name, category, setpoint_c, safety_critical, state, override_until
-             FROM devices ORDER BY id'
+            'SELECT d.id, d.zone_id, d.name, d.category, d.setpoint_c, d.safety_critical, d.state, d.override_until
+             FROM devices d JOIN zones z ON z.id = d.zone_id
+             WHERE z.site_id = ' . SiteRepository::DEFAULT_SITE_SQL . '
+             ORDER BY d.id'
         )->fetchAll();
     }
 
-    /** @return list<int> */
+    /** @return list<int> the UIU Space's zones (CR-002, see devices()) */
     public function zoneIds(): array
     {
-        return array_map('intval', $this->pdo->query('SELECT id FROM zones ORDER BY id')->fetchAll(PDO::FETCH_COLUMN));
+        return array_map('intval', $this->pdo->query(
+            'SELECT id FROM zones WHERE site_id = ' . SiteRepository::DEFAULT_SITE_SQL . ' ORDER BY id'
+        )->fetchAll(PDO::FETCH_COLUMN));
     }
 
     /**
@@ -76,6 +86,7 @@ class RuleEngineRepository
             'SELECT z.id FROM zones z
              WHERE (SELECT o.occupied FROM occupancy_log o WHERE o.zone_id = z.id AND o.sim_time <= ?
                     ORDER BY o.sim_time DESC, o.id DESC LIMIT 1) = 1
+               AND z.site_id = ' . SiteRepository::DEFAULT_SITE_SQL . '
              ORDER BY z.id'
         );
         $stmt->execute([$simTime]);

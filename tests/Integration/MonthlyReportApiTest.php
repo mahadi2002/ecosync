@@ -20,7 +20,7 @@ final class MonthlyReportApiTest extends HttpApiTestCase
         $insert = $pdo->prepare('INSERT INTO energy_readings (device_id, watts, sim_time) VALUES (?, 6000, ?)');
         $insert->execute([$device, '2026-12-02 10:00:00']);
         $insert->execute([$device, '2026-12-22 10:00:00']);
-        $this->addAdmin(self::EMAIL, self::PASSWORD);
+        $this->addUser(self::EMAIL, self::PASSWORD);
         $this->startServer();
     }
 
@@ -53,9 +53,9 @@ final class MonthlyReportApiTest extends HttpApiTestCase
         self::assertSame(400, $this->call('GET', 'api/reports/monthly.php?month[]=2026-12')[0]);
     }
 
-    public function testAnOperatorGetsTheMonthAndTheDefaultIsTheSimulatedMonth(): void
+    public function testTheUiuAccountGetsItsMonthAndTheDefaultIsTheSimulatedMonth(): void
     {
-        $this->logIn(self::EMAIL, self::PASSWORD);
+        $this->logIn('uiu@ecosync.local', 'EcoSync@2026'); // CR-002: the readings are of UIU devices
         [$status, , $body] = $this->call('GET', 'api/reports/monthly.php?month=2026-12');
         self::assertSame(200, $status);
         self::assertTrue($body['ok']);

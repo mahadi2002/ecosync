@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Database;
+use App\Services\SpaceScope;
 use PDO;
 
 final class DeviceRepository
@@ -18,24 +19,20 @@ final class DeviceRepository
     /**
      * @return list<array<string, mixed>>
      */
-    public function findAll(?int $zoneId = null): array
+    public function findAll(?int $zoneId = null, ?SpaceScope $scope = null): array
     {
+        // CR-002: only devices in the viewer's Spaces.
+        $inScope = ($scope ?? SpaceScope::everything())->sql('z.site_id');
+        $columns = 'SELECT d.id, d.zone_id, d.name, d.category, d.rated_watt, d.watt_source, d.priority,
+                           d.safety_critical, d.state, d.override_until, d.active_hours,
+                           d.energy_kwh, d.created_at
+                    FROM devices d JOIN zones z ON z.id = d.zone_id
+                    WHERE ' . $inScope;
         if ($zoneId !== null) {
-            $sql = 'SELECT id, zone_id, name, category, rated_watt, watt_source, priority,
-                           safety_critical, state, override_until, active_hours,
-                           energy_kwh, created_at
-                    FROM devices
-                    WHERE zone_id = ?
-                    ORDER BY id ASC';
-            $stmt = $this->pdo->prepare($sql);
+            $stmt = $this->pdo->prepare($columns . ' AND d.zone_id = ? ORDER BY d.id ASC');
             $stmt->execute([$zoneId]);
         } else {
-            $sql = 'SELECT id, zone_id, name, category, rated_watt, watt_source, priority,
-                           safety_critical, state, override_until, active_hours,
-                           energy_kwh, created_at
-                    FROM devices
-                    ORDER BY zone_id ASC, id ASC';
-            $stmt = $this->pdo->query($sql);
+            $stmt = $this->pdo->query($columns . ' ORDER BY d.zone_id ASC, d.id ASC');
         }
 
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);

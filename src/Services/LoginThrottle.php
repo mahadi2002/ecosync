@@ -27,7 +27,7 @@ final class LoginThrottle
         $hash = self::hash($email);
         $id = $this->attempts->add($hash, $ip);
         $perEmail = $this->attempts->recent($ip, self::WINDOW_MINUTES, $hash);
-        $perIp = $this->attempts->recent($ip, self::WINDOW_MINUTES);
+        $perIp = $this->attempts->recent($ip, self::WINDOW_MINUTES, null, SignupThrottle::marker());
 
         $wait = max(
             $perEmail['count'] > self::MAX_PER_EMAIL ? $perEmail['wait'] : 0,

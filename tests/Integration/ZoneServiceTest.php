@@ -6,6 +6,7 @@ namespace Tests\Integration;
 use App\Exceptions\ConflictException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationException;
+use App\Models\User;
 use App\Repositories\ZoneRepository;
 use App\Services\ZoneService;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -98,6 +99,41 @@ final class ZoneServiceTest extends DatabaseTestCase
 
         self::assertTrue($occupied['Room 302']);
         self::assertFalse($occupied['Room 301']);
+    }
+
+    /**
+     * Audit M1: a room's QR token lets anyone who holds it mark the room occupied or empty, so the
+     * list sends it only to the owner of that place (CR-002), and lists only the viewer's own rooms.
+     */
+    public function testTheQrTokenGoesOnlyToWhoeverMayManageThePlace(): void
+    {
+        $pdo = $this->pdo();
+        $pdo->exec("DELETE FROM sites WHERE name = 'Owner Flat'");
+        $owner = $this->member('owner@qr-token.test');
+        $other = $this->member('other@qr-token.test');
+        $pdo->prepare("INSERT INTO sites (name, type, created_by) VALUES ('Owner Flat', 'HOME', ?)")->execute([$owner->id]);
+        $siteId = (int) $pdo->lastInsertId();
+        $pdo->prepare("INSERT INTO zones (site_id, name, floor, type, qr_token) VALUES (?, 'Owner Bedroom', '1', 'HOME_ROOM', ?)")
+            ->execute([$siteId, str_repeat('a', 32)]);
+        $superAdmin = new User(1, 'EcoSync Super Admin', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
+
+        $tokens = fn (User $viewer): array => array_column($this->zones()->list($viewer), 'qr_token', 'name');
+        self::assertSame(str_repeat('a', 32), $tokens($owner)['Owner Bedroom'], 'the owner prints the QR codes of their own rooms');
+        self::assertArrayNotHasKey('Owner Bedroom', $tokens($other), "another user does not even see the owner's room");
+        self::assertArrayNotHasKey('Room 301', $tokens($other), 'nor the UIU rooms');
+        self::assertSame([], $tokens($superAdmin), 'the Super Admin sees no room at all');
+        self::assertNotNull($tokens(new User(2, 'UIU Building', 'uiu@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00'))['Room 301'], 'the UIU account prints the UIU codes');
+        $pdo->exec('DELETE FROM zones WHERE site_id = ' . $siteId);
+        $pdo->exec('DELETE FROM sites WHERE id = ' . $siteId);
+    }
+
+    private function member(string $email): User
+    {
+        $pdo = $this->pdo();
+        $pdo->prepare('DELETE FROM users WHERE email = ?')->execute([$email]);
+        $pdo->prepare("INSERT INTO users (full_name, email, password_hash, role, status) VALUES ('Zone User', ?, 'x', 'USER', 'ACTIVE')")
+            ->execute([$email]);
+        return new User((int) $pdo->lastInsertId(), 'Zone User', $email, 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00');
     }
 
     public function testCreateReturnsTheNewZoneWithAQrTokenAndNoDevices(): void

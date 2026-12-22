@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Services\SpaceScope;
 use PDO;
 
 /**
@@ -11,16 +12,21 @@ use PDO;
  */
 class WeeklyReportRepository
 {
-    public function __construct(private readonly PDO $pdo)
+    private readonly SpaceScope $scope;
+
+    /** CR-002: $scope keeps every figure to one User's Spaces; without one, every site. */
+    public function __construct(private readonly PDO $pdo, ?SpaceScope $scope = null)
     {
+        $this->scope = $scope ?? SpaceScope::everything();
     }
 
     /** @return array<string, float> "Y-m-d" => kWh, only for days that have readings (kWh = SUM(watts) / 60000) */
     public function kwhByDay(string $from, string $to): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT DATE(sim_time) AS day, SUM(watts) / 60000 AS kwh
-             FROM energy_readings WHERE sim_time BETWEEN ? AND ? GROUP BY DATE(sim_time)'
+            'SELECT DATE(r.sim_time) AS day, SUM(r.watts) / 60000 AS kwh
+             FROM energy_readings r JOIN devices d ON d.id = r.device_id JOIN zones z ON z.id = d.zone_id
+             WHERE r.sim_time BETWEEN ? AND ? AND ' . $this->scope->sql('z.site_id') . ' GROUP BY DATE(r.sim_time)'
         );
         $stmt->execute([$from, $to]);
         $days = [];
@@ -40,8 +46,8 @@ class WeeklyReportRepository
     {
         $stmt = $this->pdo->prepare(
             'SELECT d.id, d.name, d.category, d.rated_watt, d.watt_source, d.sensor_seen_at, SUM(r.watts) / 60000 AS kwh
-             FROM energy_readings r JOIN devices d ON d.id = r.device_id
-             WHERE r.sim_time BETWEEN ? AND ?
+             FROM energy_readings r JOIN devices d ON d.id = r.device_id JOIN zones z ON z.id = d.zone_id
+             WHERE r.sim_time BETWEEN ? AND ? AND ' . $this->scope->sql('z.site_id') . '
              GROUP BY d.id, d.name, d.category, d.rated_watt, d.watt_source, d.sensor_seen_at
              ORDER BY kwh DESC, d.id ASC'
         );
@@ -64,6 +70,9 @@ class WeeklyReportRepository
     /** @return array<string, mixed>|null the newest savings run of all time (a row shaped like SavingsRepository::findRun) */
     public function latestSavingsRun(): ?array
     {
+        if (!$this->scope->isOperator()) {
+            return null; // the savings run replays the UIU scenario day: the UIU Space's figure only
+        }
         $stmt = $this->pdo->prepare(
             'SELECT r.id, r.scenario_id, c.name AS scenario_name, r.baseline_kwh, r.automated_kwh,
                     r.co2_saved_kg, r.bdt_saved, r.by_rule, r.created_at
@@ -77,7 +86,12 @@ class WeeklyReportRepository
     /** @return array<string, int> alert type => count, for alerts whose sim_time is in the week */
     public function alertCountsByType(string $from, string $to): array
     {
-        $stmt = $this->pdo->prepare('SELECT type, COUNT(*) AS n FROM alerts WHERE sim_time BETWEEN ? AND ? GROUP BY type');
+        $inScope = '(' . $this->scope->sql('z.site_id') . ($this->scope->isOperator() ? ' OR a.device_id IS NULL' : '') . ')';
+        $stmt = $this->pdo->prepare(
+            'SELECT a.type, COUNT(*) AS n FROM alerts a
+             LEFT JOIN devices d ON d.id = a.device_id LEFT JOIN zones z ON z.id = d.zone_id
+             WHERE a.sim_time BETWEEN ? AND ? AND ' . $inScope . ' GROUP BY a.type'
+        );
         $stmt->execute([$from, $to]);
         $counts = [];
         foreach ($stmt->fetchAll() as $row) {

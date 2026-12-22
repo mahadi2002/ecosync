@@ -56,7 +56,7 @@ final class AfterHoursFollowupsTest extends DatabaseTestCase
         $pdo->exec("UPDATE devices SET state = 'OFF' WHERE safety_critical = 0");
         $pdo->exec("UPDATE devices SET state = 'ON', auto_off_after_hours = 1 WHERE name = 'Lights-301'");
         $this->setTime('18:30:00');
-        $this->superAdmin = new User(1, 'EcoSync Super Admin', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
+        $this->superAdmin = new User(2, 'UIU Building', 'uiu@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00'); // CR-002: the UIU account runs the UIU Space
         $this->admin = $this->user(self::ADMIN, 'Night Manager');
     }
 
@@ -80,9 +80,9 @@ final class AfterHoursFollowupsTest extends DatabaseTestCase
     {
         $pdo = $this->pdo();
         $pdo->prepare('DELETE FROM users WHERE email = ?')->execute([$email]);
-        $pdo->prepare("INSERT INTO users (full_name, email, password_hash, role, status) VALUES (?, ?, 'x', 'ADMIN', 'ACTIVE')")
+        $pdo->prepare("INSERT INTO users (full_name, email, password_hash, role, status) VALUES (?, ?, 'x', 'USER', 'ACTIVE')")
             ->execute([$name, $email]);
-        return new User((int) $pdo->lastInsertId(), $name, $email, 'x', User::ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
+        return new User((int) $pdo->lastInsertId(), $name, $email, 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00');
     }
 
     private function service(?DeviceStateRepository $states = null): AfterHoursService
@@ -178,6 +178,20 @@ final class AfterHoursFollowupsTest extends DatabaseTestCase
         self::assertSame(1, $result['raised'], 'the replay asks about the light again');
     }
 
+    public function testResetClearsManualOverridesSetInTheReplayedDay(): void
+    {
+        // A person switched Lights-301 at 17:00 in the earlier run: the override runs to 18:00 of the same day.
+        $this->pdo()->exec("UPDATE devices SET override_until = '" . $this->time('18:00:00') . "' WHERE name = 'Lights-301'");
+        $this->pdo()->exec("UPDATE devices SET override_until = '2026-12-20 18:00:00' WHERE name = 'AC-301'");
+
+        SimulationEngineFactory::create($this->pdo(), false)->reset();
+
+        $override = $this->pdo()->query("SELECT name, override_until FROM devices WHERE name IN ('Lights-301', 'AC-301') ORDER BY name")
+            ->fetchAll(PDO::FETCH_KEY_PAIR);
+        self::assertNull($override['Lights-301'], 'after the clock goes back to 00:00 the rules may act on the device again');
+        self::assertSame('2026-12-20 18:00:00', $override['AC-301'], 'an override that already ended is left as it was');
+    }
+
     public function testResetInLiveModeIsRefusedAndTheSavingsReplayLeavesAlertsAlone(): void
     {
         $alert = $this->raise('Lights-301', $this->time('19:00:00'));
@@ -201,14 +215,14 @@ final class AfterHoursFollowupsTest extends DatabaseTestCase
     public function testTurnOffClaimsTheAlertBeforeSwitchingSoASecondAnswerIsRefused(): void
     {
         $alert = $this->raise('Lights-301');
-        $other = $this->user(self::OWNER, 'Day Manager');
+        $other = $this->superAdmin; // CR-002: only the UIU account answers, so the second answer is its second tab
         $seen = [];
         $states = null;
         $states = $this->statesThat(function () use ($alert, $other, &$seen, &$states): void {
             $seen[] = $this->alert($alert)['action_status'];
             if (count($seen) === 1) {
                 try {
-                    $this->service($states)->answer($alert, 'TURN_OFF', null, $other); // a second person, at the same moment
+                    $this->service($states)->answer($alert, 'TURN_OFF', null, $other); // a second answer, at the same moment
                     $seen[] = 'second answer accepted';
                 } catch (ConflictException) {
                     $seen[] = 'second answer refused';
@@ -216,12 +230,12 @@ final class AfterHoursFollowupsTest extends DatabaseTestCase
             }
         });
 
-        $out = $this->service($states)->answer($alert, 'TURN_OFF', null, $this->admin);
+        $out = $this->service($states)->answer($alert, 'TURN_OFF', null, $this->superAdmin);
 
         self::assertSame('TURNED_OFF', $out['action_status']);
         self::assertSame(['TURNED_OFF', 'second answer refused'], $seen, 'claimed before the switch; one switch only');
         self::assertSame('OFF', $this->deviceState('Lights-301'));
-        self::assertSame($this->admin->id, (int) $this->alert($alert)['answered_by']);
+        self::assertSame($this->superAdmin->id, (int) $this->alert($alert)['answered_by']);
         self::assertSame(1, (int) $this->pdo()->query('SELECT COUNT(*) FROM device_state_log')->fetchColumn());
     }
 
@@ -231,7 +245,7 @@ final class AfterHoursFollowupsTest extends DatabaseTestCase
         $refusing = $this->statesThat(static function (): void {
         }, true);
         try {
-            $this->service($refusing)->answer($alert, 'TURN_OFF', null, $this->admin);
+            $this->service($refusing)->answer($alert, 'TURN_OFF', null, $this->superAdmin);
             self::fail('the refused switch was reported as done');
         } catch (ConflictException) {
         }
@@ -240,7 +254,7 @@ final class AfterHoursFollowupsTest extends DatabaseTestCase
         ]);
         self::assertSame('ON', $this->deviceState('Lights-301'));
 
-        self::assertSame('TURNED_OFF', $this->service()->answer($alert, 'TURN_OFF', null, $this->admin)['action_status'], 'it can be answered again');
+        self::assertSame('TURNED_OFF', $this->service()->answer($alert, 'TURN_OFF', null, $this->superAdmin)['action_status'], 'it can be answered again');
         self::assertSame('OFF', $this->deviceState('Lights-301'));
     }
 
@@ -289,10 +303,11 @@ final class AfterHoursFollowupsTest extends DatabaseTestCase
         $service = new AlertService(new AlertRepository($pdo));
         $names = static fn (array $list): array => array_column($list, 'answered_by', 'device_name');
 
-        self::assertSame(['Test Followups sign' => null, 'Lights-301' => 'Night Manager'], $names($service->list(50, false, $this->admin)),
-            'another staff member sees who answered on campus, not in the shop');
-        self::assertSame(['Test Followups sign' => 'Shop Owner', 'Lights-301' => 'Night Manager'], $names($service->list(50, false, $owner)));
-        self::assertSame(['Test Followups sign' => 'Shop Owner', 'Lights-301' => 'Night Manager'], $names($service->list(50, false, $this->superAdmin)));
+        // CR-002: who answered is named only to the owner of that Space (this list is unscoped, as in the jobs).
+        self::assertSame(['Test Followups sign' => null, 'Lights-301' => null], $names($service->list(50, false, $this->admin)),
+            'a User who owns neither Space sees no names');
+        self::assertSame(['Test Followups sign' => 'Shop Owner', 'Lights-301' => null], $names($service->list(50, false, $owner)));
+        self::assertSame(['Test Followups sign' => null, 'Lights-301' => 'Night Manager'], $names($service->list(50, false, $this->superAdmin)));
         $hidden = $service->list(50, false, $this->admin)[0];
         self::assertSame(['KEPT_ON', $this->time('21:00:00')], [$hidden['action_status'], $hidden['keep_until']], 'the rest of the answer stays');
         self::assertSame(['id', 'device_id', 'device_name', 'type', 'severity', 'message', 'is_read', 'sim_time', 'created_at',

@@ -7,8 +7,20 @@
 // A failed call throws an Error with .message (safe to show) and .status.
 const Api = (() => {
   let csrfToken = null;
+  let pageLoaded = false; // after the first data load, background refreshes (GET) do not show the loading bar
 
   async function send(method, url, body) {
+    const showBar = typeof EcoMotion !== 'undefined' && (method !== 'GET' || !pageLoaded);
+    if (showBar) EcoMotion.busy(true);
+    try {
+      return await request(method, url, body);
+    } finally {
+      if (showBar) EcoMotion.busy(false);
+      if (method === 'GET' && !url.includes('auth/me.php')) pageLoaded = true;
+    }
+  }
+
+  async function request(method, url, body) {
     const headers = { Accept: 'application/json' };
     if (method !== 'GET') {
       if (csrfToken === null) await session();
@@ -57,13 +69,30 @@ const Api = (() => {
     return data;
   }
 
-  // The logged-in user. Sends the browser to the login page if there is none.
+  // CR-002: the rules and the what-if planner are the UIU building's, so only its operator gets their links.
+  function hideOperatorPages() {
+    const hide = () => document.querySelectorAll('.nav a[href="rules.html"], .nav a[href="planner.html"]').forEach((a) => { a.hidden = true; });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hide);
+    else hide();
+  }
+
+  // CR-002: the Super Admin and Admins manage accounts only, so the Users page is their one page.
+  const isAccountManager = (user) => user.role === 'SUPER_ADMIN' || user.role === 'ADMIN';
+  const onUsersPage = () => /(^|\/)users(\.html)?$/.test(window.location.pathname);
+
+  // The logged-in user. Sends the browser to the login page if there is none, and an account manager
+  // anywhere but the Users page to the Users page.
   async function me() {
     const { user } = await session();
     if (!user) {
       window.location.replace('login.html');
       return new Promise(() => {}); // stop the page while the browser leaves
     }
+    if (isAccountManager(user) && !onUsersPage()) {
+      window.location.replace('users.html');
+      return new Promise(() => {});
+    }
+    if (user.operator === false) hideOperatorPages();
     return user;
   }
 

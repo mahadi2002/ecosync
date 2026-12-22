@@ -3,13 +3,27 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Services\SpaceScope;
 use PDO;
 
-/** SQL for the alerts table (FR-14) and the one query per condition that AlertService scans. */
+/**
+ * SQL for the alerts table (FR-14) and the one query per condition that AlertService scans. CR-002: list() and
+ * markRead() keep to $scope: an alert belongs to its device's Space; one without a device (an API down, a room
+ * sensor silent) to the building operator. The scans run with no scope.
+ */
 class AlertRepository
 {
-    public function __construct(private readonly PDO $pdo)
+    private readonly SpaceScope $scope;
+
+    public function __construct(private readonly PDO $pdo, ?SpaceScope $scope = null)
     {
+        $this->scope = $scope ?? SpaceScope::everything();
+    }
+
+    /** The WHERE condition for alerts a (with d = its device, z = the device's zone) in the scope. */
+    private function inScope(): string
+    {
+        return '(' . $this->scope->sql('z.site_id') . ($this->scope->isOperator() ? ' OR a.device_id IS NULL' : '') . ')';
     }
 
     /**
@@ -239,7 +253,7 @@ class AlertRepository
              FROM alerts a LEFT JOIN devices d ON d.id = a.device_id
              LEFT JOIN zones z ON z.id = d.zone_id LEFT JOIN sites s ON s.id = z.site_id
              LEFT JOIN users u ON u.id = a.answered_by
-             WHERE (? = 0 OR a.is_read = 0)
+             WHERE (? = 0 OR a.is_read = 0) AND ' . $this->inScope() . '
              ORDER BY a.created_at DESC, a.id DESC
              LIMIT ?'
         );
@@ -250,21 +264,25 @@ class AlertRepository
     }
 
     /**
-     * Marks unread alerts as read: the given ids, or every unread one when $ids is null.
+     * Marks unread alerts as read: the given ids, or every unread one when $ids is null;
+     * CRITICAL ones only when $includeCritical.
      *
      * @param list<int>|null $ids
      * @return int how many changed
      */
-    public function markRead(?array $ids): int
+    public function markRead(?array $ids, bool $includeCritical = true): int
     {
+        $severity = $includeCritical ? '' : " AND a.severity <> 'CRITICAL'";
+        $update = 'UPDATE alerts a LEFT JOIN devices d ON d.id = a.device_id LEFT JOIN zones z ON z.id = d.zone_id
+                   SET a.is_read = 1 WHERE a.is_read = 0 AND ' . $this->inScope() . $severity;
         if ($ids === null) {
-            return $this->pdo->exec('UPDATE alerts SET is_read = 1 WHERE is_read = 0') ?: 0;
+            return $this->pdo->exec($update) ?: 0;
         }
         if ($ids === []) {
             return 0;
         }
         $marks = implode(',', array_fill(0, count($ids), '?'));
-        $stmt = $this->pdo->prepare("UPDATE alerts SET is_read = 1 WHERE is_read = 0 AND id IN ($marks)");
+        $stmt = $this->pdo->prepare($update . " AND a.id IN ($marks)");
         $stmt->execute($ids);
         return $stmt->rowCount();
     }

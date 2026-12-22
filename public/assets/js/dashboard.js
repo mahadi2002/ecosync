@@ -2,7 +2,7 @@
 
 // Dashboard (FR-07, FR-08). Built on the GET api/dashboard.php shape documented in README.md.
 const $ = (id) => document.getElementById(id);
-const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'User' };
+const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin', USER: 'User' };
 const LEVEL_NAMES = { LOW: 'Low', MEDIUM: 'Moderate', HIGH: 'High', UNKNOWN: 'Unknown' };
 const STATUS_NAMES = { LIVE: 'live', STALE: 'last known value', NO_DATA: 'no data' };
 const CATEGORY_NAMES = {
@@ -68,10 +68,17 @@ function renderKpis({ grid_carbon: carbon, weather, active_load: load, today_car
     : `Solar ${LEVEL_NAMES[weather.solar_level].toLowerCase()} (${weather.solar_w_m2} W/m²`
       + `${weather.solar_source === 'scenario' ? ', scenario' : ''}), clouds ${orDash(weather.cloud_cover_pct, '%')}`;
 
-  $('kpi-load').textContent = watts(load.watts);
+  // Counts up on the first load and moves from the old value on a change (motion.js; plain text without it).
+  if (typeof EcoMotion !== 'undefined') EcoMotion.countTo($('kpi-load'), load.watts, (w) => watts(Math.round(w)));
+  else $('kpi-load').textContent = watts(load.watts);
   $('kpi-load-sub').textContent = `${load.devices_on} of ${load.devices_total} devices on`;
 
-  $('kpi-today').textContent = `${today.kg} kg CO2`;
+  const kgDigits = (String(today.kg).split('.')[1] || '').length;
+  if (typeof EcoMotion !== 'undefined' && Number.isFinite(Number(today.kg))) {
+    EcoMotion.countTo($('kpi-today'), Number(today.kg), (n) => `${n.toFixed(kgDigits)} kg CO2`);
+  } else {
+    $('kpi-today').textContent = `${today.kg} kg CO2`;
+  }
   $('kpi-today-sub').textContent = `${today.kwh} kWh used today`;
 
   // The empty text lives in the page (data-empty), so a copy of the page can word it for its own setting.

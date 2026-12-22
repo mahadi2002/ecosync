@@ -3,13 +3,21 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Services\SpaceScope;
 use PDO;
 
-/** Read-only queries behind GET /api/dashboard.php (FR-07, FR-08, FR-09). */
+/**
+ * Read-only queries behind GET /api/dashboard.php (FR-07, FR-08, FR-09). CR-002: every query about rooms,
+ * devices and readings keeps to $scope, the viewer's Spaces; with no scope (the public Eco Board, the jobs)
+ * every site counts.
+ */
 class DashboardRepository
 {
-    public function __construct(private readonly PDO $pdo)
+    private readonly SpaceScope $scope;
+
+    public function __construct(private readonly PDO $pdo, ?SpaceScope $scope = null)
     {
+        $this->scope = $scope ?? SpaceScope::everything();
     }
 
     /**
@@ -36,6 +44,7 @@ class DashboardRepository
              LEFT JOIN sites st ON st.id = z.site_id
              LEFT JOIN units u ON u.id = z.unit_id
              LEFT JOIN floors f ON f.id = u.floor_id
+             WHERE ' . $this->scope->sql('z.site_id') . '
              ORDER BY z.site_id, f.sort_order, f.label, u.name, z.name, z.id'
         )->fetchAll();
     }
@@ -63,9 +72,11 @@ class DashboardRepository
     public function devices(): array
     {
         return $this->pdo->query(
-            'SELECT id, zone_id, name, category, rated_watt, watt_source, priority, safety_critical, state,
-                    override_until, active_hours, energy_kwh, sensor_seen_at
-             FROM devices ORDER BY zone_id, name, id'
+            'SELECT d.id, d.zone_id, d.name, d.category, d.rated_watt, d.watt_source, d.priority, d.safety_critical, d.state,
+                    d.override_until, d.active_hours, d.energy_kwh, d.sensor_seen_at
+             FROM devices d JOIN zones z ON z.id = d.zone_id
+             WHERE ' . $this->scope->sql('z.site_id') . '
+             ORDER BY d.zone_id, d.name, d.id'
         )->fetchAll();
     }
 
@@ -95,6 +106,9 @@ class DashboardRepository
      */
     public function latestSavingsRun(): ?array
     {
+        if (!$this->scope->isOperator()) {
+            return null; // CR-002: the savings run replays the UIU scenario day, so it is the UIU Space's figure
+        }
         return $this->pdo->query(
             'SELECT baseline_kwh, automated_kwh, co2_saved_kg, bdt_saved, created_at FROM savings_runs ORDER BY created_at DESC, id DESC LIMIT 1'
         )->fetch() ?: null;
@@ -106,11 +120,36 @@ class DashboardRepository
      */
     public function kwhOfDay(string $day): float
     {
-        $stmt = $this->pdo->prepare(
-            'SELECT COALESCE(SUM(watts), 0) / 60000 FROM energy_readings WHERE sim_time >= ? AND sim_time < ? + INTERVAL 1 DAY'
-        );
+        $stmt = $this->pdo->prepare($this->scope->isEverything()
+            ? 'SELECT COALESCE(SUM(watts), 0) / 60000 FROM energy_readings WHERE sim_time >= ? AND sim_time < ? + INTERVAL 1 DAY'
+            : 'SELECT COALESCE(SUM(r.watts), 0) / 60000 FROM energy_readings r
+               JOIN devices d ON d.id = r.device_id JOIN zones z ON z.id = d.zone_id
+               WHERE r.sim_time >= ? AND r.sim_time < ? + INTERVAL 1 DAY AND ' . $this->scope->sql('z.site_id'));
         $stmt->execute(["$day 00:00:00", "$day 00:00:00"]);
         return (float) $stmt->fetchColumn();
+    }
+
+    /**
+     * The place's average power in each quarter hour between two times on one day (from included, to
+     * excluded), for the Eco Board's load curve. Each reading stands for its minute, so a quarter's
+     * average kW is SUM(watts) / minutes with readings / 1000; quarters with no readings are left out.
+     *
+     * @return list<array{t: string, kw: float}> t is "HH:MM", the start of the quarter, in time order
+     */
+    public function loadByQuarterHour(string $from, string $to): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT CONCAT(LPAD(HOUR(sim_time), 2, '0'), ':', LPAD(FLOOR(MINUTE(sim_time) / 15) * 15, 2, '0')) AS t,
+                    SUM(watts) / COUNT(DISTINCT sim_time) / 1000 AS kw
+             FROM energy_readings
+             WHERE sim_time >= ? AND sim_time < ?
+             GROUP BY t ORDER BY t"
+        );
+        $stmt->execute([$from, $to]);
+        return array_map(
+            static fn (array $row): array => ['t' => (string) $row['t'], 'kw' => round((float) $row['kw'], 2)],
+            $stmt->fetchAll()
+        );
     }
 
     /** The simulated day (Y-m-d) from sim_state, or null if the simulation is not set up. */
@@ -140,6 +179,7 @@ class DashboardRepository
              FROM zones z
              LEFT JOIN devices d ON d.zone_id = z.id
              LEFT JOIN energy_readings r ON r.device_id = d.id AND r.sim_time >= ? AND r.sim_time < ?
+             WHERE ' . $this->scope->sql('z.site_id') . '
              GROUP BY z.id, z.name'
         );
         $stmt->execute([$from, $to]);
@@ -171,6 +211,7 @@ class DashboardRepository
                  FROM occupancy_log o
                  WHERE o.sim_time < ?
              ) seg ON seg.zone_id = z.id
+             WHERE ' . $this->scope->sql('z.site_id') . '
              GROUP BY z.id, z.name'
         );
         $stmt->execute([$from, $to, $to, $to]);

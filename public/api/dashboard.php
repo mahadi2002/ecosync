@@ -13,15 +13,16 @@ use App\Repositories\DashboardRepository;
 use App\Repositories\SettingsRepository;
 use App\Services\DashboardService;
 use App\Services\ExternalDataServiceFactory;
+use App\Services\SpaceScope;
 use App\Simulation\SimulationEngineFactory;
 
 Guard::method('GET');
-$user = Guard::requireLogin();
+$user = Guard::requireUserAccount(Guard::requireLogin()); // CR-002: account managers have no dashboard
 
 $pdo = Database::connection();
 $now = new DateTimeImmutable();
 
-// Refresh weather and carbon if the cache is older than 5 minutes (FR-09).
+// Refresh weather, carbon and outdoor air if the cache is older than 5 minutes (FR-09).
 // A refresh problem must never blank the dashboard (NFR-05), so it is only logged.
 try {
     ExternalDataServiceFactory::create($pdo)->refreshIfDue($now);
@@ -30,7 +31,7 @@ try {
 }
 
 $service = new DashboardService(
-    new DashboardRepository($pdo),
+    new DashboardRepository($pdo, SpaceScope::of($user, $pdo)), // CR-002: only the user's own Spaces
     new SettingsRepository($pdo),
     SimulationEngineFactory::levels($pdo),
     new ClimateRepository($pdo), // SCRUM-123: room temperature, CO2 and PM2.5 on each zone

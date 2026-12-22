@@ -91,8 +91,8 @@ try {
   const op = await opCtx.newPage();
   await op.goto(`${BASE}signup.html`);
   await op.fill('#full_name', 'Demo Operator');
-  await op.fill('#email', OP.email);
-  await op.fill('#password', OP.password);
+  await op.fill('#signup-email', OP.email);
+  await op.fill('#signup-password', OP.password);
   await op.click('#signup-form button[type=submit]');
   seen.signup = await message(op, /Account created/);
   await login(op, OP);

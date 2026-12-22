@@ -36,7 +36,8 @@ function check(ok, what) {
 }
 
 const browser = await chromium.launch();
-const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+// Reduced motion: numbers that count up show their final value at once, so the checks read the real figures.
+const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
 function open(ctx = context) {
   return ctx.newPage().then((page) => {
     page.on('console', (m) => m.type() === 'error' && problems.push(`console error: ${m.text()}`));
@@ -60,7 +61,7 @@ try {
   check((await dash.locator('.demo-banner[role="region"]').count()) === 1, 'dashboard shows the demo banner once');
   await dash.locator('#sim-clock').waitFor();
   check((await dash.locator('#who').textContent()) === 'Demo visitor', 'demo visitor is signed in');
-  check((await dash.locator('#role').textContent()) === 'User', 'demo visitor is a User (the Admin/Operator role)');
+  check((await dash.locator('#role').textContent()) === 'User', 'demo visitor is a User');
   await dash.locator('#sim-scenario option').first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
   check((await dash.locator('#sim-scenario option:checked').textContent()) === 'UIU weekday', 'the scenario picker shows the recorded day (SCRUM-84)');
   check((await dash.locator('#sim-scenario option').count()) === 3, 'the picker lists the three days (SCRUM-82)');
@@ -235,15 +236,16 @@ try {
 
   // SCRUM-127: a first-time visitor signs up, logs in, sets up a place with two appliances and sees it on
   // the dashboard next to the pilot floor, also after a reload. A fresh browser context, as for a new visitor.
-  const visitorContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const visitorContext = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
   const me = await open(visitorContext);
   await me.goto(`${base}demo/signup.html`, { waitUntil: 'networkidle' });
-  check((await me.locator('.demo-note').textContent()).includes('Super Admin approves new accounts'), 'sign-up says the real app needs approval');
+  // Both forms share one card now, so the sign-in panel's demo-account note is on this page too.
+  check(await me.locator('.demo-note', { hasText: 'Super Admin approves new accounts' }).count() === 1, 'sign-up says the real app needs approval');
   await me.fill('#full_name', 'Test Visitor');
-  await me.fill('#email', 'visitor@example.test');
-  await me.fill('#password', 'not-a-real-one');
+  await me.fill('#signup-email', 'visitor@example.test');
+  await me.fill('#signup-password', 'not-a-real-one');
   await me.click('#signup-form button[type=submit]');
-  await me.locator('#message', { hasText: 'Account created. You can log in now.' }).waitFor({ timeout: 5000 });
+  await me.locator('#message', { hasText: 'Account created. You can sign in now.' }).waitFor({ timeout: 5000 });
   check(true, 'sign-up is approved at once in the demo');
   const storedText = await me.evaluate(() => JSON.stringify({ ...window.localStorage }));
   check(!storedText.includes('not-a-real-one'), 'the password itself is not stored');
@@ -352,9 +354,9 @@ try {
   const board = await open(visitorContext);
   await board.goto(`${base}demo/ecoboard.html`, { waitUntil: 'networkidle' });
   await board.waitForFunction(() => document.getElementById('load').textContent !== '-' && document.getElementById('load').textContent !== '', null, { timeout: 5000 });
-  check((await board.locator('#zones').textContent()).endsWith('/ 6'), 'the Eco Board counts the pilot rooms and the visitor\'s room');
+  check((await board.locator('#zones').textContent()).endsWith('of 6'), 'the Eco Board counts the pilot rooms and the visitor\'s room');
   const run = extras.savings.latest;
-  check((await board.locator('#saved-kwh').textContent()) === (run.baseline_kwh - run.automated_kwh).toFixed(1), 'the Eco Board shows the recorded savings');
+  check((await board.locator('#saved-kwh').textContent()) === (run.baseline_kwh - run.automated_kwh).toFixed(2), 'the Eco Board shows the recorded savings');
   check(await board.locator('#error').isHidden(), 'the Eco Board loads without an error');
   await shot(board, 'ecoboard-1280');
   await visitorContext.close();

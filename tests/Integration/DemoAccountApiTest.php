@@ -18,7 +18,7 @@ final class DemoAccountApiTest extends HttpApiTestCase
     protected function setUp(): void
     {
         $this->pdo()->exec('DELETE FROM login_attempts');
-        $this->addAdmin('demo@test.local', 'never-used-' . bin2hex(random_bytes(8)));
+        $this->addUser('demo@test.local', 'never-used-' . bin2hex(random_bytes(8)));
         $this->startServer();
     }
 
@@ -29,7 +29,7 @@ final class DemoAccountApiTest extends HttpApiTestCase
 
         [$status, , $body] = $this->call('POST', 'api/auth/demo.php', null, $this->csrf());
         self::assertSame(200, $status);
-        self::assertSame('ADMIN', $body['data']['user']['role']);
+        self::assertSame('USER', $body['data']['user']['role']);
         $csrf = $body['data']['csrf_token'];
 
         [, , $me] = $this->call('GET', 'api/auth/me.php');
@@ -43,7 +43,7 @@ final class DemoAccountApiTest extends HttpApiTestCase
         $rack = (int) $this->pdo()->query("SELECT id FROM devices WHERE name = 'Server Rack'")->fetchColumn();
         [$status, , $body] = $this->call('POST', "api/devices/toggle.php?id=$rack", ['state' => 'OFF'], $csrf);
         self::assertSame(403, $status, 'the safety rule holds for the demo account');
-        self::assertStringContainsString('Super Admin', $body['error']);
+        self::assertStringContainsString('owner of their Space', $body['error']);
     }
 
     public function testTheDemoCannotChangeTheFloorOrSwitchRealDevices(): void
@@ -78,7 +78,7 @@ final class DemoAccountApiTest extends HttpApiTestCase
 
     public function testANormalOperatorIsNotTheDemo(): void
     {
-        $this->addAdmin('real-op@test.local', 'Real#Pass1');
+        $this->addUser('real-op@test.local', 'Real#Pass1');
         $this->logIn('real-op@test.local', 'Real#Pass1');
         [, , $me] = $this->call('GET', 'api/auth/me.php');
         self::assertFalse($me['data']['is_demo']);

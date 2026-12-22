@@ -112,9 +112,90 @@ input, select {
 .auth { display: grid; min-height: 100vh; place-items: center; padding: 24px 16px; }
 .auth main { width: 100%; max-width: 400px; padding: 32px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
 .auth .brand { margin: 0 0 20px; color: var(--text); font-weight: 700; }
-.auth .brand a, .auth-aside-brand a { color: inherit; text-decoration: none; } /* back to the landing page */
+.auth .brand a { color: inherit; text-decoration: none; } /* back to the landing page */
 .auth form button { width: 100%; margin-top: 24px; }
 .auth .switch { margin: 20px 0 0; }
+/* CR-004: one card for signing in and creating an account. A segmented toggle (a tab list) swaps the forms in
+   place; both share one surface in either theme. */
+.auth main { max-width: 420px; }
+.auth .brand { font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-size: 1.25rem; font-weight: 800; }
+.auth h1 { margin: 0 0 6px; font-size: 1.5rem; letter-spacing: -0.01em; }
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 0 24px; padding: 4px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); }
+.auth-tabs [role="tab"] { min-height: 40px; margin: 0; padding: 8px 12px; border: 0; border-radius: 999px; background: transparent; color: var(--text-2); font-weight: 600; box-shadow: none; transition: background-color var(--dur-hover, .15s) ease, color var(--dur-hover, .15s) ease; }
+.auth-tabs [role="tab"]:hover { background: var(--surface-3); color: var(--text); }
+.auth-tabs [role="tab"][aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(24, 24, 27, .08), 0 0 0 1px var(--border); }
+[data-theme="dark"] .auth-tabs [role="tab"][aria-selected="true"] { background: var(--surface-3); box-shadow: 0 0 0 1px var(--border-strong); }
+.auth-tabs [role="tab"]:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.auth [role="tabpanel"] > * { animation: rise-in 240ms var(--ease-out, ease-out) both; } /* a short rise when the form swaps */
+/* The sign-in page (login.html, signup.html): a short description beside the card on wide screens, and what
+   EcoSync manages drawn around it, never under it: the sun in a corner and a strip of buildings along the
+   bottom, whose height the page keeps free. Decorative (aria-hidden), in the theme's colours, transform and
+   opacity only; it pauses in a hidden tab (motion.js). */
+.auth { --strip-h: clamp(110px, 15vw, 200px); display: block; position: relative; isolation: isolate; min-height: 100vh; padding: 64px 20px calc(var(--strip-h) + 16px); }
+.auth-layout { display: grid; min-height: calc(100vh - 80px - var(--strip-h)); align-content: center; justify-items: center; gap: 24px; }
+.auth main { margin: 0; }
+.auth-intro { max-width: 480px; text-align: center; }
+.auth-intro > * { animation: rise-in var(--dur-enter, .52s) var(--ease-out, ease-out) both; }
+.auth-intro > :nth-child(2) { animation-delay: 60ms; } .auth-intro > :nth-child(3) { animation-delay: 120ms; } .auth-intro > :nth-child(4) { animation-delay: 180ms; }
+.auth-eyebrow { margin: 0 0 10px; color: var(--text-3); font-size: .8125rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.auth-headline { margin: 0; color: var(--text); font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-size: clamp(1.5rem, 2.6vw, 2.5rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.02em; }
+.auth-lead { margin: 14px 0 0; color: var(--text-2); line-height: 1.6; }
+.auth-points { display: grid; gap: 10px; margin: 20px 0 0; padding: 0; list-style: none; color: var(--text-2); }
+.auth-points li { display: flex; align-items: baseline; gap: 12px; }
+.auth-points li::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--primary); transform: translateY(-1px); }
+@media (min-width: 1024px) {
+  .auth-layout { grid-template-columns: minmax(0, 480px) minmax(0, 420px); justify-content: center; align-items: center; column-gap: 88px; }
+  .auth-intro { justify-self: start; text-align: left; }
+}
+@media (max-width: 1023px) {
+  /* One column: only the eyebrow and the headline above the card, so the card and the strip both fit. */
+  .auth { padding-top: 60px; }
+  .auth-points, .auth-lead { display: none; }
+  .auth-layout { gap: 20px; }
+}
+@media (max-width: 600px) {
+  .auth { padding-top: 72px; }
+  .auth-eyebrow { display: none; }
+  .auth-tabs [role="tab"] { padding: 8px 6px; font-size: .9375rem; white-space: nowrap; }
+  .auth-headline { font-size: 1.375rem; }
+  .as-sky { display: none; }
+}
+/* Anchored to the page, not the screen: on a tall page the strip sits below the card, never under it. */
+.auth-scene { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.auth-scene::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(var(--border-strong) 1px, transparent 1.6px); background-size: 28px 28px; opacity: .5;
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 45%, transparent 70%, #000); mask-image: linear-gradient(to bottom, #000, transparent 45%, transparent 70%, #000); }
+.as-sky { position: absolute; top: 20px; left: 20px; width: clamp(84px, 9vw, 140px); height: auto; }
+.as-strip { position: absolute; right: 0; bottom: 0; left: 0; width: 100%; height: var(--strip-h); }
+.as-line { fill: none; stroke: var(--border-strong); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.as-body { fill: var(--surface); stroke: var(--border-strong); stroke-width: 2; stroke-linejoin: round; }
+.as-cap { fill: var(--border-strong); }
+.as-panel { fill: var(--grid); opacity: .22; stroke: var(--grid); stroke-width: 1.5; stroke-linejoin: round; }
+.as-wire { fill: none; stroke: var(--grid-fill); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
+.as-wheel { fill: var(--surface); stroke: var(--border-strong); stroke-width: 2; }
+.as-sun-core { fill: var(--solar-fill); opacity: .9; transform-box: fill-box; transform-origin: center; animation: as-glow 5s ease-in-out infinite alternate; }
+.as-rays line { stroke: var(--solar-fill); stroke-width: 3; stroke-linecap: round; }
+.as-rays { transform-box: fill-box; transform-origin: center; animation: as-spin 60s linear infinite; }
+.as-win { fill: var(--primary); opacity: .14; animation: as-room 11s ease-in-out infinite; }
+.as-win.d1 { animation-delay: -1.5s; } .as-win.d2 { animation-delay: -3s; } .as-win.d3 { animation-delay: -4.5s; }
+.as-win.d4 { animation-delay: -6s; } .as-win.d5 { animation-delay: -7.5s; } .as-win.d6 { animation-delay: -9s; }
+.as-batt-level { fill: var(--save); transform-box: fill-box; transform-origin: 50% 100%; animation: as-charge 7s ease-in-out infinite alternate; }
+.as-ev-screen { fill: var(--save); animation: as-blink 2.4s ease-in-out infinite; }
+.as-pulses circle { fill: var(--primary); opacity: 0; }
+.as-run-left circle { animation: as-run-left 2.6s linear infinite; }
+.as-run-grid circle { animation: as-run-grid 3s linear infinite; }
+.as-pulses .p2 { animation-delay: -.9s; } .as-pulses .p3 { animation-delay: -1.8s; }
+@keyframes as-spin { to { transform: rotate(360deg); } }
+@keyframes as-glow { from { transform: scale(.94); } to { transform: scale(1.06); } }
+@keyframes as-room { 0%, 38% { opacity: .14; } 48%, 86% { opacity: .85; } 96%, 100% { opacity: .14; } }
+@keyframes as-charge { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+@keyframes as-blink { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@keyframes as-run-left { 0% { transform: translateX(0); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { transform: translateX(-146px); opacity: 0; } }
+@keyframes as-run-grid { 0% { transform: translateX(0); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { transform: translateX(-228px); opacity: 0; } }
+.pw-field { position: relative; }
+.pw-field input { padding-right: 76px; }
+.auth form .pw-toggle { position: absolute; top: 50%; right: 6px; width: auto; min-height: 32px; margin: 0; padding: 4px 12px; transform: translateY(-50%); border: 0; border-radius: 999px; background: transparent; color: var(--text-2); font-size: .875rem; font-weight: 600; box-shadow: none; }
+.auth form .pw-toggle:hover { background: var(--surface-2); color: var(--text); }
+.auth form .pw-toggle:active:not(:disabled) { transform: translateY(-50%) scale(.97); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 /* SCRUM-129: the Reports page's links to the printable summaries, as buttons that wrap on a phone */
 .report-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; }
@@ -382,6 +463,8 @@ td.details-cell, th.details-cell { display: none; }
 .sentence-form input[type=number] { width: 5.5em; }
 .rule-preview { margin: 10px 0 0; padding: 10px 12px; border-left: 3px solid var(--line); border-radius: 0 12px 12px 0; background: var(--surface-2); color: var(--text); }
 
+/* Motion off when the device asks for reduced motion (motion.js sets html.motion-off as well). */
+html.motion-off *, html.motion-off *::before, html.motion-off *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
@@ -443,40 +526,10 @@ a:not([href]) { color: inherit; text-decoration: none; cursor: default; }
 /* CR-001: shown on every page while signed in as the public demo account */
 .demo-account-banner { margin: 0 0 16px; padding: 10px 14px; border-radius: 12px; background: var(--primary-soft); color: var(--text); font-weight: 600; }
 
-/* CR-001 login page: a dark panel with the grid-to-home scene beside the sign-in, stacked on phones */
-.auth.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 0; place-items: stretch; }
-.auth.split .auth-aside { display: flex; flex-direction: column; gap: 18px; padding: 56px; background: var(--band); color: var(--band-text); }
-.auth.split main { align-self: center; justify-self: center; margin: 40px 24px; }
-.auth.split main .brand { display: none; } /* the panel already names EcoSync */
-.auth-aside-brand { margin: 0; font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-weight: 800; font-size: 1.375rem; }
-.auth-aside-title { margin: 0; max-width: 460px; font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-weight: 800; font-size: 2.5rem; line-height: 1.1; letter-spacing: -0.02em; }
-.auth-aside-text { margin: 0; max-width: 440px; color: var(--band-text-2); line-height: 1.6; }
-.grid-scene { width: 100%; max-width: 440px; margin-top: auto; }
-.grid-scene-lines { stroke: var(--band-border); }
-.grid-scene-flow { stroke: var(--primary); animation: grid-flow 1.6s linear infinite; }
-@keyframes grid-flow { to { stroke-dashoffset: -36; } }
-@media (prefers-reduced-motion: reduce) { .grid-scene-flow { animation: none; } }
 .demo-button { width: 100%; min-height: 52px; margin-top: 8px; font-weight: 700; }
 .demo-note { margin: 10px 0 0; font-size: .875rem; }
 .or { display: flex; align-items: center; gap: 12px; margin: 22px 0 4px; color: var(--text-3); font-size: .875rem; }
 .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
-@media (max-width: 860px) {
-  .auth.split { grid-template-columns: minmax(0, 1fr); }
-  .auth.split .auth-aside { padding: 28px 20px; gap: 12px; }
-  .auth-aside-title { font-size: 1.75rem; }
-  .grid-scene { max-width: 300px; }
-  .auth.split main { width: auto; margin: 24px 16px; justify-self: stretch; max-width: none; }
-  /* Rows stack from the top: the form appearing must not resize the band above it (layout shift). */
-  .auth.split { align-content: start; }
-  .auth.split main { align-self: start; }
-}
-@media (max-width: 600px) {
-  /* Phones: the form on the first screen. The band keeps the name and the headline only. */
-  .auth.split .auth-aside { padding: 20px 64px 22px 20px; gap: 6px; } /* 64px: room for the theme button */
-  .auth-aside-title { font-size: 1.5rem; }
-  .auth-aside-text, .auth.split .grid-scene { display: none; }
-  .auth.split main { margin: 16px; }
-}
 
 .nowrap { white-space: nowrap; }
 
@@ -626,77 +679,145 @@ dialog.schedule-dialog .edit-row input[type="time"] { flex: 0 0 8.5rem; }
 .badge.climate-warn { background: var(--high-soft); color: var(--high); border-color: transparent; white-space: normal; }
 .comfort-table input[type="number"] { width: 6rem; }
 
-/* Motion (22 Dec 2026). Transform and opacity only, so nothing moves the layout. Entrances play once;
-   loops run only where something is live. Never on lists a page rebuilds on every refresh (room cards,
-   the Eco Board ranking). The prefers-reduced-motion rule above switches all of it off. */
+/* ---------- Motion system (22 Dec 2026) ----------
+   One set of durations and curves for the whole site. Rules: transform and opacity only (nothing moves the
+   layout); entrances play once; loops run only where something real is live, only while on screen
+   ([data-motion-loop] + .is-offscreen) and never in a hidden tab; nothing animates lists a page rebuilds on
+   every refresh. html.motion-off (the Pause button) and reduced motion switch all of it off (above). */
+:root {
+  --dur-press: 120ms;   /* button press */
+  --dur-hover: 180ms;   /* hover and colour changes */
+  --dur-ui: 240ms;      /* small state changes: a line turning on, a pill */
+  --dur-enter: 520ms;   /* entrances and reveals */
+  --dur-fill: 900ms;    /* bars, battery and gauges growing to their value; count-ups */
+  --dur-flow: 2.4s;     /* one pulse travelling along a power line */
+  --stagger: 60ms;      /* between siblings in an entrance */
+  --ease-out: cubic-bezier(.23, 1, .32, 1);       /* entering, filling */
+  --ease-in-out: cubic-bezier(.77, 0, .175, 1);   /* moving on screen */
+  --ease-hover: ease;
+}
 @keyframes rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes slide-in { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
 @keyframes pulse-ring { from { transform: scale(1); opacity: .55; } to { transform: scale(2.8); opacity: 0; } }
-@keyframes energy-line { to { background-position: 28px 0; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Loops start only after the page has loaded (motion.js sets html.motion-ready), so they add nothing to the
+   load; then they pause off screen and in a hidden tab. */
+html:not(.motion-ready) [data-motion-loop] *, html:not(.motion-ready) [data-motion-loop] *::before, html:not(.motion-ready) [data-motion-loop] *::after { animation: none !important; }
+/* Loops pause off screen and in a hidden tab, where nobody sees them. */
+.is-offscreen, .is-offscreen *, .is-offscreen *::before, .is-offscreen *::after,
+html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { animation-play-state: paused !important; }
+
+/* Scroll reveal (motion.js): blocks below the fold wait, then rise in once, one after another. */
+.reveal { transition: opacity var(--dur-enter) var(--ease-out), transform var(--dur-enter) var(--ease-out); transition-delay: calc(var(--i, 0) * var(--stagger)); }
+.reveal.reveal-wait { opacity: 0; transform: translateY(18px); }
+@media print {
+  .reveal, .reveal.reveal-wait, .reveal-wait * { opacity: 1 !important; transform: none !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .load-bar { display: none !important; }
+}
+
+/* Hover and press: buttons press in (above); cards that are links or controls lift a little on a real pointer. */
+@media (hover: hover) and (pointer: fine) {
+  .lift { transition: translate var(--dur-hover) var(--ease-out), box-shadow var(--dur-hover) var(--ease-hover), border-color var(--dur-hover) var(--ease-hover); }
+  .lift:hover { translate: 0 -2px; box-shadow: var(--shadow); border-color: var(--border-strong); }
+}
+
+
+/* Loading bar: a thin line at the very top while data loads (only loads over 250 ms; motion.js). It creeps
+   towards 90 %, then completes and fades. Fixed and transform-only, so it never moves anything. */
+.load-bar { position: fixed; inset: 0 0 auto; z-index: 50; height: 3px; background: var(--primary); transform-origin: left center; transform: scaleX(0); opacity: 0; pointer-events: none; }
+.load-bar.on { opacity: 1; transform: scaleX(.9); transition: transform 2.6s var(--ease-out), opacity var(--dur-hover) linear; }
+.load-bar.on.done { transform: scaleX(1); opacity: 0; transition: transform var(--dur-ui) var(--ease-out), opacity 300ms linear 150ms; }
 
 /* Every app page: the content rises in once. */
-.topbar ~ main.page { animation: rise-in .35s cubic-bezier(.2, .8, .2, 1) both; }
-
-/* The top bar carries a thin line of power flowing along it, like the grid line on the landing page. */
+.topbar ~ main.page { animation: rise-in var(--dur-enter) var(--ease-out) both; }
 .topbar { position: relative; }
-.topbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; opacity: .55; pointer-events: none;
-  background: repeating-linear-gradient(90deg, var(--primary) 0 10px, transparent 10px 28px); animation: energy-line 2.4s linear infinite; }
 
 /* Dashboard figures arrive one after another on first load. */
-.kpis .kpi { animation: rise-in .45s cubic-bezier(.2, .8, .2, 1) both; }
-.kpis .kpi:nth-child(2) { animation-delay: .05s; } .kpis .kpi:nth-child(3) { animation-delay: .1s; }
-.kpis .kpi:nth-child(4) { animation-delay: .15s; } .kpis .kpi:nth-child(5) { animation-delay: .2s; }
-.kpis .kpi:nth-child(6) { animation-delay: .25s; }
+.kpis .kpi { animation: rise-in var(--dur-enter) var(--ease-out) both; }
+.kpis .kpi:nth-child(2) { animation-delay: calc(1 * var(--stagger)); } .kpis .kpi:nth-child(3) { animation-delay: calc(2 * var(--stagger)); }
+.kpis .kpi:nth-child(4) { animation-delay: calc(3 * var(--stagger)); } .kpis .kpi:nth-child(5) { animation-delay: calc(4 * var(--stagger)); }
+.kpis .kpi:nth-child(6) { animation-delay: calc(5 * var(--stagger)); }
 
 /* A new line in Live activity slides in (rows are only ever added, never redrawn). */
-.feed-item { animation: slide-in .35s cubic-bezier(.2, .8, .2, 1) both; }
+.feed-item { animation: slide-in var(--dur-ui) var(--ease-out) both; }
 
-/* The simulation badge shows a pulsing dot while the clock runs. */
+/* The simulation badge shows a pulsing dot while the clock runs: the one loop on an app page, because it is live. */
 #sim-status.active { position: relative; padding-left: 22px; }
 #sim-status.active::before, #sim-status.active::after { content: ""; position: absolute; left: 9px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: currentColor; }
-#sim-status.active::after { animation: pulse-ring 1.8s ease-out infinite; }
+#sim-status.active::after { animation: pulse-ring 1.8s var(--ease-out) 4; } /* four pulses on start, then a still dot */
 
 /* Log in and sign up: the card rises in, after the panel's words. */
-.auth main { animation: rise-in .45s cubic-bezier(.2, .8, .2, 1) .08s both; }
-.auth-aside > * { animation: rise-in .5s cubic-bezier(.2, .8, .2, 1) both; }
-.auth-aside > :nth-child(2) { animation-delay: .06s; } .auth-aside > :nth-child(3) { animation-delay: .12s; }
-.auth-aside > :nth-child(4) { animation-delay: .18s; }
+.auth main { animation: rise-in var(--dur-enter) var(--ease-out) .08s both; }
 
-/* Energy flow card (CR-003): solar, battery, grid and the place, with the lines that carry power moving.
-   Idle lines are thin and grey; a line carrying power is coloured and its dashes flow from source to use. */
+
+/* Energy flow card (CR-003), redrawn 22 Dec 2026 as a small circuit: solar and the grid share a bus that drops
+   to the place, the battery sits beside it, and solar reaches the grid through an export breaker. Idle lines are
+   thin and grey; a line carrying power takes its colour and pulses travel it from source to use. States that are
+   real get their own motion: the breaker stands open when the place does not sell; grid import over the peak
+   limit turns the grid red and the place flickers once (a power dip); the battery level grows to its charge.
+   Transform and opacity only; the pulses pause off screen ([data-motion-loop]) and with the Pause button. */
 .energy-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: center; }
 .energy-sub { margin: -4px 0 12px; }
 .energy-map { margin: 0; }
 .energy-map svg { display: block; width: 100%; height: auto; }
-.eflow { fill: none; stroke: var(--border-strong); stroke-width: 2; stroke-linecap: round; transition: stroke .3s ease, stroke-width .3s ease; }
-.eflow.on { stroke: var(--primary); stroke-width: 4; stroke-dasharray: 8 12; animation: eflow var(--speed, 2s) linear infinite; }
-.eflow.export.on { stroke: var(--save); }
-.eflow.import.on { stroke: var(--grid-fill); }
-@keyframes eflow { to { stroke-dashoffset: -40; } }
-.enode circle { fill: var(--surface); stroke: var(--border-strong); stroke-width: 2; }
-.sun-node circle { stroke: var(--solar-fill); }
-.batt-node circle { stroke: var(--save); }
-.home-node circle { stroke: var(--text); }
+.ewire { fill: none; stroke: var(--border-strong); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.eflow { fill: none; stroke: var(--primary); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity var(--dur-ui) var(--ease-hover); }
+.eflow.on { opacity: 1; }
+.eflow.export { stroke: var(--save); }
+.eflow.import { stroke: var(--grid-fill); }
+.ejunction { fill: var(--text-3); }
+.breaker .bk-pin { fill: var(--surface); stroke: var(--text-3); stroke-width: 1.5; }
+.breaker .bk-lever { fill: none; stroke: var(--text-3); stroke-width: 2.5; stroke-linecap: round; transform-box: view-box; transform-origin: 246px 48px; transition: transform var(--dur-enter) var(--ease-out); }
+.breaker.open .bk-lever { transform: rotate(-32deg); stroke: var(--mid); }
+.epulses { opacity: 0; transition: opacity var(--dur-ui) var(--ease-hover); }
+.epulses.on { opacity: 1; }
+.ep { fill: var(--primary); stroke: var(--primary); stroke-opacity: .3; stroke-width: 5; animation: var(--path) var(--speed, 2.4s) linear infinite; }
+.epulses .ep + .ep { animation-delay: calc(var(--speed, 2.4s) / -2); }
+.epulses.fast { --speed: 1.2s; } .epulses.mid { --speed: 1.8s; } .epulses.slow { --speed: 2.6s; }
+.epulses.export .ep { fill: var(--save); stroke: var(--save); }
+.epulses.import .ep { fill: var(--grid-fill); stroke: var(--grid-fill); }
+#ep-sun-home { --path: ep-sun-home; } #ep-sun-batt { --path: ep-sun-batt; } #ep-sun-grid { --path: ep-sun-grid; }
+#ep-grid-home { --path: ep-grid-home; } #ep-batt-home { --path: ep-batt-home; }
+@keyframes ep-sun-home { 0% { transform: translate(104px, 76px); } 62% { transform: translate(260px, 76px); } 100% { transform: translate(260px, 171px); } }
+@keyframes ep-sun-batt { from { transform: translate(78px, 92px); } to { transform: translate(78px, 175px); } }
+@keyframes ep-sun-grid { from { transform: translate(104px, 48px); } to { transform: translate(416px, 48px); } }
+@keyframes ep-grid-home { 0% { transform: translate(416px, 76px); } 62% { transform: translate(260px, 76px); } 100% { transform: translate(260px, 171px); } }
+@keyframes ep-batt-home { from { transform: translate(108px, 205px); } to { transform: translate(226px, 205px); } }
+.enode circle { fill: var(--surface); stroke: var(--border-strong); stroke-width: 2; transition: stroke var(--dur-ui) var(--ease-hover); }
+.sun-node > circle { stroke: var(--solar-fill); }
+.batt-node > circle { stroke: var(--save); }
+.home-node > circle { stroke: var(--text); }
 .eicon { fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .sun-node .eicon { stroke: var(--solar); }
-.batt-level { fill: var(--save); stroke: none; }
-.elabel { fill: var(--text-3); font-size: 13px; font-weight: 600; }
+.batt-level { fill: var(--save); stroke: none; transform-box: fill-box; transform-origin: left center; transform: scaleX(var(--level, 0)); transition: transform var(--dur-fill) var(--ease-out); }
+.elabel { fill: var(--text-2); font-size: 13px; font-weight: 600; }
 .evalue { fill: var(--text); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13px; font-weight: 500; }
 .peak-pill { padding: 3px 12px; border-radius: 999px; background: var(--surface-2); color: var(--text-2); font-size: .8125rem; font-weight: 600; }
 .peak-pill.on { background: var(--mid-soft); color: var(--mid); }
+.peak-pill.over { background: var(--high-soft); color: var(--high); }
+.over-limit .grid-node > circle { stroke: var(--high); }
+.over-limit .eflow.import { stroke: var(--high); }
+.over-limit .epulses.import .ep { fill: var(--high); stroke: var(--high); }
+.dip .home-node, .dip .eflow.import { animation: power-dip 700ms steps(1, end) 1; }
+@keyframes power-dip { 0% { opacity: 1; } 15% { opacity: .3; } 30% { opacity: 1; } 45% { opacity: .5; } 60%, 100% { opacity: 1; } }
 .energy-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
 .energy-stats > div { padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); }
 .energy-stats dt { color: var(--text-2); font-size: .8125rem; font-weight: 600; }
 .energy-stats dd { margin: 4px 0 0; font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.energy-stats p { margin: 2px 0 0; font-size: .8125rem; }
+.energy-stats .stat-sub { display: block; margin-top: 2px; font-family: "Inter", system-ui, sans-serif; font-size: .8125rem; font-weight: 400; }
 @media (max-width: 860px) { .energy-body { grid-template-columns: minmax(0, 1fr); } }
-@media (prefers-reduced-motion: reduce) { .eflow.on { animation: none; stroke-dasharray: none; } }
 
 /* Design consistency with the landing page (22 Dec 2026): the same brand mark (a yellow tile with a leaf)
    on every app page, log in and sign up; the year field as compact as the week and month pickers. */
-.topbar .brand, .auth .brand a, .auth-aside-brand a { display: inline-flex; align-items: center; gap: 8px; }
-.topbar .brand::before, .auth .brand a::before, .auth-aside-brand a::before {
+.topbar .brand, .auth .brand a { display: inline-flex; align-items: center; gap: 8px; }
+.topbar .brand::before, .auth .brand a::before {
   content: ""; flex: none; width: 24px; height: 24px; border-radius: 7px;
   background: var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2318181B' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19c8 0 14-6 14-14-8 0-14 6-14 14z'/%3E%3Cpath d='M5 19l7-7'/%3E%3C/svg%3E") center / 15px no-repeat;
 }
 #year { max-width: 9em; }
+
+/* CR-002: reported problems keep their line breaks; long words wrap. */
+.report-message { white-space: pre-wrap; overflow-wrap: anywhere; }
+#confirm-panel { border-color: var(--mid); }
