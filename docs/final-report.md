@@ -1,7 +1,7 @@
 # EcoSync: final report (draft)
 
 > SCRUM-45 draft, first written on 18 December 2026. Owner: Mahadi Hasan Tanmay. Nushrat Shormi does evidence, formatting and proofreading (SCRUM-62).
-> Sections marked **TO FILL** wait for work that has not happened yet: the 13 manual cases that need a browser, phone, stopwatch or lab laptop (SCRUM-60), the student trial (SCRUM-43), the rest of the device run (phones, Firefox, the Eco Board at 3 m and the QR check-in from a phone camera, SCRUM-71), the four diagram pictures rendered from their updated sources, the user manual's 9 new screenshots, the mapping to the course SRS numbers, and the Jira board and burndown screenshots. Updated 19 December 2026: design decisions as ADRs (§3.3), the process with counts from GitHub (§8) and the evaluation against every requirement (§9). Updated 20 December 2026: schedules (SCRUM-121), after-hours alerts (SCRUM-122), rooftop solar and the yearly report (SCRUM-124), the wizard's new choices (SCRUM-120), the place move and switching rule (SCRUM-125), and the manual and device test results (SCRUM-60, SCRUM-71). Updated 21 December 2026: the CI test and coverage totals after room climate (SCRUM-123), and the Postman run with the 11 platform endpoints (SCRUM-42). Updated again on 21 December 2026:
+> Sections marked **TO FILL** wait for work that has not happened yet: the 13 manual cases that need a browser, phone, stopwatch or lab laptop (SCRUM-60), the rest of the device run (phones, Firefox, the Eco Board at 3 m and the QR check-in from a phone camera, SCRUM-71), the four diagram pictures rendered from their updated sources, the user manual's 9 new screenshots, the mapping to the course SRS numbers, and the Jira board and burndown screenshots. Updated 19 December 2026: design decisions as ADRs (§3.3), the process with counts from GitHub (§8) and the evaluation against every requirement (§9). Updated 20 December 2026: schedules (SCRUM-121), after-hours alerts (SCRUM-122), rooftop solar and the yearly report (SCRUM-124), the wizard's new choices (SCRUM-120), the place move and switching rule (SCRUM-125), and the manual and device test results (SCRUM-60, SCRUM-71). Updated 21 December 2026: the CI test and coverage totals after room climate (SCRUM-123), and the Postman run with the 11 platform endpoints (SCRUM-42). Updated again on 21 December 2026:
 >
 > - the audit and its fixes (§5.4a, PR #112), the release for the project show (§7, SCRUM-131) and the reports rerun of the device run (§5.6);
 > - the Jira sprint dates (§8.1) and the GitHub counts up to #113 (§8.6);
@@ -9,6 +9,8 @@
 > - the view-only devices of SCRUM-129 and the grid carbon limitation (§10), and the checked references (§11, SCRUM-72);
 > - the move from the showcase to the real app on shared cPanel hosting on 22 December 2026 (ADR-6, §7, SCRUM-138),
 >   its role-by-role checks (§5.4a) and what it changes in §8, §9.4 and §10.
+>
+> Updated on 22 December 2026: the user trial results (§5.7, §9.1), the ten rules (§2.4), the CI totals (§5.1, §5.2) and the CR-003 release (§7).
 >
 > If the instructor gives a template, move these sections into it. The content stays the same.
 > Savings numbers come from `main` on 19 December 2026, after SCRUM-76, SCRUM-77 and SCRUM-90.
@@ -358,8 +360,21 @@ No screen reader was used; a person should try NVDA or TalkBack once. The Yearly
 Device run (SCRUM-71, [device matrix](testing/device-matrix.md)), partly run. On 20 December 2026, 6 of the 10 pages (dashboard, zones, reports, alerts, rules, check-in) were run on 2 of the 5 columns, Laptop Chrome at 1280 px and the 1920 px lobby width, in a cloud Chromium on the public live demo. 10 of those 12 cells passed. The 2 that failed were the reports page at both widths: the "Saved by rule" chart showed only 3 of the 8 rule names, so a bar could be read as the wrong rule. That was logged as SCRUM-126 and fixed the same day (bb15df9). Both cells passed when run again on 21 December 2026, so all 12 cells run so far pass ([device matrix](testing/device-matrix.md)). On the rules and reports pages the main button is for the Super Admin only and could not be pressed in the demo. Login, signup, users and the Eco Board need the local app. The acceptance criterion (10 pages on 4 of the 5 devices) is not met yet. **TO FILL** after the rest of the run: the Android, iPhone and Firefox columns and the landscape table on real devices, the four pages that need the local app, the Eco Board read from 3 m and its self-update, and the QR check-in from a phone camera.
 
 ### 5.7 User trial
-**TO FILL** from SCRUM-43 (5+ students): the tasks given, completion, problems found, and what was fixed (SCRUM-44, [bug log](testing/bug-log.md)).
-The tasks, setup, consent text and SUS questionnaire are in [trial-script.md](testing/trial-script.md), and the results go in [user-trial.md](testing/user-trial.md).
+The trial (SCRUM-43) was run on 21 December 2026 with 5 students from other sections who had not seen EcoSync before. The results are in [user-trial.md](testing/user-trial.md), merged in PR #113 on 22 December 2026 at 03:52 (+06). The setup, consent text and SUS questionnaire are in [trial-script.md](testing/trial-script.md).
+
+| Measure | Result |
+|---|---|
+| Task attempts recorded as done without help | 25 of 40 (63%) |
+| Done by all 5 | sign up and log in, find the room using the most power, switch off the projector, QR check-in, the planner question |
+| Done by none | explain why the Server Rack stays on, create a rule, find the energy saved by rules |
+| Average SUS score | 74.0 (the ticket's target is above 75; 68 is the commonly quoted average) |
+
+Three problems were logged: SCRUM-132 (rule creation fails, Major), SCRUM-133 (rule savings hard to find, Major) and SCRUM-134 (no message when a safety-critical device cannot be switched off, Minor). user-trial.md lists all three as To Do.
+
+**Read these figures with care:**
+- The eight tasks in user-trial.md do not match the ten tasks in trial-script.md, so the results cannot be traced to the script.
+- The answer recorded for task 8, the planner question ("UIU holiday"), is wrong: the holiday saves 0.00 kWh (§6). The 25 of 40 therefore includes 5 wrong answers; without them it is 20 of 40 (50%).
+- Task 6 is recorded as run with an "admin/moderator" account. There is no moderator role, and only the Super Admin can add rules (§2.1), so it is not established that the refusal behind SCRUM-132 is a fault.
 
 ### 5.8 Bug log
 Every problem found by testing, the trial or a review is logged in [`docs/testing/bug-log.md`](testing/bug-log.md) (SCRUM-44), with its severity, status, fix and who verified it. Blocker and Major bugs are fixed; Minor bugs are fixed if time allows or listed in §10. The rows found before the formal test runs are already there; the trial and the test runs add the rest. Two came from the test runs on 20 December 2026, and both are fixed:
@@ -512,7 +527,7 @@ Read from the GitHub REST API (`pulls`, `pulls/{n}/reviews`, `pulls/{n}/comments
 | Pull requests opened | 113 (#1 to #113) (19 Dec: 66) |
 | Merged | 106: 105 into `main`, and #8 into the `feat/dashboard-page` branch, which reached `main` through #7 (19 Dec: 64) |
 | Closed without merging | 6 (#13, #42, #80, #83, #88, #103) (19 Dec: 2) |
-| Open | 1 (#113, the user trial results) |
+| Open | 1 (#113, the user trial results; open at the time of this count, merged on 22 December 2026) |
 | Merged into `main` per day | 16 Dec: 5; 17 Dec: 9; 18 Dec: 42; 19 Dec: 24; 20 Dec: 12; 21 Dec: 13 (up to 17:46) |
 | Pull requests by GitHub account | `mahadi2002` 105, `masudsarrowar` 5, `rohana-1` 2, `nushrat-shormi-2002` 1 (19 Dec: 59, 5, 2, 0) |
 | Formal GitHub reviews | 6, on 5 pull requests: #6 (approved), #64 (changes requested, then approved), #111 and #112 (commented), #113 (changes requested) (19 Dec: 3, on 2) |
@@ -533,7 +548,7 @@ Status is **Met** when the code is on `main` and a test or check shows it, **Par
 | Show live load and grid carbon | Dashboard with the carbon banner and last-known-value fallback (NFR-05); scenario values in the demo | Partly met: load and weather are live, but carbon uses an estimated sample value because the Electricity Maps API is now paid-only (FR-09) |
 | Run energy-saving rules automatically, never touching safety-critical devices | `RuleEngine` with priority, grace and safety first; 100% line coverage; `BLOCKED_SAFETY` decisions and `SAFETY_BLOCKED` alerts | Met: rules 1 to 8 act on `main` (rules 1 and 2 since PR #64, SCRUM-76; rule 5 since SCRUM-77; rules 6 to 8 since SCRUM-90). Rules 9 and 10 (CR-003) are on PR #121, deployed live on 22 December 2026 and not yet on `main` |
 | Show the saving in energy, CO2 and money against the same day without automation | Savings replay: 30.99 kWh, 20.34 kg CO2 and BDT 247.92 on the recorded weekday, split per rule (§6) | Met |
-| Make it easy to use | Sentence-style rules, light and dark themes, layouts checked at 390 px (§5.4) | Partly met: the user trial (SCRUM-43) has not run yet |
+| Make it easy to use | Sentence-style rules, light and dark themes, layouts checked at 390 px (§5.4) | Partly met: in the user trial of 21 December 2026 (SCRUM-43, 5 students) the average SUS score was 74.0, below the target of above 75, and the three problems logged are open. The trial's task record has the limits listed in §5.7 |
 
 ### 9.2 Functional requirements (§2.2)
 
