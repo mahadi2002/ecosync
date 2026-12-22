@@ -36,11 +36,11 @@
 .hero-note { margin: 8px 0 0; color: var(--text-3); font-size: .875rem; }
 .hero-text, .scene { position: relative; z-index: 1; }
 
-/* Background: two soft, still glows behind the hero (no drift: a blurred layer that moves costs every frame). */
+/* Background: two soft, still glows behind the hero, drawn as radial gradients (no blur filter to paint, nothing moving). */
 .hero-glow { position: absolute; inset: -10% -20% auto; height: 120%; z-index: 0; pointer-events: none; }
-.hero-glow::before, .hero-glow::after { content: ""; position: absolute; border-radius: 50%; filter: blur(60px); opacity: .55; }
-.hero-glow::before { width: 420px; height: 420px; left: 8%; top: 4%; background: var(--a1); }
-.hero-glow::after { width: 360px; height: 360px; right: 4%; top: 30%; background: var(--save-soft); }
+.hero-glow::before, .hero-glow::after { content: ""; position: absolute; border-radius: 50%; opacity: .7; }
+.hero-glow::before { width: 560px; height: 560px; left: 2%; top: -6%; background: radial-gradient(closest-side, var(--a1), transparent); }
+.hero-glow::after { width: 480px; height: 480px; right: -2%; top: 22%; background: radial-gradient(closest-side, var(--save-soft), transparent); }
 
 /* ---------- Illustration system (hero and solar scenes) ---------- */
 .art { --panel: #2B3A52; --panel-cell: rgba(255, 255, 255, .28); display: block; width: 100%; height: auto; }
