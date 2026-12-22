@@ -22,9 +22,9 @@ final class ClimateApiTest extends HttpApiTestCase
         }
         $pdo->exec("DELETE FROM occupancy_log WHERE source = 'SENSOR'");
         $pdo->exec('UPDATE zones SET sensor_seen_at = NULL');
-        $this->addAdmin(self::ADMIN, self::PASSWORD);
+        $this->addUser(self::ADMIN, self::PASSWORD);
         $this->startServer();
-        $csrf = $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         [, , $body] = $this->call('POST', 'api/sensor-keys.php', ['zone' => 'Room 301'], $csrf);
         $this->zoneKey = $body['data']['key'];
         $this->cookie = '';
@@ -59,7 +59,7 @@ final class ClimateApiTest extends HttpApiTestCase
 
         // The dashboard shows them on Room 301 at the clock (the sensor wrote real time; put the clock there).
         $this->pdo()->exec("UPDATE sim_state SET sim_time = NOW() WHERE id = 1");
-        $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         [, , $dash] = $this->call('GET', 'api/dashboard.php');
         $room = array_values(array_filter($dash['data']['zones'], static fn (array $z): bool => $z['name'] === 'Room 301'))[0];
         self::assertSame([27.4, 1350, 12.5, true, false], [
@@ -81,7 +81,7 @@ final class ClimateApiTest extends HttpApiTestCase
         self::assertSame(403, $this->call('PUT', "api/comfort.php?zone_id={$room['id']}", ['hot_c' => 27, 'cold_c' => 17], $csrf)[0]);
 
         $this->cookie = '';
-        $csrf = $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         self::assertSame(403, $this->call('PUT', "api/comfort.php?zone_id={$room['id']}", ['hot_c' => 27, 'cold_c' => 17])[0], 'CSRF');
         [$status, , $saved] = $this->call('PUT', "api/comfort.php?zone_id={$room['id']}", ['hot_c' => 27.5, 'cold_c' => 17, 'enabled' => false], $csrf);
         self::assertSame(200, $status);

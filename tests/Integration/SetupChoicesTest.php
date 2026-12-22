@@ -27,8 +27,8 @@ final class SetupChoicesTest extends DatabaseTestCase
         $pdo->exec('DELETE FROM floors WHERE site_id > 1');
         $pdo->exec('DELETE FROM sites WHERE id > 1');
         $pdo->prepare('DELETE FROM users WHERE email = ?')->execute(['choices@setup.test']);
-        $pdo->exec("INSERT INTO users (full_name, email, password_hash, role, status) VALUES ('Choices User', 'choices@setup.test', 'x', 'ADMIN', 'ACTIVE')");
-        $this->owner = new User((int) $pdo->lastInsertId(), 'Choices User', 'choices@setup.test', 'x', User::ADMIN, User::ACTIVE, '2026-12-20 00:00:00');
+        $pdo->exec("INSERT INTO users (full_name, email, password_hash, role, status) VALUES ('Choices User', 'choices@setup.test', 'x', 'USER', 'ACTIVE')");
+        $this->owner = new User((int) $pdo->lastInsertId(), 'Choices User', 'choices@setup.test', 'x', User::USER, User::ACTIVE, '2026-12-20 00:00:00');
     }
 
     private function rowsIn(string $table): int

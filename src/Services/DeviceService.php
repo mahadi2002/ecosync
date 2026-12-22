@@ -38,13 +38,14 @@ final class DeviceService
     /**
      * @return list<array<string, mixed>>
      */
-    public function list(?int $zoneId = null): array
+    public function list(?int $zoneId = null, ?SpaceScope $scope = null): array
     {
-        if ($zoneId !== null && !$this->devices->zoneExists($zoneId)) {
+        $scope ??= SpaceScope::everything();
+        if ($zoneId !== null && !$scope->includes($this->devices->zoneAccess($zoneId)['site_id'] ?? null)) {
             throw new NotFoundException('Zone not found.');
         }
 
-        return $this->devices->findAll($zoneId);
+        return $this->devices->findAll($zoneId, $scope);
     }
 
     /**
@@ -60,21 +61,16 @@ final class DeviceService
      */
     public function create(array $input, User $actor): array
     {
-        $isSuperAdmin = $actor->isSuperAdmin();
         $appliance = $this->appliance($input);
         // Safer by default: a device whose catalogue entry may not be switched off starts safety-critical.
         $safeByDefault = $appliance !== null && !$appliance['auto_off_safe'] ? 1 : 0;
 
-        if (!$isSuperAdmin && array_key_exists('safety_critical', $input) && (bool) $input['safety_critical'] && $safeByDefault === 0) {
-            throw new ForbiddenException('Only Super Admin can set safety_critical.');
-        }
-
         [$zoneId, $name, $category, $ratedWatt, $priority, $wattSource] = $this->validateInput($input, $appliance);
 
+        // CR-002: only the owner of the Space adds a device, and the owner decides whether it is safety-critical.
         $this->requireZoneAccess($zoneId, $actor, false);
 
-        // Only the Super Admin can lower the default; anyone else gets the safer value.
-        $safetyCritical = $isSuperAdmin && array_key_exists('safety_critical', $input)
+        $safetyCritical = array_key_exists('safety_critical', $input)
             ? (int) (bool) $input['safety_critical']
             : $safeByDefault;
 
@@ -95,18 +91,12 @@ final class DeviceService
             throw new NotFoundException('Device not found.');
         }
 
-        $isSuperAdmin = $actor->isSuperAdmin();
-
         [$zoneId, $name, $category, $ratedWatt, $priority, $wattSource] = $this->validateInput($input, null);
 
-        // The site the device is in now and, when it moves, the site it moves to.
-        $from = $this->requireZoneAccess((int) $existing['zone_id'], $actor, false);
+        // The Space the device is in now and, when it moves, the Space it moves to: the owner of both (CR-002).
+        $this->requireZoneAccess((int) $existing['zone_id'], $actor, false);
         if ($zoneId !== (int) $existing['zone_id']) {
-            $to = $this->requireZoneAccess($zoneId, $actor, false);
-            // SCRUM-125: into or out of the default site (UIU campus) only the Super Admin moves a device.
-            if ($from['site_id'] !== $to['site_id'] && ($from['is_default'] || $to['is_default']) && !$isSuperAdmin) {
-                throw new ForbiddenException('Only the Super Admin can move a device into or out of UIU campus.');
-            }
+            $this->requireZoneAccess($zoneId, $actor, false);
         }
 
         $previousCategory = strtoupper((string) ($existing['category'] ?? ''));
@@ -122,12 +112,7 @@ final class DeviceService
         }
 
         if (array_key_exists('safety_critical', $input)) {
-            $requestedSafety = (bool) $input['safety_critical'];
-            $currentSafety = (bool) ($existing['safety_critical'] ?? false);
-            if (!$isSuperAdmin && $requestedSafety !== $currentSafety) {
-                throw new ForbiddenException('Only Super Admin can change safety_critical.');
-            }
-            $safetyCritical = $isSuperAdmin ? (int) $requestedSafety : (int) $currentSafety;
+            $safetyCritical = (int) (bool) $input['safety_critical'];
         } else {
             $safetyCritical = (int) (bool) ($existing['safety_critical'] ?? false);
         }
@@ -152,21 +137,18 @@ final class DeviceService
     }
 
     /**
-     * Default site: any admin adds and edits, the Super Admin deletes. Another site: its creator and
-     * the Super Admin (SiteService::canManage). A zone that does not exist is a 404.
+     * CR-002: only the owner of the room's Space adds, edits and deletes its devices (SiteService::canManage).
+     * A zone that does not exist is a 404.
      *
      * @return array{site_id: int, created_by: ?int, is_default: bool} the zone's site
      */
     private function requireZoneAccess(int $zoneId, User $actor, bool $deleting): array
     {
         $zone = $this->devices->zoneAccess($zoneId) ?? throw new NotFoundException('Selected room does not exist.');
-        $allowed = $zone['is_default']
-            ? (!$deleting || $actor->isSuperAdmin())
-            : SiteService::canManage($actor, $zone['created_by']);
-        if (!$allowed) {
-            throw new ForbiddenException($zone['is_default']
-                ? 'Only the Super Admin can delete devices.'
-                : 'Only the Super Admin and the user who created this site can change its devices.');
+        if (!SiteService::canManage($actor, $zone['created_by'])) {
+            throw new ForbiddenException($deleting
+                ? 'Only the owner of this Space can delete its devices.'
+                : 'Only the owner of this Space can change its devices.');
         }
         return $zone;
     }

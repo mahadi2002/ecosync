@@ -265,7 +265,7 @@ final class RuleEngineTest extends DatabaseTestCase
         $pdo->exec("UPDATE sim_state SET sim_time = '" . self::DAY . " 10:00:00' WHERE id = 1");
         $pdo->exec("UPDATE devices SET state = 'OFF' WHERE name = 'Lights-301'");
         $this->occupancy(1, 0, '08:00:00');
-        $admin = new User(1, 'Super', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-01-01 00:00:00');
+        $admin = new User(2, 'UIU Building', 'uiu@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-01-01 00:00:00');
         $toggle = new DeviceToggleService(new DeviceStateRepository($pdo), new SettingsRepository($pdo));
 
         $out = $toggle->toggle($admin, $this->id('Lights-301'), 'ON'); // override_minutes = 60
@@ -304,7 +304,7 @@ final class RuleEngineTest extends DatabaseTestCase
     {
         $pdo = $this->pdo();
         $pdo->exec("UPDATE sim_state SET sim_time = '" . self::DAY . " 09:00:00' WHERE id = 1");
-        $admin = new User(1, 'Super', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-01-01 00:00:00');
+        $admin = new User(2, 'UIU Building', 'uiu@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-01-01 00:00:00');
         (new DeviceToggleService(new DeviceStateRepository($pdo), new SettingsRepository($pdo)))
             ->toggle($admin, $this->id('Lights-301'), 'OFF'); // a person switches it off; override until 10:00
 
@@ -322,7 +322,7 @@ final class RuleEngineTest extends DatabaseTestCase
     {
         $pdo = $this->pdo();
         $pdo->exec("UPDATE sim_state SET sim_time = '" . self::DAY . " 08:30:00' WHERE id = 1");
-        $admin = new User(1, 'Super', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-01-01 00:00:00');
+        $admin = new User(2, 'UIU Building', 'uiu@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-01-01 00:00:00');
 
         (new DeviceToggleService(new DeviceStateRepository($pdo), new SettingsRepository($pdo)))
             ->toggle($admin, $this->id('AC-302'), 'ON');
@@ -427,7 +427,7 @@ final class RuleEngineTest extends DatabaseTestCase
     {
         $pdo = $this->pdo();
         $pdo->exec("UPDATE sim_state SET sim_time = '" . self::DAY . " 13:00:00' WHERE id = 1");
-        $admin = new User(1, 'Super', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-01-01 00:00:00');
+        $admin = new User(2, 'UIU Building', 'uiu@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-01-01 00:00:00');
         (new DeviceToggleService(new DeviceStateRepository($pdo), new SettingsRepository($pdo)))
             ->toggle($admin, $this->id('AC-301'), 'OFF'); // override until 14:00
         $this->occupancy(1, 1, '13:00:00');

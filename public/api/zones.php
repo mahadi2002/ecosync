@@ -13,7 +13,7 @@ use App\Services\ZoneService;
 // SCRUM-110: POST and PUT also take unit_id (then floor is optional); zones of a site other than
 // the default one are managed by the site's creator and the Super Admin (ZoneService).
 Guard::method('GET', 'POST', 'PUT', 'DELETE');
-$user = Guard::requireLogin();
+$user = Guard::requireUserAccount(Guard::requireLogin());
 
 $service = new ZoneService();
 $method = Request::method();

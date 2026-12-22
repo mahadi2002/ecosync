@@ -27,7 +27,7 @@ final class RuleServiceTest extends DatabaseTestCase
 
     private function operator(): User
     {
-        return new User(2, 'Operator', 'op@ecosync.local', 'x', User::ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
+        return new User(2, 'Operator', 'op@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00');
     }
 
     /** @return array<string, mixed> */

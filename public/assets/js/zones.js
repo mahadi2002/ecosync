@@ -4,7 +4,7 @@
 // SCRUM-129: users see "rooms"; the code keeps the name zone.
 // Every check here is for convenience; the server validates again (rated_watt 1-20000, enums, roles).
 const $ = (id) => document.getElementById(id);
-const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'User' };
+const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin', USER: 'User' };
 const TYPE_NAMES = { CLASSROOM: 'Classroom', LAB: 'Lab', OFFICE: 'Office', HOME_ROOM: 'Home room', EV_BAY: 'EV bay' };
 const CATEGORY_NAMES = {
   HVAC: 'HVAC',
@@ -110,7 +110,7 @@ function renderZones() {
       loadDevices().catch((error) => showMessage(error.message, true));
       $('devices-title').scrollIntoView({ behavior: 'smooth' });
     }));
-    if (isSuperAdmin() && zone.qr_token) {
+    if (zone.can_manage === true && zone.qr_token) { // CR-002: only the owner of the Space gets the token
       // The link to print as the room's QR code (FR-13). It opens the check-in page with no login.
       const link = el('a', 'button secondary', 'Check-in page');
       link.href = `checkin.html?token=${encodeURIComponent(zone.qr_token)}`;
@@ -119,7 +119,7 @@ function renderZones() {
       link.setAttribute('aria-label', `Check-in page for ${zone.name} (link for its QR code)`);
       actions.append(link);
     }
-    if (isSuperAdmin()) {
+    if (zone.can_manage === true) { // CR-002: the owner of the Space
       actions.append(button('Delete', 'danger', `Delete ${zone.name}`, async (event) => {
         if (!window.confirm(`Delete the room "${zone.name}"?`)) return;
         // 409 while the room still has devices, so no device history is lost.
@@ -162,17 +162,10 @@ function zoneOptions(list) {
 }
 
 // SCRUM-129: the rooms a device may be added to or moved into, so the form never offers a room the
-// server would refuse (403). The Super Admin: every room. Anyone else: rooms they may manage
-// (can_manage), and no move into or out of the default site (UIU campus) from another site.
+// server would refuse (403). CR-002: the rooms of the Spaces the user owns (can_manage).
 // A device being edited always keeps its own room in the list. Older answers have no flags.
 function deviceRooms(device) {
-  if (isSuperAdmin()) return zones;
-  const from = device ? zones.find((zone) => zone.id === device.zone_id) : undefined;
-  return zones.filter((zone) => {
-    if (device && zone.id === device.zone_id) return true;
-    if (zone.can_manage === false) return false;
-    return !from || from.site_id === zone.site_id || !(from.site_is_default || zone.site_is_default);
-  });
+  return zones.filter((zone) => (device && zone.id === device.zone_id) || zone.can_manage !== false);
 }
 
 // After a write: a failed reload is shown, never left as an unhandled error.
@@ -228,7 +221,7 @@ function openDeviceForm(device) {
   $('device-watt').value = device?.rated_watt ?? '';
   $('device-priority').value = device?.priority ?? 'LOW';
   $('device-safety').checked = Boolean(device?.safety_critical);
-  $('safety-field').hidden = !isSuperAdmin();
+  $('safety-field').hidden = !zones.some((zone) => zone.can_manage === true); // CR-002: the owner of the Space decides
   $('device-form').hidden = false;
   $('device-name').focus();
 }
@@ -275,7 +268,7 @@ function renderDevices(devices) {
 
     const actions = el('div', 'row-actions');
     actions.append(button('Edit', 'secondary', `Edit ${device.name}`, () => openDeviceForm(device)));
-    if (isSuperAdmin()) {
+    if (zones.find((zone) => zone.id === device.zone_id)?.can_manage === true) {
       actions.append(button('Delete', 'danger', `Delete ${device.name}`, async (event) => {
         if (!window.confirm(`Delete the device "${device.name}"? Its history goes with it.`)) return;
         if (await run(event.target, () => Api.delete(`api/devices.php?id=${device.id}`), `${device.name} was deleted.`)) await reload();
@@ -332,8 +325,8 @@ $('device-form').addEventListener('submit', async (event) => {
     rated_watt: watt,
     priority: $('device-priority').value,
   };
-  // Only the Super Admin may set it; the server refuses it from anyone else.
-  if (isSuperAdmin()) body.safety_critical = $('device-safety').checked;
+  // CR-002: the owner of the Space sets it; the server checks the owner.
+  if (!$('safety-field').hidden) body.safety_critical = $('device-safety').checked;
   if (body.name === '') {
     showMessage('Enter a device name.', true);
     return;

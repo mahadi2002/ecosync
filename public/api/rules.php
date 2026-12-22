@@ -6,14 +6,14 @@ require __DIR__ . '/../../src/bootstrap.php';
 use App\Http\Guard;
 use App\Http\Request;
 use App\Http\Response;
-use App\Models\User;
 use App\Services\RuleService;
 
-// GET: any admin. POST/PUT/PATCH: Super Admin only (checked in RuleService).
+// GET: any User (CR-002: the rules act on their devices too). POST/PUT/PATCH: the building operator, the owner
+// of the UIU Space (checked in RuleService). Account managers: neither.
 // PATCH ?id=N takes {enabled} and/or {priority}. No DELETE: rules the log points at stay.
 Guard::method('GET', 'POST', 'PUT', 'PATCH');
 $user = Guard::requireLogin();
-Guard::requireRole($user, User::SUPER_ADMIN, User::ADMIN);
+Guard::requireUserAccount($user);
 
 $service = new RuleService();
 $method = Request::method();

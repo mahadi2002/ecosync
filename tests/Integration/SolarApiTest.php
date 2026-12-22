@@ -27,8 +27,8 @@ final class SolarApiTest extends HttpApiTestCase
         $pdo->exec('DELETE FROM floors WHERE site_id > 1');
         $pdo->exec('DELETE FROM sites WHERE id > 1');
         $pdo->exec('UPDATE sites SET solar_kw = NULL, battery_kwh = NULL');
-        $this->addAdmin(self::OWNER, self::PASSWORD);
-        $this->addAdmin(self::OTHER, self::PASSWORD);
+        $this->addUser(self::OWNER, self::PASSWORD);
+        $this->addUser(self::OTHER, self::PASSWORD);
         $this->startServer();
     }
 

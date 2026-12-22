@@ -16,7 +16,7 @@ use App\Services\SolarService;
 // DELETE ?id=N: only an empty site. PUT and DELETE: the site's creator or the Super Admin.
 // PATCH ?id=N {solar_kw?, battery_kwh?}: rooftop solar size and battery (SCRUM-124); same people.
 Guard::method('GET', 'POST', 'PUT', 'PATCH', 'DELETE');
-$user = Guard::requireLogin();
+$user = Guard::requireUserAccount(Guard::requireLogin());
 
 $service = new SiteService();
 $method = Request::method();

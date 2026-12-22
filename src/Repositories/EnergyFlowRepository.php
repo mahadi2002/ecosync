@@ -18,16 +18,17 @@ final class EnergyFlowRepository
     /**
      * Every place with its energy settings.
      *
-     * @return list<array{id: int, name: string, solar_kw: float, battery_kwh: float, exports: bool, peak_limit_kw: ?float}>
+     * @return list<array{id: int, name: string, created_by: ?int, solar_kw: float, battery_kwh: float, exports: bool, peak_limit_kw: ?float}>
      */
     public function sites(): array
     {
         $rows = $this->pdo->query(
-            'SELECT id, name, solar_kw, battery_kwh, exports_to_grid, peak_grid_limit_kw FROM sites ORDER BY id'
+            'SELECT id, name, created_by, solar_kw, battery_kwh, exports_to_grid, peak_grid_limit_kw FROM sites ORDER BY id'
         )->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static fn (array $r): array => [
             'id' => (int) $r['id'],
             'name' => (string) $r['name'],
+            'created_by' => $r['created_by'] === null ? null : (int) $r['created_by'],
             'solar_kw' => $r['solar_kw'] === null ? 0.0 : (float) $r['solar_kw'],
             'battery_kwh' => $r['battery_kwh'] === null ? 0.0 : (float) $r['battery_kwh'],
             'exports' => (bool) $r['exports_to_grid'],

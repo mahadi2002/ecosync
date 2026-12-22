@@ -13,10 +13,11 @@ use App\Repositories\DashboardRepository;
 use App\Repositories\SettingsRepository;
 use App\Services\DashboardService;
 use App\Services\ExternalDataServiceFactory;
+use App\Services\SpaceScope;
 use App\Simulation\SimulationEngineFactory;
 
 Guard::method('GET');
-$user = Guard::requireLogin();
+$user = Guard::requireUserAccount(Guard::requireLogin()); // CR-002: account managers have no dashboard
 
 $pdo = Database::connection();
 $now = new DateTimeImmutable();
@@ -30,7 +31,7 @@ try {
 }
 
 $service = new DashboardService(
-    new DashboardRepository($pdo),
+    new DashboardRepository($pdo, SpaceScope::of($user, $pdo)), // CR-002: only the user's own Spaces
     new SettingsRepository($pdo),
     SimulationEngineFactory::levels($pdo),
     new ClimateRepository($pdo), // SCRUM-123: room temperature, CO2 and PM2.5 on each zone

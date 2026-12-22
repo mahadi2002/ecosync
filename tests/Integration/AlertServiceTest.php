@@ -374,7 +374,7 @@ final class AlertServiceTest extends DatabaseTestCase
         $this->service()->safetyBlocked($this->deviceId('AC-301'), 'Rule', self::DAY . ' 12:00:00'); // CRITICAL
         $this->service()->deviceUnreachable($this->deviceId('AC-302')); // WARNING
         $critical = (int) array_values(array_filter($this->service()->list(50, true), static fn (array $a): bool => $a['severity'] === 'CRITICAL'))[0]['id'];
-        $user = new User(2, 'Floor User', 'user@alerts.test', 'x', User::ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
+        $user = new User(2, 'Floor User', 'user@alerts.test', 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00');
         $superAdmin = new User(1, 'EcoSync Super Admin', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
 
         self::assertSame(0, $this->service()->markRead([$critical], $user));

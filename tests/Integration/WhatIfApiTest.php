@@ -13,7 +13,7 @@ final class WhatIfApiTest extends HttpApiTestCase
         $pdo = $this->pdo();
         $pdo->exec('DELETE FROM login_attempts');
         $pdo->exec("UPDATE sim_state SET sim_time = '2026-12-21 08:15:00', running = 0, last_tick_real = NULL");
-        $this->addAdmin('whatif-op@test.local', 'WhatIf#Pass1');
+        $this->addUser('whatif-op@test.local', 'WhatIf#Pass1');
         $this->startServer();
     }
 
@@ -43,14 +43,14 @@ final class WhatIfApiTest extends HttpApiTestCase
 
     public function testWithoutTheCsrfTokenIs403(): void
     {
-        $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         [$status] = $this->call('POST', self::URL, ['rule_ids' => [1], 'scenario' => 'uiu-weekday.csv']);
         self::assertSame(403, $status);
     }
 
     public function testBadInputIs400(): void
     {
-        $csrf = $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         foreach ([
             ['rule_ids' => [1], 'scenario' => '../../etc/passwd'],
             ['rule_ids' => [1], 'scenario' => 'unknown.csv'],
@@ -68,7 +68,7 @@ final class WhatIfApiTest extends HttpApiTestCase
 
     public function testTheSuperAdminGetsTheAnswerInUnderFiveSeconds(): void
     {
-        $csrf = $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         $start = microtime(true);
         [$status, , $body] = $this->call('POST', self::URL, ['rule_ids' => [1, 2], 'scenario' => 'uiu-weekday.csv'], $csrf);
         $seconds = microtime(true) - $start;

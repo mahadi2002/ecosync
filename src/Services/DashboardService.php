@@ -102,8 +102,8 @@ final class DashboardService
     }
 
     /**
-     * SCRUM-129: may $viewer switch the devices of each room? The Super Admin everywhere; anyone in the
-     * default site (UIU campus); in another site only its creator. A room with no site: the Super Admin only.
+     * SCRUM-129: may $viewer switch the devices of each room? CR-002: the owner of the room's Space (and the
+     * demo account in the UIU Space, SiteService::canSwitch). The rooms are already the viewer's own.
      *
      * @param list<array<string, mixed>> $zones
      * @return list<array<string, mixed>>
@@ -113,11 +113,10 @@ final class DashboardService
         if ($viewer === null) {
             return $zones;
         }
-        $sites = $viewer->isSuperAdmin() ? [] : $this->dashboard->siteAccess();
+        $sites = $this->dashboard->siteAccess();
         return array_map(static function (array $zone) use ($viewer, $sites): array {
             $site = is_int($zone['site_id']) ? ($sites[$zone['site_id']] ?? null) : null;
-            $canManage = $viewer->isSuperAdmin()
-                || ($site !== null && ($site['is_default'] || SiteService::canManage($viewer, $site['created_by'])));
+            $canManage = $site !== null && SiteService::canSwitch($viewer, $site['created_by'], $site['is_default']);
             $zone['can_manage'] = $canManage;
             $zone['devices'] = array_map(static fn (array $d): array => $d + ['can_manage' => $canManage], (array) $zone['devices']);
             return $zone;

@@ -39,11 +39,11 @@ final class EnergyFlowService
     }
 
     /**
-     * Every approved user sees every place today (report §10); CR-002 plans per-Space visibility.
+     * CR-002: only the viewer's Spaces ($scope, SpaceScope::of); without a scope, the Spaces the viewer owns.
      *
      * @return array<string, mixed>
      */
-    public function today(User $viewer): array
+    public function today(User $viewer, ?SpaceScope $scope = null): array
     {
         $state = $this->simulation->scenarioAndTime();
         $now = $state['sim_time'] ?? date('Y-m-d H:i:s');
@@ -52,6 +52,9 @@ final class EnergyFlowService
         $prices = $this->prices();
         $sites = [];
         foreach ($this->flows->sites() as $site) {
+            if ($scope !== null ? !$scope->includes($site['id']) : !SiteService::canManage($viewer, $site['created_by'])) {
+                continue;
+            }
             $minutes = $this->flows->minutes($site['id'], "$day 00:00:00", $now);
             $totals = EnergyFlow::totals($minutes);
             $last = $minutes === [] ? null : $minutes[array_key_last($minutes)];

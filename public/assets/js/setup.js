@@ -4,7 +4,7 @@
 // Nothing is saved until "Save my place", which sends the whole place to POST api/setup.php in one
 // request (one transaction on the server). Names go into the page with textContent only.
 const $ = (id) => document.getElementById(id);
-const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'User' };
+const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin', USER: 'User' };
 const LAST_STEP = 5;
 const SINGLE = ['HOME', 'FLAT'];
 const PLACE_NAMES = { HOME: 'home', FLAT: 'flat', OFFICE_FLOOR: 'office floor', OFFICE_BUILDING: 'office building', SOCIETY: 'society' };
@@ -695,7 +695,7 @@ async function save() {
     showMessage('', false);
     $('done-line').textContent = `${result.site.name} is saved with ${result.rooms} room${result.rooms === 1 ? '' : 's'} and ${result.devices} appliance${result.devices === 1 ? '' : 's'}. `
       + `Estimate: ${e.daily_kwh} kWh a day, ${e.monthly_kwh} kWh a month, about ${Number(e.monthly_bdt).toLocaleString('en-US')} BDT a month.`;
-    $('done-sensor-note').hidden = me.role === 'SUPER_ADMIN';
+    $('done-sensor-note').hidden = me.operator === true;
     $('done').hidden = false;
     $('done-title').focus();
   } catch (error) {

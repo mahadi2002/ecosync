@@ -60,9 +60,9 @@ final class ScheduleServiceTest extends DatabaseTestCase
     {
         $pdo = $this->pdo();
         $pdo->prepare('DELETE FROM users WHERE email = ?')->execute([$email]);
-        $pdo->prepare("INSERT INTO users (full_name, email, password_hash, role, status) VALUES ('Schedule User', ?, 'x', 'ADMIN', 'ACTIVE')")
+        $pdo->prepare("INSERT INTO users (full_name, email, password_hash, role, status) VALUES ('Schedule User', ?, 'x', 'USER', 'ACTIVE')")
             ->execute([$email]);
-        return new User((int) $pdo->lastInsertId(), 'Schedule User', $email, 'x', User::ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
+        return new User((int) $pdo->lastInsertId(), 'Schedule User', $email, 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00');
     }
 
     private function service(): ScheduleService

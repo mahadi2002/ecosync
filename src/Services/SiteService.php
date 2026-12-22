@@ -12,10 +12,9 @@ use App\Models\User;
 use App\Repositories\SiteRepository;
 
 /**
- * Sites, floors and units (SCRUM-110). Anyone logged in may read them. Any ACTIVE user may
- * create a site; the user who created it and the Super Admin manage it (rename, delete, its
- * floors, units and rooms). Everyone else gets 403. Limiting what each tenant can see is a
- * later ticket.
+ * Sites, floors and units (SCRUM-110). A site is a Space (CR-002): only the User who created it sees and
+ * manages it (rename, delete, its floors, units and rooms). The UIU campus site belongs to the UIU account.
+ * The Super Admin and Admins manage accounts and never a Space. Anyone else gets 403 or, in lists, nothing.
  */
 final class SiteService
 {
@@ -31,19 +30,29 @@ final class SiteService
         $this->sites = $sites ?? new SiteRepository();
     }
 
-    /** True if the user may change the site, its floors, units and rooms. */
+    /** True if the user owns the site, so may change it, its floors, units, rooms and devices (CR-002). */
     public static function canManage(User $user, ?int $siteCreatedBy): bool
     {
-        return $user->isSuperAdmin() || ($siteCreatedBy !== null && $siteCreatedBy === $user->id);
+        return !$user->isAccountManager() && $siteCreatedBy !== null && $siteCreatedBy === $user->id;
     }
 
     /**
-     * Every site with its floors and their units, for the wizard and the dashboard headings.
+     * True if the user may switch the site's devices: its owner, and the public demo account in the UIU Space
+     * (CR-001: the demo watches and switches the pilot floor; DeviceToggleService still keeps it off real devices).
+     */
+    public static function canSwitch(User $user, ?int $siteCreatedBy, bool $isDefault): bool
+    {
+        return self::canManage($user, $siteCreatedBy) || ($isDefault && DemoAccountService::isDemo($user));
+    }
+
+    /**
+     * The viewer's Spaces with their floors and units, for the wizard and the dashboard headings.
      *
      * @return list<array<string, mixed>>
      */
-    public function tree(User $viewer): array
+    public function tree(User $viewer, ?SpaceScope $scope = null): array
     {
+        $scope ??= $this->sites->scopeFor($viewer);
         $unitsByFloor = [];
         foreach ($this->sites->units() as $unit) {
             $unitsByFloor[$unit['floor_id']][] = $unit;
@@ -53,11 +62,12 @@ final class SiteService
             $floorsBySite[$floor['site_id']][] = $floor + ['units' => $unitsByFloor[$floor['id']] ?? []];
         }
         $defaultId = $this->sites->defaultSiteId();
+        $visible = array_values(array_filter($this->sites->sites(), static fn (array $site): bool => $scope->includes($site['id'])));
         return array_map(static fn (array $site): array => $site + [
             'is_default' => $site['id'] === $defaultId,
             'can_manage' => self::canManage($viewer, $site['created_by']),
             'floors' => $floorsBySite[$site['id']] ?? [],
-        ], $this->sites->sites());
+        ], $visible);
     }
 
     /**
@@ -66,7 +76,7 @@ final class SiteService
      */
     public function createSite(array $input, User $actor): array
     {
-        if (!$actor->isActive()) {
+        if (!$actor->isActive() || $actor->isAccountManager()) {
             throw new ForbiddenException();
         }
         $name = self::name($input, 'name', 'Site name', 100);
@@ -209,7 +219,7 @@ final class SiteService
             throw $asInput ? new ValidationException($missing) : new NotFoundException($missing);
         }
         if (!self::canManage($actor, $site['created_by'])) {
-            throw new ForbiddenException('Only the Super Admin and the user who created this site can change it.');
+            throw new ForbiddenException('Only the owner of this Space can change it.');
         }
         return $site;
     }

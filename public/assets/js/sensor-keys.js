@@ -71,12 +71,12 @@
 
   document.addEventListener('DOMContentLoaded', async () => {
     try {
-      // Ask only as the Super Admin: anyone else would get a 403 in the console for nothing.
+      // Ask only as the building operator (CR-002): anyone else would get a 403 in the console for nothing.
       const { user } = await Api.session();
-      if (!user || user.role !== 'SUPER_ADMIN') return;
+      if (!user || user.operator !== true) return;
       await load();
     } catch {
-      return; // not the Super Admin, or no sensor support here: nothing to show
+      return; // not the building operator, or no sensor support here: nothing to show
     }
     $('sensor-keys').hidden = false;
     $('key-form').addEventListener('submit', create);

@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Database;
+use App\Models\User;
+use App\Services\SpaceScope;
 use App\Exceptions\ConflictException;
 use PDO;
 use PDOException;
@@ -23,6 +25,12 @@ final class SiteRepository
     public function __construct(?PDO $pdo = null)
     {
         $this->pdo = $pdo ?? Database::connection();
+    }
+
+    /** CR-002: the Spaces $user may see, read from this repository's database. */
+    public function scopeFor(User $user): SpaceScope
+    {
+        return SpaceScope::of($user, $this->pdo);
     }
 
     public function defaultSiteId(): ?int

@@ -11,7 +11,10 @@ use App\Exceptions\ValidationException;
 use App\Models\User;
 use App\Repositories\RuleRepository;
 
-/** FR-11: rules management. Reads for any admin, writes for the Super Admin only. */
+/**
+ * FR-11: rules management. CR-002: Users read the rules (they act on their devices too); only the building
+ * operator, the owner of the UIU Space, changes them. Account managers do neither.
+ */
 final class RuleService
 {
     /** The only keys the rule engine runs (seed.sql). A rule with another key would never fire. */
@@ -39,7 +42,7 @@ final class RuleService
      */
     public function create(array $input, User $actor): array
     {
-        $this->requireSuperAdmin($actor);
+        $this->requireOperator($actor);
         $v = $this->validate($input, null);
         if ($this->rules->findByName($v['name']) !== null) {
             throw new ConflictException("A rule named \"{$v['name']}\" already exists.");
@@ -57,7 +60,7 @@ final class RuleService
      */
     public function update(int $id, array $input, User $actor): array
     {
-        $this->requireSuperAdmin($actor);
+        $this->requireOperator($actor);
         $existing = $this->rules->findById($id) ?? throw new NotFoundException('Rule not found.');
         $v = $this->validate($input + $existing, $existing);
         $same = $this->rules->findByName($v['name']);
@@ -81,10 +84,10 @@ final class RuleService
         return $this->update($id, ['priority' => $priority], $actor);
     }
 
-    private function requireSuperAdmin(User $actor): void
+    private function requireOperator(User $actor): void
     {
-        if (!$actor->isSuperAdmin()) {
-            throw new ForbiddenException('Only Super Admin can change rules.');
+        if (!$this->rules->scopeFor($actor)->isOperator()) {
+            throw new ForbiddenException('Only the building operator (the owner of the UIU Space) can change rules.');
         }
     }
 

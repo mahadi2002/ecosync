@@ -24,9 +24,9 @@ final class WeeklyReportApiTest extends DatabaseTestCase
         }
         $device = (int) $pdo->query('SELECT id FROM devices ORDER BY id LIMIT 1')->fetchColumn();
         $pdo->prepare('INSERT INTO energy_readings (device_id, watts, sim_time) VALUES (?, 6000, ?)')->execute([$device, '2026-12-22 10:00:00']);
-        $pdo->exec("UPDATE users SET status = 'INACTIVE' WHERE role = 'ADMIN'");
+        $pdo->exec("UPDATE users SET status = 'INACTIVE' WHERE role = 'USER'");
         $pdo->exec('DELETE FROM users WHERE email = "weekly-admin@test.local"');
-        $pdo->prepare("INSERT INTO users (full_name, email, password_hash, role, status) VALUES ('Weekly Admin', 'weekly-admin@test.local', ?, 'ADMIN', 'ACTIVE')")
+        $pdo->prepare("INSERT INTO users (full_name, email, password_hash, role, status) VALUES ('Weekly Admin', 'weekly-admin@test.local', ?, 'USER', 'ACTIVE')")
             ->execute([password_hash('Weekly#Pass1', PASSWORD_DEFAULT)]);
 
         $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $errstr);
@@ -153,7 +153,7 @@ final class WeeklyReportApiTest extends DatabaseTestCase
 
     public function testSuperAdminGetsTheDefaultWeek(): void
     {
-        $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         [$status, , $body] = $this->call('GET', 'api/reports/weekly.php');
         self::assertSame(200, $status);
         self::assertSame('2026-W52', $body['data']['week']); // seeded sim_time is 21 Dec 2026

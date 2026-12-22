@@ -69,12 +69,21 @@ const Api = (() => {
     return data;
   }
 
-  // The logged-in user. Sends the browser to the login page if there is none.
+  // CR-002: the Super Admin and Admins manage accounts only, so the Users page is their one page.
+  const isAccountManager = (user) => user.role === 'SUPER_ADMIN' || user.role === 'ADMIN';
+  const onUsersPage = () => /(^|\/)users(\.html)?$/.test(window.location.pathname);
+
+  // The logged-in user. Sends the browser to the login page if there is none, and an account manager
+  // anywhere but the Users page to the Users page.
   async function me() {
     const { user } = await session();
     if (!user) {
       window.location.replace('login.html');
       return new Promise(() => {}); // stop the page while the browser leaves
+    }
+    if (isAccountManager(user) && !onUsersPage()) {
+      window.location.replace('users.html');
+      return new Promise(() => {});
     }
     return user;
   }

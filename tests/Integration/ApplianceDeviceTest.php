@@ -28,7 +28,7 @@ final class ApplianceDeviceTest extends DatabaseTestCase
 
     private function admin(): User
     {
-        return new User(2, 'Operator', 'operator@ecosync.local', 'x', User::ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
+        return new User(2, 'Operator', 'operator@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00');
     }
 
     private function superAdmin(): User
