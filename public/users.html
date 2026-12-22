@@ -13,21 +13,15 @@
   <link rel="stylesheet" href="assets/css/app.css?v=20261222">
   <script src="assets/js/api.js" defer></script>
   <script src="assets/js/menu.js" defer></script>
-  <script src="assets/js/nav-alerts.js" defer></script>
   <script src="assets/js/users.js" defer></script>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="./">EcoSync</a>
     <div class="topbar-menu" id="topbar-menu">
+      <!-- CR-002: the Super Admin and Admins manage accounts only, so their one page is this one. -->
       <nav class="nav" aria-label="Main">
-        <a href="dashboard.html">Dashboard</a>
-        <a href="zones.html">Rooms</a>
-        <a href="reports.html">Reports</a>
-        <a href="planner.html">Planner</a>
-        <a href="alerts.html" id="alerts-link">Alerts <span class="badge count" id="alerts-count" hidden></span></a>
-        <a href="rules.html">Rules</a>
-        <a href="users.html" id="users-link" hidden aria-current="page">Users</a>
+        <a href="users.html" id="users-link" aria-current="page">Users</a>
       </nav>
       <div class="top-actions">
         <span class="who"><span id="who"></span> <span class="badge role" id="role"></span></span>
@@ -46,13 +40,14 @@
 
   <main class="page">
     <h1>Users</h1>
+    <p class="muted" id="scope-note"></p>
     <p class="muted" id="summary"></p>
     <p class="message" id="message" role="status" hidden></p>
 
     <div class="table-wrap" id="table" hidden>
       <table>
         <thead>
-          <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Signed up</th><th scope="col">Action</th></tr>
+          <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Signed up</th><th scope="col">Last sign-in</th><th scope="col">Spaces</th><th scope="col">Rooms</th><th scope="col">Action</th></tr>
         </thead>
         <tbody id="rows"></tbody>
       </table>
