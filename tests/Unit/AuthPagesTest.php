@@ -28,13 +28,16 @@ final class AuthPagesTest extends TestCase
         self::assertSame(self::card(self::page('login.html')), self::card(self::page('signup.html')));
     }
 
-    public function testBothPagesShowTheSameSceneBehindTheCard(): void
+    public function testBothPagesShowTheSameSceneAndDescription(): void
     {
-        $scene = static function (string $html): string {
-            self::assertSame(1, preg_match('~<div class="auth-scene" aria-hidden="true"[^>]*>.*?</svg>\s*</div>~s', $html, $m));
-            return $m[0];
+        // Everything inside <body> is shared: the scene, the description beside the card and the card itself.
+        $body = static function (string $html): string {
+            self::assertSame(1, preg_match('~<body[^>]*>(.*)</body>~s', $html, $m));
+            return $m[1];
         };
-        self::assertSame($scene(self::page('login.html')), $scene(self::page('signup.html')));
+        self::assertSame($body(self::page('login.html')), $body(self::page('signup.html')));
+        self::assertStringContainsString('class="auth-intro"', self::page('login.html'));
+        self::assertStringContainsString('class="as-strip"', self::page('login.html'));
     }
 
     public function testEachPageOpensInItsOwnMode(): void
