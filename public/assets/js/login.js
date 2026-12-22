@@ -1,7 +1,7 @@
 'use strict';
 
 const $ = (id) => document.getElementById(id);
-const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'User' };
+const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin', USER: 'User' };
 
 function showMessage(text, isError) {
   $('message').textContent = text;
@@ -15,8 +15,9 @@ function render(user) {
   $('account').hidden = user === null;
   if (user) {
     $('account-name').textContent = user.full_name;
-    $('account-role').textContent = `Signed in as ${ROLE_NAMES[user.role]}`;
-    $('users-link').hidden = user.role !== 'SUPER_ADMIN';
+    $('account-role').textContent = `Signed in as ${ROLE_NAMES[user.role] || 'User'}`;
+    // The Super Admin and Admins manage accounts: their place is the account panel.
+    $('users-link').hidden = !['SUPER_ADMIN', 'ADMIN'].includes(user.role);
   }
 }
 
