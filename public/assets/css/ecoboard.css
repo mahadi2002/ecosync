@@ -160,8 +160,9 @@
   .saves { grid-template-columns: minmax(0, 1fr); }
   .saves > div { flex-direction: row; align-items: baseline; justify-content: space-between; }
 }
-/* A lobby screen: fill the height exactly, never scroll (1920x1080, 1366x768 and up). */
-@media (min-width: 1100px) and (min-height: 700px) {
+/* A lobby screen: fill the height exactly, never scroll (1920x1080 and other screens 900 px tall or more;
+   shorter laptop screens scroll rather than cut a tile). */
+@media (min-width: 1100px) and (min-height: 900px) {
   .board { height: 100vh; min-height: 0; }
   .board-grid { min-height: 0; }
   .tile { min-height: 0; overflow: hidden; }

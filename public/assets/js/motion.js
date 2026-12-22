@@ -4,8 +4,9 @@
 //   - A "Pause animations" button beside every theme toggle. The choice is saved ('ecosync-motion') and
 //     honoured on every page; with no choice saved it follows the device's reduced-motion setting.
 //     html.motion-off switches every animation and transition off (app.css), WCAG 2.2.2.
-//   - Loops run only while seen: an element marked data-motion-loop gets .is-offscreen when it leaves the
-//     screen, and html.page-hidden is set while the tab is hidden; both pause animations (app.css).
+//   - Loops start after the page has loaded (html.motion-ready) and run only while seen: an element marked
+//     data-motion-loop gets .is-offscreen when it leaves the screen, and html.page-hidden is set while the tab
+//     is hidden; both pause animations (app.css).
 //   - Scroll reveal: .reveal blocks that start below the fold wait (.reveal-wait) and rise in once when
 //     they come into view. Without this script, or in print, they are simply there.
 //   - EcoMotion.countTo(): a number counts to its value (first show) or from the old one (an update).
@@ -211,6 +212,12 @@
     addButtons();
     watchLoops();
     reveal();
+  });
+  // Loops ([data-motion-loop]) wait until the page has loaded and the browser is idle (app.css).
+  window.addEventListener('load', function () {
+    var ready = function () { root.classList.add('motion-ready'); };
+    if ('requestIdleCallback' in window) window.requestIdleCallback(ready, { timeout: 1200 });
+    else window.setTimeout(ready, 300);
   });
   if (reduce.addEventListener) reduce.addEventListener('change', function () { apply(); syncButtons(); });
 })();
