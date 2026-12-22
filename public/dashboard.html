@@ -122,27 +122,41 @@
       </div>
       <p class="muted energy-sub" id="energy-sub"></p>
       <div class="energy-body">
-        <figure class="energy-map">
+        <figure class="energy-map" data-motion-loop>
           <svg viewBox="0 0 520 270" role="img" aria-labelledby="energy-map-desc">
             <desc id="energy-map-desc">Where the power comes from and goes to now: solar, the battery, the grid and the place.</desc>
-            <path class="eflow" id="ef-sun-home" d="M104 78 C170 120 210 150 236 178"/>
-            <path class="eflow" id="ef-sun-batt" d="M78 96 L78 172"/>
-            <path class="eflow export" id="ef-sun-grid" d="M110 52 L410 52"/>
-            <path class="eflow import" id="ef-grid-home" d="M442 82 C380 130 320 160 284 182"/>
-            <path class="eflow" id="ef-batt-home" d="M110 214 L230 206"/>
-            <g class="enode sun-node" transform="translate(78 62)"><circle r="30"/><g class="eicon"><circle r="8"/><path d="M0-15v-4M0 15v4M-15 0h-4M15 0h4M-11-11l-3-3M11 11l3 3M-11 11l-3 3M11-11l3-3"/></g></g>
-            <g class="enode grid-node" transform="translate(442 62)"><circle r="30"/><g class="eicon"><path d="M-7 15L0-15 7 15M-10-6h20M-8 4h16"/></g></g>
-            <g class="enode home-node" transform="translate(260 205)"><circle r="34"/><g class="eicon"><path d="M-14 2L0-11 14 2M-10-1V13H10V-1"/></g></g>
-            <g class="enode batt-node" transform="translate(78 205)"><circle r="30"/><g class="eicon"><rect x="-12" y="-7" width="22" height="14" rx="2"/><path d="M12-3v6"/><rect class="batt-level" id="ef-batt-level" x="-10" y="-5" width="0" height="10"/></g></g>
+            <!-- Circuit: solar and grid share a bus that drops to the place; a separate export line carries solar
+                 to the grid through a breaker (open when this place does not sell). Grey lines are idle; a line
+                 carrying power turns its colour and pulses travel it from source to use (transform only). -->
+            <path class="ewire" d="M104 76H416M260 76V171M78 92V175M108 205H226M104 48H246M274 48H416"/>
+            <path class="eflow" id="ef-sun-home" d="M104 76H260V171"/>
+            <path class="eflow" id="ef-sun-batt" d="M78 92V175"/>
+            <path class="eflow export" id="ef-sun-grid" d="M104 48H246M274 48H416"/>
+            <path class="eflow import" id="ef-grid-home" d="M416 76H260V171"/>
+            <path class="eflow" id="ef-batt-home" d="M108 205H226"/>
+            <circle class="ejunction" cx="260" cy="76" r="4"/>
+            <g class="breaker" id="ef-breaker">
+              <circle class="bk-pin" cx="246" cy="48" r="2.75"/><circle class="bk-pin" cx="274" cy="48" r="2.75"/>
+              <path class="bk-lever" d="M246 48H274"/>
+            </g>
+            <g class="epulses" id="ep-sun-home"><circle class="ep" r="3.5"/><circle class="ep" r="3.5"/></g>
+            <g class="epulses" id="ep-sun-batt"><circle class="ep" r="3.5"/><circle class="ep" r="3.5"/></g>
+            <g class="epulses export" id="ep-sun-grid"><circle class="ep" r="3.5"/><circle class="ep" r="3.5"/></g>
+            <g class="epulses import" id="ep-grid-home"><circle class="ep" r="3.5"/><circle class="ep" r="3.5"/></g>
+            <g class="epulses" id="ep-batt-home"><circle class="ep" r="3.5"/><circle class="ep" r="3.5"/></g>
+            <g class="enode sun-node" transform="translate(78 62)"><circle r="30"/><g class="eicon"><circle r="7.5"/><path d="M0-14.5v-4M0 14.5v4M-14.5 0h-4M14.5 0h4M-10.3-10.3l-2.8-2.8M10.3 10.3l2.8 2.8M-10.3 10.3l-2.8 2.8M10.3-10.3l2.8-2.8"/></g></g>
+            <g class="enode grid-node" id="ef-grid-node" transform="translate(442 62)"><circle r="30"/><g class="eicon"><path d="M-7 15-1.5-14h3L7 15M-11-7h22M-8 3h16M-4.2 3 4.8 15M4.2 3-4.8 15"/></g></g>
+            <g class="enode home-node" id="ef-home-node" transform="translate(260 205)"><circle r="34"/><g class="eicon"><path d="M-14 2 0-11 14 2M-10-1.5V13H10V-1.5M-3 13V5h6v8"/></g></g>
+            <g class="enode batt-node" transform="translate(78 205)"><circle r="30"/><g class="eicon"><rect x="-12" y="-7" width="22" height="14" rx="2.5"/><path d="M12.5-3v6"/><rect class="batt-level" id="ef-batt-level" x="-9.5" y="-4.5" width="17" height="9" rx="1"/></g></g>
             <text class="elabel" x="78" y="20" text-anchor="middle">Solar</text>
             <text class="elabel" x="442" y="20" text-anchor="middle">Grid</text>
             <text class="elabel" x="78" y="256" text-anchor="middle">Battery</text>
             <text class="elabel" x="260" y="262" text-anchor="middle">Place</text>
-            <text class="evalue" id="ev-solar" x="128" y="96">-</text>
-            <text class="evalue" id="ev-home" x="300" y="210">-</text>
-            <text class="evalue" id="ev-grid" x="390" y="100" text-anchor="end">-</text>
-            <text class="evalue" id="ev-batt" x="118" y="190">-</text>
-            <text class="evalue" id="ev-export" x="260" y="42" text-anchor="middle">-</text>
+            <text class="evalue" id="ev-solar" x="116" y="100">-</text>
+            <text class="evalue" id="ev-home" x="302" y="210">-</text>
+            <text class="evalue" id="ev-grid" x="404" y="100" text-anchor="end">-</text>
+            <text class="evalue" id="ev-batt" x="116" y="196">-</text>
+            <text class="evalue" id="ev-export" x="345" y="38" text-anchor="middle">-</text>
           </svg>
         </figure>
         <dl class="energy-stats" id="energy-stats"></dl>
