@@ -8,6 +8,7 @@ use App\Exceptions\ValidationException;
 use App\Models\User;
 use App\Repositories\AlertRepository;
 use App\Services\AlertService;
+use App\Services\SpaceScope;
 use App\Simulation\SimulationEngineFactory;
 use App\Simulation\NoRules;
 use App\Simulation\ScenarioLoader;
@@ -368,19 +369,27 @@ final class AlertServiceTest extends DatabaseTestCase
         self::assertSame([], $this->service()->list(50, true));
     }
 
-    /** Audit M2: the read flag is shared, so only the Super Admin clears a CRITICAL alert for everyone. */
-    public function testAUserCannotMarkACriticalAlertReadButTheSuperAdminCan(): void
+    /**
+     * CR-002 (audit M2): alerts belong to their device's Space. A User who does not own the Space neither sees nor
+     * marks them, and the owner (here the UIU account) clears a CRITICAL one too.
+     */
+    public function testOnlyTheOwnerOfTheSpaceSeesAndMarksItsAlerts(): void
     {
         $this->service()->safetyBlocked($this->deviceId('AC-301'), 'Rule', self::DAY . ' 12:00:00'); // CRITICAL
         $this->service()->deviceUnreachable($this->deviceId('AC-302')); // WARNING
         $critical = (int) array_values(array_filter($this->service()->list(50, true), static fn (array $a): bool => $a['severity'] === 'CRITICAL'))[0]['id'];
-        $user = new User(2, 'Floor User', 'user@alerts.test', 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00');
-        $superAdmin = new User(1, 'EcoSync Super Admin', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
+        $pdo = $this->pdo();
+        $stranger = new User(999, 'Stranger', 'stranger@alerts.test', 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00');
+        $uiu = new User(2, 'UIU Building', 'uiu@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00');
+        $as = static fn (User $u): AlertService => new AlertService(new AlertRepository($pdo, SpaceScope::of($u, $pdo)));
 
-        self::assertSame(0, $this->service()->markRead([$critical], $user));
-        self::assertSame(1, $this->service()->markRead(null, $user), 'mark all: the warning only');
-        self::assertSame(['CRITICAL'], array_column($this->service()->list(50, true), 'severity'));
-        self::assertSame(1, $this->service()->markRead(null, $superAdmin));
+        self::assertSame([], $as($stranger)->list(50, true), "another User sees no alert of the UIU Space");
+        self::assertSame(0, $as($stranger)->markRead(null, $stranger), 'and marks none');
+        $severities = array_values(array_unique(array_column($as($uiu)->list(50, true), 'severity')));
+        sort($severities);
+        self::assertSame(['CRITICAL', 'WARNING'], $severities);
+        self::assertSame(1, $as($uiu)->markRead([$critical], $uiu), 'the owner clears a CRITICAL alert');
+        self::assertSame(1, $as($uiu)->markRead(null, $uiu));
         self::assertSame([], $this->service()->list(50, true));
     }
 
@@ -390,14 +399,19 @@ final class AlertServiceTest extends DatabaseTestCase
         $this->service()->markRead(['abc']);
     }
 
-    public function testOnlySuperAdminAndAdminMayUseAlerts(): void
+    public function testAlertsAreForUsersNotForAccountManagers(): void
     {
         $make = static fn (string $role): User => new User(1, 'N', 'n@x.test', 'h', $role, User::ACTIVE, '2026-12-21 00:00:00');
 
-        AlertService::assertMayAccess($make(User::SUPER_ADMIN));
-        AlertService::assertMayAccess($make(User::ADMIN));
-        $this->expectException(ForbiddenException::class);
-        AlertService::assertMayAccess($make('VIEWER'));
+        AlertService::assertMayAccess($make(User::USER));
+        foreach ([User::SUPER_ADMIN, User::ADMIN, 'VIEWER'] as $role) {
+            try {
+                AlertService::assertMayAccess($make($role));
+                self::fail("$role must not use alerts");
+            } catch (ForbiddenException) {
+                $this->addToAssertionCount(1);
+            }
+        }
     }
 
     public function testSimulationStepRunsTheScan(): void

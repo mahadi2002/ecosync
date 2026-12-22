@@ -37,7 +37,7 @@ final class ScheduleServiceTest extends DatabaseTestCase
         $pdo->exec("UPDATE sim_state SET sim_time = '2026-12-21 00:00:00' WHERE id = 1");
         $this->owner = $this->user('owner@schedules.test');
         $this->other = $this->user('other@schedules.test');
-        $this->superAdmin = new User(1, 'EcoSync Super Admin', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
+        $this->superAdmin = new User(2, 'UIU Building', 'uiu@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00'); // CR-002: the UIU account runs the UIU Space
 
         $sites = new SiteRepository($pdo);
         $this->ownSite = $sites->createSite('Owner flat', 'FLAT', $this->owner->id);
@@ -103,16 +103,18 @@ final class ScheduleServiceTest extends DatabaseTestCase
         self::assertSame(1, (int) $this->pdo()->query('SELECT COUNT(*) FROM device_schedules')->fetchColumn());
     }
 
-    public function testOnlyTheCreatorAndTheSuperAdminMayChangeSchedules(): void
+    public function testOnlyTheOwnerOfTheSpaceMayChangeSchedules(): void
     {
-        try {
-            $this->service()->save($this->ownLamp, self::body(), $this->other);
-            self::fail('another user changed the owner\'s schedule');
-        } catch (ForbiddenException) {
+        foreach ([$this->other, $this->superAdmin] as $stranger) {
+            try {
+                $this->service()->save($this->ownLamp, self::body(), $stranger);
+                self::fail('someone else changed the owner\'s schedule');
+            } catch (ForbiddenException) {
+            }
         }
-        $saved = $this->service()->save($this->ownLamp, self::body(), $this->superAdmin);
+        $saved = $this->service()->save($this->ownLamp, self::body(), $this->owner);
 
-        // The UIU pilot site has no creator: only the Super Admin.
+        // CR-002: the UIU pilot site belongs to the UIU account.
         $lights = $this->seedDevice('Lights-301');
         try {
             $this->service()->save($lights, self::body(), $this->owner);
@@ -143,7 +145,8 @@ final class ScheduleServiceTest extends DatabaseTestCase
         self::assertSame([], $this->service()->list($this->other)['can_manage_sites']);
         self::assertContains(1, $this->service()->list($this->superAdmin)['can_manage_sites']);
         self::assertSame([], $this->service()->list($this->other, 1)['schedules'], 'site filter: none on the pilot');
-        self::assertCount(1, $this->service()->list($this->other, null, $this->ownLamp)['schedules']);
+        self::assertSame([], $this->service()->list($this->other, null, $this->ownLamp)['schedules'], "CR-002: not another User's schedule");
+        self::assertSame([], $this->service()->list($this->superAdmin)['schedules'], 'the UIU account sees no schedule of the owner');
         self::assertSame([], $this->service()->list($this->other, null, $this->seedDevice('Lights-301'))['schedules']);
     }
 
