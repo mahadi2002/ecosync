@@ -929,3 +929,14 @@ td.just-saved::after, tr.just-saved > td::after { border-radius: 0; }
 .feed .panel-head { margin-bottom: 0; }
 .feed .panel-head h2 { margin: 0; margin-right: auto; }
 .feed-more { font-size: .875rem; font-weight: 600; }
+
+/* Rules: a numbered priority on the left, the switch on the right, the sentence's parts marked by a soft
+   underline instead of a yellow block; switching a rule off dims its card (opacity, 240 ms). */
+.rule-head { align-items: center; gap: 10px 12px; }
+.rule-priority { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border: 1.5px solid var(--line); border-radius: 50%; color: var(--text); font-size: .8125rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rule-head .switch { flex: none; }
+.rule-sentence .term { padding: 0 1px; border-radius: 0; background: transparent; color: var(--text); font-weight: 600; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--line) 70%, transparent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.rule-card { transition: background-color var(--dur-ui) var(--ease-hover), box-shadow var(--dur-ui) var(--ease-hover); }
+.rule-card > :not(.rule-head), .rule-head h3, .rule-priority { transition: opacity var(--dur-ui) var(--ease-hover); }
+.rule-card.off > :not(.rule-head), .rule-card.off .rule-head h3, .rule-card.off .rule-priority { opacity: .6; }
+.rule-card .row-actions { margin-top: 2px; }
