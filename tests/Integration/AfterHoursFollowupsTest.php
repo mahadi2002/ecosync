@@ -178,6 +178,20 @@ final class AfterHoursFollowupsTest extends DatabaseTestCase
         self::assertSame(1, $result['raised'], 'the replay asks about the light again');
     }
 
+    public function testResetClearsManualOverridesSetInTheReplayedDay(): void
+    {
+        // A person switched Lights-301 at 17:00 in the earlier run: the override runs to 18:00 of the same day.
+        $this->pdo()->exec("UPDATE devices SET override_until = '" . $this->time('18:00:00') . "' WHERE name = 'Lights-301'");
+        $this->pdo()->exec("UPDATE devices SET override_until = '2026-12-20 18:00:00' WHERE name = 'AC-301'");
+
+        SimulationEngineFactory::create($this->pdo(), false)->reset();
+
+        $override = $this->pdo()->query("SELECT name, override_until FROM devices WHERE name IN ('Lights-301', 'AC-301') ORDER BY name")
+            ->fetchAll(PDO::FETCH_KEY_PAIR);
+        self::assertNull($override['Lights-301'], 'after the clock goes back to 00:00 the rules may act on the device again');
+        self::assertSame('2026-12-20 18:00:00', $override['AC-301'], 'an override that already ended is left as it was');
+    }
+
     public function testResetInLiveModeIsRefusedAndTheSavingsReplayLeavesAlertsAlone(): void
     {
         $alert = $this->raise('Lights-301', $this->time('19:00:00'));
