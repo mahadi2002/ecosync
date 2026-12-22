@@ -209,6 +209,21 @@ final class AfterHoursServiceTest extends DatabaseTestCase
         self::assertSame(['after_hours', 'After hours: nobody answered, so Lights-301 was switched off'], [$feed[0]['kind'], $feed[0]['text']]);
     }
 
+    public function testAManualOverrideHoldsOffTheAutoSwitchOffUntilItEnds(): void
+    {
+        $this->onlyTheLightAndTheRack();
+        // Someone switched the light on by hand at 18:30: their 60-minute override runs to 19:30.
+        $this->pdo()->exec("UPDATE devices SET auto_off_after_hours = 1, override_until = '" . self::DAY . " 19:30:00' WHERE name = 'Lights-301'");
+        $service = $this->service();
+
+        $service->tick($this->at('18:30:00'));
+        self::assertSame(self::DAY . ' 19:30:00', $this->alerts()[0]['deadline'], 'the wait ends with the override, not 30 minutes from now');
+        self::assertSame(0, $service->tick($this->at('19:00:00'))['switched_off']);
+        self::assertSame('ON', $this->state('Lights-301'), 'the person asked for it: no switch-off inside their override');
+        self::assertSame(1, $service->tick($this->at('19:30:00'))['switched_off']);
+        self::assertSame('OFF', $this->state('Lights-301'));
+    }
+
     public function testAGraceOfZeroNeverSwitchesOff(): void
     {
         $this->onlyTheLightAndTheRack();

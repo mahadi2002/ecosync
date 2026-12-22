@@ -91,10 +91,11 @@ final class AfterHoursService
             $grace = $hoursFor($d['site_id'])->graceMinutes;
             if ($p['deadline'] === null && $d['auto_off_after_hours'] === 1 && $grace > 0) {
                 // Marked "switch off if nobody answers" after this alert came: the wait starts now.
-                $p['deadline'] = date('Y-m-d H:i:s', (int) strtotime("$simTime +$grace minutes"));
+                $p['deadline'] = self::deadline($simTime, $grace, $d['override_until']);
                 $this->repo->setDeadline($p['alert_id'], $p['deadline']);
             }
-            if ($p['deadline'] !== null && $p['deadline'] <= $simTime && $d['auto_off_after_hours'] === 1) {
+            if ($p['deadline'] !== null && $p['deadline'] <= $simTime && $d['auto_off_after_hours'] === 1
+                && ($d['override_until'] === null || $d['override_until'] <= $simTime)) { // a person's override wins (audit M6)
                 try {
                     $machine->assertAllowed($d, 'OFF', 'AFTER_HOURS'); // never a safety-critical device
                     // Claim the alert first, so a person answering at the same moment and this pass never both act.
@@ -122,7 +123,7 @@ final class AfterHoursService
                 continue;
             }
             $deadline = $d['auto_off_after_hours'] === 1 && $hours->graceMinutes > 0
-                ? date('Y-m-d H:i:s', (int) strtotime("$simTime +{$hours->graceMinutes} minutes"))
+                ? self::deadline($simTime, $hours->graceMinutes, $d['override_until'])
                 : null;
             $this->repo->insertPending(
                 $d['id'],
@@ -133,6 +134,17 @@ final class AfterHoursService
             $result['raised']++;
         }
         return $result;
+    }
+
+    /**
+     * When an unanswered alert may switch its device off: $grace minutes from now, or when the
+     * device's manual override ends if that is later (audit M6: rules, schedules and comfort all
+     * respect the override, and so does the after-hours switch-off).
+     */
+    private static function deadline(string $simTime, int $grace, ?string $overrideUntil): string
+    {
+        $deadline = date('Y-m-d H:i:s', (int) strtotime("$simTime +$grace minutes"));
+        return $overrideUntil !== null && $overrideUntil > $deadline ? $overrideUntil : $deadline;
     }
 
     /** Switches a device off for an alert already claimed as $claimedAs; a refused switch puts the alert back to PENDING. */
