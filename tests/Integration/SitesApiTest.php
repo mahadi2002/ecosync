@@ -40,19 +40,20 @@ final class SitesApiTest extends HttpApiTestCase
         return ['site' => $site['data']['id'], 'floor' => $floor['data']['id'], 'unit' => $unit['data']['id']];
     }
 
+    /** CR-002: a Space is seen and changed by its owner only; another User and the Super Admin get nothing. */
     public function testOwnerOtherUserAndSuperAdmin(): void
     {
         $csrf = $this->logIn(self::OWNER, self::PASSWORD);
         $b = $this->building($csrf, 'Owner tower');
         self::assertSame(403, $this->call('POST', 'api/sites.php', ['name' => 'No token', 'type' => 'HOME'])[0], 'CSRF on every write');
         self::assertSame(200, $this->call('PUT', "api/sites.php?id={$b['site']}", ['name' => 'Owner tower 2'], $csrf)[0]);
+        [, , $list] = $this->call('GET', 'api/sites.php');
+        self::assertSame(['Owner tower 2'], array_column($list['data'], 'name'), 'the owner sees only their own Space');
 
         $this->cookie = '';
         $csrf = $this->logIn(self::OTHER, self::PASSWORD);
         [, , $list] = $this->call('GET', 'api/sites.php');
-        $mine = array_column($list['data'], null, 'id')[$b['site']];
-        self::assertSame('Owner tower 2', $mine['name'], 'anyone logged in may read');
-        self::assertFalse($mine['can_manage']);
+        self::assertSame([], $list['data'], "another User does not see the owner's Space");
         foreach ([
             ['PUT', "api/sites.php?id={$b['site']}", ['name' => 'Mine now']],
             ['DELETE', "api/sites.php?id={$b['site']}", null],
@@ -66,13 +67,17 @@ final class SitesApiTest extends HttpApiTestCase
         ] as [$method, $path, $body]) {
             self::assertSame(403, $this->call($method, $path, $body, $csrf)[0], "$method $path by another user");
         }
-        self::assertSame(201, $this->call('POST', 'api/sites.php', ['name' => 'Other home', 'type' => 'HOME'], $csrf)[0], 'any active user creates a site');
+        self::assertSame(201, $this->call('POST', 'api/sites.php', ['name' => 'Other home', 'type' => 'HOME'], $csrf)[0], 'any active User creates a site');
 
         $this->cookie = '';
-        $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
-        [$status, , $body] = $this->call('PUT', "api/units.php?id={$b['unit']}", ['name' => 'Office 102'], $csrf);
-        self::assertSame(200, $status, 'the Super Admin manages every site');
-        self::assertSame('Office 102', $body['data']['name']);
+        $csrf = $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        foreach (['api/sites.php', 'api/zones.php', 'api/devices.php', 'api/dashboard.php', 'api/energy.php', 'api/alerts.php', 'api/activity.php', 'api/reports/weekly.php'] as $path) {
+            self::assertSame(403, $this->call('GET', $path)[0], "the Super Admin gets no Space data: $path");
+        }
+        self::assertSame(403, $this->call('PUT', "api/units.php?id={$b['unit']}", ['name' => 'Office 102'], $csrf)[0], 'nor changes one');
+
+        $this->cookie = '';
+        $csrf = $this->logIn(self::OWNER, self::PASSWORD);
         self::assertSame(409, $this->call('DELETE', "api/floors.php?id={$b['floor']}", null, $csrf)[0], 'a floor with a unit is not empty');
         self::assertSame(200, $this->call('DELETE', "api/units.php?id={$b['unit']}", null, $csrf)[0]);
         self::assertSame(200, $this->call('DELETE', "api/floors.php?id={$b['floor']}", null, $csrf)[0]);
@@ -94,11 +99,15 @@ final class SitesApiTest extends HttpApiTestCase
         self::assertSame(409, $this->call('POST', 'api/floors.php', ['site_id' => $a['site'], 'label' => 'Level 1'], $csrf)[0]);
 
         [, , $zones] = $this->call('GET', 'api/zones.php');
+        self::assertSame(['Site A', 'Site B'], array_column($zones['data'], 'site_name'), 'only the owner\'s rooms');
+
+        $this->cookie = '';
+        $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
+        [, , $zones] = $this->call('GET', 'api/zones.php');
         $room301 = array_column($zones['data'], null, 'name')['Room 301'];
         self::assertSame(3, $room301['floor']);
         self::assertSame(['UIU campus', 'Floor 3', 'Floor 3'], [$room301['site_name'], $room301['floor_name'], $room301['unit_name']]);
-        $rooms = array_values(array_filter($zones['data'], static fn (array $z): bool => $z['name'] === 'Room 1'));
-        self::assertSame(['Site A', 'Site B'], array_column($rooms, 'site_name'));
+        self::assertNotContains('Room 1', array_column($zones['data'], 'name'), 'the UIU account does not see the owner\'s rooms');
 
         [, , $dashboard] = $this->call('GET', 'api/dashboard.php');
         $zone = array_column($dashboard['data']['zones'], null, 'name')['Lab 4'];
@@ -110,9 +119,8 @@ final class SitesApiTest extends HttpApiTestCase
     }
 
     /**
-     * SCRUM-129: the dashboard and the room list say which rooms each user may manage, so the
-     * dashboard locks switches the server would refuse and the device form lists only rooms a
-     * device may go to. Another user: UIU campus yes, the owner's place no. The Super Admin: both.
+     * SCRUM-129 and CR-002: the dashboard and the room list carry only the viewer's own rooms, each saying
+     * whether the viewer may manage it, and the server refuses a switch in someone else's Space.
      */
     public function testListsSayWhichRoomsTheUserMayManage(): void
     {
@@ -124,32 +132,19 @@ final class SitesApiTest extends HttpApiTestCase
         [$status, , $device] = $this->call('POST', 'api/devices.php', ['zone_id' => $roomId, 'name' => 'Study fan', 'category' => 'FAN', 'rated_watt' => 75], $csrf);
         self::assertSame(201, $status, 'create device');
         [, , $mine] = $this->call('GET', 'api/dashboard.php');
-        self::assertTrue(array_column($mine['data']['zones'], null, 'id')[$roomId]['can_manage'], 'the owner manages their own room');
+        self::assertSame([$roomId], array_column($mine['data']['zones'], 'id'), 'the owner sees their own room only');
+        self::assertTrue($mine['data']['zones'][0]['can_manage']);
+        [, , $list] = $this->call('GET', 'api/zones.php');
+        self::assertTrue(array_column($list['data'], null, 'id')[$roomId]['can_manage']);
 
         $this->cookie = '';
         $csrf = $this->logIn(self::OTHER, self::PASSWORD);
         [, , $dashboard] = $this->call('GET', 'api/dashboard.php');
-        $zones = array_column($dashboard['data']['zones'], null, 'id');
-        self::assertFalse($zones[$roomId]['can_manage'], 'another user may not switch the owner\'s devices');
-        self::assertFalse($zones[$roomId]['devices'][0]['can_manage']);
-        $lab = array_column($dashboard['data']['zones'], null, 'name')['Lab 4'];
-        self::assertTrue($lab['can_manage'], 'any admin switches UIU campus devices');
-        self::assertTrue($lab['devices'][0]['can_manage']);
-        self::assertSame(403, $this->call('POST', "api/devices/toggle.php?id={$device['data']['id']}", ['state' => 'ON'], $csrf)[0], 'and the server agrees');
-
-        [, , $list] = $this->call('GET', 'api/zones.php');
-        $rooms = array_column($list['data'], null, 'id');
-        self::assertFalse($rooms[$roomId]['can_manage']);
-        self::assertFalse($rooms[$roomId]['site_is_default']);
-        $room301 = array_column($list['data'], null, 'name')['Room 301'];
-        self::assertTrue($room301['can_manage']);
-        self::assertTrue($room301['site_is_default']);
-
-        $this->cookie = '';
-        $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
-        [, , $dashboard] = $this->call('GET', 'api/dashboard.php');
-        self::assertTrue(array_column($dashboard['data']['zones'], null, 'id')[$roomId]['can_manage'], 'the Super Admin manages every room');
-        [, , $list] = $this->call('GET', 'api/zones.php');
-        self::assertTrue(array_column($list['data'], null, 'id')[$roomId]['can_manage']);
+        self::assertSame([], $dashboard['data']['zones'], "another User sees neither the owner's rooms nor UIU campus");
+        self::assertSame(0, $dashboard['data']['kpis']['active_load']['devices_total']);
+        [, , $devices] = $this->call('GET', 'api/devices.php');
+        self::assertSame([], $devices['data']);
+        self::assertSame(404, $this->call('GET', "api/devices.php?zone_id=$roomId")[0], "another User's room is not there");
+        self::assertSame(403, $this->call('POST', "api/devices/toggle.php?id={$device['data']['id']}", ['state' => 'ON'], $csrf)[0], 'and the server refuses the switch');
     }
 }

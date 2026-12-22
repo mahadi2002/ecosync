@@ -43,10 +43,15 @@ final class AfterHoursApiTest extends HttpApiTestCase
         return (int) $this->pdo()->lastInsertId();
     }
 
-    public function testAnAdminSeesTheAlertAndTurnsTheLightOff(): void
+    public function testTheUiuAccountSeesTheAlertAndTurnsTheLightOff(): void
     {
         $alert = $this->raise();
         $csrf = $this->logIn(self::ADMIN, self::PASSWORD);
+        self::assertSame([], $this->call('GET', 'api/after-hours.php')[2]['data'], 'CR-002: another User does not see a UIU alert');
+        self::assertSame(403, $this->call('POST', 'api/after-hours.php', ['alert_id' => $alert, 'action' => 'TURN_OFF'], $csrf)[0], 'nor answers it');
+
+        $this->cookie = '';
+        $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
 
         [$status, , $pending] = $this->call('GET', 'api/after-hours.php');
         self::assertSame(200, $status);
@@ -62,17 +67,14 @@ final class AfterHoursApiTest extends HttpApiTestCase
         self::assertSame(409, $this->call('POST', 'api/after-hours.php', ['alert_id' => $alert, 'action' => 'TURN_OFF'], $csrf)[0], 'answered already');
 
         [, , $list] = $this->call('GET', 'api/alerts.php?limit=10');
-        self::assertSame(['TURNED_OFF', 'Test Operator'], [$list['data'][0]['action_status'], $list['data'][0]['answered_by']], 'the alerts list names who answered');
+        self::assertSame(['TURNED_OFF', 'UIU Building'], [$list['data'][0]['action_status'], $list['data'][0]['answered_by']], 'the alerts list names who answered');
         self::assertSame([], $this->call('GET', 'api/after-hours.php')[2]['data'], 'nothing left to answer');
     }
 
-    public function testPlaceSettingsNeedTheCreatorOrTheSuperAdmin(): void
+    public function testPlaceSettingsNeedTheOwner(): void
     {
         $csrf = $this->logIn(self::ADMIN, self::PASSWORD);
-        [$status, , $pilot] = $this->call('GET', 'api/after-hours.php?site_id=1');
-        self::assertSame(200, $status);
-        self::assertFalse($pilot['data']['can_manage']);
-        self::assertContains('Server Rack', array_column($pilot['data']['devices'], 'name'));
+        self::assertSame(404, $this->call('GET', 'api/after-hours.php?site_id=1')[0], "CR-002: another User's Space is not there");
         $hours = ['work_start' => '08:00', 'work_end' => '16:00', 'work_days' => ['SUN', 'MON'], 'grace_minutes' => 20];
         self::assertSame(403, $this->call('PUT', 'api/after-hours.php?site_id=1', $hours, $csrf)[0]);
         $lights = (int) $this->pdo()->query("SELECT id FROM devices WHERE name = 'Lights-301'")->fetchColumn();
@@ -80,6 +82,9 @@ final class AfterHoursApiTest extends HttpApiTestCase
 
         $this->cookie = '';
         $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
+        [$status, , $pilot] = $this->call('GET', 'api/after-hours.php?site_id=1');
+        self::assertSame([200, true], [$status, $pilot['data']['can_manage']]);
+        self::assertContains('Server Rack', array_column($pilot['data']['devices'], 'name'));
         [$status, , $saved] = $this->call('PUT', 'api/after-hours.php?site_id=1', $hours, $csrf);
         self::assertSame(200, $status);
         self::assertSame([true, ['MON', 'SUN'], 20], [$saved['data']['own_hours'], $saved['data']['work_days'], $saved['data']['grace_minutes']]);
