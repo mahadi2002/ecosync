@@ -8,7 +8,7 @@ final class SimulationControlLiveApiTest extends HttpApiTestCase
 {
     protected function extraEnv(): string
     {
-        return "APP_MODE=live\n";
+        return "APP_MODE=live\nAPP_DEBUG=1\n"; // APP_DEBUG: a 500 shows its message in the failure
     }
 
     protected function setUp(): void
@@ -27,7 +27,7 @@ final class SimulationControlLiveApiTest extends HttpApiTestCase
         self::assertStringContainsString('live mode', $body['error']);
 
         [$status, , $body] = $this->call('POST', 'api/simulation/tick.php', null, $csrf);
-        self::assertSame(200, $status);
+        self::assertSame(200, $status, (string) json_encode($body));
         self::assertSame('live', $body['data']['mode']);
         self::assertSame(date('Y-m-d'), substr($body['data']['sim_time'], 0, 10), 'the clock is today');
     }

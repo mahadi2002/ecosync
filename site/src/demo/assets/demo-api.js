@@ -1529,6 +1529,8 @@ const Api = (() => {
         return monthly(data, query.get('month'));
       case 'GET api/reports/yearly.php':
         return yearly(data, query.get('year'));
+      case 'GET api/energy.php': // CR-003: the recorded day has no energy flow, so the dashboard hides its card
+        throw fail(404, 'Not in the online demo');
       case 'GET api/comfort.php': // SCRUM-123: the recorded day has no room readings, so the Rooms page hides comfort
         throw fail(404, 'Not in the online demo');
       case 'GET api/sensor-keys.php': // CR-001: the demo visitor is an Operator, like the app answers it

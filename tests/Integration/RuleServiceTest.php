@@ -39,8 +39,8 @@ final class RuleServiceTest extends DatabaseTestCase
     public function testListReturnsSeededRulesByPriority(): void
     {
         $rules = $this->svc()->list();
-        self::assertCount(8, $rules);
-        self::assertSame([1, 2, 3, 4, 5, 6, 7, 8], array_column($rules, 'priority'));
+        self::assertCount(10, $rules); // 8 of FR-10 and SCRUM-77/90, and the two solar and grid rules of CR-003
+        self::assertSame([1, 2, 2, 3, 4, 5, 6, 7, 8, 9], array_column($rules, 'priority'));
         self::assertTrue($rules[0]['enabled']);
     }
 

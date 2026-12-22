@@ -1013,7 +1013,7 @@ TXT;
     /** Copies the scripts and style sheets a demo page names, except api.js. */
     private function copyDemoAssets(string $page, string $html): void
     {
-        preg_match_all('~(?:src|href)="assets/(js|css)/([A-Za-z0-9_.-]+\.(?:js|css))"~', $html, $found, PREG_SET_ORDER);
+        preg_match_all('~(?:src|href)="assets/(js|css)/([A-Za-z0-9_.-]+\.(?:js|css))(?:\?[^"]*)?"~', $html, $found, PREG_SET_ORDER);
         foreach ($found as [, $kind, $name]) {
             if ($name === 'api.js') {
                 continue;
