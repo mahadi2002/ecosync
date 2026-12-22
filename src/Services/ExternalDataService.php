@@ -8,6 +8,7 @@ use App\External\JsonClient;
 use App\Repositories\ExternalCacheRepository;
 use DateTimeImmutable;
 use ErrorException;
+use PDOException;
 
 /**
  * Fetches weather and outdoor air quality (Open-Meteo, no key) and grid carbon (Electricity Maps,
@@ -70,7 +71,13 @@ final class ExternalDataService
         }
         try {
             foreach ($due as $source) {
-                $result[$source] = $this->refresh($source, $now, isset($states[$source]));
+                try {
+                    $result[$source] = $this->refresh($source, $now, isset($states[$source]));
+                } catch (PDOException $e) {
+                    // e.g. a database not yet migrated for a new source (020 for AIR): the others still refresh
+                    error_log(sprintf('EcoSync: %s cache write failed: %s', $source, $e->getMessage()));
+                    $result[$source] = 'FAILED';
+                }
             }
         } finally {
             $this->cache->unlock();

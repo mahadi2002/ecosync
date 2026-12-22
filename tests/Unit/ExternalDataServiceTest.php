@@ -200,6 +200,31 @@ final class ExternalDataServiceTest extends TestCase
         $this->assertSame('FAILED', $result['CARBON']);
     }
 
+    public function testACacheWriteErrorFailsOnlyThatSource(): void
+    {
+        $cache = $this->createMock(ExternalCacheRepository::class);
+        $cache->method('states')->willReturn([]);
+        $cache->method('tryLock')->willReturn(true);
+        $cache->method('saveGood')->willReturnCallback(static function (string $source): void {
+            if ($source === 'AIR') {
+                throw new \PDOException('CONSTRAINT chk_external_cache_source failed');
+            }
+        });
+        $cache->expects($this->once())->method('unlock');
+        $client = new class () implements JsonClient {
+            public function get(string $url, array $headers = [], int $timeoutSeconds = 5): array
+            {
+                return match (true) {
+                    str_contains($url, 'air-quality') => ['current' => ['us_aqi' => 80]],
+                    str_contains($url, 'open-meteo') => ['current' => ['temperature_2m' => 24.0]],
+                    default => ['data' => ['value' => 500]],
+                };
+            }
+        };
+        $result = $this->service($cache, $client, 'key')->refreshIfDue(new DateTimeImmutable(self::NOW));
+        $this->assertSame(['WEATHER' => 'REFRESHED', 'CARBON' => 'REFRESHED', 'AIR' => 'FAILED'], $result);
+    }
+
     public function testBusyLockMeansNoFetch(): void
     {
         $cache = $this->createMock(ExternalCacheRepository::class);
