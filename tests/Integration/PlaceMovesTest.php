@@ -17,9 +17,9 @@ use App\Services\ZoneService;
 
 /**
  * SCRUM-125 (manual test TC-48): an Operator could move a UIU campus room or device into a place of
- * their own, and switch devices in a place someone else created. Moves into or out of UIU campus
- * (the default site) are now for the Super Admin only, a move between two other places needs the
- * right to manage both, and a manual switch follows the place's edit rule.
+ * their own, and switch devices in a place someone else created. CR-002: every move needs the right to
+ * manage both places (UIU campus is the UIU account's), a manual switch follows the place's edit rule,
+ * and the Super Admin manages accounts only, so moves and switches nothing.
  * Zone 2 (Room 302, unit 2 "Floor 3") and Projector-301 (zone 1) are from the seed.
  */
 final class PlaceMovesTest extends DatabaseTestCase
@@ -32,6 +32,7 @@ final class PlaceMovesTest extends DatabaseTestCase
     private User $owner;
     private User $other;
     private User $superAdmin;
+    private User $uiu;
 
     protected function setUp(): void
     {
@@ -49,6 +50,7 @@ final class PlaceMovesTest extends DatabaseTestCase
         $this->owner = $this->user('owner@moves.test');
         $this->other = $this->user('other@moves.test');
         $this->superAdmin = new User(1, 'EcoSync Super Admin', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-12-20 00:00:00');
+        $this->uiu = new User(2, 'UIU Building', 'uiu@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-12-20 00:00:00');
     }
 
     private function user(string $email): User
@@ -139,7 +141,7 @@ final class PlaceMovesTest extends DatabaseTestCase
         self::assertForbidden(
             fn () => $this->zones()->update(self::CAMPUS_ROOM, ['name' => 'Room 302', 'type' => 'CLASSROOM', 'unit_id' => $mine['unit']], $this->owner),
             'TC-48: campus room into the Operator\'s own place',
-            'Only the Super Admin can move a room into or out of UIU campus.'
+            'Only the owner of this Space can change its rooms.'
         );
         self::assertSame(['site_id' => 1, 'unit_id' => self::CAMPUS_UNIT_FLOOR_3], $this->zoneRow(self::CAMPUS_ROOM), 'the room did not move');
     }
@@ -151,40 +153,48 @@ final class PlaceMovesTest extends DatabaseTestCase
         self::assertForbidden(
             fn () => $this->zones()->update($mine['room'], ['name' => 'Bedroom', 'type' => 'HOME_ROOM', 'unit_id' => self::CAMPUS_UNIT_FLOOR_3], $this->owner),
             'own room into UIU campus',
-            'Only the Super Admin can move a room into or out of UIU campus.'
+            'Only the owner of this Space can change its rooms.'
         );
         self::assertSame(['site_id' => $mine['site'], 'unit_id' => $mine['unit']], $this->zoneRow($mine['room']));
     }
 
-    public function testTheSuperAdminMovesARoomIntoAndOutOfCampus(): void
+    public function testTheUiuAccountMovesACampusRoomIntoAnotherOfItsPlacesAndBack(): void
     {
-        $mine = $this->place($this->owner, 'Rafi home');
+        $mine = $this->place($this->uiu, 'UIU annex');
         $zones = $this->zones();
 
-        $moved = $zones->update(self::CAMPUS_ROOM, ['name' => 'Room 302', 'type' => 'CLASSROOM', 'unit_id' => $mine['unit']], $this->superAdmin);
+        self::assertForbidden(
+            fn () => $zones->update(self::CAMPUS_ROOM, ['name' => 'Room 302', 'type' => 'CLASSROOM', 'unit_id' => $mine['unit']], $this->superAdmin),
+            'the Super Admin moves no room'
+        );
+        $moved = $zones->update(self::CAMPUS_ROOM, ['name' => 'Room 302', 'type' => 'CLASSROOM', 'unit_id' => $mine['unit']], $this->uiu);
         self::assertSame($mine['unit'], $moved['unit_id']);
         self::assertSame(['site_id' => $mine['site'], 'unit_id' => $mine['unit']], $this->zoneRow(self::CAMPUS_ROOM));
 
-        $back = $zones->update(self::CAMPUS_ROOM, ['name' => 'Room 302', 'type' => 'CLASSROOM', 'unit_id' => self::CAMPUS_UNIT_FLOOR_3], $this->superAdmin);
+        $back = $zones->update(self::CAMPUS_ROOM, ['name' => 'Room 302', 'type' => 'CLASSROOM', 'unit_id' => self::CAMPUS_UNIT_FLOOR_3], $this->uiu);
         self::assertSame(self::CAMPUS_UNIT_FLOOR_3, $back['unit_id']);
         self::assertSame(1, $this->zoneRow(self::CAMPUS_ROOM)['site_id']);
     }
 
-    public function testAnOperatorStillEditsACampusRoomInsideCampus(): void
+    public function testOnlyTheUiuAccountEditsACampusRoomInsideCampus(): void
     {
         $this->place($this->owner, 'Rafi home');
         $zones = $this->zones();
+        self::assertForbidden(
+            fn () => $zones->update(self::CAMPUS_ROOM, ['name' => 'Room 302', 'type' => 'CLASSROOM', 'floor' => '3', 'description' => 'Mine'], $this->owner),
+            'another User edits no campus room'
+        );
 
-        $edited = $zones->update(self::CAMPUS_ROOM, ['name' => 'Room 302', 'type' => 'CLASSROOM', 'floor' => '3', 'description' => 'Edited'], $this->other);
+        $edited = $zones->update(self::CAMPUS_ROOM, ['name' => 'Room 302', 'type' => 'CLASSROOM', 'floor' => '3', 'description' => 'Edited'], $this->uiu);
         self::assertSame('Edited', $edited['description'], 'the old way, with a floor number');
         self::assertSame(self::CAMPUS_UNIT_FLOOR_3, $edited['unit_id']);
 
-        $same = $zones->update(self::CAMPUS_ROOM, ['name' => 'Room 302', 'type' => 'CLASSROOM', 'unit_id' => self::CAMPUS_UNIT_FLOOR_3], $this->owner);
+        $same = $zones->update(self::CAMPUS_ROOM, ['name' => 'Room 302', 'type' => 'CLASSROOM', 'unit_id' => self::CAMPUS_UNIT_FLOOR_3], $this->uiu);
         self::assertSame(self::CAMPUS_UNIT_FLOOR_3, $same['unit_id'], 'unit_id of the unit it is in');
 
-        $floor4 = $zones->update(self::CAMPUS_ROOM, ['name' => 'Room 302', 'type' => 'CLASSROOM', 'unit_id' => self::CAMPUS_UNIT_FLOOR_4], $this->other);
+        $floor4 = $zones->update(self::CAMPUS_ROOM, ['name' => 'Room 302', 'type' => 'CLASSROOM', 'unit_id' => self::CAMPUS_UNIT_FLOOR_4], $this->uiu);
         self::assertSame(self::CAMPUS_UNIT_FLOOR_4, $floor4['unit_id'], 'another unit of UIU campus');
-        $zones->update(self::CAMPUS_ROOM, ['name' => 'Room 302', 'type' => 'CLASSROOM', 'floor' => '3'], $this->other);
+        $zones->update(self::CAMPUS_ROOM, ['name' => 'Room 302', 'type' => 'CLASSROOM', 'floor' => '3'], $this->uiu);
         self::assertSame(['site_id' => 1, 'unit_id' => self::CAMPUS_UNIT_FLOOR_3], $this->zoneRow(self::CAMPUS_ROOM), 'floor 3 again');
     }
 
@@ -211,7 +221,7 @@ final class PlaceMovesTest extends DatabaseTestCase
         self::assertForbidden(
             fn () => $this->devices()->update($projector, self::deviceInput($mine['room']), $this->owner),
             'TC-48: campus device into the Operator\'s own room',
-            'Only the Super Admin can move a device into or out of UIU campus.'
+            'Only the owner of this Space can change its devices.'
         );
         self::assertSame(1, $this->deviceRow($projector)['zone_id'], 'the device did not move');
     }
@@ -223,18 +233,19 @@ final class PlaceMovesTest extends DatabaseTestCase
         self::assertForbidden(
             fn () => $this->devices()->update($mine['device'], self::deviceInput(1, ['name' => 'Lamp', 'category' => 'LIGHTING', 'rated_watt' => 20]), $this->owner),
             'own device into UIU campus',
-            'Only the Super Admin can move a device into or out of UIU campus.'
+            'Only the owner of this Space can change its devices.'
         );
         self::assertSame($mine['room'], $this->deviceRow($mine['device'])['zone_id']);
     }
 
-    public function testTheSuperAdminMovesADeviceIntoAndOutOfCampus(): void
+    public function testTheUiuAccountMovesACampusDeviceIntoAnotherOfItsPlacesAndBack(): void
     {
-        $mine = $this->place($this->owner, 'Rafi home');
+        $mine = $this->place($this->uiu, 'UIU annex');
         $projector = $this->deviceId('Projector-301');
 
-        self::assertSame($mine['room'], $this->devices()->update($projector, self::deviceInput($mine['room']), $this->superAdmin)['zone_id']);
-        self::assertSame(1, $this->devices()->update($projector, self::deviceInput(1), $this->superAdmin)['zone_id']);
+        self::assertForbidden(fn () => $this->devices()->update($projector, self::deviceInput($mine['room']), $this->superAdmin), 'the Super Admin moves no device');
+        self::assertSame($mine['room'], $this->devices()->update($projector, self::deviceInput($mine['room']), $this->uiu)['zone_id']);
+        self::assertSame(1, $this->devices()->update($projector, self::deviceInput(1), $this->uiu)['zone_id']);
     }
 
     public function testDevicesStillMoveInsideAPlace(): void
@@ -247,31 +258,33 @@ final class PlaceMovesTest extends DatabaseTestCase
         self::assertSame($kitchen['id'], $moved['zone_id'], 'between two rooms of the Operator\'s own place');
 
         $projector = $this->deviceId('Projector-301');
-        self::assertSame(2, $this->devices()->update($projector, self::deviceInput(2), $this->other)['zone_id'], 'between two campus rooms');
-        $this->devices()->update($projector, self::deviceInput(1), $this->other);
+        self::assertForbidden(fn () => $this->devices()->update($projector, self::deviceInput(2), $this->other), 'another User moves no campus device');
+        self::assertSame(2, $this->devices()->update($projector, self::deviceInput(2), $this->uiu)['zone_id'], 'between two campus rooms');
+        $this->devices()->update($projector, self::deviceInput(1), $this->uiu);
     }
 
-    public function testOnlyTheOwnerAndTheSuperAdminSwitchDevicesOfAPlace(): void
+    public function testOnlyTheOwnerSwitchesDevicesOfAPlace(): void
     {
         $mine = $this->place($this->owner, 'Rafi home');
 
         self::assertForbidden(
             fn () => $this->toggle()->toggle($this->other, $mine['device'], 'ON'),
             'another Operator switches a device in the owner\'s place',
-            'Only the Super Admin and the user who created this site can switch its devices'
+            'Only the owner of this Space can switch its devices'
         );
         self::assertSame('OFF', $this->deviceRow($mine['device'])['state'], 'nothing changed');
 
         self::assertSame('ON', $this->toggle()->toggle($this->owner, $mine['device'], 'ON')['state'], 'the owner switches it');
-        self::assertSame('OFF', $this->toggle()->toggle($this->superAdmin, $mine['device'], 'OFF')['state'], 'the Super Admin switches it');
+        self::assertForbidden(fn () => $this->toggle()->toggle($this->superAdmin, $mine['device'], 'OFF'), 'the Super Admin switches nothing');
     }
 
-    public function testAnyOperatorStillSwitchesCampusDevices(): void
+    public function testOnlyTheUiuAccountSwitchesCampusDevices(): void
     {
         $this->place($this->owner, 'Rafi home');
         $lights = $this->deviceId('Lights-302');
 
-        self::assertSame('ON', $this->toggle()->toggle($this->owner, $lights, 'ON')['state']);
-        self::assertSame('OFF', $this->toggle()->toggle($this->other, $lights, 'OFF')['state']);
+        self::assertForbidden(fn () => $this->toggle()->toggle($this->owner, $lights, 'ON'), 'another User');
+        self::assertSame('ON', $this->toggle()->toggle($this->uiu, $lights, 'ON')['state']);
+        self::assertSame('OFF', $this->toggle()->toggle($this->uiu, $lights, 'OFF')['state']);
     }
 }
