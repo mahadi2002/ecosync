@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// POST {email, password}: start the session (FR-02). Public.
+// POST {email, password}: start the session (FR-02). Public. email may also be the user name (CR-006).
 require __DIR__ . '/../../../src/bootstrap.php';
 
 use App\Database;
@@ -25,9 +25,12 @@ $password = is_string($input['password'] ?? null) ? $input['password'] : '';
 $ip = $_SERVER['REMOTE_ADDR'];
 $throttle = new LoginThrottle(new LoginAttemptRepository(Database::connection()));
 
-$throttle->attempt($email, $ip);
-$user = (new AuthService(new UserRepository(Database::connection())))->login($email, $password);
-$throttle->clear($email, $ip);
+// CR-006: one allowance per account, whichever name is typed; an unknown name counts under itself.
+$users = new UserRepository(Database::connection());
+$account = $users->findByLogin($email)->email ?? $email;
+$throttle->attempt($account, $ip);
+$user = (new AuthService($users))->login($email, $password);
+$throttle->clear($account, $ip);
 Session::logIn($user->id, $user->passwordHash);
 
 Response::ok(['user' => $user->toArray(), 'csrf_token' => Session::csrfToken()]);

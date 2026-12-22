@@ -139,7 +139,7 @@ function renderPending() {
 
 function renderAccounts() {
   const query = $('account-search').value.trim().toLowerCase();
-  const shown = accounts.filter((u) => query === '' || u.full_name.toLowerCase().includes(query) || u.email.toLowerCase().includes(query));
+  const shown = accounts.filter((u) => query === '' || u.full_name.toLowerCase().includes(query) || u.email.toLowerCase().includes(query) || (u.username ?? '').includes(query));
   $('rows').replaceChildren(...shown.map((user) => {
     let action = '';
     if (user.role !== 'SUPER_ADMIN' && user.id !== me.id) {
@@ -148,8 +148,8 @@ function renderAccounts() {
     }
     const row = el('tr');
     row.append(
-      cell(user.full_name),
-      cell(user.email),
+      cell(user.username ? `${user.full_name} (${user.username})` : user.full_name),
+      cell(user.email_verified ? `${user.email} (confirmed)` : user.email),
       cell(ROLE_NAMES[user.role] ?? user.role),
       cell(badge(user.status)),
       cell(user.created_at.slice(0, 10)),

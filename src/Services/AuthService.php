@@ -47,6 +47,21 @@ final class AuthService
     {
     }
 
+    /** The password rule for sign-up, reset and change. */
+    public static function validPassword(mixed $password): string
+    {
+        $password = is_string($password) ? $password : '';
+        // bcrypt ignores everything after 72 bytes, so a longer password is refused.
+        if (mb_strlen($password) < 8 || strlen($password) > 72) {
+            throw new ValidationException('Password must be 8 to 72 characters');
+        }
+        // bcrypt stops at a null character: password_hash() throws an error on it.
+        if (str_contains($password, "\0")) {
+            throw new ValidationException('Password contains a character that is not allowed');
+        }
+        return $password;
+    }
+
     public static function hashPassword(string $password): string
     {
         return password_hash($password, PASSWORD_DEFAULT, self::HASH_OPTIONS);
@@ -65,7 +80,6 @@ final class AuthService
     {
         $fullName = self::text($input, 'full_name');
         $email = strtolower(self::text($input, 'email'));
-        $password = is_string($input['password'] ?? null) ? $input['password'] : '';
         $role = $input['role'] ?? User::USER;
 
         if (mb_strlen($fullName) < 2 || mb_strlen($fullName) > 100) {
@@ -74,14 +88,7 @@ final class AuthService
         if (strlen($email) > 190 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             throw new ValidationException('Enter a valid email address');
         }
-        // bcrypt ignores everything after 72 bytes, so a longer password is refused.
-        if (mb_strlen($password) < 8 || strlen($password) > 72) {
-            throw new ValidationException('Password must be 8 to 72 characters');
-        }
-        // bcrypt stops at a null character: password_hash() throws an error on it.
-        if (str_contains($password, "\0")) {
-            throw new ValidationException('Password contains a character that is not allowed');
-        }
+        $password = self::validPassword($input['password'] ?? null);
         if (!in_array($role, [User::USER, User::ADMIN, User::SUPER_ADMIN], true)) {
             throw new ValidationException('Unknown role');
         }
@@ -97,13 +104,14 @@ final class AuthService
             $email,
             self::hashPassword($password),
             $role,
-            $role === User::SUPER_ADMIN ? User::ACTIVE : User::PENDING
+            $role === User::SUPER_ADMIN ? User::ACTIVE : User::PENDING,
+            AccountService::suggestUsername($email, $this->users)
         );
         return $this->users->findById($id);
     }
 
-    /** Checks the password first, then the status, so only the owner learns the status. */
-    public function login(string $email, string $password): User
+    /** $login: the email or the user name (CR-006). Checks the password first, then the status, so only the owner learns the status. */
+    public function login(string $login, string $password): User
     {
         // password_verify() ignores everything after a null character, so the right
         // password plus "\0anything" would pass. No stored password can contain one.
@@ -112,8 +120,7 @@ final class AuthService
         }
         // MySQL treats "ü" and "u" as equal, so "süperadmin@..." would find superadmin@...
         // and get its own login limit. Signup only accepts plain addresses, so login does too.
-        $email = strtolower(trim($email));
-        $user = filter_var($email, FILTER_VALIDATE_EMAIL) === false ? null : $this->users->findByEmail($email);
+        $user = $this->users->findByLogin($login);
 
         // With no such user, still verify against a dummy hash. Otherwise the
         // faster answer would show which emails are registered.
@@ -136,7 +143,7 @@ final class AuthService
      * The accounts $viewer manages (CR-002): the Super Admin sees every account, an Admin the User accounts.
      * Each comes with how many Spaces and rooms it owns, never what is in them.
      *
-     * @return list<array<string, int|string|null>>
+     * @return list<array<string, int|string|bool|null>>
      */
     public function listUsers(User $viewer): array
     {

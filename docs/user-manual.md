@@ -127,6 +127,29 @@ login is blocked for 15 minutes.
 
 ![The login page, with Log in boxed](user-manual/03-log-in.png)
 
+### 3.2a Forgot your password or user name
+
+You can sign in with your **email or your user name**. The user name is made from the part of your email before the
+@; change it on **My account**.
+
+1. On the sign-in page click **Forgot your password or user name?**
+2. Type your email or user name and press **Send the link**. The page gives the same answer whether or not there is
+   such an account, so nobody can use it to find out who has one.
+3. Open the link in the email within 60 minutes. The email also tells you your user name. The link works once.
+4. Choose a new password. Every device signed in with the old one is signed out.
+
+### 3.2b My account
+
+Click your name or role at the top right. It works for every role.
+
+- **Email.** Shows whether your address is confirmed. To change it, type the new address and your current password,
+  then open the link we send there. The old address stays until you do, and gets a notice afterwards.
+- **User name.** 3 to 30 letters, numbers, dots, hyphens or underscores.
+- **Password.** Needs the current one, and signs out your other devices.
+
+An address such as `superadmin@ecosync.local` cannot receive email. **Add a real address first**, or a forgotten
+password can only be reset on the server (`database/set_password.php`).
+
 ### 3.3 Approve a user
 
 1. Open the **Account panel** (the Super Admin and Admins land on it after signing in).

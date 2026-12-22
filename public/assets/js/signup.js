@@ -14,7 +14,7 @@ $('signup-form').addEventListener('submit', async (event) => {
     if ($('intro')) $('intro').hidden = true; // the online demo has no intro line (SiteBuilder drops it)
     showMessage(user.status === 'ACTIVE'
       ? 'Account created. You can sign in now.'
-      : 'Account created. You can sign in after a Super Admin approves it.', false);
+      : `Account created. You can sign in after a Super Admin approves it.${user.verification_sent ? ' We sent a link to confirm your email.' : ''}`, false);
   } catch (error) {
     showMessage(error.message, true);
     button.disabled = false;

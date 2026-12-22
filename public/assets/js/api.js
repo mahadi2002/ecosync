@@ -84,9 +84,9 @@ const Api = (() => {
     else hide();
   }
 
-  // CR-002: the Super Admin and Admins manage accounts only, so the Users page is their one page.
+  // CR-002: the Super Admin and Admins manage accounts only: the Users page, and their own account (CR-006).
   const isAccountManager = (user) => user.role === 'SUPER_ADMIN' || user.role === 'ADMIN';
-  const onUsersPage = () => /(^|\/)users(\.html)?$/.test(window.location.pathname);
+  const onUsersPage = () => /(^|\/)(users|account)(\.html)?$/.test(window.location.pathname);
 
   // The logged-in user. Sends the browser to the login page if there is none, and an account manager
   // anywhere but the Users page to the Users page.

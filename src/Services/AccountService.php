@@ -1,0 +1,233 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Database;
+use App\Exceptions\ConflictException;
+use App\Exceptions\ForbiddenException;
+use App\Exceptions\ValidationException;
+use App\Http\TextInput;
+use App\Mail\Mailer;
+use App\Mail\PhpMailer;
+use App\Models\User;
+use App\Repositories\AccountTokenRepository;
+use App\Repositories\UserRepository;
+use Closure;
+use PDO;
+use Throwable;
+
+/**
+ * A person's own account, whatever its role (CR-006): user name, email and password, and getting back in
+ * with a link sent to the account's email. Links work once and expire. Nothing here tells a stranger whether
+ * an account exists, and changing the email or password needs the current password.
+ */
+final class AccountService
+{
+    private const RESET_MINUTES = 60;
+    private const VERIFY_MINUTES = 24 * 60;
+    /** Links of one kind for one account in an hour, so nobody can flood a mailbox. */
+    private const MAX_LINKS_PER_HOUR = 3;
+    private const USERNAME = '/^[a-z][a-z0-9._-]{2,29}$/D';
+    private const BAD_LINK = 'This link has expired or was already used. Ask for a new one.';
+
+    private readonly UserRepository $users;
+    private readonly AccountTokenRepository $tokens;
+
+    public function __construct(private readonly PDO $pdo, private readonly Mailer $mailer)
+    {
+        $this->users = new UserRepository($pdo);
+        $this->tokens = new AccountTokenRepository($pdo);
+    }
+
+    public static function create(): self
+    {
+        return new self(Database::connection(), PhpMailer::fromEnv());
+    }
+
+    /** "Forgot password or user name": sends a link if the account exists. Returns nothing either way. */
+    public function requestReset(string $login): void
+    {
+        $user = $this->users->findByLogin($login);
+        if ($user === null || DemoAccountService::isDemo($user) || $user->status === User::INACTIVE) {
+            return;
+        }
+        $link = $this->link($user, AccountTokenRepository::RESET, $user->email, self::RESET_MINUTES);
+        if ($link === null) {
+            return;
+        }
+        $this->mailer->send($user->email, 'Reset your EcoSync password', "Hello {$user->fullName},\n\n"
+            . "Somebody asked to reset the password of your EcoSync account.\n"
+            . ($user->username !== null ? "Your user name is: {$user->username}\n" : '')
+            . "\nChoose a new password here. The link works once, for 60 minutes:\n$link\n\n"
+            . "If this was not you, ignore this email. Your password has not changed.\n\nEcoSync\n");
+    }
+
+    /** Sets the new password. Every session opened with the old one ends (the session holds a stamp of the hash). */
+    public function resetPassword(string $token, mixed $password): User
+    {
+        $password = AuthService::validPassword($password);
+        $user = $this->inTransaction(function () use ($token, $password): User {
+            [$user, $email] = $this->take($token, AccountTokenRepository::RESET);
+            if ($user->email !== $email) {
+                throw new ValidationException(self::BAD_LINK); // the account's email changed since
+            }
+            $this->users->updatePassword($user->email, AuthService::hashPassword($password));
+            $this->users->markVerified($user->id, $email); // they opened a link from that mailbox
+            $this->tokens->revokeAll($user->id);
+            return $user;
+        });
+        $this->notifyPasswordChanged($user);
+        return $user;
+    }
+
+    /** Sends the link that confirms the account's own address. True if one was sent. */
+    public function sendVerification(User $user, ?string $newEmail = null): bool
+    {
+        $email = $newEmail ?? $user->email;
+        $link = $this->link($user, AccountTokenRepository::VERIFY, $email, self::VERIFY_MINUTES);
+        return $link !== null && $this->mailer->send($email, 'Confirm your email for EcoSync', "Hello {$user->fullName},\n\n"
+            . "Open this link to confirm this email address for your EcoSync account. It works once, for 24 hours:\n$link\n\n"
+            . "If you did not ask for this, ignore this email.\n\nEcoSync\n");
+    }
+
+    /** Confirms an address. A changed email takes effect only now, so a typing error locks nobody out. */
+    public function verifyEmail(string $token): User
+    {
+        [$user, $old] = $this->inTransaction(function () use ($token): array {
+            [$user, $email] = $this->take($token, AccountTokenRepository::VERIFY);
+            $this->users->markVerified($user->id, $email);
+            if ($email !== $user->email) {
+                $this->tokens->revokeAll($user->id); // a reset link in the old mailbox must not open the account
+            }
+            return [$this->users->findById($user->id) ?? $user, $user->email];
+        });
+        if ($old !== $user->email) {
+            $this->mailer->send($old, 'Your EcoSync email was changed', "Hello {$user->fullName},\n\n"
+                . "The email of your EcoSync account was changed to another address.\n"
+                . "If this was not you, tell the Super Admin at once.\n\nEcoSync\n");
+        }
+        return $user;
+    }
+
+    public function changeUsername(User $user, mixed $username): User
+    {
+        self::requireOwnAccount($user);
+        $username = is_string($username) ? strtolower(trim($username)) : '';
+        if (preg_match(self::USERNAME, $username) !== 1) {
+            throw new ValidationException('A user name has 3 to 30 characters, starts with a letter, and uses only letters, numbers, dots, hyphens and underscores.');
+        }
+        $this->users->updateUsername($user->id, $username);
+        return $this->fresh($user);
+    }
+
+    public function changePassword(User $user, mixed $current, mixed $new): User
+    {
+        self::requireOwnAccount($user);
+        $this->checkPassword($user, $current);
+        $this->users->updatePassword($user->email, AuthService::hashPassword(AuthService::validPassword($new)));
+        $this->tokens->revokeAll($user->id);
+        $this->notifyPasswordChanged($user);
+        return $this->fresh($user);
+    }
+
+    /** Sends a link to the new address; the old one stays until the link is opened. */
+    public function requestEmailChange(User $user, mixed $email, mixed $current): bool
+    {
+        self::requireOwnAccount($user);
+        $email = is_string($email) ? strtolower(trim($email)) : '';
+        if (strlen($email) > 190 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            throw new ValidationException('Enter a valid email address');
+        }
+        $this->checkPassword($user, $current);
+        if ($email !== $user->email && $this->users->findByEmail($email) !== null) {
+            throw new ConflictException('This email is already registered');
+        }
+        return $this->sendVerification($user, $email);
+    }
+
+    /** A free user name made from the email: "rahim.khan@..." gives rahim.khan, or rahim.khan2 if taken. */
+    public static function suggestUsername(string $email, UserRepository $users): ?string
+    {
+        $base = (string) preg_replace('/[^a-z0-9._-]+/', '', strtolower((string) strstr($email, '@', true)));
+        $base = substr((string) preg_replace('/^[^a-z]+/', '', $base), 0, 26);
+        if (strlen($base) < 3) {
+            $base = 'user' . $base;
+        }
+        for ($n = 1; $n < 1000; $n++) {
+            $name = $n === 1 ? $base : $base . $n;
+            if ($users->findByLogin($name) === null) {
+                return $name;
+            }
+        }
+        return null;
+    }
+
+    private function link(User $user, string $purpose, string $email, int $minutes): ?string
+    {
+        if ($this->tokens->recentCount($user->id, $purpose) >= self::MAX_LINKS_PER_HOUR) {
+            return null;
+        }
+        $token = bin2hex(random_bytes(32));
+        $this->tokens->add($user->id, $purpose, $email, $token, $minutes);
+        // After the #, so the token never reaches a server log or a Referer header.
+        return PhpMailer::appUrl() . '/recover.html#' . strtolower($purpose) . "=$token";
+    }
+
+    /** @return array{0: User, 1: string} the account and the address the link was sent to */
+    private function take(string $token, string $purpose): array
+    {
+        $row = preg_match('/^[0-9a-f]{64}$/D', $token) === 1 ? $this->tokens->take($token, $purpose) : null;
+        $user = $row === null ? null : $this->users->findById($row['user_id']);
+        if ($row === null || $user === null) {
+            throw new ValidationException(self::BAD_LINK);
+        }
+        return [$user, $row['email']];
+    }
+
+    private function checkPassword(User $user, mixed $password): void
+    {
+        if (!is_string($password) || str_contains($password, "\0") || !password_verify($password, $user->passwordHash)) {
+            throw new ForbiddenException('Your current password is not right');
+        }
+    }
+
+    private function notifyPasswordChanged(User $user): void
+    {
+        $this->mailer->send($user->email, 'Your EcoSync password was changed', "Hello {$user->fullName},\n\n"
+            . "The password of your EcoSync account was just changed, and every other device was signed out.\n"
+            . 'If this was not you, reset it here: ' . PhpMailer::appUrl() . "/recover.html\n\nEcoSync\n");
+    }
+
+    private static function requireOwnAccount(User $user): void
+    {
+        if (DemoAccountService::isDemo($user)) {
+            throw new ForbiddenException('The demo account is shared, so it cannot be changed');
+        }
+    }
+
+    private function fresh(User $user): User
+    {
+        return $this->users->findById($user->id) ?? $user;
+    }
+
+    /**
+     * @template T
+     * @param Closure(): T $work
+     * @return T
+     */
+    private function inTransaction(Closure $work): mixed
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $result = $work();
+            $this->pdo->commit();
+            return $result;
+        } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
+}

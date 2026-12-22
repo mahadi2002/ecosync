@@ -1061,3 +1061,11 @@ label.level:has(input:disabled) { cursor: default; }
   .topbar { view-transition-name: topbar; }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
 }
+
+/* CR-006: the name in the header opens My account; the recovery page is the sign-in card alone. */
+.card-form .hint + .row-actions { margin-top: 14px; }
+a.who { color: inherit; text-decoration: none; }
+a.who:hover { text-decoration: underline; text-decoration-color: var(--primary); text-decoration-thickness: 2px; }
+.auth.auth-plain { --strip-h: 0px; }
+.auth-plain .auth-layout { grid-template-columns: minmax(0, 420px); justify-content: center; }
+.auth-plain #done h1:focus { outline: none; }

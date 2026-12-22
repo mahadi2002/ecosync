@@ -51,7 +51,9 @@ SET FOREIGN_KEY_CHECKS = 1;
 CREATE TABLE users (
     id               INT UNSIGNED NOT NULL AUTO_INCREMENT,
     full_name        VARCHAR(100) NOT NULL,
+    username         VARCHAR(30) CHARACTER SET ascii COLLATE ascii_general_ci NULL DEFAULT NULL COMMENT 'CR-006: another way to sign in',
     email            VARCHAR(190) NOT NULL,
+    email_verified_at DATETIME NULL DEFAULT NULL COMMENT 'CR-006: when the owner opened a link sent to this address',
     password_hash    VARCHAR(255) NOT NULL,
     role             ENUM('SUPER_ADMIN', 'ADMIN', 'USER') NOT NULL DEFAULT 'USER',
     super_admin_flag TINYINT UNSIGNED NULL DEFAULT NULL,
@@ -60,11 +62,32 @@ CREATE TABLE users (
     last_login_at    DATETIME NULL DEFAULT NULL COMMENT 'CR-002: the last successful sign-in, for the Users page',
     PRIMARY KEY (id),
     UNIQUE KEY uk_users_email (email),
+    UNIQUE KEY uk_users_username (username),
     UNIQUE KEY uk_users_super_admin (super_admin_flag),
     CONSTRAINT chk_users_super_admin_flag CHECK (
         (role = 'SUPER_ADMIN' AND super_admin_flag IS NOT NULL AND super_admin_flag = 1)
         OR (role IN ('ADMIN', 'USER') AND super_admin_flag IS NULL)
     )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- account_tokens (CR-006): one-time links to reset a password or confirm an email.
+-- Only the SHA-256 of each link is stored.
+-- ---------------------------------------------------------------------------
+CREATE TABLE account_tokens (
+    id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id    INT UNSIGNED NOT NULL,
+    purpose    ENUM('RESET', 'VERIFY') NOT NULL,
+    email      VARCHAR(190) NOT NULL COMMENT 'the address the link was sent to',
+    token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    expires_at DATETIME NOT NULL,
+    used_at    DATETIME NULL DEFAULT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_account_tokens_hash (token_hash),
+    KEY idx_account_tokens_user (user_id, purpose, created_at),
+    CONSTRAINT fk_account_tokens_user FOREIGN KEY (user_id) REFERENCES users (id)
+        ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------

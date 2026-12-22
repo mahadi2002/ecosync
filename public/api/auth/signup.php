@@ -10,6 +10,7 @@ use App\Http\Request;
 use App\Http\Response;
 use App\Repositories\LoginAttemptRepository;
 use App\Repositories\UserRepository;
+use App\Services\AccountService;
 use App\Services\AuthService;
 use App\Services\SignupThrottle;
 
@@ -19,4 +20,5 @@ Guard::requireCsrf();
 (new SignupThrottle(new LoginAttemptRepository(Database::connection())))->attempt($_SERVER['REMOTE_ADDR']);
 
 $user = (new AuthService(new UserRepository(Database::connection())))->signup(Request::json());
-Response::created($user->toArray());
+// CR-006: a link to confirm the address. The account works without it; the server's mail may be off.
+Response::created($user->toArray() + ['verification_sent' => AccountService::create()->sendVerification($user)]);
