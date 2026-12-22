@@ -6,7 +6,9 @@ namespace App\Services;
 use App\AppMode;
 use App\Repositories\ClimateRepository;
 use App\Repositories\DashboardRepository;
+use App\Repositories\SiteRepository;
 use DateTimeImmutable;
+use PDO;
 
 /**
  * The public Eco Board (SCRUM-39): a lobby screen anyone can open without logging in.
@@ -51,6 +53,17 @@ final class EcoBoardService
         /** Indoor PM2.5 next to the outdoor value; without it indoor_pm2_5 is null. */
         private readonly ?ClimateRepository $climate = null,
     ) {
+    }
+
+    /**
+     * The public lobby board: the UIU building (the default site) only. Since Spaces are private (CR-002),
+     * another owner's rooms, devices and power never count on a public screen.
+     */
+    public static function publicBoard(PDO $pdo): self
+    {
+        $site = (new SiteRepository($pdo))->defaultSiteId();
+        $scope = SpaceScope::sites($site === null ? [] : [$site]);
+        return new self(new DashboardRepository($pdo, $scope), new ClimateRepository($pdo));
     }
 
     /**
