@@ -32,8 +32,22 @@
     return article;
   }
 
+  // A place the Energy flow card already shows (solar, battery, grid, with the same figures) is left out
+  // here, so the dashboard never shows it twice; the panel stays for other places with solar. The API is
+  // still read on every dashboard reload, because it also records the hour's sunlight for the reports.
+  let lastData = null;
+  function shownByEnergyCard() {
+    const card = $('energy');
+    return card && !card.hidden && card.dataset.siteId ? Number(card.dataset.siteId) : null;
+  }
+
   function render(data) {
-    const sites = data.sites.filter((s) => s.now !== null);
+    lastData = data;
+    // Until the Energy flow card has answered (it sets data-site-id), wait, so the panel never shows and
+    // then hides again (no layout shift). A page without that card renders at once.
+    if ($('energy') && $('energy').dataset.siteId === undefined) return;
+    const skip = shownByEnergyCard();
+    const sites = data.sites.filter((s) => s.now !== null && s.site_id !== skip);
     $('solar').hidden = sites.length === 0;
     if (sites.length === 0) return;
     const radiation = data.radiation_w_m2 === null
@@ -75,6 +89,7 @@
     }
   }
 
+  document.addEventListener('ecosync:energy-shown', () => { if (lastData) render(lastData); });
   document.addEventListener('DOMContentLoaded', () => {
     if (!$('solar')) return;
     // dashboard.js rewrites "Updated at ..." after every reload: follow it, so the panel keeps up with the clock.

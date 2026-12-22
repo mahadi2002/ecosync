@@ -74,7 +74,7 @@ function renderDays(report) {
     },
   });
   $('day-rows').replaceChildren(...report.days.map((d) => {
-    const row = el('tr');
+    const row = el('tr', d.kwh === 0 ? 'idle' : ''); // a day with no use is muted
     row.append(cell('', `${d.weekday} ${longDate(d.date)}`), cell('num', fmt(d.kwh, 3), 'kWh'));
     return row;
   }));
@@ -96,6 +96,9 @@ function renderDevices(report) {
     row.append(el('td', '', d.name), cell('num', fmt(d.kwh, 3), 'kWh'), cell('', BASIS_NAMES[d.energy_basis] || d.energy_basis, 'Basis'));
     return row;
   }));
+  // The summary line above already says how the figures were found: the Basis column only shows when the
+  // devices differ (one says "measured", another "estimated").
+  $('device-rows').closest('table').classList.toggle('one-basis', new Set((report.by_device || []).map((d) => d.energy_basis)).size <= 1);
 }
 
 function renderSavings(savings) {

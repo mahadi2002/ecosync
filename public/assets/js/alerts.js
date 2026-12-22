@@ -40,12 +40,20 @@ function answerText(alert) {
   }
 }
 
+// Ids already drawn once: a row that arrives later (a real new alert) slides in; a redraw (filter,
+// mark read) or the first load animates nothing.
+let drawnIds = null;
+
 function row(alert) {
-  const li = el('li', `alert-row${alert.is_read ? ' read' : ''}`);
+  const fresh = drawnIds !== null && !drawnIds.has(alert.id);
+  const li = el('li', `alert-row${alert.is_read ? ' read' : ''}${fresh ? ' is-new' : ''}`);
   const badge = el('span', `badge sev-${alert.severity.toLowerCase()}`, (SEVERITY_NAMES[alert.severity] || alert.severity).toUpperCase());
   const body = el('div', 'alert-body');
-  if (TYPE_LABELS[alert.type]) body.append(el('span', 'badge type-label', TYPE_LABELS[alert.type]));
-  body.append(el('p', 'alert-message', alert.message));
+  const message = el('p', 'alert-message');
+  // The kind of alert ("Unusual use") sits on the message's line, not on a line of its own.
+  if (TYPE_LABELS[alert.type]) message.append(el('span', 'badge type-label', TYPE_LABELS[alert.type]), ' ');
+  message.append(alert.message);
+  body.append(message);
   const answer = answerText(alert);
   if (answer) body.append(el('p', 'alert-answer', answer));
   const meta = [];
@@ -74,6 +82,7 @@ function render() {
   $('mark-all').disabled = unread === 0;
   NavAlerts.set(unread);
   $('alert-list').replaceChildren(...shown.map(row));
+  drawnIds = new Set([...(drawnIds ?? []), ...alerts.map((a) => a.id)]);
   $('empty').textContent = filter === 'unread' ? 'No unread alerts.' : 'No alerts yet.';
   $('empty').hidden = shown.length > 0;
 }

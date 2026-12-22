@@ -11,7 +11,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261222">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261224">
   <script src="assets/js/api.js" defer></script>
   <script src="assets/js/checkin.js" defer></script>
 </head>
@@ -21,14 +21,24 @@
     <svg class="i-stroke i-moon" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
   </button>
   <main>
-    <p class="brand">EcoSync</p>
+    <p class="brand"><a href="/">EcoSync</a></p>
     <h1>Room check-in</h1>
 
     <p class="muted" id="loading">Loading the room...</p>
 
     <section id="room" hidden>
-      <h2 id="room-name"></h2>
-      <p class="muted" id="room-floor"></p>
+      <div class="room-title">
+        <div>
+          <h2 id="room-name"></h2>
+          <p class="muted" id="room-floor"></p>
+        </div>
+        <!-- The room's light: lit while the room is in use, dark when it is empty (fades on a check-in). -->
+        <svg class="room-bulb" id="room-bulb" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+          <circle class="bulb-glow" cx="24" cy="20" r="19"/>
+          <path class="bulb-glass" d="M24 7a12 12 0 0 0-7 21.7c1.3 1 2 2.4 2 4V35h10v-2.3c0-1.6.7-3 2-4A12 12 0 0 0 24 7z"/>
+          <path class="bulb-base" d="M19 39h10M20.5 43h7"/>
+        </svg>
+      </div>
       <p class="room-state">Now: <span class="badge" id="room-state"></span></p>
       <div class="checkin-buttons">
         <button type="button" id="check-in">I am using this room</button>
