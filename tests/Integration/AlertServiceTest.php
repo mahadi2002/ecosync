@@ -368,6 +368,22 @@ final class AlertServiceTest extends DatabaseTestCase
         self::assertSame([], $this->service()->list(50, true));
     }
 
+    /** Audit M2: the read flag is shared, so only the Super Admin clears a CRITICAL alert for everyone. */
+    public function testAUserCannotMarkACriticalAlertReadButTheSuperAdminCan(): void
+    {
+        $this->service()->safetyBlocked($this->deviceId('AC-301'), 'Rule', self::DAY . ' 12:00:00'); // CRITICAL
+        $this->service()->deviceUnreachable($this->deviceId('AC-302')); // WARNING
+        $critical = (int) array_values(array_filter($this->service()->list(50, true), static fn (array $a): bool => $a['severity'] === 'CRITICAL'))[0]['id'];
+        $user = new User(2, 'Floor User', 'user@alerts.test', 'x', User::ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
+        $superAdmin = new User(1, 'EcoSync Super Admin', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
+
+        self::assertSame(0, $this->service()->markRead([$critical], $user));
+        self::assertSame(1, $this->service()->markRead(null, $user), 'mark all: the warning only');
+        self::assertSame(['CRITICAL'], array_column($this->service()->list(50, true), 'severity'));
+        self::assertSame(1, $this->service()->markRead(null, $superAdmin));
+        self::assertSame([], $this->service()->list(50, true));
+    }
+
     public function testMarkReadRejectsBadIds(): void
     {
         $this->expectException(ValidationException::class);
