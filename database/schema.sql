@@ -37,7 +37,9 @@ DROP TABLE IF EXISTS login_attempts;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------------------------------------------------------------------------
--- users (FR-01, FR-02, FR-03)
+-- users (FR-01, FR-02, FR-03, CR-002)
+-- Roles: SUPER_ADMIN and ADMIN manage accounts (never a Space's data); USER is an ordinary account
+-- that owns its own Spaces (sites.created_by). Sign-up makes a USER.
 -- Exactly one Super Admin: super_admin_flag is 1 for the Super Admin and NULL
 -- for everyone else. A UNIQUE index allows many NULLs but only one 1, so a
 -- second Super Admin insert fails even if the PHP check is skipped.
@@ -49,16 +51,17 @@ CREATE TABLE users (
     full_name        VARCHAR(100) NOT NULL,
     email            VARCHAR(190) NOT NULL,
     password_hash    VARCHAR(255) NOT NULL,
-    role             ENUM('SUPER_ADMIN', 'ADMIN') NOT NULL DEFAULT 'ADMIN',
+    role             ENUM('SUPER_ADMIN', 'ADMIN', 'USER') NOT NULL DEFAULT 'USER',
     super_admin_flag TINYINT UNSIGNED NULL DEFAULT NULL,
     status           ENUM('PENDING', 'ACTIVE', 'INACTIVE') NOT NULL DEFAULT 'PENDING',
     created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_login_at    DATETIME NULL DEFAULT NULL COMMENT 'CR-002: the last successful sign-in, for the Users page',
     PRIMARY KEY (id),
     UNIQUE KEY uk_users_email (email),
     UNIQUE KEY uk_users_super_admin (super_admin_flag),
     CONSTRAINT chk_users_super_admin_flag CHECK (
         (role = 'SUPER_ADMIN' AND super_admin_flag IS NOT NULL AND super_admin_flag = 1)
-        OR (role = 'ADMIN' AND super_admin_flag IS NULL)
+        OR (role IN ('ADMIN', 'USER') AND super_admin_flag IS NULL)
     )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
