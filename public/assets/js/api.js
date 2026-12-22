@@ -7,8 +7,20 @@
 // A failed call throws an Error with .message (safe to show) and .status.
 const Api = (() => {
   let csrfToken = null;
+  let pageLoaded = false; // after the first data load, background refreshes (GET) do not show the loading bar
 
   async function send(method, url, body) {
+    const showBar = typeof EcoMotion !== 'undefined' && (method !== 'GET' || !pageLoaded);
+    if (showBar) EcoMotion.busy(true);
+    try {
+      return await request(method, url, body);
+    } finally {
+      if (showBar) EcoMotion.busy(false);
+      if (method === 'GET' && !url.includes('auth/me.php')) pageLoaded = true;
+    }
+  }
+
+  async function request(method, url, body) {
     const headers = { Accept: 'application/json' };
     if (method !== 'GET') {
       if (csrfToken === null) await session();

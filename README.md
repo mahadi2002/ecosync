@@ -42,7 +42,7 @@ Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS +
 
 Re-running `schema.sql` drops and recreates all tables, so it also wipes the data. Run `seed.sql` again after it.
 
-**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, the savings split per rule needs `004_savings_by_rule.sql`, real devices over MQTT (SCRUM-93) need `005_device_driver.sql`, the exam-week and holiday scenarios (SCRUM-82) need `009_scenario_days.sql`, sites, floors and units above rooms (SCRUM-110) need `012_sites_floors_units.sql`, which puts every existing room under the site "UIU campus", the household appliance categories and amps entry (SCRUM-111) need `013_appliance_categories.sql`, device schedules (SCRUM-121) need `014_device_schedules.sql`, after-hours alerts that can be answered (SCRUM-122) need `015_after_hours.sql`, room temperature, CO2 and PM2.5 with comfort rules (SCRUM-123) need `016_room_climate.sql`, "something else" places in the set-up wizard (SCRUM-120) need `017_site_type_other.sql`, rooftop solar and the yearly report (SCRUM-124) need `018_site_solar.sql`, and solar first, battery, grid export and the peak limit (CR-003) need `019_solar_grid.sql`. Import them in number order.
+**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, the savings split per rule needs `004_savings_by_rule.sql`, real devices over MQTT (SCRUM-93) need `005_device_driver.sql`, the exam-week and holiday scenarios (SCRUM-82) need `009_scenario_days.sql`, sites, floors and units above rooms (SCRUM-110) need `012_sites_floors_units.sql`, which puts every existing room under the site "UIU campus", the household appliance categories and amps entry (SCRUM-111) need `013_appliance_categories.sql`, device schedules (SCRUM-121) need `014_device_schedules.sql`, after-hours alerts that can be answered (SCRUM-122) need `015_after_hours.sql`, room temperature, CO2 and PM2.5 with comfort rules (SCRUM-123) need `016_room_climate.sql`, "something else" places in the set-up wizard (SCRUM-120) need `017_site_type_other.sql`, rooftop solar and the yearly report (SCRUM-124) need `018_site_solar.sql`, solar first, battery, grid export and the peak limit (CR-003) need `019_solar_grid.sql`, and outdoor air quality on the Eco Board needs `020_external_cache_air.sql`. Import them in number order.
 
 ### Demo login
 
@@ -72,9 +72,9 @@ PHP's built-in server also works, for example on a laptop that has PHP and MySQL
 php -S localhost:8090 -t public
 ```
 
-### Live weather and carbon data
+### Live weather, air and carbon data
 
-The dashboard refreshes weather (Open-Meteo, no key) and grid carbon (Electricity Maps) by itself when the cached values are older than 5 minutes. To refresh by hand, or from Windows Task Scheduler:
+The dashboard and the Eco Board refresh weather and outdoor air quality (Open-Meteo Forecast and Air Quality APIs, no key) and grid carbon (Electricity Maps) by themselves when the cached values are older than 5 minutes. To refresh by hand, or from Windows Task Scheduler:
 
 ```
 C:\xampp\php\php.exe bin\refresh-external.php
@@ -82,6 +82,7 @@ C:\xampp\php\php.exe bin\refresh-external.php
 
 - Put the Electricity Maps key in `.env` as `CARBON_API_KEY`. Without it, carbon shows the sample value from `scenarios/fallback-external.json`, marked as not live.
 - When an API is down, the dashboard keeps the last good value and shows its time. A dead API is retried once a minute.
+- Outdoor air (US AQI, PM2.5, PM10) has no sample value on purpose: a made-up AQI would read as a real one. With no network the Eco Board says the air reading is not available.
 - If the PHP error log says **SSL certificate problem**, XAMPP's PHP has no CA bundle. Download `cacert.pem` from https://curl.se/docs/caextract.html, save it as `C:\xampp\php\extras\ssl\cacert.pem`, set `curl.cainfo` to that path in `C:\xampp\php\php.ini`, and restart Apache. Do not turn certificate checks off.
 
 ## Tests

@@ -113,6 +113,29 @@ class DashboardRepository
         return (float) $stmt->fetchColumn();
     }
 
+    /**
+     * The place's average power in each quarter hour between two times on one day (from included, to
+     * excluded), for the Eco Board's load curve. Each reading stands for its minute, so a quarter's
+     * average kW is SUM(watts) / minutes with readings / 1000; quarters with no readings are left out.
+     *
+     * @return list<array{t: string, kw: float}> t is "HH:MM", the start of the quarter, in time order
+     */
+    public function loadByQuarterHour(string $from, string $to): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT CONCAT(LPAD(HOUR(sim_time), 2, '0'), ':', LPAD(FLOOR(MINUTE(sim_time) / 15) * 15, 2, '0')) AS t,
+                    SUM(watts) / COUNT(DISTINCT sim_time) / 1000 AS kw
+             FROM energy_readings
+             WHERE sim_time >= ? AND sim_time < ?
+             GROUP BY t ORDER BY t"
+        );
+        $stmt->execute([$from, $to]);
+        return array_map(
+            static fn (array $row): array => ['t' => (string) $row['t'], 'kw' => round((float) $row['kw'], 2)],
+            $stmt->fetchAll()
+        );
+    }
+
     /** The simulated day (Y-m-d) from sim_state, or null if the simulation is not set up. */
     public function simDay(): ?string
     {

@@ -260,7 +260,8 @@ CREATE TABLE device_state_log (
 -- One row per source. ok = 0 means the last fetch failed and payload still
 -- holds the last good value. fetched_at is the time of that good value;
 -- last_attempt_at is the last try, so a dead API is retried once a minute, not
--- on every dashboard poll. Older databases: run migrations/002_external_cache_attempts.sql.
+-- on every dashboard poll. Older databases: run migrations/002_external_cache_attempts.sql,
+-- and migrations/020_external_cache_air.sql for the outdoor air source AIR (Eco Board).
 -- ---------------------------------------------------------------------------
 CREATE TABLE external_cache (
     source          VARCHAR(20) NOT NULL,
@@ -269,7 +270,7 @@ CREATE TABLE external_cache (
     ok              TINYINT(1) NOT NULL DEFAULT 1,
     last_attempt_at DATETIME NULL DEFAULT NULL,
     PRIMARY KEY (source),
-    CONSTRAINT chk_external_cache_source CHECK (source IN ('WEATHER', 'CARBON'))
+    CONSTRAINT chk_external_cache_source CHECK (source IN ('WEATHER', 'CARBON', 'AIR'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
