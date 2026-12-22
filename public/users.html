@@ -10,7 +10,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261222">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261224">
   <script src="assets/js/api.js" defer></script>
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/users.js" defer></script>
@@ -60,7 +60,7 @@
         <input type="email" id="admin-email" name="email" autocomplete="off" maxlength="190" required>
         <div class="row-actions"><button type="submit">Add admin</button></div>
       </form>
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" role="region" aria-labelledby="admins-title">
         <table>
           <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Status</th><th scope="col">Since</th><th scope="col">Action</th></tr></thead>
           <tbody id="admin-rows"></tbody>
@@ -71,7 +71,7 @@
     <section class="panel" aria-labelledby="pending-title">
       <h2 id="pending-title">Pending approvals <span class="badge count" id="pending-count" hidden></span></h2>
       <p class="muted" id="pending-empty" hidden>No accounts are waiting for approval.</p>
-      <div class="table-wrap" id="pending-table" hidden>
+      <div class="table-wrap" id="pending-table" tabindex="0" role="region" aria-labelledby="pending-title" hidden>
         <table>
           <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Signed up</th><th scope="col">Action</th></tr></thead>
           <tbody id="pending-rows"></tbody>
@@ -95,7 +95,8 @@
       <h2 id="accounts-title">All accounts</h2>
       <label for="account-search">Search by name or email</label>
       <input type="search" id="account-search" autocomplete="off" maxlength="100">
-      <div class="table-wrap" id="table" hidden>
+      <!-- A table wider than a phone scrolls sideways; the region can take focus so a keyboard can scroll it (axe scrollable-region-focusable). -->
+      <div class="table-wrap" id="table" tabindex="0" role="region" aria-labelledby="accounts-title" hidden>
         <table>
           <thead>
             <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Signed up</th><th scope="col">Last sign-in</th><th scope="col">Spaces</th><th scope="col">Rooms</th><th scope="col">Action</th></tr>
