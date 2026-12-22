@@ -35,10 +35,12 @@ final class EcoBoardOutsideTest extends TestCase
 
     public function testFreshAirIsLiveWithItsCategory(): void
     {
-        $air = EcoBoardService::air(self::row(['time' => '2026-12-22T15:00', 'us_aqi' => 168, 'pm2_5' => 88.6, 'pm10' => 120.0], '2026-12-22 14:57:00'), self::now());
+        $air = EcoBoardService::air(self::row(['time' => '2026-12-22T15:00', 'us_aqi' => 168, 'pm2_5' => 88.6, 'pm10' => 120.0,
+            'hourly' => [['hour' => '06:00', 'us_aqi' => 45], ['hour' => 'x'], ['hour' => '07:00', 'us_aqi' => 101]]], '2026-12-22 14:57:00'), self::now());
         self::assertSame([
             'status' => 'LIVE', 'fetched_at' => '2026-12-22 14:57:00', 'observed_at' => '2026-12-22T15:00',
             'us_aqi' => 168, 'pm2_5' => 88.6, 'pm10' => 120.0, 'category' => ['key' => 'unhealthy', 'label' => 'Unhealthy'],
+            'hourly' => [['hour' => '06:00', 'us_aqi' => 45, 'category' => 'good'], ['hour' => '07:00', 'us_aqi' => 101, 'category' => 'sensitive']],
         ], $air);
     }
 

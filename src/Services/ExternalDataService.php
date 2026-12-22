@@ -139,13 +139,16 @@ final class ExternalDataService
         return self::normalizeWeather($data);
     }
 
-    /** @return array{time: string|null, us_aqi: int|null, pm2_5: float|null, pm10: float|null} */
+    /** @return array{time: string|null, us_aqi: int|null, pm2_5: float|null, pm10: float|null, hourly: list<array{hour: string, us_aqi: int}>} */
     private function fetchAir(): array
     {
         $url = self::AIR_URL . '?' . http_build_query([
             'latitude' => $this->latitude,
             'longitude' => $this->longitude,
             'current' => 'us_aqi,pm2_5,pm10',
+            // the same call returns today's hourly AQI (model values: past hours and forecast)
+            'hourly' => 'us_aqi',
+            'forecast_days' => 1,
             'timezone' => 'Asia/Dhaka',
         ]);
         return self::normalizeAir($this->client->get($url, [], self::TIMEOUT_SECONDS));
@@ -236,8 +239,10 @@ final class ExternalDataService
      * Open-Meteo Air Quality's "current" block. The US AQI is an integer 0-500; PM in micrograms per m3.
      * An answer with neither an AQI nor a PM2.5 value is refused.
      *
+     * Its hourly block becomes hourly: [{hour: "13:00", us_aqi: 158}, ...] (at most 24; bad pairs skipped).
+     *
      * @param array<mixed> $data
-     * @return array{time: string|null, us_aqi: int|null, pm2_5: float|null, pm10: float|null}
+     * @return array{time: string|null, us_aqi: int|null, pm2_5: float|null, pm10: float|null, hourly: list<array{hour: string, us_aqi: int}>}
      */
     public static function normalizeAir(array $data): array
     {
@@ -254,7 +259,27 @@ final class ExternalDataService
             'us_aqi' => $aqi === null ? null : (int) round($aqi),
             'pm2_5' => $pm25 === null ? null : round($pm25, 1),
             'pm10' => $pm10 === null ? null : round($pm10, 1),
+            'hourly' => self::hourlyAqi($data['hourly'] ?? null),
         ];
+    }
+
+    /** @return list<array{hour: string, us_aqi: int}> */
+    private static function hourlyAqi(mixed $hourly): array
+    {
+        $times = is_array($hourly) ? ($hourly['time'] ?? null) : null;
+        $values = is_array($hourly) ? ($hourly['us_aqi'] ?? null) : null;
+        if (!is_array($times) || !is_array($values)) {
+            return [];
+        }
+        $values = array_values($values);
+        $out = [];
+        foreach (array_values($times) as $i => $time) {
+            $value = $values[$i] ?? null;
+            if (is_string($time) && preg_match('/T(\d{2}):00$/', $time, $m) === 1 && self::isNumber($value) && $value >= 0) {
+                $out[] = ['hour' => $m[1] . ':00', 'us_aqi' => (int) round((float) $value)];
+            }
+        }
+        return array_slice($out, 0, 24);
     }
 
     private function storeFallback(string $source, DateTimeImmutable $now): void
