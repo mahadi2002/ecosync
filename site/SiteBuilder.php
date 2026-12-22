@@ -776,9 +776,9 @@ TXT;
             $html = (string) file_get_contents($from);
             if (in_array($page, self::DEMO_PAGES_WITHOUT_API, true)) {
                 // The Eco Board reads its public API with fetch(); demo-api.js answers that call too (SCRUM-128).
-                $swapped = preg_replace('~(<script src="assets/js/[a-z0-9-]+\.js" defer></script>)~', '<script src="assets/demo-api.js" defer></script>' . "\n  " . '$1', $html, 1, $count);
+                $swapped = preg_replace('~(<script src="assets/js/[a-z0-9-]+\.js(?:\?[^"]*)?" defer></script>)~', '<script src="assets/demo-api.js" defer></script>' . "\n  " . '$1', $html, 1, $count);
             } else {
-                $swapped = preg_replace('~<script src="assets/js/api\.js" defer></script>~', '<script src="assets/demo-api.js" defer></script>', $html, -1, $count);
+                $swapped = preg_replace('~<script src="assets/js/api\.js(?:\?[^"]*)?" defer></script>~', '<script src="assets/demo-api.js" defer></script>', $html, -1, $count);
             }
             if ($count !== 1 || $swapped === null) {
                 $this->errors[] = "public/$page has no assets/js/api.js script to swap for demo-api.js";
