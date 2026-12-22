@@ -127,6 +127,38 @@ input, select {
 [data-theme="dark"] .auth-tabs [role="tab"][aria-selected="true"] { background: var(--surface-3); box-shadow: 0 0 0 1px var(--border-strong); }
 .auth-tabs [role="tab"]:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .auth [role="tabpanel"] > * { animation: rise-in 240ms var(--ease-out, ease-out) both; } /* a short rise when the form swaps */
+/* The scene behind the sign-in card (login.html, signup.html): what EcoSync manages, drawn in the site's
+   colours so it follows the theme. Decorative (aria-hidden), fixed behind the card, never shifts the layout;
+   it animates transform and opacity only and pauses in a hidden tab (motion.js). */
+.auth { position: relative; isolation: isolate; }
+.auth-scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.auth-scene::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(var(--border-strong) 1px, transparent 1.6px); background-size: 28px 28px; opacity: .55;
+  -webkit-mask-image: radial-gradient(ellipse 60% 55% at 50% 45%, transparent 35%, #000 85%); mask-image: radial-gradient(ellipse 60% 55% at 50% 45%, transparent 35%, #000 85%); }
+.auth-scene svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.as-line { fill: none; stroke: var(--border-strong); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.as-body { fill: var(--surface); stroke: var(--border-strong); stroke-width: 2; stroke-linejoin: round; }
+.as-cap { fill: var(--border-strong); }
+.as-panel { fill: var(--grid); opacity: .22; stroke: var(--grid); stroke-width: 1.5; stroke-linejoin: round; }
+.as-wire { fill: none; stroke: var(--grid-fill); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
+.as-sun-core { fill: var(--solar-fill); opacity: .9; }
+.as-rays line { stroke: var(--solar-fill); stroke-width: 3; stroke-linecap: round; }
+.as-rays { transform-box: fill-box; transform-origin: center; animation: as-spin 60s linear infinite; }
+.as-sun-core { transform-box: fill-box; transform-origin: center; animation: as-glow 5s ease-in-out infinite alternate; }
+.as-win { fill: var(--primary); opacity: .14; animation: as-room 11s ease-in-out infinite; }
+.as-win.d1 { animation-delay: -1.5s; } .as-win.d2 { animation-delay: -3s; } .as-win.d3 { animation-delay: -4.5s; }
+.as-win.d4 { animation-delay: -6s; } .as-win.d5 { animation-delay: -7.5s; } .as-win.d6 { animation-delay: -9s; }
+.as-batt-level { fill: var(--save); transform-box: fill-box; transform-origin: 50% 100%; animation: as-charge 7s ease-in-out infinite alternate; }
+.as-pulses circle { fill: var(--primary); opacity: 0; }
+.as-run-left circle { animation: as-run-left 2.6s linear infinite; }
+.as-run-grid circle { animation: as-run-grid 3s linear infinite; }
+.as-pulses .p2 { animation-delay: -.9s; } .as-pulses .p3 { animation-delay: -1.8s; }
+@keyframes as-spin { to { transform: rotate(360deg); } }
+@keyframes as-glow { from { transform: scale(.94); } to { transform: scale(1.06); } }
+@keyframes as-room { 0%, 38% { opacity: .14; } 48%, 86% { opacity: .85; } 96%, 100% { opacity: .14; } }
+@keyframes as-charge { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+@keyframes as-run-left { 0% { transform: translateX(0); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { transform: translateX(-146px); opacity: 0; } }
+@keyframes as-run-grid { 0% { transform: translateX(0); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { transform: translateX(-228px); opacity: 0; } }
+@media (max-width: 600px) { .auth-scene svg { opacity: .7; } }
 .pw-field { position: relative; }
 .pw-field input { padding-right: 76px; }
 .auth form .pw-toggle { position: absolute; top: 50%; right: 6px; width: auto; min-height: 32px; margin: 0; padding: 4px 12px; transform: translateY(-50%); border: 0; border-radius: 999px; background: transparent; color: var(--text-2); font-size: .875rem; font-weight: 600; box-shadow: none; }
