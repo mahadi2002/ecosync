@@ -614,15 +614,21 @@ Next to "Updated at", a badge says where the outside data comes from:
 
 ### 5.1 The Eco Board
 
-The **Eco Board** (`ecoboard.html`) is for a screen in the lobby: no login, large numbers, dark by default. It
-updates by itself.
+The **Eco Board** (`ecoboard.html`) is for a screen in the lobby: no login, large numbers, dark by default, and it
+fits a 1920 x 1080 screen without scrolling. It updates by itself every 15 seconds. Each figure names its source and
+the time it was fetched; a source with no fresh value says so instead of showing a number.
 
 It shows:
-- power in use;
-- rooms in use;
-- grid carbon;
-- the greenest rooms today;
-- the energy, CO2 and money saved by the latest report.
+- power in use now, where it goes (always-on, EV charging, cooling, lighting, IT) and today's load curve; with no
+  room in use it says what keeps running;
+- outdoor air in Dhaka: the US AQI with its category, PM2.5 and PM10, advice, and today's AQI hour by hour
+  (Open-Meteo Air Quality), with the rooms' indoor PM2.5 beside it when sensors report it;
+- the sun and temperature now and today's hourly sun (Open-Meteo);
+- grid carbon, only from a live Electricity Maps feed (without a key it says so; no sample value is shown);
+- rooms in use and the greenest rooms today;
+- the energy, CO2 and money saved by the latest savings report, with its date.
+
+The buttons at the top right pause the animations (the choice is kept on every page) and switch the theme.
 
 ![The Eco Board](user-manual/34-eco-board.png)
 
