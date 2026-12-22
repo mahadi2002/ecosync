@@ -3,6 +3,10 @@
 Date: 2026-12-18 · Status: **approved by Mahadi on 2026-12-18; amended 2026-12-19: no live server (see below)** (G2: this CR and the design). Still to come: G3 (Oracle account, Mahadi only) and G4 (DNS switch)
 Affects: ADR-5 (static showcase site), site/PLAYBOOK.md decision 2 and the non-goals in site/PRD.md, the app's deployment, the design (Mono Yellow "grid to home" mockup)
 
+## Update, 2026-12-22: the app is live on shared hosting
+
+Since 22 December 2026 `ecosync.mahadihasantanmay.com` runs the real PHP app on cPanel shared hosting (`docs/final-report.md` ADR-6, `docs/deploy-cpanel.md`). This replaces the hosting outcome of the amendment below.
+
 ## Amendment, 2026-12-19: no live server
 
 Oracle Always Free had no capacity in the Mumbai home region (both free shapes, A1.Flex and E2.1.Micro, returned "Out of capacity"), and Mahadi decided to skip the live server instead of paying or running the app from a laptop through a tunnel. So:

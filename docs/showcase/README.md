@@ -18,7 +18,7 @@ Material for a project show, a student competition or a short IEEE-style paper a
 |---|---|
 | 204.33 kWh without rules, 173.34 kWh with rules, 30.99 kWh saved (15.2%), 20.34 kg CO2, BDT 247.92 | `docs/final-report.md` §6; `site/demo-data/extras.json`; the live site's `site/src/index.html` shows the same rounded values |
 | Exam week 25.23 kWh (11.0%), holiday 0 | `docs/final-report.md` §6 |
-| 1,087 PHPUnit tests, 3,506 assertions, 10 skipped; 93.12% lines; RuleEngine and DeviceStateMachine 100% | GitHub Actions CI run 50530338582 on commit 690dece |
+| 1,087 PHPUnit tests, 3,506 assertions, 10 skipped; 93.12% lines; RuleEngine and DeviceStateMachine 100% | GitHub Actions CI run 50530338582 on commit 489ab19, now 690dece (history rewritten 21 Dec; commit times match) |
 
 The showcase site, the report (§5.1, §5.2), the slides, the poster and the viva answers use the same CI figures.
 

@@ -114,8 +114,8 @@ Fallbacks:
 ## 3:05 to 4:10 Mahadi, Rohana, Masud: rules, alerts, savings
 
 1. **Rules** (Mahadi, 15 s). Window 1, tab 4. Each rule reads as one sentence, for example
-   "When a room is empty for at least 30 minutes, then switch the lights off." Eight rules: pause EV chargers and raise
-   the AC setpoint at high carbon, lights off in empty zones, start delayed loads at high solar.
+   "When a room is empty for at least 30 minutes, then switch the lights off." Ten rules, for example: pause EV chargers and raise
+   the AC setpoint at high carbon, lights off in empty zones, start delayed loads at high solar, keep peak grid use under the limit.
    Optional (10 s): click **Add rule** and change "When" to show the preview sentence update, then **Cancel**.
    Point back at the dashboard's Live activity: "Lights off in empty zones" switched three lights off at 04:00.
 2. **Alerts** (Rohana, 20 s). Window 1, tab 5, press F5. **14 unread**: for example "AC-302 is ON but Room 302 is
