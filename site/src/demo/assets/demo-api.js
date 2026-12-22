@@ -15,7 +15,7 @@ const Api = (() => {
   const MAX_REAL_SECONDS_PER_TICK = 5; // the engine's cap
   const SPEEDS = [1, 10, 60];
   const OVERRIDE_MINUTES = 60;
-  const USER = { id: 0, full_name: 'Demo visitor', role: 'ADMIN', status: 'ACTIVE' };
+  const USER = { id: 0, full_name: 'Demo visitor', role: 'USER', status: 'ACTIVE' };
   // SCRUM-127: the visitor's accounts, who is logged in, and the places they set up (shared by tabs, kept on reload).
   const ACCOUNTS_KEY = 'ecosync-demo-accounts';
   const SESSION_KEY = 'ecosync-demo-session';
@@ -484,7 +484,7 @@ const Api = (() => {
 
   // ---------- Accounts (SCRUM-127) ----------
   function accountUser(account) {
-    return { id: account.id, full_name: account.full_name, email: account.email, role: 'ADMIN', status: 'ACTIVE' };
+    return { id: account.id, full_name: account.full_name, email: account.email, role: 'USER', status: 'ACTIVE' };
   }
 
   // The account logged in in this browser, or null (pages then use the demo account, the login page shows its form).
