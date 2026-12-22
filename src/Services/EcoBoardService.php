@@ -168,7 +168,8 @@ final class EcoBoardService
      *
      * @param array{payload: mixed, fetched_at: string, ok: int}|null $row
      * @return array{status: string, fetched_at: string|null, observed_at: string|null, us_aqi: int|null,
-     *               pm2_5: float|null, pm10: float|null, category: array{key: string, label: string}|null}
+     *               pm2_5: float|null, pm10: float|null, category: array{key: string, label: string}|null,
+     *               hourly: list<array{hour: string, us_aqi: int, category: string}>}
      */
     public static function air(?array $row, DateTimeImmutable $now): array
     {
@@ -185,7 +186,20 @@ final class EcoBoardService
             'pm2_5' => $f['show'] ? $num('pm2_5') : null,
             'pm10' => $f['show'] ? $num('pm10') : null,
             'category' => $aqi === null ? null : self::aqiCategory($aqi),
+            'hourly' => $f['show'] ? self::hourlyAir($p['hourly'] ?? null) : [],
         ];
+    }
+
+    /** @return list<array{hour: string, us_aqi: int, category: string}> today's hourly AQI with each hour's category key */
+    private static function hourlyAir(mixed $hourly): array
+    {
+        $out = [];
+        foreach (is_array($hourly) ? $hourly : [] as $h) {
+            if (is_array($h) && is_string($h['hour'] ?? null) && is_int($h['us_aqi'] ?? null)) {
+                $out[] = ['hour' => $h['hour'], 'us_aqi' => $h['us_aqi'], 'category' => self::aqiCategory($h['us_aqi'])['key']];
+            }
+        }
+        return $out;
     }
 
     /**

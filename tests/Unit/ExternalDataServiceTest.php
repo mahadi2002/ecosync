@@ -118,6 +118,7 @@ final class ExternalDataServiceTest extends TestCase
         }
         $this->assertStringStartsWith('https://air-quality-api.open-meteo.com/v1/air-quality?', $client->calls[2][0]);
         $this->assertStringContainsString('current=us_aqi%2Cpm2_5%2Cpm10', $client->calls[2][0]);
+        $this->assertStringContainsString('hourly=us_aqi', $client->calls[2][0]);
     }
 
     public function testFailureKeepsTheLastGoodValue(): void
@@ -159,13 +160,22 @@ final class ExternalDataServiceTest extends TestCase
             'latitude' => 23.8,
             'current' => ['time' => '2026-12-17T15:00', 'interval' => 3600, 'us_aqi' => 161.6, 'pm2_5' => 74.36, 'pm10' => 101.04],
         ]);
-        $this->assertSame(['time' => '2026-12-17T15:00', 'us_aqi' => 162, 'pm2_5' => 74.4, 'pm10' => 101.0], $out);
+        $this->assertSame(['time' => '2026-12-17T15:00', 'us_aqi' => 162, 'pm2_5' => 74.4, 'pm10' => 101.0, 'hourly' => []], $out);
+    }
+
+    public function testAirKeepsTodaysHourlyAqi(): void
+    {
+        $out = ExternalDataService::normalizeAir([
+            'current' => ['us_aqi' => 150],
+            'hourly' => ['time' => ['2026-12-17T00:00', '2026-12-17T01:00', 'bad', '2026-12-17T03:00', '2026-12-17T04:00'], 'us_aqi' => [171.4, null, 160, -5, 140]],
+        ]);
+        $this->assertSame([['hour' => '00:00', 'us_aqi' => 171], ['hour' => '04:00', 'us_aqi' => 140]], $out['hourly']);
     }
 
     public function testAirAnswerWithOnlyPm25IsKept(): void
     {
         $out = ExternalDataService::normalizeAir(['current' => ['pm2_5' => 12, 'us_aqi' => null, 'pm10' => -1]]);
-        $this->assertSame(['time' => null, 'us_aqi' => null, 'pm2_5' => 12.0, 'pm10' => null], $out);
+        $this->assertSame(['time' => null, 'us_aqi' => null, 'pm2_5' => 12.0, 'pm10' => null, 'hourly' => []], $out);
     }
 
     public function testAirAnswerWithoutValuesIsRefused(): void
