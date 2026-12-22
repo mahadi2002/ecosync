@@ -50,7 +50,7 @@ final class AfterHoursServiceTest extends DatabaseTestCase
         $pdo->exec('DELETE FROM device_state_log');
         $pdo->exec("UPDATE settings SET setting_value = '30' WHERE setting_key = 'after_hours_grace_minutes'");
         $this->setTime('18:30:00');
-        $this->superAdmin = new User(1, 'EcoSync Super Admin', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
+        $this->superAdmin = new User(2, 'UIU Building', 'uiu@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00'); // CR-002: the UIU account runs the UIU Space
         $this->admin = $this->user('admin@after-hours.test');
     }
 
@@ -137,17 +137,17 @@ final class AfterHoursServiceTest extends DatabaseTestCase
         self::assertSame(0, $service->tick($this->at('18:45:00'))['raised'], 'one alert while it waits for an answer');
         $alert = $this->alerts()[0];
         self::assertSame(['Lights-301', 'PENDING', null], [$alert['device'], $alert['action_status'], $alert['deadline']], 'not marked: no deadline');
-        self::assertSame(['Lights-301'], array_column($service->pending($this->admin), 'device'));
+        self::assertSame(['Lights-301'], array_column($service->pending($this->superAdmin), 'device'));
 
-        $out = $service->answer((int) $alert['id'], 'TURN_OFF', null, $this->admin);
+        $out = $service->answer((int) $alert['id'], 'TURN_OFF', null, $this->superAdmin);
         self::assertSame('TURNED_OFF', $out['action_status']);
         self::assertSame('OFF', $this->state('Lights-301'));
         $log = $this->pdo()->query("SELECT source, user_id, to_state FROM device_state_log WHERE device_id = $light")->fetchAll();
-        self::assertSame([['source' => 'MANUAL', 'user_id' => $this->admin->id, 'to_state' => 'OFF']], $log);
+        self::assertSame([['source' => 'MANUAL', 'user_id' => $this->superAdmin->id, 'to_state' => 'OFF']], $log);
         $closed = $this->alerts()[0];
-        self::assertSame(['TURNED_OFF', $this->admin->id, 1], [$closed['action_status'], $closed['answered_by'], $closed['is_read']]);
+        self::assertSame(['TURNED_OFF', $this->superAdmin->id, 1], [$closed['action_status'], $closed['answered_by'], $closed['is_read']]);
         $feed = (new ActivityService(new ActivityRepository($this->pdo())))->feed(null, null)['items'];
-        self::assertSame('Night Manager changed Lights-301: ON to OFF', $feed[0]['text']);
+        self::assertSame('UIU Building changed Lights-301: ON to OFF', $feed[0]['text']);
 
         $this->expectException(ConflictException::class);
         $service->answer((int) $alert['id'], 'TURN_OFF', null, $this->superAdmin);
@@ -158,7 +158,7 @@ final class AfterHoursServiceTest extends DatabaseTestCase
         $this->onlyTheLightAndTheRack();
         $service = $this->service();
         $service->tick($this->at('18:30:00'));
-        $out = $service->answer((int) $this->alerts()[0]['id'], 'KEEP_ON', '21:00', $this->admin);
+        $out = $service->answer((int) $this->alerts()[0]['id'], 'KEEP_ON', '21:00', $this->superAdmin);
         self::assertSame(['KEPT_ON', self::DAY . ' 21:00:00'], [$out['action_status'], $out['keep_until']]);
 
         self::assertSame(0, $service->tick($this->at('20:59:00'))['raised'], 'kept on until 21:00');
@@ -172,7 +172,7 @@ final class AfterHoursServiceTest extends DatabaseTestCase
         $this->onlyTheLightAndTheRack();
         $service = $this->service();
         $service->tick($this->at('18:30:00'));
-        $out = $service->answer((int) $this->alerts()[0]['id'], 'KEEP_ON', 'TOMORROW', $this->admin);
+        $out = $service->answer((int) $this->alerts()[0]['id'], 'KEEP_ON', 'TOMORROW', $this->superAdmin);
         self::assertSame('2026-12-22 09:00:00', $out['keep_until'], 'when work starts again');
 
         $this->pdo()->exec("UPDATE devices SET state = 'ON' WHERE name = 'Projector-301'");
@@ -247,7 +247,7 @@ final class AfterHoursServiceTest extends DatabaseTestCase
         self::assertSame(1, $service->tick($this->at('09:00:00', '2026-12-22'))['resolved'], 'work began');
         self::assertSame(['RESOLVED', 'RESOLVED'], array_column($this->alerts(), 'action_status'));
         $this->expectException(ConflictException::class);
-        $service->answer((int) $this->alerts()[0]['id'], 'KEEP_ON', '21:00', $this->admin);
+        $service->answer((int) $this->alerts()[0]['id'], 'KEEP_ON', '21:00', $this->superAdmin);
     }
 
     public function testEachSiteUsesItsOwnHoursAndDays(): void
@@ -270,8 +270,14 @@ final class AfterHoursServiceTest extends DatabaseTestCase
         $this->service()->tick($this->at('11:00:00', '2026-12-22'));
         self::assertContains('Test Shop sign', array_column($this->alerts(), 'device'), 'Tuesday is not a shop day');
 
-        $pilot = $this->service()->siteSettings(1, $this->admin);
-        self::assertSame([false, '09:00', '18:00', 30, false], [$pilot['own_hours'], $pilot['work_start'], $pilot['work_end'], $pilot['grace_minutes'], $pilot['can_manage']]);
+        try {
+            $this->service()->siteSettings(1, $this->admin);
+            self::fail("CR-002: another User's Space is not there");
+        } catch (NotFoundException) {
+            $this->addToAssertionCount(1);
+        }
+        $pilot = $this->service()->siteSettings(1, $this->superAdmin);
+        self::assertSame([false, '09:00', '18:00', 30, true], [$pilot['own_hours'], $pilot['work_start'], $pilot['work_end'], $pilot['grace_minutes'], $pilot['can_manage']]);
     }
 
     public function testWhoMaySetHoursAndMarksAndWhatIsValid(): void
@@ -324,7 +330,7 @@ final class AfterHoursServiceTest extends DatabaseTestCase
         $id = (int) $this->alerts()[0]['id'];
         foreach ([['SNOOZE', null, 'action must be'], ['KEEP_ON', '25:00', 'until must be'], ['KEEP_ON', null, 'until must be']] as [$action, $until, $message]) {
             try {
-                $service->answer($id, $action, $until, $this->admin);
+                $service->answer($id, $action, $until, $this->superAdmin);
                 self::fail("accepted $action");
             } catch (ValidationException $e) {
                 self::assertStringContainsString($message, $e->getMessage());
@@ -332,12 +338,12 @@ final class AfterHoursServiceTest extends DatabaseTestCase
         }
         $this->pdo()->exec("INSERT INTO alerts (device_id, type, severity, message) VALUES ({$this->id('Lights-301')}, 'EMPTY_ZONE', 'INFO', 'x')");
         try {
-            $service->answer((int) $this->pdo()->lastInsertId(), 'TURN_OFF', null, $this->admin);
+            $service->answer((int) $this->pdo()->lastInsertId(), 'TURN_OFF', null, $this->superAdmin);
             self::fail('answered an empty-room alert');
         } catch (ValidationException) {
         }
         $this->expectException(NotFoundException::class);
-        $service->answer(999999, 'TURN_OFF', null, $this->admin);
+        $service->answer(999999, 'TURN_OFF', null, $this->superAdmin);
     }
 
     public function testADeviceItsScheduleWantsOnIsNotAskedAbout(): void
@@ -389,7 +395,7 @@ final class AfterHoursServiceTest extends DatabaseTestCase
         return (int) $pdo->lastInsertId();
     }
 
-    public function testOnlyThePlacesOwnerAndTheSuperAdminSeeAndAnswerItsAlerts(): void
+    public function testOnlyThePlacesOwnerSeesAndAnswersItsAlerts(): void
     {
         $this->onlyTheLightAndTheRack();
         $owner = $this->user('owner@after-hours.test');
@@ -398,9 +404,10 @@ final class AfterHoursServiceTest extends DatabaseTestCase
         $byDevice = array_column($this->alerts(), 'id', 'device');
         $shopAlert = (int) $byDevice['Test Shop sign'];
 
-        // Another staff member sees the campus alert but not the shop's, and may not answer for the shop.
-        self::assertSame(['Lights-301'], array_column($this->service()->pending($this->admin), 'device'));
-        self::assertArrayNotHasKey('created_by', $this->service()->pending($this->admin)[0], 'no internal fields in the answer');
+        // CR-002: another User sees neither the campus alert nor the shop's, and may not answer for the shop.
+        self::assertSame([], array_column($this->service()->pending($this->admin), 'device'));
+        self::assertSame(['Lights-301'], array_column($this->service()->pending($this->superAdmin), 'device'), 'the UIU account sees the campus one only');
+        self::assertArrayNotHasKey('created_by', $this->service()->pending($this->superAdmin)[0], 'no internal fields in the answer');
         try {
             $this->service()->answer($shopAlert, 'TURN_OFF', null, $this->admin);
             self::fail('another user switched off the shop sign');
@@ -408,12 +415,12 @@ final class AfterHoursServiceTest extends DatabaseTestCase
         }
         self::assertSame('ON', $this->state('Test Shop sign'));
 
-        // The owner and the Super Admin see it; the owner answers.
+        // The owner sees it and answers; the UIU account does not see it.
         self::assertContains('Test Shop sign', array_column($this->service()->pending($owner), 'device'));
-        self::assertContains('Test Shop sign', array_column($this->service()->pending($this->superAdmin), 'device'));
+        self::assertNotContains('Test Shop sign', array_column($this->service()->pending($this->superAdmin), 'device'));
         self::assertSame('KEPT_ON', $this->service()->answer($shopAlert, 'KEEP_ON', '21:00', $owner)['action_status']);
         // Campus alerts stay open to staff, as switching campus devices is.
-        self::assertSame('TURNED_OFF', $this->service()->answer((int) $byDevice['Lights-301'], 'TURN_OFF', null, $this->admin)['action_status']);
+        self::assertSame('TURNED_OFF', $this->service()->answer((int) $byDevice['Lights-301'], 'TURN_OFF', null, $this->superAdmin)['action_status']);
     }
 
     public function testMarkingADeviceAfterItsAlertCameStartsTheWaitThen(): void
