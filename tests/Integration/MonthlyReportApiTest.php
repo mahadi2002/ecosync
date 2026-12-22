@@ -53,9 +53,9 @@ final class MonthlyReportApiTest extends HttpApiTestCase
         self::assertSame(400, $this->call('GET', 'api/reports/monthly.php?month[]=2026-12')[0]);
     }
 
-    public function testAnOperatorGetsTheMonthAndTheDefaultIsTheSimulatedMonth(): void
+    public function testTheUiuAccountGetsItsMonthAndTheDefaultIsTheSimulatedMonth(): void
     {
-        $this->logIn(self::EMAIL, self::PASSWORD);
+        $this->logIn('uiu@ecosync.local', 'EcoSync@2026'); // CR-002: the readings are of UIU devices
         [$status, , $body] = $this->call('GET', 'api/reports/monthly.php?month=2026-12');
         self::assertSame(200, $status);
         self::assertTrue($body['ok']);

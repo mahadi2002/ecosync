@@ -43,7 +43,7 @@ final class DemoAccountApiTest extends HttpApiTestCase
         $rack = (int) $this->pdo()->query("SELECT id FROM devices WHERE name = 'Server Rack'")->fetchColumn();
         [$status, , $body] = $this->call('POST', "api/devices/toggle.php?id=$rack", ['state' => 'OFF'], $csrf);
         self::assertSame(403, $status, 'the safety rule holds for the demo account');
-        self::assertStringContainsString('Super Admin', $body['error']);
+        self::assertStringContainsString('owner of their Space', $body['error']);
     }
 
     public function testTheDemoCannotChangeTheFloorOrSwitchRealDevices(): void
