@@ -651,6 +651,9 @@ dialog.schedule-dialog .edit-row input[type="time"] { flex: 0 0 8.5rem; }
 @keyframes pulse-ring { from { transform: scale(1); opacity: .55; } to { transform: scale(2.8); opacity: 0; } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 
+/* Loops start only after the page has loaded (motion.js sets html.motion-ready), so they add nothing to the
+   load; then they pause off screen and in a hidden tab. */
+html:not(.motion-ready) [data-motion-loop] *, html:not(.motion-ready) [data-motion-loop] *::before, html:not(.motion-ready) [data-motion-loop] *::after { animation: none !important; }
 /* Loops pause off screen and in a hidden tab. */
 .is-offscreen, .is-offscreen *, .is-offscreen *::before, .is-offscreen *::after,
 html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { animation-play-state: paused !important; }
