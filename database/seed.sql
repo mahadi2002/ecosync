@@ -13,8 +13,9 @@ INSERT INTO users (full_name, email, password_hash, role, super_admin_flag, stat
 
 -- SCRUM-110: the UIU floor is the first site, so it is the default one. One unit per floor,
 -- named like the floor, the same as migration 012 makes on an existing database.
-INSERT INTO sites (id, name, type, created_by) VALUES
-(1, 'UIU campus', 'CAMPUS', NULL);
+-- CR-003: the pilot floor has 30 kW of panels, a 15 kWh battery and at most 6 kW from the grid in the peak hours.
+INSERT INTO sites (id, name, type, created_by, solar_kw, battery_kwh, peak_grid_limit_kw) VALUES
+(1, 'UIU campus', 'CAMPUS', NULL, 30.00, 15.00, 6.00);
 
 INSERT INTO floors (id, site_id, label, sort_order) VALUES
 (1, 1, 'Floor 0', 0),
@@ -62,9 +63,13 @@ INSERT INTO settings (setting_key, setting_value, description) VALUES
 ('comfort_hot_c',            '29',    'Comfort: cool an occupied room above this many degrees C (fans, then the AC 2 degrees higher)'),
 ('comfort_cold_c',           '18',    'Comfort: heat an occupied room below this many degrees C'),
 ('co2_high_ppm',             '1000',  'CO2 above this many ppm shows a warning: open a window'),
-('pm25_high',                '35',    'PM2.5 above this many micrograms per m3 shows a warning');
+('pm25_high',                '35',    'PM2.5 above this many micrograms per m3 shows a warning'),
+('peak_start',               '17:00', 'Start of the grid peak hours (the battery is saved for them)'),
+('peak_end',                 '23:00', 'End of the grid peak hours'),
+('peak_tariff_bdt_per_kwh',  '12',    'Electricity price in BDT per kWh in the peak hours (set it from your bill)'),
+('export_rate_bdt_per_kwh',  '6',     'What the distributor pays or credits per kWh of solar sent to the grid (set it from your agreement)');
 
--- The rules of FR-10, plus rule 5 (SCRUM-77) and comfort rules 6 to 8 (SCRUM-90). created_by is the Super Admin from this seed.
+-- The rules of FR-10, plus rule 5 (SCRUM-77), comfort rules 6 to 8 (SCRUM-90) and the solar and grid rules 9 and 10 (CR-003). created_by is the Super Admin from this seed.
 INSERT INTO rules (name, condition_key, action_key, priority, grace_minutes, enabled, created_by)
 SELECT r.name, r.condition_key, r.action_key, r.priority, r.grace_minutes, 1,
        (SELECT id FROM users WHERE super_admin_flag = 1)
@@ -78,6 +83,8 @@ FROM (
     UNION ALL SELECT 'Resume EV chargers when carbon is normal', 'CARBON_NOT_HIGH', 'RESUME_EV_CHARGERS', 6, 0
     UNION ALL SELECT 'Restore AC setpoint when carbon is normal', 'CARBON_NOT_HIGH', 'RESTORE_AC_SETPOINT', 7, 0
     UNION ALL SELECT 'AC on when an occupied room is hot', 'ZONE_OCCUPIED_AND_HOT', 'AC_ON_OCCUPIED', 8, 0
+    UNION ALL SELECT 'Keep peak grid use under the limit', 'PEAK_OVER_LIMIT', 'PAUSE_EV_AT_PEAK', 2, 0
+    UNION ALL SELECT 'Run EV chargers on surplus solar', 'SOLAR_SURPLUS', 'RUN_ON_SURPLUS_SOLAR', 9, 0
 ) AS r;
 
 -- UIU weekday comes first so it keeps id 1. Exam week and holiday: SCRUM-82, picked with

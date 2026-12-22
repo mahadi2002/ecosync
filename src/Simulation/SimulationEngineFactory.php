@@ -5,6 +5,9 @@ namespace App\Simulation;
 
 use App\AppMode;
 use App\Devices\DeviceDrivers;
+use App\Energy\EnergyRecorder;
+use App\Repositories\EnergyFlowRepository;
+use App\Services\DashboardService;
 use App\Comfort\ComfortRunner;
 use App\Repositories\AlertRepository;
 use App\Repositories\ClimateRepository;
@@ -35,6 +38,7 @@ final class SimulationEngineFactory
     public static function create(PDO $pdo, ?bool $live = null): SimulationEngine
     {
         $alerts = new AlertService(new AlertRepository($pdo), self::afterHours($pdo));
+        $energy = self::energy($pdo);
         $schedules = self::schedules($pdo);
         $comfort = self::comfort($pdo, static fn (string $now): array => $schedules->keptOnAt($now)); // comfort leaves a device a schedule keeps on alone
         $rules = self::rules(
@@ -45,6 +49,7 @@ final class SimulationEngineFactory
             true,
             // A device a schedule (SCRUM-121) or a comfort rule (SCRUM-123) keeps on: no rule switches it off.
             keptOn: static fn (string $now): array => array_merge($schedules->keptOnAt($now), $comfort->keptOnAt($now)),
+            energy: static fn (string $now): array => $energy->siteStates($now), // CR-003: the solar-surplus and peak rules
         );
         return new SimulationEngine(
             new SimulationRepository($pdo),
@@ -52,6 +57,7 @@ final class SimulationEngineFactory
             new SchedulesThenRules($schedules, $rules, $comfort),
             alerts: $alerts,
             live: $live ?? AppMode::isLive(),
+            energy: $energy,
         );
     }
 
@@ -62,6 +68,7 @@ final class SimulationEngineFactory
     /**
      * @param list<int>|null $onlyRuleIds SCRUM-83 what-if: run exactly these rules
      * @param (\Closure(string): list<int>)|null $keptOn devices a schedule keeps ON: no rule switches them OFF (SCRUM-121)
+     * @param (\Closure(string): array<int, array{zones: list<int>, surplus_covers_chargers: bool, peak_over_limit: bool}>)|null $energy CR-003
      */
     public static function rules(
         PDO $pdo,
@@ -69,6 +76,7 @@ final class SimulationEngineFactory
         bool $drive = false,
         ?array $onlyRuleIds = null,
         ?\Closure $keptOn = null,
+        ?\Closure $energy = null,
     ): RuleEngine {
         $levels = self::levels($pdo);
         return new RuleEngine(
@@ -78,6 +86,23 @@ final class SimulationEngineFactory
             $onSafetyBlocked,
             scenarioLevels: static fn (string $simTime): array => $levels->at($simTime),
             keptOn: $keptOn,
+            energy: $energy,
+        );
+    }
+
+    /**
+     * CR-003: each place's solar, battery and grid flow, recorded by the real clock. The savings
+     * replays get none, so their rules see no surplus and no peak (see RuleEngine).
+     */
+    public static function energy(PDO $pdo): EnergyRecorder
+    {
+        $settings = new SettingsRepository($pdo);
+        $dashboard = new DashboardRepository($pdo);
+        return new EnergyRecorder(
+            new EnergyFlowRepository($pdo),
+            new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'),
+            static fn (): array => $settings->all(),
+            static fn (): ?float => DashboardService::weather($dashboard->externalCache()['WEATHER']['payload'] ?? null)['solar_w_m2'],
         );
     }
 

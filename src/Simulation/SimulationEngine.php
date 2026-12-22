@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Simulation;
 
 use App\AppMode;
+use App\Energy\EnergyRecorder;
 use App\Exceptions\ConflictException;
 use App\Exceptions\ValidationException;
 use App\Repositories\SimulationRepository;
@@ -55,6 +56,8 @@ final class SimulationEngine
         private readonly bool $writeReadings = true,
         private readonly ?AlertService $alerts = null,
         private readonly bool $live = false,
+        /** CR-003: each place's solar, battery and grid flow per minute. Only the real clock records it. */
+        private readonly ?EnergyRecorder $energy = null,
     ) {
         $this->clock = $clock ?? static fn (): DateTimeImmutable => new DateTimeImmutable();
     }
@@ -214,6 +217,7 @@ final class SimulationEngine
         return $this->inTransaction(function (array $s) use ($scenarioId): array {
             $day = substr($s['sim_time'], 0, 10);
             $this->repo->clearDay("$day 00:00:00", "$day 23:59:59");
+            $this->energy?->clearDay($day);
             if ($this->alerts !== null) {
                 // The replay never passes 23:59:59, so an unanswered after-hours alert or a Keep on until a
                 // later time would outlive the reset. The savings replays (no alerts) leave them alone.
@@ -250,7 +254,7 @@ final class SimulationEngine
         // From 00:00:00 the 00:00 rows are still due; after that a row is due once
         // the clock has passed its minute.
         $events = $this->applyRows($s, $from === 0 ? -1 : intdiv($from, 60), intdiv($to, 60), $day, $sensored);
-        $this->writeMinuteReadings($from, $to, $day);
+        $this->writeMinuteReadings($from, $to, $day, $s['csv_path'] ?? null);
         $s['sim_time'] = $day . ' ' . gmdate('H:i:s', $to);
         if ($to >= self::DAY_SECONDS) {
             $s['running'] = false;
@@ -264,10 +268,12 @@ final class SimulationEngine
      * in (from, to] (minute 00:00 on the first move of the day). Reading HH:MM:00 stands for
      * that minute: kWh = SUM(watts) / 60000. A full day is 1440 minutes per device.
      */
-    private function writeMinuteReadings(int $from, int $to, string $day): void
+    private function writeMinuteReadings(int $from, int $to, string $day, ?string $csvPath = null): void
     {
         if ($this->writeReadings) {
-            $this->repo->logMinuteReadings($day, $from === 0 ? 0 : intdiv($from, 60) + 1, intdiv($to, 60));
+            $first = $from === 0 ? 0 : intdiv($from, 60) + 1;
+            $this->repo->logMinuteReadings($day, $first, intdiv($to, 60));
+            $this->energy?->record($day, $first, intdiv($to, 60), $csvPath);
         }
     }
 
