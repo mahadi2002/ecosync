@@ -135,7 +135,7 @@ final class ScheduleRunnerTest extends DatabaseTestCase
         $lamp = $this->addDevice('Test Lamp', 'LIGHTING', 1, 'ON');
         $this->schedule($lamp, '18:00', '23:00');
         $pdo->exec("UPDATE sim_state SET sim_time = '" . self::DAY . " 19:00:00' WHERE id = 1");
-        $admin = new User(1, 'Super', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-01-01 00:00:00');
+        $admin = new User(2, 'UIU Building', 'uiu@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-01-01 00:00:00');
         $out = (new DeviceToggleService(new DeviceStateRepository($pdo), new SettingsRepository($pdo)))->toggle($admin, $lamp, 'OFF');
         self::assertSame(self::DAY . ' 20:00:00', $out['override_until']);
 
@@ -245,7 +245,7 @@ final class ScheduleRunnerTest extends DatabaseTestCase
         $lamp = $this->addDevice('Test Lamp', 'LIGHTING', 1, 'OFF');
         $this->schedule($lamp, '18:00', '23:00');
         $pdo->exec("UPDATE sim_state SET sim_time = '" . self::DAY . " 12:00:00' WHERE id = 1");
-        $admin = new User(1, 'Super', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-01-01 00:00:00');
+        $admin = new User(2, 'UIU Building', 'uiu@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-01-01 00:00:00');
         (new DeviceToggleService(new DeviceStateRepository($pdo), new SettingsRepository($pdo)))->toggle($admin, $lamp, 'ON');
 
         self::assertSame([], $this->runner()->run($this->at('14:00:00')), 'after the override too: outside the window it is free');

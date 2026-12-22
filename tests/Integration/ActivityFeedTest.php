@@ -18,7 +18,7 @@ final class ActivityFeedTest extends DatabaseTestCase
         $p->exec("DELETE FROM rules WHERE name = 'Empty room off'");
         $p->exec("DELETE FROM users WHERE email = 'op@secret.example'");
         $p->exec("INSERT INTO users (full_name, email, password_hash, role, status)
-                  VALUES ('Op Erator', 'op@secret.example', 'HASHVALUE', 'ADMIN', 'ACTIVE')");
+                  VALUES ('Op Erator', 'op@secret.example', 'HASHVALUE', 'USER', 'ACTIVE')");
         $uid = (int) $p->lastInsertId();
         $p->exec("INSERT INTO rules (name, condition_key, action_key, priority) VALUES ('Empty room off', 'EMPTY', 'OFF', 5)");
         $rid = (int) $p->lastInsertId();

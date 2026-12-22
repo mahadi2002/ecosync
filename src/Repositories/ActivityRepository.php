@@ -3,13 +3,17 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Services\SpaceScope;
 use PDO;
 
-/** Read-only queries behind GET /api/activity.php (FR-15). */
+/** Read-only queries behind GET /api/activity.php (FR-15). CR-002: only the changes of devices in $scope. */
 class ActivityRepository
 {
-    public function __construct(private readonly PDO $pdo)
+    private readonly SpaceScope $scope;
+
+    public function __construct(private readonly PDO $pdo, ?SpaceScope $scope = null)
     {
+        $this->scope = $scope ?? SpaceScope::everything();
     }
 
     /**
@@ -26,9 +30,10 @@ class ActivityRepository
                     d.name AS device_name, u.full_name AS user_name, r.name AS rule_name
              FROM device_state_log l
              JOIN devices d ON d.id = l.device_id
+             JOIN zones z ON z.id = d.zone_id
              LEFT JOIN users u ON u.id = l.user_id
              LEFT JOIN rules r ON r.id = l.rule_id
-             WHERE l.id > :after
+             WHERE l.id > :after AND ' . $this->scope->sql('z.site_id') . '
              ORDER BY l.id DESC
              LIMIT :lim'
         );

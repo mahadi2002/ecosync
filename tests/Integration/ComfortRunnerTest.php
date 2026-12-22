@@ -170,7 +170,7 @@ final class ComfortRunnerTest extends DatabaseTestCase
         $fan = $this->addDevice('Test Fan-301', 'FAN', 1, 'ON');
         $this->occupied(1, 1, '08:00:00');
         $this->temperature(1, 30.0, '09:58:00');
-        $admin = new User(1, 'Super', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-01-01 00:00:00');
+        $admin = new User(2, 'UIU Building', 'uiu@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-01-01 00:00:00');
         $out = (new DeviceToggleService(new DeviceStateRepository($pdo), new SettingsRepository($pdo)))->toggle($admin, $fan, 'OFF');
         self::assertSame(self::DAY . ' 11:00:00', $out['override_until']);
 

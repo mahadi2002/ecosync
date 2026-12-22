@@ -3,10 +3,16 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+/**
+ * An account (CR-002). SUPER_ADMIN and ADMIN are account managers: they approve, deactivate and help accounts and
+ * never see a Space's data. USER is an ordinary account: it owns its own Spaces (sites.created_by) and their rooms,
+ * appliances, rules and reports. The owner of the default site (UIU campus) is the building operator.
+ */
 final class User
 {
     public const SUPER_ADMIN = 'SUPER_ADMIN';
     public const ADMIN = 'ADMIN';
+    public const USER = 'USER';
 
     public const PENDING = 'PENDING';
     public const ACTIVE = 'ACTIVE';
@@ -20,6 +26,7 @@ final class User
         public readonly string $role,
         public readonly string $status,
         public readonly string $createdAt,
+        public readonly ?string $lastLoginAt = null,
     ) {
     }
 
@@ -34,6 +41,7 @@ final class User
             $row['role'],
             $row['status'],
             $row['created_at'],
+            isset($row['last_login_at']) ? (string) $row['last_login_at'] : null,
         );
     }
 
@@ -47,10 +55,16 @@ final class User
         return $this->role === self::SUPER_ADMIN;
     }
 
+    /** The Super Admin and Admins manage accounts; they never open a Space (CR-002). */
+    public function isAccountManager(): bool
+    {
+        return $this->role === self::SUPER_ADMIN || $this->role === self::ADMIN;
+    }
+
     /**
      * What the API may show. The password hash is left out on purpose.
      *
-     * @return array<string, int|string>
+     * @return array<string, int|string|null>
      */
     public function toArray(): array
     {
@@ -61,6 +75,7 @@ final class User
             'role' => $this->role,
             'status' => $this->status,
             'created_at' => $this->createdAt,
+            'last_login_at' => $this->lastLoginAt,
         ];
     }
 }

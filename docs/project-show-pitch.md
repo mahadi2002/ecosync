@@ -27,18 +27,21 @@ The same owners as the demo video, except Rohana takes the close here so that ev
 
 ## Before you start
 
-- **Two browser windows on the laptop**, zoom 125% on the projector, plus the slides
-  (`docs/presentation/project-show.pdf`) in a third tab:
-  - **Admin window:** logged in as the Super Admin on the Dashboard.
+- **Three browser windows on the laptop**, zoom 125% on the projector, plus the slides
+  (`docs/presentation/project-show.pdf`) in a fourth tab:
+  - **UIU window:** signed in as the **UIU account** on the Dashboard. It owns the UIU campus Space, so it runs the
+    clock, the rules and the savings run (CR-002).
+  - **Admin window:** signed in as the **Super Admin** on the Account panel. It only approves accounts and answers
+    reported problems; it never sees a Space.
   - **Visitor window:** a private window on https://ecosync.mahadihasantanmay.com/signup.html.
 - **The visitor account:** made up, `Demo Visitor`, `visitor@ecosync.local`, any password that is not a real one.
   Type the name and email by hand: browser autofill puts a real person's name and email in the form. If that
   email was used in a rehearsal, use a new one (`visitor2@ecosync.local`), since each place a visitor saves stays
   in the app.
-- **The clock, about 15 minutes before:** in the Admin window **Reset** (UIU weekday), **60x**, **Play**, and
+- **The clock, about 15 minutes before:** in the UIU window **Reset** (UIU weekday), **60x**, **Play**, and
   **Pause** when the clock reads about **11:30** (about 12 minutes). Lab 4 empties at 11:30, so at 60x its lights go
   off by rule about 30 seconds after Play. **Step 15 min** gets closer if you pause too early.
-- **Reports:** click **Run savings comparison** once in the Admin window (two seconds), so the numbers are there.
+- **Reports:** click **Run savings comparison** once in the UIU window (two seconds), so the numbers are there.
 
 ## The script
 
@@ -59,7 +62,7 @@ campus floor: five zones and thirteen devices. Let me show you."
 ### 3. On the live site: sign up and the wizard (Mahadi, browser)
 
 **Do:** in the Visitor window, **Sign up** as Demo Visitor. The page says "Account created. You can log in after a
-Super Admin approves it." In the Admin window, **Users**, **Approve** on Demo Visitor. Back in the Visitor window,
+Super Admin approves it." In the Admin window (the Account panel), **Approve** on Demo Visitor under Pending approvals. Back in the Visitor window,
 **Log in** with the same email and password; the wizard opens. Then **Home**, **One room**, **Next**, `My bedroom`,
 **Next**. **Add an appliance to My bedroom**, type `fan` in Find an appliance, pick **Ceiling fan**; add another
 and pick **LED bulb**. **Next** to the Summary (0.66 kWh a day, about 158 BDT a month), **Save my place**, **Finish**.
@@ -71,12 +74,13 @@ bill."
 
 ### 4. On the live site: dashboard, a rule, savings (Masud, browser)
 
-**Do:** in the Admin window (only the Super Admin can play the clock), the Dashboard, where **My bedroom** now sits
-next to the five UIU pilot zones. **Play** at 60x from 11:30; about 30 seconds later Live activity shows "Lights off
+**Do:** in the UIU window (only the UIU account can play the clock), the Dashboard with the five UIU pilot zones.
+(The visitor's **My bedroom** is on the visitor's own dashboard only: each Space is private.) **Play** at 60x from 11:30; about 30 seconds later Live activity shows "Lights off
 in empty zones" switching Lights-Lab4 off. **Pause**. Point at the Server Rack. Then **Reports**, **Run savings
 comparison**: it replays the day in about two seconds and shows the saving split by rule.
 
-"Here is the dashboard: my room sits next to the UIU pilot, with the live load and grid carbon. I play the recorded
+"This is the UIU account, which runs the whole UIU building. My visitor's bedroom is private to that visitor, and
+even our Super Admin cannot open it. Here is the UIU dashboard, with the live load and grid carbon. I play the recorded
 weekday. When a room has been empty for thirty minutes, a rule switches its lights off, and when people come back,
 another rule switches them on again. The server rack never goes off, because no rule can touch a safety-critical
 device. Then the savings comparison: EcoSync replays the same day twice, rules off and rules on, and gives each

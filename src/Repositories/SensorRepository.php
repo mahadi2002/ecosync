@@ -3,20 +3,29 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Services\SpaceScope;
 use PDO;
 use Throwable;
 
 /** SQL for real sensors (CR-001, SCRUM-99): their keys, and the readings they send. */
 class SensorRepository
 {
-    public function __construct(private readonly PDO $pdo)
+    private readonly SpaceScope $scope;
+
+    /**
+     * CR-002: $scope keeps the key pages (find a device or room by name, list and revoke keys) to the building
+     * operator's Spaces. Without one (a sensor sending a reading, the CLI), every site.
+     */
+    public function __construct(private readonly PDO $pdo, ?SpaceScope $scope = null)
     {
+        $this->scope = $scope ?? SpaceScope::everything();
     }
 
     /** @return array{id: int, name: string, rated_watt: int}|null */
     public function deviceByName(string $name): ?array
     {
-        $stmt = $this->pdo->prepare('SELECT id, name, rated_watt FROM devices WHERE name = ?');
+        $stmt = $this->pdo->prepare('SELECT d.id, d.name, d.rated_watt FROM devices d JOIN zones z ON z.id = d.zone_id
+                                     WHERE d.name = ? AND ' . $this->scope->sql('z.site_id') . ' ORDER BY d.id LIMIT 1');
         $stmt->execute([$name]);
         $row = $stmt->fetch();
         return $row === false ? null : ['id' => (int) $row['id'], 'name' => (string) $row['name'], 'rated_watt' => (int) $row['rated_watt']];
@@ -25,7 +34,7 @@ class SensorRepository
     /** @return array{id: int, name: string}|null */
     public function zoneByName(string $name): ?array
     {
-        $stmt = $this->pdo->prepare('SELECT id, name FROM zones WHERE name = ?');
+        $stmt = $this->pdo->prepare('SELECT id, name FROM zones WHERE name = ? AND ' . $this->scope->sql('site_id') . ' ORDER BY id LIMIT 1');
         $stmt->execute([$name]);
         $row = $stmt->fetch();
         return $row === false ? null : ['id' => (int) $row['id'], 'name' => (string) $row['name']];
@@ -122,7 +131,8 @@ class SensorRepository
                     k.created_at, k.last_used_at, k.revoked_at
              FROM sensor_keys k
              LEFT JOIN devices d ON d.id = k.device_id
-             LEFT JOIN zones z ON z.id = k.zone_id
+             LEFT JOIN zones z ON z.id = COALESCE(k.zone_id, d.zone_id)
+             WHERE " . $this->scope->sql('z.site_id') . "
              ORDER BY k.revoked_at IS NOT NULL, target, k.id"
         )->fetchAll();
         return array_map(static fn (array $r): array => [
@@ -138,7 +148,10 @@ class SensorRepository
     /** True if an active key with this id was revoked now. */
     public function revokeKey(int $id, string $now): bool
     {
-        $stmt = $this->pdo->prepare('UPDATE sensor_keys SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL');
+        $stmt = $this->pdo->prepare(
+            'UPDATE sensor_keys k LEFT JOIN devices d ON d.id = k.device_id LEFT JOIN zones z ON z.id = COALESCE(k.zone_id, d.zone_id)
+             SET k.revoked_at = ? WHERE k.id = ? AND k.revoked_at IS NULL AND ' . $this->scope->sql('z.site_id')
+        );
         $stmt->execute([$now, $id]);
         return $stmt->rowCount() === 1;
     }

@@ -20,7 +20,7 @@ final class SchedulesApiTest extends HttpApiTestCase
         $pdo->exec('DELETE FROM device_schedules');
         $pdo->exec("UPDATE devices SET state = 'OFF', override_until = NULL WHERE name = 'Projector-301'");
         $pdo->exec("UPDATE sim_state SET sim_time = '2026-12-21 08:00:00', running = 0 WHERE id = 1");
-        $this->addAdmin(self::ADMIN, self::PASSWORD);
+        $this->addUser(self::ADMIN, self::PASSWORD);
         $this->startServer();
     }
 
@@ -39,7 +39,7 @@ final class SchedulesApiTest extends HttpApiTestCase
     public function testSuperAdminSchedulesADeviceAndTheTickSwitchesIt(): void
     {
         $id = $this->projector();
-        $csrf = $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
         $body = ['days' => ['MON', 'TUE', 'WED', 'THU', 'FRI'], 'on_at' => '08:10', 'off_at' => '09:00'];
 
         self::assertSame(403, $this->call('PUT', "api/schedules.php?device_id=$id", $body)[0], 'CSRF on every write');
@@ -66,7 +66,7 @@ final class SchedulesApiTest extends HttpApiTestCase
         self::assertSame(0, (int) $this->pdo()->query('SELECT COUNT(*) FROM device_schedules')->fetchColumn());
     }
 
-    public function testAnotherAdminSeesButCannotChangePilotSchedules(): void
+    public function testAnotherUserCannotChangePilotSchedules(): void
     {
         $id = $this->projector();
         $csrf = $this->logIn(self::ADMIN, self::PASSWORD);
@@ -76,7 +76,7 @@ final class SchedulesApiTest extends HttpApiTestCase
 
         [$status, , $refused] = $this->call('PUT', "api/schedules.php?device_id=$id", ['days' => ['MON'], 'on_at' => '18:00', 'off_at' => '23:00'], $csrf);
         self::assertSame(403, $status);
-        self::assertStringContainsString('Only the Super Admin', (string) $refused['error']);
+        self::assertStringContainsString('Only the owner of this Space', (string) $refused['error']);
         self::assertSame(400, $this->call('GET', 'api/schedules.php?device_id=abc')[0]);
         self::assertSame(405, $this->call('POST', 'api/schedules.php', [], $csrf)[0]);
     }

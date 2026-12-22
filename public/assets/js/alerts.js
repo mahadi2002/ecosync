@@ -2,7 +2,7 @@
 
 // Alerts page (FR-14): list, filter all/unread, mark one or all read.
 const $ = (id) => document.getElementById(id);
-const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'User' };
+const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin', USER: 'User' };
 const SEVERITY_NAMES = { INFO: 'Info', WARNING: 'Warning', CRITICAL: 'Critical' };
 // SCRUM-91: an alert that compares a device with its own normal use gets its own label
 const TYPE_LABELS = { ANOMALY: '\u26A0 Unusual use' };

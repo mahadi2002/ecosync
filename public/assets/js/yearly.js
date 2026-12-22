@@ -4,7 +4,7 @@
 // that month's monthly report, and the year's totals are the sums of the months, so this page and
 // the monthly page always agree. Rooftop solar is shown month by month and per place.
 const $ = (id) => document.getElementById(id);
-const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'User' };
+const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin', USER: 'User' };
 const SOLAR_BASIS = { measured: 'Measured by the inverter', estimated: 'Estimated from sunlight', mixed: 'Partly measured' };
 let chart = null;
 let lastReport = null; // kept so the chart can be redrawn in the other theme or for print

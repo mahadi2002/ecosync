@@ -28,9 +28,10 @@ final class ZoneAndDeviceServiceTest extends DatabaseTestCase
         return new DeviceService(new DeviceRepository($this->pdo()));
     }
 
+    /** CR-002: the UIU account, owner of the seeded rooms. */
     private function superAdmin(): User
     {
-        return new User(1, 'EcoSync Super Admin', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
+        return new User(2, 'UIU Building', 'uiu@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00');
     }
 
     public function testZoneWithDevicesCannotBeDeleted(): void

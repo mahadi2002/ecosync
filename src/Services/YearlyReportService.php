@@ -24,9 +24,10 @@ final class YearlyReportService
     ) {
     }
 
-    public static function create(): self
+    /** $scope: the Spaces the report covers (CR-002); none means every site. */
+    public static function create(?SpaceScope $scope = null): self
     {
-        return new self(MonthlyReportService::create(), new SimulationRepository(Database::connection()));
+        return new self(MonthlyReportService::create($scope), new SimulationRepository(Database::connection()));
     }
 
     /** @throws ValidationException 400 for anything but a year from 2020 to 2100 */

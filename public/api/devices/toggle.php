@@ -15,7 +15,7 @@ use App\Repositories\SettingsRepository;
 use App\Services\DeviceToggleService;
 
 Guard::method('POST');
-$user = Guard::requireLogin();
+$user = Guard::requireUserAccount(Guard::requireLogin());
 Guard::requireCsrf();
 
 $pdo = Database::connection();

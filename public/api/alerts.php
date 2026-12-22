@@ -10,13 +10,14 @@ use App\Http\Request;
 use App\Http\Response;
 use App\Repositories\AlertRepository;
 use App\Services\AlertService;
+use App\Services\SpaceScope;
 
 Guard::method('GET', 'POST');
 $user = Guard::requireLogin();
 AlertService::assertMayAccess($user);
 
 $pdo = Database::connection();
-$service = new AlertService(new AlertRepository($pdo));
+$service = new AlertService(new AlertRepository($pdo, SpaceScope::of($user, $pdo))); // CR-002: the user's own Spaces
 
 if (Request::method() === 'GET') {
     $limit = 50;

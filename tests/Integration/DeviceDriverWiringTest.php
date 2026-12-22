@@ -67,7 +67,7 @@ final class DeviceDriverWiringTest extends DatabaseTestCase
 
     private function admin(): User
     {
-        return new User(1, 'Super', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-01-01 00:00:00');
+        return new User(2, 'UIU Building', 'uiu@ecosync.local', 'x', User::USER, User::ACTIVE, '2026-01-01 00:00:00');
     }
 
     /** @return list<array<string, mixed>> */

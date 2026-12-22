@@ -17,10 +17,9 @@ use App\Schedules\SunTimes;
 /**
  * Device schedules (SCRUM-121): list, save (one per device) and delete.
  *
- * Any logged-in user sees the schedules. Only the Super Admin and the user who created the device's
- * site add, change or delete one (SiteService::canManage); the UIU pilot site has no creator, so
- * there it is the Super Admin. A safety-critical device cannot have a schedule: its off time could
- * never be carried out.
+ * CR-002: a User sees the schedules of their own Spaces, and only the owner of the device's Space adds,
+ * changes or deletes one (SiteService::canManage); in the UIU Space that is the UIU account. A
+ * safety-critical device cannot have a schedule: its off time could never be carried out.
  */
 final class ScheduleService
 {
@@ -45,14 +44,17 @@ final class ScheduleService
      */
     public function list(User $viewer, ?int $siteId = null, ?int $deviceId = null): array
     {
+        $sites = $this->sites ?? new SiteRepository();
+        $scope = $sites->scopeFor($viewer);
         if ($deviceId !== null) {
             $one = $this->schedules->findByDevice($deviceId);
             $rows = $one === null ? [] : [$one];
         } else {
             $rows = $this->schedules->all($siteId);
         }
+        $rows = array_values(array_filter($rows, static fn (array $r): bool => $scope->includes($r['site_id'] ?? null)));
         $manageable = [];
-        foreach (($this->sites ?? new SiteRepository())->sites() as $site) {
+        foreach ($sites->sites() as $site) {
             if (SiteService::canManage($viewer, $site['created_by'])) {
                 $manageable[] = $site['id'];
             }
@@ -125,7 +127,7 @@ final class ScheduleService
     {
         $device = $this->schedules->deviceAccess($deviceId) ?? throw new NotFoundException('There is no device with this id.');
         if (!SiteService::canManage($actor, $device['created_by'])) {
-            throw new ForbiddenException("Only the Super Admin and the user who created this site can change its devices' schedules.");
+            throw new ForbiddenException("Only the owner of this Space can change its devices' schedules.");
         }
         return $device;
     }
