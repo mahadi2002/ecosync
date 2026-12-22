@@ -1,6 +1,7 @@
 # Put the real EcoSync app on cPanel hosting
 
-The live site (ecosync.mahadihasantanmay.com) is a static showcase with a browser demo. This guide puts the
+The live site (ecosync.mahadihasantanmay.com) runs the real EcoSync app (PHP + MySQL) on cPanel shared hosting,
+since 22 December 2026. This guide describes how to put the
 **real app** (PHP + MySQL, real sign-up and log in, places, the set-up wizard, schedules, after-hours alerts,
 solar and the reports) on ordinary cPanel shared hosting, for example DianaHost. Devices are **simulated**:
 the scenario day plays as on the lab laptop. Real plugs over MQTT need a VPS (`site/SERVER.md`) and are not
