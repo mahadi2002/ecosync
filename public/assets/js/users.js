@@ -1,16 +1,33 @@
 'use strict';
 
+// CR-002: the account panel. The Super Admin and Admins manage accounts, never what is inside a Space.
+//   Super Admin: Admins (add by email, remove), pending approvals, every reported problem, all accounts,
+//                and the last 20 account actions of everyone.
+//   Admin:       pending approvals, the problems Users reported, User accounts, and the actions they took.
+// Every rule is checked again on the server; text from accounts and reports is shown with textContent only.
+
 const $ = (id) => document.getElementById(id);
 const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin', USER: 'User' };
-const STATUS_NAMES = { PENDING: 'Pending', ACTIVE: 'Active', INACTIVE: 'Inactive' };
-// CR-002: the Super Admin and Admins manage accounts, never what is in a Space. The table shows each account's
-// status, dates and how many Spaces and rooms it owns; never their names or contents.
-// The one action that fits each status.
+const STATUS_NAMES = { PENDING: 'Pending', ACTIVE: 'Active', INACTIVE: 'Inactive', OPEN: 'Open', RESOLVED: 'Resolved' };
+const EVENT_WORDS = {
+  APPROVE: 'approved',
+  DEACTIVATE: 'deactivated',
+  REACTIVATE: 'reactivated',
+  PROMOTE_ADMIN: 'made an Admin:',
+  DEMOTE_ADMIN: 'made a User again:',
+  REPORT_RESOLVE: 'resolved a report from',
+  REPORT_REOPEN: 'reopened a report from',
+  REPORT_REPLY: 'replied to a report from',
+};
+// The one status action that fits each status in the accounts list.
 const ACTIONS = {
   PENDING: { action: 'approve', label: 'Approve', done: 'approved' },
   ACTIVE: { action: 'deactivate', label: 'Deactivate', done: 'deactivated' },
   INACTIVE: { action: 'reactivate', label: 'Reactivate', done: 'reactivated' },
 };
+
+let me = null;
+let accounts = [];
 
 function showMessage(text, isError) {
   $('message').textContent = text;
@@ -18,7 +35,13 @@ function showMessage(text, isError) {
   $('message').hidden = text === '';
 }
 
-// textContent only, so a name such as <script> shows as plain text.
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
 function cell(content) {
   const td = document.createElement('td');
   if (content instanceof Node) td.append(content);
@@ -26,46 +49,26 @@ function cell(content) {
   return td;
 }
 
-function statusBadge(status) {
-  const badge = document.createElement('span');
-  badge.className = `badge ${status.toLowerCase()}`;
-  badge.textContent = STATUS_NAMES[status];
-  return badge;
+function badge(status) {
+  return el('span', `badge ${status.toLowerCase()}`, STATUS_NAMES[status] ?? status);
 }
 
-// CR-002, the Super Admin only: make an active User an Admin, or an Admin a User again.
-const ROLE_ACTIONS = {
-  USER: { action: 'make_admin', label: 'Make Admin', done: 'made an Admin' },
-  ADMIN: { action: 'make_user', label: 'Make User', done: 'made a User' },
-};
-
-let me = null;
-
-function actionButtons(user) {
-  if (user.role === 'SUPER_ADMIN' || user.id === me.id) return '';
-  const box = document.createElement('div');
-  box.className = 'row-actions';
-  box.append(makeButton(user, ACTIONS[user.status]));
-  if (me.role === 'SUPER_ADMIN' && ROLE_ACTIONS[user.role] && (user.role === 'ADMIN' || user.status === 'ACTIVE')) {
-    box.append(makeButton(user, ROLE_ACTIONS[user.role]));
-  }
-  return box;
+function setCount(id, n) {
+  $(id).textContent = String(n);
+  $(id).hidden = n === 0;
 }
 
-function makeButton(user, { action, label, done }) {
-  const button = document.createElement('button');
+// A button that runs a request, then reloads the panel and says what happened.
+function actionButton(label, className, ariaLabel, request, done) {
+  const button = el('button', className, label);
   button.type = 'button';
-  button.className = action === 'deactivate' ? 'danger' : 'secondary';
-  if (action === 'approve' || action === 'reactivate') button.className = '';
-  button.textContent = label;
-  button.setAttribute('aria-label', `${label} ${user.full_name}`);
+  button.setAttribute('aria-label', ariaLabel);
   button.addEventListener('click', async () => {
-    if (action === 'make_admin' && !window.confirm(`Make ${user.full_name} an Admin? Admins manage User accounts and cannot have a Space of their own.`)) return;
     button.disabled = true;
     try {
-      await Api.patch(`api/users.php?id=${user.id}`, { action });
-      await load();
-      showMessage(`${user.full_name} was ${done}.`, false);
+      await request();
+      await loadAll();
+      showMessage(done, false);
     } catch (error) {
       showMessage(error.message, true);
       button.disabled = false;
@@ -74,31 +77,181 @@ function makeButton(user, { action, label, done }) {
   return button;
 }
 
-async function load() {
-  const users = await Api.get('api/users.php');
-  const pending = users.filter((user) => user.status === 'PENDING').length;
-  $('summary').textContent = pending === 0 ? 'No accounts are waiting for approval.' : `Waiting for approval: ${pending}`;
-  $('rows').replaceChildren(...users.map((user) => {
-    const row = document.createElement('tr');
+const patchUser = (user, action) => () => Api.patch(`api/users.php?id=${user.id}`, { action });
+
+// The in-page confirm step before an Admin is added or removed.
+function confirmThen(text, run) {
+  $('confirm-text').textContent = text;
+  $('confirm-panel').hidden = false;
+  $('confirm-yes').focus();
+  const close = () => {
+    $('confirm-panel').hidden = true;
+    $('confirm-yes').onclick = null;
+    $('confirm-no').onclick = null;
+  };
+  $('confirm-yes').onclick = async () => {
+    close();
+    await run();
+  };
+  $('confirm-no').onclick = close;
+}
+
+function renderAdmins() {
+  const admins = accounts.filter((u) => u.role === 'ADMIN');
+  $('admin-rows').replaceChildren(...admins.map((user) => {
+    const remove = el('button', 'danger', 'Remove admin');
+    remove.type = 'button';
+    remove.setAttribute('aria-label', `Remove ${user.full_name} as Admin`);
+    remove.addEventListener('click', () => confirmThen(
+      `Remove ${user.full_name} (${user.email}) as Admin? They become a User again.`,
+      async () => {
+        try {
+          await patchUser(user, 'make_user')();
+          await loadAll();
+          showMessage(`${user.full_name} is a User again.`, false);
+        } catch (error) {
+          showMessage(error.message, true);
+        }
+      },
+    ));
+    const row = el('tr');
+    row.append(cell(user.full_name), cell(user.email), cell(badge(user.status)), cell(user.created_at.slice(0, 10)), cell(remove));
+    return row;
+  }));
+}
+
+function renderPending() {
+  const pending = accounts.filter((u) => u.status === 'PENDING');
+  setCount('pending-count', pending.length);
+  $('pending-empty').hidden = pending.length > 0;
+  $('pending-table').hidden = pending.length === 0;
+  $('pending-rows').replaceChildren(...pending.map((user) => {
+    const box = el('div', 'row-actions');
+    box.append(
+      actionButton('Approve', '', `Approve ${user.full_name}`, patchUser(user, 'approve'), `${user.full_name} was approved.`),
+      actionButton('Reject', 'danger', `Reject ${user.full_name}`, patchUser(user, 'reject'), `${user.full_name} was rejected.`),
+    );
+    const row = el('tr');
+    row.append(cell(user.full_name), cell(user.email), cell(user.created_at.slice(0, 10)), cell(box));
+    return row;
+  }));
+}
+
+function renderAccounts() {
+  const query = $('account-search').value.trim().toLowerCase();
+  const shown = accounts.filter((u) => query === '' || u.full_name.toLowerCase().includes(query) || u.email.toLowerCase().includes(query));
+  $('rows').replaceChildren(...shown.map((user) => {
+    let action = '';
+    if (user.role !== 'SUPER_ADMIN' && user.id !== me.id) {
+      const { action: name, label, done } = ACTIONS[user.status];
+      action = actionButton(label, name === 'deactivate' ? 'danger' : '', `${label} ${user.full_name}`, patchUser(user, name), `${user.full_name} was ${done}.`);
+    }
+    const row = el('tr');
     row.append(
       cell(user.full_name),
       cell(user.email),
-      cell(ROLE_NAMES[user.role]),
-      cell(statusBadge(user.status)),
+      cell(ROLE_NAMES[user.role] ?? user.role),
+      cell(badge(user.status)),
       cell(user.created_at.slice(0, 10)),
       cell(user.last_login_at ? user.last_login_at.slice(0, 16) : 'Never'),
       cell(String(user.spaces ?? 0)),
       cell(String(user.rooms ?? 0)),
-      cell(actionButtons(user)),
+      cell(action),
     );
     return row;
   }));
   $('table').hidden = false;
 }
 
+function reportItem(report) {
+  const item = el('div', 'card-form');
+  const head = el('p');
+  head.append(el('strong', '', report.subject), ' ', badge(report.status));
+  const meta = el('p', 'muted', `${report.user_name} (${report.user_email}), ${report.created_at.slice(0, 16)}`);
+  const message = el('p', 'report-message', report.message);
+  item.append(head, meta, message);
+  if (report.reply) item.append(el('p', 'muted', `Reply from ${report.replied_by ?? 'a manager'}: ${report.reply}`));
+
+  const label = el('label', '', 'Reply to the user (optional)');
+  const reply = el('textarea');
+  reply.id = `reply-${report.id}`;
+  label.htmlFor = reply.id;
+  reply.maxLength = 2000;
+  reply.rows = 2;
+  reply.value = report.reply ?? '';
+  const box = el('div', 'row-actions');
+  const next = report.status === 'OPEN' ? 'RESOLVED' : 'OPEN';
+  const body = () => {
+    const out = { status: next };
+    if (reply.value.trim() !== '' && reply.value.trim() !== (report.reply ?? '')) out.reply = reply.value;
+    return out;
+  };
+  box.append(
+    actionButton(next === 'RESOLVED' ? 'Mark resolved' : 'Reopen', next === 'RESOLVED' ? '' : 'secondary', `${next === 'RESOLVED' ? 'Resolve' : 'Reopen'} the report ${report.subject}`,
+      () => Api.patch(`api/problems.php?id=${report.id}`, body()), next === 'RESOLVED' ? 'The report is resolved.' : 'The report is open again.'),
+    actionButton('Send reply', 'secondary', `Send the reply to ${report.user_name}`, () => {
+      if (reply.value.trim() === '') return Promise.reject(new Error('Write a reply first.'));
+      return Api.patch(`api/problems.php?id=${report.id}`, { reply: reply.value });
+    }, 'The reply was saved. The user sees it under "Your reports".'),
+  );
+  item.append(label, reply, box);
+  return item;
+}
+
+async function loadReports() {
+  const reports = await Api.get(`api/problems.php?status=${encodeURIComponent($('report-filter').value)}`);
+  $('reports-empty').hidden = reports.length > 0;
+  $('report-list').replaceChildren(...reports.map(reportItem));
+}
+
+async function loadEvents() {
+  const events = await Api.get('api/users.php?view=events');
+  $('event-list').replaceChildren(...events.map((e) => {
+    const target = e.target ? `${e.target}${e.target_email ? ` (${e.target_email})` : ''}` : 'a removed account';
+    return el('li', 'feed-item', `${e.created_at.slice(0, 16)}: ${e.actor ?? 'A removed account'} ${EVENT_WORDS[e.action] ?? e.action} ${target}`);
+  }));
+  $('events-note').textContent = events.length === 0 ? 'No account actions yet.' : '';
+}
+
+async function loadCounts() {
+  const counts = await Api.get('api/users.php?view=counts');
+  setCount('users-count', counts.pending + counts.open_reports);
+  setCount('reports-count', counts.open_reports);
+}
+
+async function loadAll() {
+  accounts = await Api.get('api/users.php');
+  if (me.role === 'SUPER_ADMIN') renderAdmins();
+  renderPending();
+  renderAccounts();
+  await Promise.all([loadReports(), loadEvents(), loadCounts()]);
+}
+
+$('account-search').addEventListener('input', () => renderAccounts());
+$('report-filter').addEventListener('change', () => loadReports().catch((error) => showMessage(error.message, true)));
+
+$('add-admin').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const email = $('admin-email').value.trim();
+  if (email === '') {
+    showMessage('Enter the email of an active User account.', true);
+    return;
+  }
+  confirmThen(`Make the account ${email} an Admin? Admins approve User accounts and handle their reported problems, and cannot have a Space of their own.`, async () => {
+    try {
+      const user = await Api.post('api/users.php', { action: 'make_admin', email });
+      $('admin-email').value = '';
+      await loadAll();
+      showMessage(`${user.full_name} is now an Admin.`, false);
+    } catch (error) {
+      showMessage(error.message, true);
+    }
+  });
+});
+
 let mayManage = false;
 $('refresh').addEventListener('click', () => {
-  if (mayManage) load().catch((error) => showMessage(error.message, true));
+  if (mayManage) loadAll().catch((error) => showMessage(error.message, true));
 });
 
 $('logout').addEventListener('click', async () => {
@@ -115,12 +268,15 @@ $('logout').addEventListener('click', async () => {
   $('who').textContent = me.full_name;
   $('role').textContent = ROLE_NAMES[me.role];
   if (me.role !== 'SUPER_ADMIN' && me.role !== 'ADMIN') {
-    window.location.replace('dashboard.html'); // a User's place is their own Space
+    window.location.replace('problems.html'); // a User's account matters: their own reports
     return;
   }
-  $('scope-note').textContent = me.role === 'SUPER_ADMIN'
-    ? 'You manage every account: approve, deactivate or reactivate it, and make a User an Admin or back. You never see what is inside a Space.'
-    : 'You manage User accounts: approve, deactivate or reactivate them. You never see what is inside a Space.';
+  const superAdmin = me.role === 'SUPER_ADMIN';
+  $('admins-section').hidden = !superAdmin;
+  $('scope-note').textContent = superAdmin
+    ? 'You manage every account: add and remove Admins, approve or reject sign-ups, deactivate or reactivate accounts, and answer reported problems. You never see what is inside a Space.'
+    : 'You manage User accounts: approve or reject sign-ups, deactivate or reactivate Users, and answer the problems they report. You never see what is inside a Space.';
+  $('events-title').textContent = superAdmin ? 'Recent account actions' : 'Your recent account actions';
   mayManage = true;
-  await load();
+  await loadAll();
 })().catch((error) => showMessage(error.message, true));
