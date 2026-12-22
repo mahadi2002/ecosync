@@ -492,6 +492,33 @@ counted.
 
 <!-- ![The Rooftop solar part of the monthly summary](user-manual/44-monthly-solar.png) -->
 
+**Solar first, then the battery, then the grid (CR-003).** Every simulated minute EcoSync decides where a place's
+power comes from and goes to:
+
+1. The sun runs the place first.
+2. Extra sun charges the battery.
+3. When the battery is full, the rest is sold to the grid (net metering), unless the place does not export.
+4. In the **peak hours** (17:00 to 23:00 unless the settings say otherwise) the battery runs the place, so the
+   stored sun replaces the dearest grid power. Outside the peak the battery waits.
+5. The grid supplies only what is left.
+
+The dashboard's **Energy flow** card shows it live: lines carrying power move from the source to where it is used
+(yellow for solar and the battery, green for solar sold, grey for power bought), with the kW on each. Beside it:
+**Solar today**, **Covered without the grid**, **Sold to the grid** and **Bought from the grid** in kWh and BDT, the
+**Peak grid draw** against the place's limit, and the **Net grid bill today**.
+
+Two rules use it (section 3.9):
+
+- **Keep peak grid use under the limit**: in the peak hours, if the place would take more from the grid than its
+  limit (with its paused EV chargers counted back in), its EV chargers are paused until the draw fits or the peak
+  ends. While it holds, the carbon rule cannot restart them.
+- **Run EV chargers on surplus solar**: when the place's own sun is enough to run its chargers, a charger a rule
+  paused starts again, and the high-carbon rule leaves it running, because it uses the place's solar, not the grid.
+
+The prices (normal, peak, and the export rate) and the peak hours are settings: set them from your own bill and
+agreement. The UIU pilot floor has 30 kW of panels, a 15 kWh battery and a 6 kW peak limit. The savings
+comparison (section 4.9) does not include these two rules; the Energy flow card reports their effect.
+
 ### 4.9 Reports and the per-rule savings
 
 **Reports** compares the same day twice: once with no automation, and once with the rules. The difference is what the
