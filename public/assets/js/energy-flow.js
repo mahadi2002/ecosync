@@ -69,7 +69,11 @@
 
   function render(data) {
     const site = data.sites.find((s) => (s.solar_kw > 0 || s.battery_kwh > 0) && s.now !== null);
+    const was = $('energy').dataset.siteId;
     $('energy').hidden = !site;
+    $('energy').dataset.siteId = site ? String(site.site_id) : '';
+    // The Solar panel leaves out the place shown here (solar.js); it waits for this first answer.
+    if ($('energy').dataset.siteId !== was) document.dispatchEvent(new Event('ecosync:energy-shown'));
     if (!site) return;
     const n = site.now;
     const t = site.totals;
@@ -135,6 +139,7 @@
       render(await Api.get('api/energy.php'));
     } catch {
       $('energy').hidden = true; // an older server without the energy API just shows no card
+      if ($('energy').dataset.siteId !== '') { $('energy').dataset.siteId = ''; document.dispatchEvent(new Event('ecosync:energy-shown')); }
     } finally {
       loading = false;
     }

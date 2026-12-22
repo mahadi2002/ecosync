@@ -45,8 +45,13 @@ function renderStatus(status) {
     + `Weather: ${STATUS_NAMES[status.weather.status]} ${time(status.weather.fetched_at)}.`;
 }
 
+let lastLevel = null; // the advisory level last shown, to mark a change (LOW to HIGH and back)
+
 function renderBanner(banner, status, carbon) {
-  $('banner').className = `banner level-${banner.level.toLowerCase()}`; // also drops .reserving
+  const changed = lastLevel !== null && lastLevel !== banner.level;
+  lastLevel = banner.level;
+  // also drops .reserving; .level-changed pulses the level dot once when the grid's level changes
+  $('banner').className = `banner level-${banner.level.toLowerCase()}${changed ? ' level-changed' : ''}`;
   $('banner-title').textContent = banner.g_per_kwh === null ? banner.title : `${banner.title} (${banner.g_per_kwh} g CO2/kWh)`;
   // A value the scenario sets is not an API reading, so it has no fetch time (SCRUM-89).
   const stale = carbon.source === 'scenario' ? ' Set by the scenario.'
@@ -83,11 +88,12 @@ function renderKpis({ grid_carbon: carbon, weather, active_load: load, today_car
 
   // The empty text lives in the page (data-empty), so a copy of the page can word it for its own setting.
   $('kpi-saved').textContent = saved.kg === null ? 'Not yet' : `${saved.kg} kg CO2`;
+  $('kpi-saved').classList.toggle('state', saved.kg === null); // a word, not a number: calmer size
   $('kpi-saved-sub').textContent = saved.kg === null ? $('kpi-saved-sub').dataset.empty : 'Compared with automation off';
 }
 
 function deviceRow(device, zone) {
-  const row = el('li', 'device');
+  const row = el('li', switchedDevice && switchedDevice.id === device.id ? 'device just-saved' : 'device');
   const info = el('div', 'device-info');
   const name = el('span', 'device-name', device.name);
   info.append(name, el('span', 'muted', `${CATEGORY_NAMES[device.category] ?? device.category}, ${watts(device.rated_watt)}`));
@@ -137,6 +143,7 @@ let simMinute = null; // the simulated minute the figures were last loaded for
 // SCRUM-85: the 2-hour block with the most sun left today, from the solar forecast.
 function renderBestWindow(best) {
   $('kpi-window').textContent = best ? `${best.from}–${best.to}` : 'None left today';
+  $('kpi-window').classList.toggle('state', !best);
   $('kpi-window-sub').textContent = best
     ? `Most sun, about ${best.avg_w_m2} W/m²${best.source === 'scenario' ? ' (scenario)' : ''}`
     : 'No good solar window left today';
@@ -153,6 +160,24 @@ function climateLine(c) {
   return line;
 }
 
+// Motion tied to a real change: after the viewer switches a device, its row flashes once and its room's
+// load counts from the old figure to the new one. Room cards are rebuilt on every refresh, so the last
+// shown loads are kept here; nothing animates on a plain refresh.
+const shownZoneWatts = new Map();
+let switchedDevice = null; // {id, zoneId} until the refresh after the switch has drawn it
+
+function zoneLoad(zone) {
+  const span = el('span', 'zone-load', watts(zone.load_watts));
+  const before = shownZoneWatts.get(zone.id);
+  shownZoneWatts.set(zone.id, zone.load_watts);
+  if (switchedDevice && switchedDevice.zoneId === zone.id && before !== undefined && before !== zone.load_watts
+      && typeof EcoMotion !== 'undefined') {
+    span.dataset.countValue = String(before);
+    EcoMotion.countTo(span, zone.load_watts, (w) => watts(Math.round(w)), 600);
+  }
+  return span;
+}
+
 function zoneCard(zone, showFloor) {
   const card = el('article', 'zone');
   const head = el('header', 'zone-head');
@@ -162,7 +187,7 @@ function zoneCard(zone, showFloor) {
   if (showFloor) head.append(el('span', 'muted', `Floor ${zone.floor}`));
   head.append(
     el('span', `badge ${occupied ? 'active' : ''}`, occupied ? 'Occupied' : 'Empty'),
-    el('span', 'zone-load', watts(zone.load_watts)),
+    zoneLoad(zone),
   );
   // SCRUM-123: the room's temperature, CO2 and PM2.5, with a warning when the air needs changing.
   const climate = climateLine(zone.climate);
@@ -258,8 +283,10 @@ async function toggle(device, input) {
   }
   const until = changed.override_until ? ` Rules leave it alone until ${time(changed.override_until)}.` : '';
   showMessage(`${device.name} switched ${state}.${until}`, false);
+  switchedDevice = { id: device.id, zoneId: device.zone_id };
   // New state, zone load and Active Load KPI in one go.
-  refresh().catch((error) => {
+  refresh().then(() => { switchedDevice = null; }).catch((error) => {
+    switchedDevice = null;
     input.disabled = false;
     showMessage(`${device.name} switched ${state}, but the page could not refresh: ${error.message}`, true);
   });
