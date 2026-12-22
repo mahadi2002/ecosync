@@ -193,8 +193,8 @@
   0% { transform: rotate(-66deg); opacity: 0; }
   4% { opacity: 1; }
   50% { transform: rotate(22deg); opacity: 1; }
-  68% { transform: rotate(62deg); opacity: 0; }
-  100% { transform: rotate(62deg); opacity: 0; }
+  60% { transform: rotate(38deg); opacity: 0; } /* sets before it reaches the grid line */
+  100% { transform: rotate(38deg); opacity: 0; }
 }
 .ds-moon { fill: var(--text-2); opacity: 0; animation: moon 16s var(--ease-in-out) infinite; }
 @keyframes moon { 0%, 70% { opacity: 0; } 80%, 95% { opacity: .9; } 100% { opacity: 0; } }
@@ -222,9 +222,9 @@
 .fl-import .p { animation: f-import 2s linear infinite; }
 @keyframes f-sun { from { transform: translate(290px, 172px); } to { transform: translate(290px, 262px); } }
 @keyframes f-charge { 0% { transform: translate(290px, 172px); } 40% { transform: translate(290px, 270px); } 100% { transform: translate(136px, 270px); } }
-@keyframes f-export { from { transform: translate(362px, 182px); } to { transform: translate(442px, 148px); } }
+@keyframes f-export { from { transform: translate(374px, 228px); } to { transform: translate(448px, 178px); } }
 @keyframes f-discharge { from { transform: translate(136px, 270px); } to { transform: translate(282px, 270px); } }
-@keyframes f-import { from { transform: translate(442px, 148px); } to { transform: translate(362px, 182px); } }
+@keyframes f-import { from { transform: translate(448px, 178px); } to { transform: translate(374px, 228px); } }
 @keyframes ph-a { 0%, 23% { opacity: 1; } 25%, 100% { opacity: 0; } }
 @keyframes ph-b { 0%, 23% { opacity: 0; } 25%, 48% { opacity: 1; } 50%, 100% { opacity: 0; } }
 @keyframes ph-c { 0%, 48% { opacity: 0; } 50%, 73% { opacity: 1; } 75%, 100% { opacity: 0; } }
@@ -232,7 +232,7 @@
 @keyframes ph-ab { 0%, 48% { opacity: 1; } 50%, 100% { opacity: 0; } }
 .ds-lit rect { opacity: 0; animation: ds-lit 16s var(--ease-in-out) infinite; }
 @keyframes ds-lit { 0%, 45% { opacity: 0; } 52%, 92% { opacity: .9; } 98%, 100% { opacity: 0; } }
-.ds-hub { fill: var(--surface-2); stroke: var(--text-3); stroke-width: 1.5; }
+.ds-hub, .ds-meter { fill: var(--surface-2); stroke: var(--text-3); stroke-width: 1.5; }
 .ds-term { fill: var(--text-3); }
 .ds-level { fill: var(--save); transform-box: fill-box; transform-origin: center bottom; animation: ds-level 16s var(--ease-in-out) infinite; }
 @keyframes ds-level { 0%, 25% { transform: scaleY(.18); } 48%, 50% { transform: scaleY(1); } 75%, 100% { transform: scaleY(.18); } }
