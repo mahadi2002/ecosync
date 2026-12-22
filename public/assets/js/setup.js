@@ -644,7 +644,7 @@ function renderSummary() {
   $('sum-bill').textContent = `${Math.round(monthly * tariff).toLocaleString('en-US')} BDT`;
   $('sum-tariff').textContent = `at ${tariff} BDT per kWh`;
   $('save-note').hidden = options.can_save;
-  $('save-note').textContent = options.can_save ? '' : 'The demo account cannot save places. Sign up for your own account to save yours.';
+  $('save-note').textContent = options.can_save ? '' : 'The demo account cannot save places. Create your own account to save yours.';
   $('save').disabled = !options.can_save;
 }
 
