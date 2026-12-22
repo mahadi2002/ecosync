@@ -9,8 +9,6 @@ require __DIR__ . '/../../../src/bootstrap.php';
 use App\Database;
 use App\Http\Guard;
 use App\Http\Response;
-use App\Repositories\ClimateRepository;
-use App\Repositories\DashboardRepository;
 use App\Services\EcoBoardService;
 use App\Services\ExternalDataServiceFactory;
 
@@ -34,5 +32,5 @@ if (function_exists('fastcgi_finish_request')) {
 } else {
     $refresh();
 }
-$service = new EcoBoardService(new DashboardRepository($pdo), new ClimateRepository($pdo));
+$service = EcoBoardService::publicBoard($pdo); // the UIU building only (Spaces are private)
 Response::ok($service->build($now), 'public, max-age=15');

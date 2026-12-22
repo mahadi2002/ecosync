@@ -34,6 +34,32 @@ final class EcoBoardServiceTest extends DatabaseTestCase
         $this->pdo()->exec('DELETE FROM climate_readings');
     }
 
+    /** The public board is the UIU building's: a private Space's rooms, devices and power never count. */
+    public function testThePublicBoardCountsTheUiuBuildingOnly(): void
+    {
+        $pdo = $this->pdo();
+        $before = EcoBoardService::publicBoard($pdo)->build(new DateTimeImmutable('2026-12-17 10:00:00'));
+        $pdo->prepare("INSERT INTO users (full_name, email, password_hash, role, status) VALUES ('Home Owner', ?, 'x', 'USER', 'ACTIVE')")
+            ->execute(['home.owner.' . uniqid() . '@ecoboard.test']);
+        $owner = (int) $pdo->lastInsertId();
+        $pdo->prepare("INSERT INTO sites (name, type, created_by) VALUES ('Private Flat', 'HOME', ?)")->execute([$owner]);
+        $site = (int) $pdo->lastInsertId();
+        $pdo->prepare("INSERT INTO zones (site_id, name, floor, type, qr_token) VALUES (?, 'Private Room', '1', 'HOME_ROOM', ?)")
+            ->execute([$site, bin2hex(random_bytes(16))]);
+        $zone = (int) $pdo->lastInsertId();
+        $pdo->prepare("INSERT INTO devices (zone_id, name, category, rated_watt, state) VALUES (?, 'Private Heater', 'HVAC', 2000, 'ON')")->execute([$zone]);
+        try {
+            $after = EcoBoardService::publicBoard($pdo)->build(new DateTimeImmutable('2026-12-17 10:00:00'));
+            self::assertSame([$before['zones_total'], $before['devices_total'], $before['devices_on'], $before['active_load_kw']],
+                [$after['zones_total'], $after['devices_total'], $after['devices_on'], $after['active_load_kw']]);
+        } finally {
+            $pdo->exec("DELETE FROM devices WHERE zone_id = $zone");
+            $pdo->exec("DELETE FROM zones WHERE id = $zone");
+            $pdo->exec("DELETE FROM sites WHERE id = $site");
+            $pdo->exec("DELETE FROM users WHERE id = $owner");
+        }
+    }
+
     public function testShapeHasExactlyTheAllowedKeys(): void
     {
         self::assertSame(self::KEYS, array_keys($this->board()));
