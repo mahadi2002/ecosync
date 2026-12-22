@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script src="/assets/js/theme.js"></script>
+  <script src="/assets/js/motion.js"></script>
   <title>EcoSync: energy management for any building, office or home</title>
   <meta name="description" content="EcoSync is a building energy management system for electricity: it shows where power goes in each room, switches off what empty rooms do not need, and runs heavy loads when the grid is cleaner.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -18,8 +19,10 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="/assets/css/app.css?v=20261222">
-  <link rel="stylesheet" href="/assets/css/home.css?v=20261222">
+  <link rel="canonical" href="https://ecosync.mahadihasantanmay.com/">
+  <link rel="stylesheet" href="/assets/css/app.css?v=20261223">
+  <link rel="stylesheet" href="/assets/css/home.css?v=20261223">
+  <script src="/assets/js/home.js?v=20261223" defer></script>
 </head>
 <!-- The start page for visitors who are not logged in (public/index.php serves it at /). Static: no API calls. -->
 <body class="home">
@@ -33,6 +36,7 @@
       <a href="/ecoboard.html">Eco Board</a>
     </nav>
     <div class="home-actions">
+      <button type="button" class="icon-btn motion-toggle" aria-pressed="false" aria-label="Pause animations" title="Pause animations"><svg class="i-stroke i-pause" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg><svg class="i-stroke i-play" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>
       <button type="button" class="icon-btn theme-toggle" aria-label="Switch to dark theme" aria-pressed="false">
         <svg class="i-stroke i-sun" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
         <svg class="i-stroke i-moon" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -53,38 +57,86 @@
           <a class="button" href="/signup.html">Create an account</a>
           <a class="button secondary" href="/login.html">Log in</a>
         </div>
+        <p class="hero-proof">Pilot model, one recorded weekday: <strong>15% less energy</strong> (30.99 kWh, BDT 247.92 saved). <a href="/ecoboard.html">See the live Eco Board</a></p>
         <p class="hero-note">A Super Admin approves new accounts. The first place running on EcoSync is one UIU campus floor.</p>
       </div>
 
-      <figure class="scene" aria-labelledby="scene-caption">
-        <svg class="scene-art" viewBox="0 0 520 320" aria-hidden="true">
-          <g class="sun"><circle cx="440" cy="56" r="18"/><path d="M440 24v-10M440 98v-10M408 56h-10M482 56h-10M417 33l-7-7M470 86l-7-7M417 79l-7 7M470 26l-7 7"/></g>
-          <g class="pylon"><path d="M40 300 62 70l22 230M48 220h28M53 160h18M30 96h64M36 130h52"/></g>
-          <path class="wire" d="M62 84C170 120 250 150 330 170"/>
-          <path class="wire-flow" d="M62 84C170 120 250 150 330 170"/>
-          <g class="building">
-            <path d="M300 300V180l100-60 100 60v120"/>
-            <path d="M286 186l114-70 114 70"/>
+      <figure class="scene" aria-labelledby="scene-caption" data-motion-loop>
+        <!-- One drawing system for every illustration: 1.75 px structure lines, 1.25 px detail, flat fills from the
+             surface tokens for depth, yellow only for power. Moving parts animate transform or opacity only. -->
+        <svg class="art scene-art" viewBox="16 30 528 310" aria-hidden="true" focusable="false">
+          <rect class="a-ground" x="0" y="296" width="560" height="44"/>
+          <g class="a-skyline">
+            <rect x="150" y="236" width="34" height="60"/><rect x="188" y="214" width="26" height="82"/><rect x="218" y="248" width="40" height="48"/>
+            <rect x="262" y="226" width="22" height="70"/>
           </g>
-          <g class="rooms">
-            <rect class="room r1" x="322" y="196" width="34" height="26" rx="4"/>
-            <rect class="room r2" x="383" y="196" width="34" height="26" rx="4"/>
-            <rect class="room r3" x="444" y="196" width="34" height="26" rx="4"/>
-            <rect class="room r4" x="322" y="240" width="34" height="26" rx="4"/>
-            <rect class="room r5" x="383" y="240" width="34" height="26" rx="4"/>
-            <rect class="room r6" x="444" y="240" width="34" height="26" rx="4"/>
+          <g class="a-sun"><circle class="a-halo" cx="476" cy="66" r="34"/><circle class="a-disc" cx="476" cy="66" r="19"/></g>
+
+          <!-- Lattice pylon -->
+          <g class="a-pylon">
+            <path class="a-ln" d="M44 296 61 116h18l17 180M61 116l9-20 9 20"/>
+            <path class="a-ln" d="M28 126h84M38 154h64"/>
+            <path class="a-dt" d="M47.8 260 92.2 220M92.2 260 51.6 220M51.6 220 85.1 185M88.4 220 54.9 185M54.9 185 81.8 150M85.1 185 58.2 150M58.2 150 78.9 126M81.8 150 61.1 126M44 296 92.2 260M96 296 47.8 260"/>
+            <path class="a-dt" d="M30 126v8M110 126v8M40 154v8M100 154v8"/>
           </g>
-          <path class="ground" d="M0 300H520"/>
-          <g class="ev"><rect x="210" y="262" width="22" height="38" rx="4"/><path class="ev-bolt" d="M223 270l-6 10h6l-4 10"/></g>
+          <path class="a-wire" d="M110 134 Q208 184 306 152"/>
+          <path class="a-wire a-wire-2" d="M100 162 Q204 204 306 161"/>
+
+          <!-- Campus building: three floors, rooftop solar, service mast -->
+          <g class="a-bldg">
+            <rect class="a-body" x="300" y="170" width="220" height="126" rx="3"/>
+            <path class="a-dt" d="M300 213h220M300 256h220"/>
+            <path class="a-ln" d="M306 170v-22M300 148h12"/>
+            <g class="a-panels">
+              <path d="M330 170l-6-16h40l6 16z"/><path d="M382 170l-6-16h40l6 16z"/><path d="M434 170l-6-16h40l6 16z"/>
+            </g>
+            <path class="a-cells" d="M334 162h28M386 162h28M438 162h28M344 154v16M354 154v16M396 154v16M406 154v16M448 154v16M458 154v16"/>
+            <g class="a-win">
+              <rect x="318" y="180" width="34" height="22" rx="2"/><rect x="364" y="180" width="34" height="22" rx="2"/><rect x="410" y="180" width="34" height="22" rx="2"/><rect x="456" y="180" width="34" height="22" rx="2"/>
+              <rect x="318" y="223" width="34" height="22" rx="2"/><rect x="364" y="223" width="34" height="22" rx="2"/><rect x="410" y="223" width="34" height="22" rx="2"/><rect x="456" y="223" width="34" height="22" rx="2"/>
+              <rect x="318" y="266" width="34" height="22" rx="2"/><rect x="456" y="266" width="34" height="22" rx="2"/>
+            </g>
+            <g class="a-lit">
+              <rect class="l1" x="318" y="180" width="34" height="22" rx="2"/><rect class="l2" x="364" y="180" width="34" height="22" rx="2"/><rect class="l3" x="410" y="180" width="34" height="22" rx="2"/><rect class="l4" x="456" y="180" width="34" height="22" rx="2"/>
+              <rect class="l5" x="318" y="223" width="34" height="22" rx="2"/><rect class="l6" x="364" y="223" width="34" height="22" rx="2"/><rect class="l7" x="410" y="223" width="34" height="22" rx="2"/><rect class="l8" x="456" y="223" width="34" height="22" rx="2"/>
+              <rect class="l9" x="318" y="266" width="34" height="22" rx="2"/><rect class="l10" x="456" y="266" width="34" height="22" rx="2"/>
+            </g>
+            <path class="a-door" d="M392 296v-30h36v30M410 266v30"/>
+          </g>
+
+          <!-- Tree -->
+          <g class="a-tree"><path class="a-trunk" d="M282 296v-22"/><circle cx="282" cy="262" r="15"/></g>
+
+          <!-- EV charger and car -->
+          <ellipse class="a-shadow" cx="176" cy="297" rx="52" ry="3.5"/>
+          <path class="a-car" d="M128 290v-10c0-4 2-6 6-7l14-3 14-12c3-2 6-3 10-3h22c4 0 7 1 9 4l9 11 8 2c4 1 6 3 6 7v11z"/>
+          <path class="a-glass" d="M157 268l10-9c2-2 4-2 6-2h9v11zM188 257h5c3 0 5 1 6 3l6 8h-17z"/>
+          <circle class="a-wheel" cx="148" cy="291" r="8"/><circle class="a-wheel" cx="204" cy="291" r="8"/>
+          <circle class="a-hub" cx="148" cy="291" r="3"/><circle class="a-hub" cx="204" cy="291" r="3"/>
+          <rect class="a-charger" x="236" y="252" width="20" height="44" rx="4"/>
+          <rect class="a-screen" x="240" y="258" width="12" height="9" rx="1.5"/>
+          <path class="a-cable" d="M240 278c-8 12-16 14-22 6"/>
+          <path class="a-cable a-cable-on" d="M240 278c-8 12-16 14-22 6"/>
+          <circle class="a-led a-led-go" cx="246" cy="272.5" r="2.2"/>
+          <circle class="a-led a-led-wait" cx="246" cy="272.5" r="2.2"/>
+
+          <!-- Power travelling from the grid to the building (pulses move along the sagging line) -->
+          <g class="a-pulses">
+            <circle class="p p1" r="3"/><circle class="p p2" r="3"/><circle class="p p3" r="3"/>
+          </g>
+
+          <text class="a-label" x="70" y="322" text-anchor="middle">Grid</text>
+          <text class="a-label" x="190" y="322" text-anchor="middle">EV charger</text>
+          <text class="a-label" x="410" y="322" text-anchor="middle">Campus floor</text>
         </svg>
-        <p class="feed-head"><span class="live-dot" aria-hidden="true"></span>Live activity, pilot floor</p>
-        <ul class="feed" aria-label="What EcoSync did on the pilot floor's recorded weekday">
-          <li><span class="t">09:12</span> Room 302 checked in by QR code</li>
-          <li><span class="t">10:40</span> Lights off in Room 301, empty for 30 minutes</li>
-          <li><span class="t">17:00</span> Grid carbon high: the EV charger waits</li>
-          <li><span class="t">20:00</span> Carbon normal: the EV charger restarts</li>
+        <p class="feed-head">On the recorded weekday, replayed</p>
+        <ul class="feed" aria-label="What EcoSync's rules did on the pilot floor's recorded weekday">
+          <li><span class="t">08:30</span> Room 301 and Lab 4 fill: their lights come on</li>
+          <li><span class="t">12:10</span> Room 301 empty for 30 minutes: its lights go off</li>
+          <li><span class="t">17:00</span> Grid carbon high: the EV charger pauses, AC set 2 °C warmer</li>
+          <li><span class="t">23:00</span> Evening peak over: the EV charger resumes</li>
         </ul>
-        <figcaption id="scene-caption" class="sr-only">Power flows from the grid into a building; lights go out in empty rooms and an EV charger waits for a cleaner hour.</figcaption>
+        <figcaption id="scene-caption" class="sr-only">Power runs from a grid pylon to a campus building with rooftop solar; rooms light up while in use and go dark when empty; an EV charger charges a car, then waits for a cleaner hour.</figcaption>
       </figure>
     </section>
 
@@ -101,31 +153,85 @@
     <section id="how" class="how reveal-group" aria-labelledby="how-title">
       <p class="eyebrow">How it decides</p>
       <h2 id="how-title">Sense, decide, act, show. Every minute.</h2>
+      <div class="loop-wrap" data-motion-loop>
+      <div class="loop-rail" aria-hidden="true"><span class="loop-run"><span class="loop-dot"></span></span></div>
       <ol class="loop">
         <li class="step reveal"><span class="num">01</span><h3>Sense</h3><p>Grid carbon, sun and weather, watts from meters and smart plugs, and room check-ins by QR code.</p></li>
-        <li class="step reveal"><span class="num">02</span><h3>Decide</h3><p>Eight rules run in priority order. A safety-critical device is never switched off, and a manual change wins for 60 minutes.</p></li>
+        <li class="step reveal"><span class="num">02</span><h3>Decide</h3><p>Ten rules run in priority order. A safety-critical device is never switched off, and a manual change wins for 60 minutes.</p></li>
         <li class="step reveal"><span class="num">03</span><h3>Act</h3><p>Lights go off in rooms empty for 30 minutes and come back when people return. Heavy loads wait for a cleaner grid or strong sun.</p></li>
         <li class="step reveal"><span class="num">04</span><h3>Show</h3><p>The dashboard, the lobby Eco Board and the savings report show what changed and what it saved.</p></li>
       </ol>
+      </div>
     </section>
 
     <section id="solar" class="solar-sec reveal-group" aria-labelledby="solar-title">
       <p class="eyebrow">Solar and the grid</p>
       <h2 id="solar-title">Solar first. The grid only when it is needed.</h2>
       <p class="muted solar-lead">Most places that use power now make some of it. EcoSync manages both sources every minute: the sun runs the place first, extra sun charges the battery, and what is still left is sold to the grid. At the evening peak, when grid power costs most and the grid is most strained, the stored sun runs the place and the flexible loads wait.</p>
-      <div class="solar-grid">
+      <div class="solar-grid" data-motion-loop>
         <figure class="day-scene reveal" aria-labelledby="day-caption">
-          <svg viewBox="0 0 520 300" aria-hidden="true">
-            <g class="ds-sun"><circle cx="70" cy="60" r="16"/><path d="M70 30v-8M70 98v-8M40 60h-8M108 60h-8M49 39l-6-6M97 87l-6-6M49 81l-6 6M97 33l-6 6"/></g>
-            <g class="ds-pylon"><path d="M450 280 468 90l18 190M456 210h24M460 150h16M440 112h56"/></g>
-            <g class="ds-house"><path d="M200 280V180l90-62 90 62v100"/><path d="M186 186l104-74 104 74"/><path class="ds-panels" d="M238 150l30-21M262 167l30-21M286 150l26-18"/></g>
-            <g class="ds-batt"><rect x="110" y="236" width="56" height="34" rx="6"/><path d="M166 247v12"/><rect class="ds-level" x="116" y="242" width="40" height="22" rx="3"/></g>
-            <path class="ds-ground" d="M20 280H500"/>
-            <path class="ds-f f-sun" d="M86 74C150 100 210 120 250 140"/>
-            <path class="ds-f f-charge" d="M80 86C100 150 120 200 134 234"/>
-            <path class="ds-f f-export" d="M330 140C380 120 420 110 452 108"/>
-            <path class="ds-f f-discharge" d="M166 252C190 250 205 245 214 240"/>
-            <path class="ds-f f-import" d="M452 112C420 160 400 200 380 230"/>
+          <!-- One 16-second day in four phases of 4 s; the steps beside it follow the same clock. -->
+          <svg class="art ds-art" viewBox="0 0 560 320" aria-hidden="true" focusable="false">
+            <rect class="ds-sky-day" x="0" y="0" width="560" height="280" rx="14"/>
+            <rect class="ds-sky-night" x="0" y="0" width="560" height="280" rx="14"/>
+            <path class="ds-path" d="M82.7 218.2A210 210 0 0 1 403.4 120.1"/>
+            <g class="ds-arc"><circle class="a-halo" cx="280" cy="80" r="30"/><circle class="a-disc" cx="280" cy="80" r="17"/></g>
+            <path class="ds-moon" d="M438 52a15 15 0 1 0 11 26 12 12 0 1 1-11-26z"/>
+            <rect class="a-ground" x="0" y="280" width="560" height="40"/>
+
+            <g class="ds-ph-labels">
+              <text class="ds-ph ph-a" x="24" y="34">Morning · 08:00</text>
+              <text class="ds-ph ph-b" x="24" y="34">Midday · 12:30</text>
+              <text class="ds-ph ph-c" x="24" y="34">Evening peak · 18:30</text>
+              <text class="ds-ph ph-d" x="24" y="34">Night · 23:30</text>
+            </g>
+
+            <!-- Building with rooftop solar -->
+            <g class="a-bldg">
+              <rect class="a-body" x="220" y="170" width="142" height="110" rx="3"/>
+              <path class="a-dt" d="M220 224h142"/>
+              <g class="a-panels"><path d="M236 170l-6-15h36l6 15z"/><path d="M276 170l-6-15h36l6 15z"/><path d="M316 170l-6-15h36l6 15z"/></g>
+              <path class="a-cells" d="M240 162h26M280 162h26M320 162h26M248 155v15M258 155v15M288 155v15M298 155v15M328 155v15M338 155v15"/>
+              <g class="a-win"><rect x="236" y="186" width="30" height="22" rx="2"/><rect x="316" y="186" width="30" height="22" rx="2"/><rect x="236" y="240" width="30" height="22" rx="2"/><rect x="316" y="240" width="30" height="22" rx="2"/></g>
+              <g class="ds-lit"><rect x="236" y="186" width="30" height="22" rx="2"/><rect x="316" y="186" width="30" height="22" rx="2"/><rect x="236" y="240" width="30" height="22" rx="2"/><rect x="316" y="240" width="30" height="22" rx="2"/></g>
+              
+            </g>
+
+            <!-- Wires: grey when idle; a coloured copy fades in while it carries power (drawn over the walls, as conduits) -->
+            <path class="ds-wire" d="M290 170V270M136 270H290M374 228 448 178"/>
+            <path class="ds-wire-on w-sun" d="M290 170V262"/>
+            <path class="ds-wire-on w-charge" d="M290 170V270H136"/>
+            <path class="ds-wire-on w-export" d="M374 228 448 178"/>
+            <path class="ds-wire-on w-discharge" d="M136 270H282"/>
+            <path class="ds-wire-on w-import" d="M448 178 374 228"/>
+            <rect class="ds-hub" x="280" y="262" width="20" height="16" rx="3"/>
+            <rect class="ds-meter" x="362" y="220" width="12" height="16" rx="2"/>
+            <!-- Battery cabinet: its level rises with spare sun and falls through the evening peak -->
+            <g class="ds-batt">
+              <rect class="a-body" x="96" y="216" width="40" height="64" rx="6"/>
+              <rect class="ds-term" x="108" y="210" width="16" height="6" rx="1.5"/>
+              <rect class="ds-level" x="102" y="222" width="28" height="52" rx="3"/>
+            </g>
+
+            <!-- Grid pylon -->
+            <g class="a-pylon">
+              <path class="a-ln" d="M452 280 465 140h14l13 140M465 140l7-16 7 16"/>
+              <path class="a-ln" d="M440 148h64M448 172h48"/>
+              <path class="a-dt" d="M455 250 489 220M489 250 458 220M458 220 486 190M486 220 461 190M461 190 483 160M483 190 463 160"/>
+              <path class="a-ln" d="M448 172v6M496 172v6M442 148v6M502 148v6"/>
+            </g>
+
+            <!-- Pulses: each travels one wire; its group shows only in its phase -->
+            <g class="ds-flow fl-sun"><circle class="p q1" r="3.2"/><circle class="p q2" r="3.2"/></g>
+            <g class="ds-flow fl-charge"><circle class="p q1" r="3.2"/><circle class="p q2" r="3.2"/></g>
+            <g class="ds-flow fl-export"><circle class="p q1" r="3.2"/><circle class="p q2" r="3.2"/></g>
+            <g class="ds-flow fl-discharge"><circle class="p q1" r="3.2"/><circle class="p q2" r="3.2"/></g>
+            <g class="ds-flow fl-import"><circle class="p q1" r="3.2"/><circle class="p q2" r="3.2"/></g>
+
+            <text class="a-label" x="116" y="304" text-anchor="middle">Battery</text>
+            <text class="a-label" x="291" y="304" text-anchor="middle">Building</text>
+            <text class="a-label" x="472" y="304" text-anchor="middle">Grid</text>
+            <text class="a-label" x="291" y="146" text-anchor="middle">Solar</text>
           </svg>
           <figcaption id="day-caption" class="sr-only">A day of a place with solar: the sun runs the place, then charges the battery and sells the rest to the grid; at the evening peak the battery runs the place; at night the grid does.</figcaption>
         </figure>
