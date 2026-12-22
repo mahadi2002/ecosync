@@ -312,11 +312,13 @@
       lastGood = result.data;
       setStatus(true, result.data);
       $('error').hidden = true;
+      document.body.classList.remove('loading');
     } catch {
       // Keep the last figures on screen and say they may be old.
       setStatus(false, null);
       $('error').textContent = 'Cannot load the latest figures. The numbers below may be out of date. Retrying every 15 seconds.';
       $('error').hidden = false;
+      document.body.classList.remove('loading'); // show the tiles (with their dashes) even when the first try fails
     }
   }
 
