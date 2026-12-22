@@ -37,20 +37,39 @@ Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS +
    C:\xampp\mysql\bin\mysql -u root ecosync < database\seed.sql
    ```
 6. Open http://localhost/ecosync/public/ in the browser and log in with the demo account below.
-   The pages are Dashboard, Zones, Reports, Alerts, Rules and Users (Super Admin only), plus the
-   lobby screen `ecoboard.html` and the phone check-in page `checkin.html`.
+   The pages are Dashboard, Zones, Reports, Alerts, Rules, Planner and Report a problem for Users, and the
+   Account panel (`users.html`) for the Super Admin and Admins, plus the lobby screen `ecoboard.html` and the phone
+   check-in page `checkin.html`.
 
 Re-running `schema.sql` drops and recreates all tables, so it also wipes the data. Run `seed.sql` again after it.
 
-**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, the savings split per rule needs `004_savings_by_rule.sql`, real devices over MQTT (SCRUM-93) need `005_device_driver.sql`, the exam-week and holiday scenarios (SCRUM-82) need `009_scenario_days.sql`, sites, floors and units above rooms (SCRUM-110) need `012_sites_floors_units.sql`, which puts every existing room under the site "UIU campus", the household appliance categories and amps entry (SCRUM-111) need `013_appliance_categories.sql`, device schedules (SCRUM-121) need `014_device_schedules.sql`, after-hours alerts that can be answered (SCRUM-122) need `015_after_hours.sql`, room temperature, CO2 and PM2.5 with comfort rules (SCRUM-123) need `016_room_climate.sql`, "something else" places in the set-up wizard (SCRUM-120) need `017_site_type_other.sql`, rooftop solar and the yearly report (SCRUM-124) need `018_site_solar.sql`, solar first, battery, grid export and the peak limit (CR-003) need `019_solar_grid.sql`, and outdoor air quality on the Eco Board needs `020_external_cache_air.sql`. Import them in number order.
+**Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, the savings split per rule needs `004_savings_by_rule.sql`, real devices over MQTT (SCRUM-93) need `005_device_driver.sql`, the exam-week and holiday scenarios (SCRUM-82) need `009_scenario_days.sql`, sites, floors and units above rooms (SCRUM-110) need `012_sites_floors_units.sql`, which puts every existing room under the site "UIU campus", the household appliance categories and amps entry (SCRUM-111) need `013_appliance_categories.sql`, device schedules (SCRUM-121) need `014_device_schedules.sql`, after-hours alerts that can be answered (SCRUM-122) need `015_after_hours.sql`, room temperature, CO2 and PM2.5 with comfort rules (SCRUM-123) need `016_room_climate.sql`, "something else" places in the set-up wizard (SCRUM-120) need `017_site_type_other.sql`, rooftop solar and the yearly report (SCRUM-124) need `018_site_solar.sql`, solar first, battery, grid export and the peak limit (CR-003) need `019_solar_grid.sql`, outdoor air quality on the Eco Board needs `020_external_cache_air.sql`, account roles (User, Admin, Super Admin) need
+`021_account_roles.sql`, reported problems need `022_problem_reports.sql` and the account audit trail needs
+`023_account_events.sql`. Import them in number order. After 021, make your UIU account the owner of the UIU campus
+Space with `php bin/assign-space-owner.php <email>` (see "Roles" below).
 
 ### Demo login
 
-`seed.sql` creates one Super Admin for local demos:
+`seed.sql` creates two accounts for local demos (local only: never on a shared or live database):
 
-| Email | Password |
-|---|---|
-| `superadmin@ecosync.local` | `EcoSync@2026` |
+| Email | Password | Role |
+|---|---|---|
+| `superadmin@ecosync.local` | `EcoSync@2026` | Super Admin: the Account panel only |
+| `uiu@ecosync.local` | `EcoSync@2026` | User that owns the UIU campus Space: the building operator |
+
+### Roles (CR-002)
+
+| Role | Manages | Sees |
+|---|---|---|
+| Super Admin (one) | Every account: Admins (add by email, remove), approvals, deactivation, reported problems | The Account panel: accounts, their counts of Spaces and rooms, reports, recent account actions. No Space data |
+| Admin | User accounts: approve or reject, deactivate or reactivate, answer their reports | The same for Users only. No Space data |
+| User | Their own Spaces: rooms, appliances, schedules, comfort, after-hours hours | Only their own Spaces |
+| Owner of UIU campus (the UIU account) | Also the building controls: simulation clock and scenario, rules (they act on the UIU Space only), Planner what-if, savings run, sensor keys | The UIU Space |
+
+Every Space endpoint filters by owner in its query (`SpaceScope`) and answers 403 to the Super Admin and Admins.
+The public Eco Board and QR check-in stay public. The demo account (CR-001) watches and switches the UIU Space
+without owning it. On the live site the UIU account signs up like anyone else; then run once
+`php bin/assign-space-owner.php <its email>` (refuses account managers, safe to run twice).
 
 After 5 failed logins for one email, login is blocked for up to 15 minutes. To unblock it at once, run `DELETE FROM login_attempts;` in phpMyAdmin.
 
