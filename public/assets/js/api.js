@@ -69,6 +69,13 @@ const Api = (() => {
     return data;
   }
 
+  // CR-002: the rules and the what-if planner are the UIU building's, so only its operator gets their links.
+  function hideOperatorPages() {
+    const hide = () => document.querySelectorAll('.nav a[href="rules.html"], .nav a[href="planner.html"]').forEach((a) => { a.hidden = true; });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hide);
+    else hide();
+  }
+
   // CR-002: the Super Admin and Admins manage accounts only, so the Users page is their one page.
   const isAccountManager = (user) => user.role === 'SUPER_ADMIN' || user.role === 'ADMIN';
   const onUsersPage = () => /(^|\/)users(\.html)?$/.test(window.location.pathname);
@@ -85,6 +92,7 @@ const Api = (() => {
       window.location.replace('users.html');
       return new Promise(() => {});
     }
+    if (user.operator === false) hideOperatorPages();
     return user;
   }
 

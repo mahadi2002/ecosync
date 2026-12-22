@@ -8,12 +8,12 @@ use App\Http\Request;
 use App\Http\Response;
 use App\Services\RuleService;
 
-// GET: any User (CR-002: the rules act on their devices too). POST/PUT/PATCH: the building operator, the owner
-// of the UIU Space (checked in RuleService). Account managers: neither.
+// CR-002: the rules are the UIU building's (they act on the UIU Space only), so only the building operator, the
+// owner of the UIU Space, reads and changes them (writes checked again in RuleService). Everyone else: 403.
 // PATCH ?id=N takes {enabled} and/or {priority}. No DELETE: rules the log points at stay.
 Guard::method('GET', 'POST', 'PUT', 'PATCH');
 $user = Guard::requireLogin();
-Guard::requireUserAccount($user);
+Guard::requireOperator($user);
 
 $service = new RuleService();
 $method = Request::method();
