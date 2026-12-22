@@ -5,9 +5,7 @@
 //     transition off (app.css).
 //   - Loops start after the page has loaded (html.motion-ready) and run only while seen: an element marked
 //     data-motion-loop gets .is-offscreen when it leaves the screen, and html.page-hidden is set while the tab
-//     is hidden; both pause animations (app.css). Each loop plays for 5 s when it comes into view or when
-//     EcoMotion.wake() says its data changed, then rests (.is-resting), so no pause control is needed
-//     (WCAG 2.2.2).
+//     is hidden; both pause animations (app.css), so nothing animates where nobody can see it.
 //   - Scroll reveal: .reveal blocks that start below the fold wait (.reveal-wait) and rise in once when
 //     they come into view. Without this script, or in print, they are simply there.
 //   - EcoMotion.countTo(): a number counts to its value (first show) or from the old one (an update).
@@ -20,9 +18,8 @@
   var root = document.documentElement;
   var reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 
-  // The Pause button is gone (the owner's choice, 22 Dec): loops settle by themselves after REST_MS
-  // instead, which meets WCAG 2.2.2 without a control. A choice the old button saved is forgotten, so
-  // nobody stays paused without a way back.
+  // No Pause button and no time limit (the owner's choice, 22 Dec): loops run whenever they are on screen.
+  // A choice the old button saved is forgotten, so nobody stays paused without a way back.
   try { localStorage.removeItem(KEY); } catch (error) { /* storage blocked */ }
 
   function enabled() {
@@ -38,22 +35,11 @@
     root.classList.toggle('page-hidden', document.hidden);
   });
 
-  // ---------- Loops: on screen only, and for REST_MS at a time ----------
-  // A loop plays for REST_MS when it comes into view, and again when wake(el) is called (its data
-  // changed); then it rests (app.css pauses .is-resting). Moving content that stops within 5 s needs no
-  // pause control (WCAG 2.2.2).
-  var REST_MS = 5000;
-  var timers = new WeakMap();
+  // ---------- Loops: always on while on screen ----------
   var visible = new Set();
 
-  function wake(el) {
-    if (!el) return;
-    var loop = el.closest ? el.closest('[data-motion-loop]') || el : el;
-    if (!root.classList.contains('motion-ready')) return; // ready() wakes what is on screen then
-    loop.classList.remove('is-resting');
-    if (timers.has(loop)) clearTimeout(timers.get(loop));
-    timers.set(loop, window.setTimeout(function () { loop.classList.add('is-resting'); timers.delete(loop); }, REST_MS));
-  }
+  // Kept for pages that call it when their data changes; loops run all the time, so there is nothing to do.
+  function wake() {}
 
   function watchLoops() {
     var loops = document.querySelectorAll('[data-motion-loop]');

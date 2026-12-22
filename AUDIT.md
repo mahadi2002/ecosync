@@ -339,3 +339,7 @@ Just outside: P6 landing-page idle rendering (H / M), D9 and D10 figure and Eco 
 7. Live passwords posted in chat were not used by any script; local tests used the local seed account.
 8. Larger rewrites (C11 savings on a copy, X4 per-account lock, R3 demo JS removal, C6 shared `ui.js`) are left as
    proposals until after 26 Dec, as the brief asked.
+9. A4 (motion with no pause control), decided by the owner on 22 Dec: no Pause button and no time limit; looping
+   animations run whenever they are on screen. They still pause off screen and in a hidden tab, and devices set to
+   reduce motion get none. Accepted risk: WCAG 2.2.2 (Pause, Stop, Hide, Level A) is likely not met for the
+   looping illustrations.
