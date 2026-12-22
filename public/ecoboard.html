@@ -4,82 +4,156 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script src="assets/js/theme.js"></script>
+  <script src="assets/js/motion.js"></script>
   <title>Eco Board - EcoSync</title>
-  <meta name="description" content="EcoSync Eco Board: live power use, rooms in use, grid carbon and today's savings on the UIU pilot floor.">
+  <meta name="description" content="EcoSync Eco Board: the UIU pilot floor's power use now and today, where it goes, and Dhaka's outdoor air, sun and grid carbon, each with its source and time.">
+  <link rel="canonical" href="https://ecosync.mahadihasantanmay.com/ecoboard.html">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="EcoSync">
   <meta property="og:title" content="Eco Board - EcoSync">
-  <meta property="og:description" content="EcoSync Eco Board: live power use, rooms in use, grid carbon and today's savings on the UIU pilot floor.">
+  <meta property="og:description" content="The UIU pilot floor's power use now and today, and Dhaka's outdoor air, sun and grid carbon.">
   <meta property="og:url" content="https://ecosync.mahadihasantanmay.com/ecoboard.html">
   <meta property="og:image" content="https://ecosync.mahadihasantanmay.com/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261222">
-  <link rel="stylesheet" href="assets/css/ecoboard.css?v=20261222">
-  <script src="assets/js/ecoboard.js" defer></script>
+  <link rel="stylesheet" href="assets/css/app.css?v=20261223">
+  <link rel="stylesheet" href="assets/css/ecoboard.css?v=20261223">
+  <script src="assets/js/ecoboard.js?v=20261223" defer></script>
 </head>
+<!-- The public lobby screen (SCRUM-39). Answers at a glance: how much power the floor uses now and why,
+     how today went, whether the air outside is safe, and whether now is a clean, sunny time for heavy loads.
+     Every figure names its source and time. Sized to fit a 1920x1080 screen without scrolling. -->
 <body class="ecoboard">
   <main class="board">
     <header class="board-head">
-      <h1>EcoSync Eco Board</h1>
-      <p class="board-updated" id="updated" aria-live="off">Last updated: -</p>
+      <a class="board-brand" href="/" aria-label="EcoSync home"><span class="board-logo" aria-hidden="true"></span>EcoSync</a>
+      <div class="board-title">
+        <h1>Eco Board</h1>
+        <p class="board-place">UIU pilot floor, Dhaka</p>
+      </div>
+      <p class="board-status" id="status"><span class="status-dot" aria-hidden="true"></span><span id="status-text">Connecting</span></p>
+      <div class="board-actions">
       <button type="button" class="icon-btn theme-toggle" aria-label="Switch to dark theme" aria-pressed="false">
         <svg class="i-stroke i-sun" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
         <svg class="i-stroke i-moon" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       </button>
+      </div>
     </header>
 
     <p class="board-error" id="error" role="alert" hidden></p>
 
-    <section class="board-grid" aria-label="Building energy now">
-      <article class="tile tile-load">
-        <h2>Power in use</h2>
-        <p class="big"><span id="load">-</span> <span class="unit">kW</span></p>
-        <p class="sub" id="load-sub"></p>
-      </article>
-      <article class="tile">
-        <h2>Rooms in use</h2>
-        <p class="big"><span id="zones">-</span></p>
-        <p class="sub" id="zones-sub"></p>
-      </article>
-      <article class="tile">
-        <h2>Grid carbon</h2>
-        <p class="big"><span id="carbon">-</span> <span class="unit">g/kWh</span></p>
-        <p class="sub" id="carbon-sub"></p>
-      </article>
-    </section>
+    <div class="board-grid">
+      <!-- 1. Power now: how much, where it goes, and today's curve -->
+      <section class="tile t-power" aria-labelledby="power-title">
+        <h2 id="power-title">Power in use now</h2>
+        <div class="power-top">
+          <p class="big"><span id="load" data-count>-</span><span class="unit">kW</span></p>
+          <p class="sub" id="load-sub">&nbsp;</p>
+        </div>
+        <div class="split" id="split" role="img" aria-label="Where the power goes now"></div>
+        <ul class="split-legend" id="split-legend"></ul>
+        <p class="note" id="base-note" hidden></p>
+        <div class="today">
+          <p class="today-head"><span>Today</span><span class="muted" id="today-peak"></span></p>
+          <div class="spark" id="spark">
+            <svg viewBox="0 0 288 72" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <path class="spark-area" id="spark-area" d=""/>
+              <path class="spark-line" id="spark-line" d=""/>
+              <line class="spark-now" id="spark-now" x1="0" y1="0" x2="0" y2="72"/>
+            </svg>
+            <span class="spark-wipe" aria-hidden="true"></span>
+            <p class="spark-empty muted" id="spark-empty" hidden>No readings yet today</p>
+          </div>
+          <p class="axis" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></p>
+          <p class="sr-only" id="spark-desc"></p>
+        </div>
+        <p class="meta" id="power-meta">&nbsp;</p>
+      </section>
 
-    <section class="board-grid" aria-labelledby="greenest-title">
-      <article class="tile tile-green">
-        <h2 id="greenest-title">Greenest rooms today</h2>
+      <!-- 2. Outdoor air: is it safe outside, and how does inside compare -->
+      <section class="tile t-air" aria-labelledby="air-title">
+        <h2 id="air-title">Outdoor air</h2>
+        <div class="air-now" id="air-now">
+          <p class="big"><span id="aqi" data-count>-</span><span class="unit">US AQI</span></p>
+          <p class="aqi-chip" id="aqi-chip" hidden></p>
+        </div>
+        <div class="aqi-scale" id="aqi-scale" aria-hidden="true">
+          <span class="band b-good"></span><span class="band b-moderate"></span><span class="band b-sensitive"></span>
+          <span class="band b-unhealthy"></span><span class="band b-very-unhealthy"></span><span class="band b-hazardous"></span>
+          <span class="aqi-marker" id="aqi-marker"></span>
+        </div>
+        <p class="aqi-ticks" aria-hidden="true"><span>0</span><span>50</span><span>100</span><span>150</span><span>200</span><span>300</span><span>500</span></p>
+        <dl class="pairs" id="air-pairs">
+          <div><dt>PM2.5 outside</dt><dd id="pm25">-</dd></div>
+          <div><dt>PM10 outside</dt><dd id="pm10">-</dd></div>
+          <div id="indoor-row" hidden><dt>PM2.5 in the rooms</dt><dd id="pm25-in">-</dd></div>
+        </dl>
+        <p class="advice" id="air-advice">&nbsp;</p>
+        <div class="air-today" id="air-today" hidden>
+          <p class="today-head"><span>Today, hour by hour</span><span class="muted" id="air-best"></span></p>
+          <div class="aqibars" id="aqibars" aria-hidden="true"></div>
+          <p class="axis" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></p>
+        </div>
+        <p class="meta" id="air-meta">&nbsp;</p>
+      </section>
+
+      <!-- 3. Sun and temperature: is now a good time for heavy loads -->
+      <section class="tile t-sun" aria-labelledby="sun-title">
+        <h2 id="sun-title">Sun and temperature</h2>
+        <p class="mid"><span id="solar" data-count>-</span><span class="unit">W/m² sun</span></p>
+        <p class="sub" id="sun-sub">&nbsp;</p>
+        <div class="sunbars" id="sunbars" aria-hidden="true"></div>
+        <p class="axis axis-sun" aria-hidden="true"><span>06:00</span><span>12:00</span><span>18:00</span></p>
+        <p class="meta" id="sun-meta">&nbsp;</p>
+      </section>
+
+      <!-- 4. Grid carbon: is the grid clean now (only with a live feed; no sample value) -->
+      <section class="tile t-carbon" aria-labelledby="carbon-title">
+        <h2 id="carbon-title">Grid carbon</h2>
+        <div id="carbon-live" hidden>
+          <p class="mid"><span id="carbon" data-count>-</span><span class="unit">g CO2/kWh</span></p>
+          <p class="sub" id="carbon-sub">&nbsp;</p>
+        </div>
+        <div class="unavailable" id="carbon-off">
+          <svg class="cut" viewBox="0 0 64 24" aria-hidden="true" focusable="false"><path class="cut-l" d="M2 12h20m0-6v12"/><path class="cut-r" d="M42 6v12m0-6h20"/><path class="cut-spark" d="M30 5l-3 7h5l-3 7"/></svg>
+          <div>
+            <p class="sub"><strong>No live feed.</strong> <span id="carbon-why">Bangladesh grid carbon needs an Electricity Maps key; no sample value is shown.</span></p>
+            <p class="sub then">Until it returns, the carbon rules wait and devices keep running as scheduled.</p>
+          </div>
+        </div>
+        <p class="meta" id="carbon-meta">Electricity Maps</p>
+      </section>
+
+      <!-- 5. Rooms in use, and the greenest rooms today when there is enough data -->
+      <section class="tile t-rooms" aria-labelledby="rooms-title">
+        <h2 id="rooms-title">Rooms in use</h2>
+        <p class="mid"><span id="zones">-</span></p>
+        <div class="room-dots" id="room-dots" aria-hidden="true"></div>
         <ol class="greenest" id="greenest" hidden></ol>
-        <p class="greenest-empty" id="greenest-empty" hidden>Not enough data yet today</p>
-      </article>
-    </section>
+        <p class="meta" id="rooms-meta">&nbsp;</p>
+      </section>
 
-    <template id="leaf-icon">
-      <svg class="leaf-icon" width="48" height="48" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20C4 10 10 4 20 4C20 14 14 20 4 20Z"/><path class="leaf-vein" d="M5.5 18.5 14 10"/></svg>
-    </template>
+      <!-- 6. What automation saved -->
+      <section class="tile t-save" aria-labelledby="save-title">
+        <h2 id="save-title">Saved by automation</h2>
+        <p class="sub" id="save-empty" hidden>No savings report yet. It appears after the first replay with the rules off and on.</p>
+        <dl class="saves" id="saves">
+          <div><dt>Energy</dt><dd><span id="saved-kwh" data-count>-</span> <span class="unit-s">kWh</span></dd></div>
+          <div><dt>CO2</dt><dd><span id="saved-co2" data-count>-</span> <span class="unit-s">kg</span></dd></div>
+          <div><dt>Money</dt><dd><span id="saved-bdt" data-count>-</span> <span class="unit-s">BDT</span></dd></div>
+        </dl>
+        <p class="meta" id="save-meta">&nbsp;</p>
+      </section>
+    </div>
 
-    <section class="board-grid" aria-label="Savings from automation">
-      <article class="tile tile-save">
-        <h2>Energy saved</h2>
-        <p class="big"><span id="saved-kwh">-</span> <span class="unit">kWh</span></p>
-      </article>
-      <article class="tile tile-save">
-        <h2>CO2 avoided</h2>
-        <p class="big"><span id="saved-co2">-</span> <span class="unit">kg</span></p>
-      </article>
-      <article class="tile tile-save">
-        <h2>Money saved</h2>
-        <p class="big"><span id="saved-bdt">-</span> <span class="unit">BDT</span></p>
-      </article>
-    </section>
-    <p class="board-note" id="saved-note"></p>
+    <footer class="board-foot">
+      <p>Building: EcoSync meters and room check-ins. Air and weather: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0, CAMS air model). Grid carbon: Electricity Maps. Refreshes every 15 seconds.</p>
+      <p><a href="/">What is EcoSync?</a></p>
+    </footer>
   </main>
 </body>
 </html>
