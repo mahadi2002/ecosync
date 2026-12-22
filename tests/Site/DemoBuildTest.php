@@ -290,7 +290,7 @@ final class DemoBuildTest extends TestCase
     {
         $this->assertSame([], $this->build());
         $html = $this->out('demo/signup.html');
-        $this->assertStringNotContainsString('A Super Admin approves new accounts before the first login.', $html);
+        $this->assertStringNotContainsString('A Super Admin approves new accounts before the first sign-in.', $html);
         $this->assertStringContainsString('In the real app a Super Admin approves new accounts', $html);
     }
 
