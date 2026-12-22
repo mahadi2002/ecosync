@@ -1,21 +1,28 @@
 <?php
 declare(strict_types=1);
 
-// GET: building-wide totals for the lobby Eco Board (SCRUM-39). Public: no login, no session,
-// no CSRF (read only), no query parameters. Cached for 15 s, the board's refresh time.
+// GET: building-wide totals and the outside conditions for the lobby Eco Board (SCRUM-39). Public: no
+// login, no session, no CSRF (read only), no query parameters. Cached for 15 s, the board's refresh time.
 define('ECOSYNC_NO_SESSION', true);
 require __DIR__ . '/../../../src/bootstrap.php';
 
 use App\Database;
 use App\Http\Guard;
 use App\Http\Response;
+use App\Repositories\ClimateRepository;
 use App\Repositories\DashboardRepository;
 use App\Services\EcoBoardService;
+use App\Services\ExternalDataServiceFactory;
 
 Guard::method('GET');
 if ($_GET !== []) {
     Response::error(400, 'This endpoint takes no parameters');
 }
 
-$service = new EcoBoardService(new DashboardRepository(Database::connection()));
-Response::ok($service->build(new DateTimeImmutable()), 'public, max-age=15');
+$pdo = Database::connection();
+$now = new DateTimeImmutable();
+// Air, weather and carbon refresh at most every 5 minutes and retry a dead API once a minute, whoever
+// asks first (this board, the dashboard or the cron job); a failed fetch never fails the board.
+ExternalDataServiceFactory::create($pdo)->refreshIfDue($now);
+$service = new EcoBoardService(new DashboardRepository($pdo), new ClimateRepository($pdo));
+Response::ok($service->build($now), 'public, max-age=15');
