@@ -69,7 +69,7 @@
     note.hidden = !(d.zones_occupied === 0 && total > 0);
     if (!note.hidden) {
       const top = groups.slice(0, 2).map((g) => g.label.toLowerCase()).join(' and ');
-      note.textContent = `No room is in use, so this is what runs anyway: mostly ${top}. The rules switch off lights and AC in rooms empty for 30 minutes.`;
+      note.textContent = `No room is in use, so this is what runs anyway: mostly ${top}. The rules switch off the lights in rooms empty for 30 minutes.`;
     }
 
     renderSpark(Array.isArray(d.load_today) ? d.load_today : [], d.building_time);
