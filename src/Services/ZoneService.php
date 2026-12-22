@@ -56,6 +56,11 @@ final class ZoneService
             $zone['site_is_default'] = (bool) ($site['is_default'] ?? false);
             $zone['can_manage'] = $viewer->isSuperAdmin()
                 || ($site !== null && ($site['is_default'] || SiteService::canManage($viewer, $site['created_by'])));
+            // Audit M1: the QR token marks the room occupied or empty without a login, so only the
+            // Super Admin and the place's creator get it (the pilot floor's codes are the Super Admin's).
+            if (!$viewer->isSuperAdmin() && ($site === null || !SiteService::canManage($viewer, $site['created_by']))) {
+                $zone['qr_token'] = null;
+            }
             return $zone;
         }, $zones);
     }
