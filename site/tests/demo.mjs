@@ -314,7 +314,7 @@ try {
   await me.getByRole('button', { name: 'Turn off Lights-301' }).click();
   await me.waitForFunction(() => document.querySelector('[aria-label="Lights-301 power"]')?.checked === false, null, { timeout: 5000 });
   check(true, 'Turn off switches the device off');
-  await me.getByRole('button', { name: 'Keep AC-Lab4 on until working hours start again' }).click();
+  await me.getByRole('button', { name: 'Until tomorrow: keep AC-Lab4 on until working hours start again' }).click();
   await me.waitForFunction(() => !document.getElementById('after-hours-list')?.textContent.includes('AC-Lab4'), null, { timeout: 5000 });
   check(await me.locator('[aria-label="AC-Lab4 power"]').isChecked(), 'Keep on leaves the device on and closes its alert');
 

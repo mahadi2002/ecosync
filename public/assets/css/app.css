@@ -821,3 +821,111 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 /* CR-002: reported problems keep their line breaks; long words wrap. */
 .report-message { white-space: pre-wrap; overflow-wrap: anywhere; }
 #confirm-panel { border-color: var(--mid); }
+
+/* ---------- Visual pass (24 Dec 2026) ----------
+   Shared fixes made once here: type tracking by size, one content width, the status strip (after-hours bar
+   and grid-carbon line), KPI tiles that hold words as well as numbers, quieter tables and row buttons,
+   empty states, checkboxes, and the small state-tied motions (all transform/opacity; reduced motion: off). */
+
+/* Tracking: tight only on large headings; small headings and labels keep their letter shapes. */
+h2 { letter-spacing: -0.015em; }
+h3, h4 { letter-spacing: -0.01em; }
+.page > h1 { margin-bottom: 6px; font-size: clamp(1.625rem, 2.2vw, 2rem); letter-spacing: -0.03em; }
+
+/* One content width for every app page, the landing page's 1120 px. */
+.page { max-width: 1120px; }
+
+/* Status strip: the after-hours bar is one line ("N devices still on after working hours · Review"); its list,
+   with Turn off and Keep on, opens under it. On the Alerts page it starts open. */
+.after-hours-banner { margin: 0 0 16px; padding: 6px 6px 6px 16px; border: 1px solid color-mix(in srgb, var(--mid) 40%, transparent); border-radius: 26px; background: var(--mid-soft); }
+.after-hours-banner.open { padding-bottom: 12px; }
+.after-hours-head { flex-wrap: nowrap; gap: 10px; }
+.after-hours-head h2 { display: flex; align-items: center; gap: 10px; min-width: 0; font-family: "Inter", system-ui, sans-serif; font-size: .9375rem; font-weight: 600; letter-spacing: 0; }
+.after-hours-head h2::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--mid); }
+.after-hours-tools { flex-wrap: nowrap; }
+.after-hours-toggle { padding: 6px 16px; font-size: .875rem; white-space: nowrap; }
+.after-hours-list { margin-right: 10px; }
+.after-hours-perm { margin: 10px 0 0; }
+@media (max-width: 480px) { .after-hours-head h2 { font-size: .875rem; } }
+
+/* The grid-carbon advisory: a calm line with a coloured dot, not a full-colour box; the colour still says the level. */
+.banner { align-items: baseline; gap: 2px 10px; margin-top: 16px; padding: 10px 16px 10px 36px; position: relative; border-width: 1px; border-radius: 16px; }
+.banner::before { content: ""; position: absolute; left: 16px; top: 17px; width: 10px; height: 10px; border-radius: 50%; background: var(--text-3); }
+.banner.level-high, .banner.level-medium, .banner.level-low { background: var(--surface); }
+.banner.level-high { border-color: color-mix(in srgb, var(--high) 45%, transparent); }
+.banner.level-medium { border-color: color-mix(in srgb, var(--mid) 45%, transparent); }
+.banner.level-low { border-color: color-mix(in srgb, var(--low) 45%, transparent); }
+.banner.level-high::before { background: var(--high); } .banner.level-medium::before { background: var(--mid); } .banner.level-low::before { background: var(--low); }
+.banner #banner-message { color: var(--text-2); }
+/* A change of level (LOW to HIGH and back) pulses the dot once (dashboard.js adds .level-changed). */
+.banner.level-changed::after { content: ""; position: absolute; left: 16px; top: 17px; width: 10px; height: 10px; border-radius: 50%; background: inherit; opacity: 0; animation: pulse-ring 900ms var(--ease-out) 1; }
+.banner.level-high.level-changed::after { background: var(--high); } .banner.level-medium.level-changed::after { background: var(--mid); } .banner.level-low.level-changed::after { background: var(--low); }
+
+/* KPI tiles: a row shares one height; a word state ("Not yet", "None left today") uses a calmer size than a number. */
+.kpi { display: flex; flex-direction: column; }
+.kpi .value.state { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.35; }
+@media (max-width: 560px) {
+  .kpi .value:not(.state) { font-size: clamp(1.0625rem, 5vw, 1.25rem); white-space: nowrap; }
+}
+
+/* Tables: Inter numbers (mono is for times and codes), quiet headers, actions on one line, a row tint under the pointer. */
+th { font-size: .8125rem; font-weight: 600; }
+td.num, th.num { font-family: "Inter", system-ui, sans-serif; }
+td:has(> button), td:has(> a.button) { white-space: nowrap; }
+td > button + button, td > a.button + button, td > button + a.button { margin-left: 4px; }
+td button, td a.button { min-height: 32px; padding: 4px 12px; font-size: .8125rem; }
+td.zero { color: var(--text-3); }
+tr.idle td { color: var(--text-2); }
+@media (hover: hover) and (pointer: fine) {
+  tbody tr:not(.zone-group):hover > td { background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
+}
+@media (max-width: 560px) {
+  table.stack td:has(> button) { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; white-space: normal; }
+  table.stack td > button + button { margin-left: 0; }
+}
+
+/* A text button for secondary row actions (Edit on rule cards). */
+button.link-like { min-height: 32px; padding: 4px 10px; border: 0; border-radius: 999px; background: transparent; color: var(--text); font-size: .875rem; font-weight: 600; text-decoration: underline; text-decoration-color: var(--primary); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+button.link-like:hover { background: var(--surface-2); color: var(--text); border-color: transparent; }
+
+/* Empty states: one line of what is missing and the next step, in a dashed box. */
+.empty-state { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 16px 0 0; padding: 16px 20px; border: 1px dashed var(--border-strong); border-radius: 18px; background: var(--surface); color: var(--text-2); }
+.empty-state p { margin: 0; }
+
+/* Checkboxes and radios: 18 px and in the brand colour (the ON/OFF switch keeps its own full-size input). */
+input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; accent-color: var(--primary-hover); }
+label.switch input { width: 100%; height: 100%; }
+
+/* Brand on the standalone pages (check-in, 404), as on every other page. */
+.card-brand { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-weight: 800; text-decoration: none; }
+.card-brand::before {
+  content: ""; flex: none; width: 24px; height: 24px; border-radius: 7px;
+  background: var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2318181B' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19c8 0 14-6 14-14-8 0-14 6-14 14z'/%3E%3Cpath d='M5 19l7-7'/%3E%3C/svg%3E") center / 15px no-repeat;
+}
+
+/* State-tied motion */
+/* A value that just changed (a device switched): its figure counts and a soft flash confirms it. */
+@keyframes flash-soft { from { opacity: .9; } to { opacity: 0; } }
+.just-saved { position: relative; }
+.just-saved::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--save-soft); opacity: 0; pointer-events: none; animation: flash-soft 900ms var(--ease-out) 1; }
+td.just-saved::after, tr.just-saved > td::after { border-radius: 0; }
+/* A new alert slides in at the top (alerts.js marks only ids it has not shown before). */
+.alert-row.is-new { animation: slide-in var(--dur-ui) var(--ease-out) both; }
+/* The nav badge ticks when the unread count changes. */
+@keyframes badge-tick { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
+.badge.count.ticked { animation: badge-tick 360ms var(--ease-out) 1; }
+
+/* Dashboard: the simulation card on a phone is three tidy rows (clock; kind of day and Play; speeds, Step,
+   Reset), and Live activity names where the rest is. */
+@media (max-width: 560px) {
+  .sim { gap: 12px; }
+  .sim-clock, .sim-controls { flex-basis: 100%; }
+  .sim-controls .sim-scenario { flex: 1 1 calc(100% - 112px); min-width: 0; }
+  .sim-controls #sim-play { flex: none; }
+  .sim-speeds { order: 3; }
+  .sim-controls #sim-step { order: 4; padding: 6px 14px; font-size: .875rem; }
+  .sim-controls #sim-reset { order: 5; padding: 6px 14px; font-size: .875rem; }
+}
+.feed .panel-head { margin-bottom: 0; }
+.feed .panel-head h2 { margin: 0; margin-right: auto; }
+.feed-more { font-size: .875rem; font-weight: 600; }

@@ -5,8 +5,9 @@
 // SCRUM-122: also shows the unanswered after-hours alerts as a banner at the top of the page, with
 // Turn off and Keep on, and sends a browser notification for a new one while the page is open (once
 // the user allows it). After an answer it fires "ecosync:after-hours-answered" so the page reloads.
-// The banner is one line with a Show button, so many alerts never push the page down; the list is open
-// on the Alerts page, and the choice to show or hide it is kept for the browser tab.
+// The banner is one slim line ("N devices still on after working hours · Review"), so many alerts never push
+// the page down; Review opens the list with Turn off and Keep on. The list is open on the Alerts page, and the
+// choice to show or hide it is kept for the browser tab.
 const NavAlerts = (() => {
   const POLL_MS = 60 * 1000;
   const NOTIFIED_KEY = 'ecosync-after-hours-notified';
@@ -22,6 +23,13 @@ const NavAlerts = (() => {
   function set(count) {
     const badge = document.getElementById('alerts-count');
     if (!badge) return;
+    // The badge ticks once when the count changes after the first fill (motion: a real new alert).
+    if (badge.dataset.count !== undefined && badge.dataset.count !== String(count) && count > 0) {
+      badge.classList.remove('ticked');
+      void badge.offsetWidth;
+      badge.classList.add('ticked');
+    }
+    badge.dataset.count = String(count);
     badge.textContent = String(count);
     badge.hidden = count === 0;
     badge.setAttribute('aria-label', `${count} unread`);
@@ -81,7 +89,7 @@ const NavAlerts = (() => {
     status.setAttribute('role', 'alert');
     const off = node('button', '', 'Turn off');
     off.type = 'button';
-    off.setAttribute('aria-label', `Turn off ${item.device}`);
+    off.setAttribute('aria-label', `Turn off ${item.device}`); // starts with the visible words (WCAG 2.5.3)
     const timeId = `keep-until-${item.id}`;
     const label = node('label', 'after-hours-until', 'Keep on until');
     label.htmlFor = timeId;
@@ -91,10 +99,10 @@ const NavAlerts = (() => {
     time.value = item.sim_time ? laterThan(item.sim_time, 2) : '21:00';
     const keep = node('button', 'secondary', 'Keep on');
     keep.type = 'button';
-    keep.setAttribute('aria-label', `Keep ${item.device} on until the chosen time`);
+    keep.setAttribute('aria-label', `Keep on: ${item.device}, until the chosen time`);
     const tomorrow = node('button', 'secondary', 'Until tomorrow');
     tomorrow.type = 'button';
-    tomorrow.setAttribute('aria-label', `Keep ${item.device} on until working hours start again`);
+    tomorrow.setAttribute('aria-label', `Until tomorrow: keep ${item.device} on until working hours start again`);
     const buttons = [off, keep, tomorrow];
     off.addEventListener('click', () => answer(item, { action: 'TURN_OFF' }, buttons, status));
     keep.addEventListener('click', () => {
@@ -144,7 +152,7 @@ const NavAlerts = (() => {
     const same = box.dataset.ids === items.map((i) => i.id).join(',');
     if (!same) {
       const head = node('div', 'after-hours-head');
-      head.append(node('h2', '', items.length === 1 ? 'A device is still on after working hours' : `${items.length} devices are still on after working hours`));
+      head.append(node('h2', '', items.length === 1 ? '1 device still on after working hours' : `${items.length} devices still on after working hours`));
       const list = node('ul', 'after-hours-list');
       list.id = 'after-hours-list';
       list.append(...items.map(itemNode));
@@ -153,8 +161,9 @@ const NavAlerts = (() => {
       toggle.setAttribute('aria-controls', list.id);
       const show = (open) => {
         list.hidden = !open;
+        box.classList.toggle('open', open);
         toggle.setAttribute('aria-expanded', String(open));
-        toggle.textContent = open ? 'Hide' : (items.length === 1 ? 'Show it' : 'Show them');
+        toggle.textContent = open ? 'Hide' : 'Review';
       };
       toggle.addEventListener('click', () => {
         const open = list.hidden;
@@ -164,9 +173,14 @@ const NavAlerts = (() => {
       show(isOpen());
       const tools = node('div', 'after-hours-tools');
       tools.append(toggle);
-      const ask = permissionButton();
-      if (ask) tools.append(ask);
       head.append(tools);
+      // The offer of a browser notification lives inside the list, so the bar stays one line.
+      const ask = permissionButton();
+      if (ask) {
+        const perm = node('li', 'after-hours-perm');
+        perm.append(ask);
+        list.append(perm);
+      }
       box.replaceChildren(head, list);
       box.dataset.ids = items.map((i) => i.id).join(',');
     }
