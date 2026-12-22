@@ -78,7 +78,7 @@ function totalRow(label, cells) {
 
 function renderMonths(report) {
   $('month-rows').replaceChildren(...report.months.map((m) => {
-    const row = el('tr');
+    const row = el('tr', m.kwh === 0 ? 'idle' : ''); // a month with no use is muted, so the months that count stand out
     row.append(
       el('td', '', monthName(m.month)),
       cell('num', fmt(m.kwh, 3), 'kWh'),

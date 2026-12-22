@@ -622,10 +622,10 @@ details.help p { margin: 8px 0 0; }
   .steps li[aria-current="step"] .step-name { display: inline; }
 }
 
-/* Monthly report on a phone: days with no energy are left out of the day table, which the chart
-   above covers, and a note says how many. Wider screens and print list every day. */
+/* Monthly report on screen: days with no energy are left out of the day table, which the chart above
+   covers, and a note says how many (a month of 0.000 rows hid the days that matter). Print lists every day. */
 .phone-only { display: none; }
-@media screen and (max-width: 560px) {
+@media screen {
   .phone-only:not([hidden]) { display: block; }
   tr.zero-day { display: none; }
 }
@@ -945,3 +945,7 @@ td.just-saved::after, tr.just-saved > td::after { border-radius: 0; }
 #run-savings { position: relative; overflow: hidden; isolation: isolate; }
 #run-savings::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--primary-hover); transform-origin: left center; transform: scaleX(0); pointer-events: none; }
 #run-savings.running::after { transform: scaleX(.92); transition: transform 6s var(--ease-out); }
+/* Weekly and monthly: the device table's Basis column hides when every device has the same basis. */
+table.one-basis th:nth-child(3), table.one-basis td:nth-child(3) { display: none; }
+tr.idle td { color: var(--text-3); }
+@media print { tr.idle td { color: inherit; } }
