@@ -40,4 +40,4 @@ if (($input['all'] ?? false) === true) {
 } else {
     throw new ValidationException('Send {"ids": [1, 2]} or {"all": true}');
 }
-Response::ok(['marked' => $service->markRead($ids)]);
+Response::ok(['marked' => $service->markRead($ids, $user)]);

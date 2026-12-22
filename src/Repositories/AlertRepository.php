@@ -250,21 +250,23 @@ class AlertRepository
     }
 
     /**
-     * Marks unread alerts as read: the given ids, or every unread one when $ids is null.
+     * Marks unread alerts as read: the given ids, or every unread one when $ids is null;
+     * CRITICAL ones only when $includeCritical.
      *
      * @param list<int>|null $ids
      * @return int how many changed
      */
-    public function markRead(?array $ids): int
+    public function markRead(?array $ids, bool $includeCritical = true): int
     {
+        $severity = $includeCritical ? '' : " AND severity <> 'CRITICAL'";
         if ($ids === null) {
-            return $this->pdo->exec('UPDATE alerts SET is_read = 1 WHERE is_read = 0') ?: 0;
+            return $this->pdo->exec('UPDATE alerts SET is_read = 1 WHERE is_read = 0' . $severity) ?: 0;
         }
         if ($ids === []) {
             return 0;
         }
         $marks = implode(',', array_fill(0, count($ids), '?'));
-        $stmt = $this->pdo->prepare("UPDATE alerts SET is_read = 1 WHERE is_read = 0 AND id IN ($marks)");
+        $stmt = $this->pdo->prepare("UPDATE alerts SET is_read = 1 WHERE is_read = 0 AND id IN ($marks)" . $severity);
         $stmt->execute($ids);
         return $stmt->rowCount();
     }

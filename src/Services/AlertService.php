@@ -245,10 +245,13 @@ final class AlertService
     }
 
     /**
+     * The read flag is shared by everyone, so only the Super Admin clears a CRITICAL alert
+     * (audit M2); anyone else's "mark read" leaves those unread. No $by: the scans and tests.
+     *
      * @param list<mixed>|null $ids alert ids, or null for every unread alert
      * @return int alerts marked read
      */
-    public function markRead(?array $ids): int
+    public function markRead(?array $ids, ?User $by = null): int
     {
         if ($ids !== null) {
             foreach ($ids as $id) {
@@ -260,7 +263,7 @@ final class AlertService
                 throw new ValidationException('Send at most 500 ids at once');
             }
         }
-        return $this->alerts->markRead($ids);
+        return $this->alerts->markRead($ids, $by === null || $by->isSuperAdmin());
     }
 
     private static function num(float $n): string
