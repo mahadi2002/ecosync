@@ -15,10 +15,69 @@ function render(user) {
   $('account').hidden = user === null;
   if (user) {
     $('account-name').textContent = user.full_name;
-    $('account-role').textContent = `Logged in as ${ROLE_NAMES[user.role]}`;
+    $('account-role').textContent = `Signed in as ${ROLE_NAMES[user.role]}`;
     $('users-link').hidden = user.role !== 'SUPER_ADMIN';
   }
 }
+
+// CR-004: one card on login.html and signup.html. The toggle (a tab list) swaps the form in place, keeps
+// the address in step without a reload, and moves focus to the first field when a person switched.
+const MODES = {
+  signin: { tab: 'tab-signin', panel: 'panel-signin', file: 'login.html', title: 'Sign in - EcoSync', first: 'email' },
+  signup: { tab: 'tab-signup', panel: 'panel-signup', file: 'signup.html', title: 'Create account - EcoSync', first: 'full_name' },
+};
+
+function setMode(mode, moveFocus) {
+  Object.entries(MODES).forEach(([name, m]) => {
+    const on = name === mode;
+    $(m.tab).setAttribute('aria-selected', on ? 'true' : 'false');
+    $(m.tab).tabIndex = on ? 0 : -1;
+    $(m.panel).hidden = !on;
+  });
+  document.body.dataset.mode = mode;
+  document.title = MODES[mode].title;
+  showMessage('', false);
+  const here = window.location.pathname.split('/').pop();
+  if (here !== MODES[mode].file) {
+    const url = new URL(MODES[mode].file, window.location.href);
+    window.history.replaceState(null, '', url.pathname + window.location.search.replace(/[?&]mode=[^&]*/, ''));
+  }
+  if (moveFocus) $(MODES[mode].first).focus();
+}
+
+const startMode = new URLSearchParams(window.location.search).get('mode') === 'signup' || document.body.dataset.mode === 'signup'
+  ? 'signup' : 'signin';
+setMode(startMode, false);
+
+['signin', 'signup'].forEach((mode) => {
+  $(MODES[mode].tab).addEventListener('click', () => setMode(mode, true));
+});
+// Arrow keys move between the two tabs (the tab list pattern); Home and End jump to the ends.
+$('tab-signin').parentElement.addEventListener('keydown', (event) => {
+  const keys = { ArrowLeft: 'signin', ArrowRight: 'signup', Home: 'signin', End: 'signup' };
+  if (!(event.key in keys)) return;
+  event.preventDefault();
+  setMode(keys[event.key], false);
+  $(MODES[keys[event.key]].tab).focus();
+});
+document.querySelectorAll('[data-mode-link]').forEach((link) => {
+  link.addEventListener('click', (event) => {
+    event.preventDefault();
+    setMode(link.dataset.modeLink, true);
+  });
+});
+
+// Show or hide a password: the button says what a press will do.
+document.querySelectorAll('.pw-toggle').forEach((button) => {
+  button.addEventListener('click', () => {
+    const input = $(button.dataset.reveal);
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    button.textContent = show ? 'Hide' : 'Show';
+    button.setAttribute('aria-pressed', show ? 'true' : 'false');
+    button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  });
+});
 
 // SCRUM-112: a user who has no place of their own yet starts in the set-up wizard, unless they
 // pressed "Skip for now" there before. Anyone else, or any error here, goes to the dashboard.
@@ -36,7 +95,7 @@ async function startPage(user) {
 
 $('login-form').addEventListener('submit', async (event) => {
   event.preventDefault();
-  const button = event.target.querySelector('button');
+  const button = event.target.querySelector('button[type=submit]');
   button.disabled = true;
   showMessage('', false);
   try {

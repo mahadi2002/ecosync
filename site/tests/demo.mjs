@@ -239,12 +239,13 @@ try {
   const visitorContext = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
   const me = await open(visitorContext);
   await me.goto(`${base}demo/signup.html`, { waitUntil: 'networkidle' });
-  check((await me.locator('.demo-note').textContent()).includes('Super Admin approves new accounts'), 'sign-up says the real app needs approval');
+  // Both forms share one card now, so the sign-in panel's demo-account note is on this page too.
+  check(await me.locator('.demo-note', { hasText: 'Super Admin approves new accounts' }).count() === 1, 'sign-up says the real app needs approval');
   await me.fill('#full_name', 'Test Visitor');
-  await me.fill('#email', 'visitor@example.test');
-  await me.fill('#password', 'not-a-real-one');
+  await me.fill('#signup-email', 'visitor@example.test');
+  await me.fill('#signup-password', 'not-a-real-one');
   await me.click('#signup-form button[type=submit]');
-  await me.locator('#message', { hasText: 'Account created. You can log in now.' }).waitFor({ timeout: 5000 });
+  await me.locator('#message', { hasText: 'Account created. You can sign in now.' }).waitFor({ timeout: 5000 });
   check(true, 'sign-up is approved at once in the demo');
   const storedText = await me.evaluate(() => JSON.stringify({ ...window.localStorage }));
   check(!storedText.includes('not-a-real-one'), 'the password itself is not stored');

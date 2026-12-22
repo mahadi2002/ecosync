@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * SCRUM-105: every signed-in page has the same header (nav with the Alerts badge, the name and role,
- * Refresh, Log out, the theme button and the phone menu button). Only the current page's link differs.
+ * Refresh, Sign out, the theme button and the phone menu button). Only the current page's link differs.
  */
 final class SharedHeaderTest extends TestCase
 {

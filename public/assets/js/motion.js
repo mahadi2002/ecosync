@@ -1,12 +1,11 @@
 // Motion for every page (22 Dec 2026). Runs synchronously in <head>, after theme.js, so the page never
 // shows motion the visitor has turned off.
 //
-//   - A "Pause animations" button beside every theme toggle. The choice is saved ('ecosync-motion') and
-//     honoured on every page; with no choice saved it follows the device's reduced-motion setting.
-//     html.motion-off switches every animation and transition off (app.css), WCAG 2.2.2.
+//   - Motion follows the device: with reduced motion asked for, html.motion-off switches every animation and
+//     transition off (app.css).
 //   - Loops start after the page has loaded (html.motion-ready) and run only while seen: an element marked
 //     data-motion-loop gets .is-offscreen when it leaves the screen, and html.page-hidden is set while the tab
-//     is hidden; both pause animations (app.css).
+//     is hidden; both pause animations (app.css), so nothing animates where nobody can see it.
 //   - Scroll reveal: .reveal blocks that start below the fold wait (.reveal-wait) and rise in once when
 //     they come into view. Without this script, or in print, they are simply there.
 //   - EcoMotion.countTo(): a number counts to its value (first show) or from the old one (an update).
@@ -19,25 +18,16 @@
   var root = document.documentElement;
   var reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 
-  function saved() {
-    try {
-      var value = localStorage.getItem(KEY);
-      return value === 'on' || value === 'off' ? value : null;
-    } catch (error) {
-      return null;
-    }
-  }
+  // No Pause button and no time limit (the owner's choice, 22 Dec): loops run whenever they are on screen.
+  // A choice the old button saved is forgotten, so nobody stays paused without a way back.
+  try { localStorage.removeItem(KEY); } catch (error) { /* storage blocked */ }
 
   function enabled() {
-    var choice = saved();
-    return choice ? choice === 'on' : !reduce.matches;
+    return !reduce.matches;
   }
 
   function apply() {
-    var on = enabled();
-    root.classList.toggle('motion-off', !on);
-    // The visitor turned motion on although the device asks for less: app.css lets it run then.
-    root.classList.toggle('motion-on', on && reduce.matches);
+    root.classList.toggle('motion-off', !enabled());
   }
   apply();
 
@@ -45,69 +35,21 @@
     root.classList.toggle('page-hidden', document.hidden);
   });
 
-  // ---------- Pause / play button ----------
-  var SVG = 'http://www.w3.org/2000/svg';
-  function icon(cls, d) {
-    var svg = document.createElementNS(SVG, 'svg');
-    svg.setAttribute('class', 'i-stroke ' + cls);
-    svg.setAttribute('width', '20');
-    svg.setAttribute('height', '20');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('stroke-width', '2');
-    svg.setAttribute('stroke-linecap', 'round');
-    svg.setAttribute('stroke-linejoin', 'round');
-    svg.setAttribute('aria-hidden', 'true');
-    var path = document.createElementNS(SVG, 'path');
-    path.setAttribute('d', d);
-    svg.appendChild(path);
-    return svg;
-  }
+  // ---------- Loops: always on while on screen ----------
+  var visible = new Set();
 
-  function syncButtons() {
-    var on = enabled();
-    document.querySelectorAll('.motion-toggle').forEach(function (button) {
-      button.setAttribute('aria-pressed', on ? 'false' : 'true');
-      button.setAttribute('aria-label', on ? 'Pause animations' : 'Play animations');
-      button.title = on ? 'Pause animations' : 'Play animations';
-    });
-  }
+  // Kept for pages that call it when their data changes; loops run all the time, so there is nothing to do.
+  function wake() {}
 
-  // Pages that load first in a visitor's eye (landing page, Eco Board) carry the button in their markup, so
-  // the header never re-lays out; on the other pages it is added here.
-  function addButtons() {
-    document.querySelectorAll('.theme-toggle').forEach(function (theme) {
-      if (theme.previousElementSibling && theme.previousElementSibling.classList.contains('motion-toggle')) return;
-      var button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'icon-btn motion-toggle';
-      button.appendChild(icon('i-pause', 'M9 6v12M15 6v12'));
-      button.appendChild(icon('i-play', 'M8 5.5v13l10.5-6.5z'));
-      theme.parentNode.insertBefore(button, theme);
-    });
-    document.querySelectorAll('.motion-toggle').forEach(function (button) {
-      if (button.dataset.bound) return;
-      button.dataset.bound = '1';
-      button.addEventListener('click', function () {
-        try {
-          localStorage.setItem(KEY, enabled() ? 'off' : 'on');
-        } catch (error) {
-          // not saved: lasts for this page
-          root.classList.toggle('motion-off');
-        }
-        apply();
-        syncButtons();
-        document.dispatchEvent(new Event('motionchange'));
-      });
-    });
-    syncButtons();
-  }
-
-  // ---------- Loops only while on screen ----------
   function watchLoops() {
     var loops = document.querySelectorAll('[data-motion-loop]');
-    if (!loops.length || !('IntersectionObserver' in window)) return;
+    if (!loops.length) return;
+    if (!('IntersectionObserver' in window)) { loops.forEach(function (el) { visible.add(el); }); return; }
     var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) { e.target.classList.toggle('is-offscreen', !e.isIntersecting); });
+      entries.forEach(function (e) {
+        e.target.classList.toggle('is-offscreen', !e.isIntersecting);
+        if (e.isIntersecting) { visible.add(e.target); wake(e.target); } else { visible.delete(e.target); }
+      });
     }, { rootMargin: '80px 0px' });
     loops.forEach(function (el) { io.observe(el); });
   }
@@ -206,18 +148,17 @@
     }
   }
 
-  window.EcoMotion = { enabled: enabled, countTo: countTo, busy: busy };
+  window.EcoMotion = { enabled: enabled, countTo: countTo, busy: busy, wake: wake };
 
   document.addEventListener('DOMContentLoaded', function () {
-    addButtons();
     watchLoops();
     reveal();
   });
   // Loops ([data-motion-loop]) wait until the page has loaded and the browser is idle (app.css).
   window.addEventListener('load', function () {
-    var ready = function () { root.classList.add('motion-ready'); };
+    var ready = function () { root.classList.add('motion-ready'); visible.forEach(wake); };
     if ('requestIdleCallback' in window) window.requestIdleCallback(ready, { timeout: 1200 });
     else window.setTimeout(ready, 300);
   });
-  if (reduce.addEventListener) reduce.addEventListener('change', function () { apply(); syncButtons(); });
+  if (reduce.addEventListener) reduce.addEventListener('change', apply);
 })();
