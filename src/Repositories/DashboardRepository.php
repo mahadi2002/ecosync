@@ -139,11 +139,13 @@ class DashboardRepository
     public function loadByQuarterHour(string $from, string $to): array
     {
         $stmt = $this->pdo->prepare(
-            "SELECT CONCAT(LPAD(HOUR(sim_time), 2, '0'), ':', LPAD(FLOOR(MINUTE(sim_time) / 15) * 15, 2, '0')) AS t,
-                    SUM(watts) / COUNT(DISTINCT sim_time) / 1000 AS kw
-             FROM energy_readings
-             WHERE sim_time >= ? AND sim_time < ?
-             GROUP BY t ORDER BY t"
+            "SELECT CONCAT(LPAD(HOUR(m.sim_time), 2, '0'), ':', LPAD(FLOOR(MINUTE(m.sim_time) / 15) * 15, 2, '0')) AS t,
+                    AVG(m.watts) / 1000 AS kw
+             FROM (SELECT r.sim_time, SUM(r.watts) AS watts FROM energy_readings r
+                   JOIN devices d ON d.id = r.device_id JOIN zones z ON z.id = d.zone_id
+                   WHERE r.sim_time >= ? AND r.sim_time < ? AND " . $this->scope->sql('z.site_id') . '
+                   GROUP BY r.sim_time) m
+             GROUP BY t ORDER BY t'
         );
         $stmt->execute([$from, $to]);
         return array_map(
@@ -178,7 +180,8 @@ class DashboardRepository
             'SELECT z.name AS zone, COALESCE(SUM(r.watts), 0) / 60000 AS kwh
              FROM zones z
              LEFT JOIN devices d ON d.zone_id = z.id
-             LEFT JOIN energy_readings r ON r.device_id = d.id AND r.sim_time >= ? AND r.sim_time < ?
+             LEFT JOIN (SELECT device_id, SUM(watts) AS watts FROM energy_readings
+                        WHERE sim_time >= ? AND sim_time < ? GROUP BY device_id) r ON r.device_id = d.id
              WHERE ' . $this->scope->sql('z.site_id') . '
              GROUP BY z.id, z.name'
         );

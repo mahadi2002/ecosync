@@ -371,8 +371,8 @@ CREATE TABLE energy_readings (
     watts     DECIMAL(8,2) NOT NULL,
     sim_time  DATETIME NOT NULL,
     PRIMARY KEY (id),
-    KEY idx_readings_device_time (device_id, sim_time),
-    KEY idx_readings_time (sim_time),
+    KEY idx_readings_device_time (device_id, sim_time, watts),
+    KEY idx_readings_time (sim_time, device_id, watts),
     CONSTRAINT fk_readings_device FOREIGN KEY (device_id) REFERENCES devices (id)
         ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT chk_readings_watts CHECK (watts >= 0 AND watts <= 30000)
