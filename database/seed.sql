@@ -1,6 +1,6 @@
 -- EcoSync demo data (SCRUM-7). Run after schema.sql, on an empty database.
 -- Contents: 1 Super Admin, the UIU campus site with 3 floors and their units, 4 UIU zones and
--- an EV bay, 13 devices, 5 settings, 8 rules, 3 scenarios and the simulation clock.
+-- an EV bay, 13 devices, 15 settings, 10 rules, 3 scenarios and the simulation clock.
 
 SET NAMES utf8mb4;
 START TRANSACTION;

@@ -112,20 +112,24 @@ Roles confirmed by the team lead on 18 December 2026.
 | NFR-06 | Test coverage of at least 80% on the rule engine and state machine. | PHPUnit + PCOV | §5.2 |
 | NFR-07 | Runs on one laptop with XAMPP. No paid service needed. | Plain PHP 8 + MariaDB | `docs/install-checklist.md` |
 
-### 2.4 The eight rules
+### 2.4 The ten rules
 
 | Priority | Rule | Condition | Action |
 |---|---|---|---|
 | 1 | Pause EV chargers at high carbon | grid carbon high | pause EV chargers |
 | 2 | Raise AC setpoint at high carbon | grid carbon high | raise the AC setpoint by 2 °C |
+| 2 | Keep peak grid use under the limit (rule 9, CR-003) | peak hours and the grid import is above the place's limit | pause the place's EV chargers |
 | 3 | Lights off in empty zones | zone empty for 30 min | switch the lights off |
 | 4 | Start delayed heavy loads at high solar | solar output high | start the delayed heavy loads |
 | 5 | Lights on when a zone fills | zone in use again | switch back on the lights a rule switched off (never a person's OFF) |
 | 6 | Resume EV chargers when carbon is normal | grid carbon LOW or MEDIUM | restart the chargers a rule paused |
 | 7 | Restore AC setpoint when carbon is normal | grid carbon LOW or MEDIUM | put back to 24 °C the setpoints a rule raised |
 | 8 | AC on when an occupied room is hot | zone in use and 28 °C or more outside | switch on the zone's ACs |
+| 9 | Run EV chargers on surplus solar (rule 10, CR-003) | the place's own surplus solar covers 80% of a charger | restart the chargers a rule paused |
 
 Rules 1 to 4 save energy; rules 5 to 8 give comfort back once the reason for a saving is gone (SCRUM-77, SCRUM-90). The comfort rules have the higher priority numbers, so a saving rule wins when both want a device, and they only undo what a rule did, never a person's change. With no carbon data, carbon does not count as normal, so nothing is restarted on a guess.
+
+Rules 9 and 10 (CR-003, `docs/CR-003-solar-grid.md`) manage solar and the grid. They have priorities 2 and 9. While the peak rule holds, rule 6 cannot restart a charger, and rule 1 does not pause a charger that runs on the place's own surplus solar.
 
 How conflicts resolve, in order:
 1. **Safety first.** A safety-critical device is never switched off or paused. The attempt raises an alert instead.
@@ -161,7 +165,7 @@ All diagrams are in `docs/diagrams/`. The `.mmd` Mermaid sources sit next to the
 
 | Diagram | File | Last changed |
 |---|---|---|
-| Use case | `docs/diagrams/use-case.mmd` | 21 December 2026: FR-01 to FR-25 and the 8 rules; only the Super Admin controls the simulation (§2.1) |
+| Use case | `docs/diagrams/use-case.mmd` | 22 December 2026: FR-01 to FR-25 and the ten rules; only the Super Admin controls the simulation (§2.1) |
 | Class | `docs/diagrams/class-diagram.mmd` | 21 December 2026: adds the rule engine, the schedule and comfort runners, and the place, wizard, schedule, after-hours, alert, comfort, solar, sensor and report services |
 | ER | `docs/diagrams/er-diagram.mmd` | 21 December 2026: every table in `database/schema.sql`, including the migrations below, `sensor_keys` and `demo_snapshot` |
 | Device state | `docs/diagrams/device-state.mmd` | 21 December 2026: the MANUAL, RULE, SCHEDULE, COMFORT and AFTER_HOURS sources, as `DeviceStateMachine::TRANSITIONS` allows them |
@@ -390,7 +394,7 @@ What this means:
 
   Rule 4 (start delayed loads at high solar) had no delayed load to start, so it saved nothing.
 
-**Other kinds of day** (SCRUM-82, with all eight rules; what-if planner, SCRUM-84):
+**Other kinds of day** (SCRUM-82, with the seeded rules; rules 9 and 10 do not act in a replay, §10; what-if planner, SCRUM-84):
 
 | Scenario | Energy without rules | Saved | CO2 avoided |
 |---|---|---|---|
@@ -526,7 +530,7 @@ Status is **Met** when the code is on `main` and a test or check shows it, **Par
 |---|---|---|
 | Track zones and devices | Zones and devices pages and API, 13 seeded devices in 5 zones, FR-04 to FR-08 below | Met |
 | Show live load and grid carbon | Dashboard with the carbon banner and last-known-value fallback (NFR-05); scenario values in the demo | Partly met: load and weather are live, but carbon uses an estimated sample value because the Electricity Maps API is now paid-only (FR-09) |
-| Run energy-saving rules automatically, never touching safety-critical devices | `RuleEngine` with priority, grace and safety first; 100% line coverage; `BLOCKED_SAFETY` decisions and `SAFETY_BLOCKED` alerts | Met: all eight rules act (rules 1 and 2 since PR #64, SCRUM-76; rule 5 since SCRUM-77; rules 6 to 8 since SCRUM-90) |
+| Run energy-saving rules automatically, never touching safety-critical devices | `RuleEngine` with priority, grace and safety first; 100% line coverage; `BLOCKED_SAFETY` decisions and `SAFETY_BLOCKED` alerts | Met: rules 1 to 8 act on `main` (rules 1 and 2 since PR #64, SCRUM-76; rule 5 since SCRUM-77; rules 6 to 8 since SCRUM-90). Rules 9 and 10 (CR-003) are on PR #121, deployed live on 22 December 2026 and not yet on `main` |
 | Show the saving in energy, CO2 and money against the same day without automation | Savings replay: 30.99 kWh, 20.34 kg CO2 and BDT 247.92 on the recorded weekday, split per rule (§6) | Met |
 | Make it easy to use | Sentence-style rules, light and dark themes, layouts checked at 390 px (§5.4) | Partly met: the user trial (SCRUM-43) has not run yet |
 
