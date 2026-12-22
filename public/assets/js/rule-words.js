@@ -9,6 +9,8 @@ const CONDITIONS = {
   ZONE_OCCUPIED: 'a room is in use',
   CARBON_NOT_HIGH: 'grid carbon is not high',
   ZONE_OCCUPIED_AND_HOT: 'a room is in use and it is 28 °C or more outside',
+  SOLAR_SURPLUS: 'the place\'s own solar is enough to run its EV chargers',
+  PEAK_OVER_LIMIT: 'in the peak hours the place would take more from the grid than its limit',
 };
 const ACTIONS = {
   PAUSE_EV_CHARGERS: 'pause the EV chargers',
@@ -19,6 +21,8 @@ const ACTIONS = {
   RESUME_EV_CHARGERS: 'restart the EV chargers a rule paused',
   RESTORE_AC_SETPOINT: 'put back to 24 °C the AC setpoints a rule raised',
   AC_ON_OCCUPIED: 'switch on the room\'s ACs',
+  RUN_ON_SURPLUS_SOLAR: 'run the EV chargers a rule paused on the surplus solar',
+  PAUSE_EV_AT_PEAK: 'pause the EV chargers until the peak is over',
 };
 
 const ruleWords = (labels, key) => labels[key] ?? 'an unknown setting (contact the developers)';

@@ -661,3 +661,42 @@ dialog.schedule-dialog .edit-row input[type="time"] { flex: 0 0 8.5rem; }
 .auth-aside > * { animation: rise-in .5s cubic-bezier(.2, .8, .2, 1) both; }
 .auth-aside > :nth-child(2) { animation-delay: .06s; } .auth-aside > :nth-child(3) { animation-delay: .12s; }
 .auth-aside > :nth-child(4) { animation-delay: .18s; }
+
+/* Energy flow card (CR-003): solar, battery, grid and the place, with the lines that carry power moving.
+   Idle lines are thin and grey; a line carrying power is coloured and its dashes flow from source to use. */
+.energy-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: center; }
+.energy-sub { margin: -4px 0 12px; }
+.energy-map { margin: 0; }
+.energy-map svg { display: block; width: 100%; height: auto; }
+.eflow { fill: none; stroke: var(--border-strong); stroke-width: 2; stroke-linecap: round; transition: stroke .3s ease, stroke-width .3s ease; }
+.eflow.on { stroke: var(--primary); stroke-width: 4; stroke-dasharray: 8 12; animation: eflow var(--speed, 2s) linear infinite; }
+.eflow.export.on { stroke: var(--save); }
+.eflow.import.on { stroke: var(--grid-fill); }
+@keyframes eflow { to { stroke-dashoffset: -40; } }
+.enode circle { fill: var(--surface); stroke: var(--border-strong); stroke-width: 2; }
+.sun-node circle { stroke: var(--solar-fill); }
+.batt-node circle { stroke: var(--save); }
+.home-node circle { stroke: var(--text); }
+.eicon { fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sun-node .eicon { stroke: var(--solar); }
+.batt-level { fill: var(--save); stroke: none; }
+.elabel { fill: var(--text-3); font-size: 13px; font-weight: 600; }
+.evalue { fill: var(--text); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13px; font-weight: 500; }
+.peak-pill { padding: 3px 12px; border-radius: 999px; background: var(--surface-2); color: var(--text-2); font-size: .8125rem; font-weight: 600; }
+.peak-pill.on { background: var(--mid-soft); color: var(--mid); }
+.energy-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.energy-stats > div { padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); }
+.energy-stats dt { color: var(--text-2); font-size: .8125rem; font-weight: 600; }
+.energy-stats dd { margin: 4px 0 0; font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.energy-stats p { margin: 2px 0 0; font-size: .8125rem; }
+@media (max-width: 860px) { .energy-body { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .eflow.on { animation: none; stroke-dasharray: none; } }
+
+/* Design consistency with the landing page (22 Dec 2026): the same brand mark (a yellow tile with a leaf)
+   on every app page, log in and sign up; the year field as compact as the week and month pickers. */
+.topbar .brand, .auth .brand a, .auth-aside-brand a { display: inline-flex; align-items: center; gap: 8px; }
+.topbar .brand::before, .auth .brand a::before, .auth-aside-brand a::before {
+  content: ""; flex: none; width: 24px; height: 24px; border-radius: 7px;
+  background: var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2318181B' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19c8 0 14-6 14-14-8 0-14 6-14 14z'/%3E%3Cpath d='M5 19l7-7'/%3E%3C/svg%3E") center / 15px no-repeat;
+}
+#year { max-width: 9em; }

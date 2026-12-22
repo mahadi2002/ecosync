@@ -9,6 +9,7 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS site_energy_minutes;
 DROP TABLE IF EXISTS zone_comfort;
 DROP TABLE IF EXISTS climate_readings;
 DROP TABLE IF EXISTS site_hours;
@@ -79,6 +80,8 @@ CREATE TABLE sites (
     type_label VARCHAR(50) NULL DEFAULT NULL COMMENT 'SCRUM-120: the user''s own type name when type is OTHER',
     solar_kw    DECIMAL(6,2) NULL DEFAULT NULL COMMENT 'SCRUM-124: rooftop solar size in kW (peak); NULL = none',
     battery_kwh DECIMAL(6,2) NULL DEFAULT NULL COMMENT 'SCRUM-124: battery size in kWh; NULL = none',
+    exports_to_grid TINYINT(1) NOT NULL DEFAULT 1 COMMENT 'CR-003: surplus solar is sold to the grid (net metering); 0 = curtailed',
+    peak_grid_limit_kw DECIMAL(7,2) NULL DEFAULT NULL COMMENT 'CR-003: most kW to take from the grid in the peak hours; NULL = no limit',
     PRIMARY KEY (id),
     KEY idx_sites_created_by (created_by),
     CONSTRAINT fk_sites_created_by FOREIGN KEY (created_by) REFERENCES users (id)
@@ -102,6 +105,30 @@ CREATE TABLE site_solar_readings (
     CONSTRAINT fk_solar_readings_site FOREIGN KEY (site_id) REFERENCES sites (id)
         ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT chk_solar_readings_watts CHECK (watts >= 0 AND watts <= 10000000)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- site_energy_minutes (CR-003): where each place's power came from and went to in every simulated
+-- minute: solar used, battery in and out, sold to and bought from the grid. Migration 019 adds it.
+-- ---------------------------------------------------------------------------
+DROP TABLE IF EXISTS site_energy_minutes;
+CREATE TABLE site_energy_minutes (
+    site_id      INT UNSIGNED NOT NULL,
+    minute_at    DATETIME NOT NULL COMMENT 'simulated minute',
+    solar_w      DECIMAL(9,1) NOT NULL,
+    load_w       DECIMAL(9,1) NOT NULL,
+    solar_used_w DECIMAL(9,1) NOT NULL COMMENT 'solar used by the load directly',
+    charge_w     DECIMAL(9,1) NOT NULL COMMENT 'solar into the battery',
+    discharge_w  DECIMAL(9,1) NOT NULL COMMENT 'battery to the load',
+    export_w     DECIMAL(9,1) NOT NULL COMMENT 'solar sold to the grid',
+    curtailed_w  DECIMAL(9,1) NOT NULL COMMENT 'solar neither used, stored nor sold',
+    import_w     DECIMAL(9,1) NOT NULL COMMENT 'bought from the grid',
+    soc_wh       DECIMAL(10,1) NOT NULL COMMENT 'battery charge after the minute',
+    peak         TINYINT(1) NOT NULL DEFAULT 0,
+    PRIMARY KEY (site_id, minute_at),
+    KEY idx_energy_minutes_time (minute_at),
+    CONSTRAINT fk_energy_minutes_site FOREIGN KEY (site_id) REFERENCES sites (id)
+        ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS solar_radiation_hours;

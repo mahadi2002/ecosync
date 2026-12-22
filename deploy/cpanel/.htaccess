@@ -21,6 +21,16 @@ ErrorDocument 404 /404.html
     Header always set Strict-Transport-Security "max-age=31536000" env=HTTPS
 </IfModule>
 
+# The host tells browsers to keep CSS for 7 days. Ask them to check with the server on every load
+# instead (a cheap 304 when nothing changed), so a new release is seen at once. The pages also link
+# the stylesheets with ?v=<date>, which reaches browsers still holding a copy from before this rule.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js)$">
+        Header set Cache-Control "no-cache"
+        Header unset Expires
+    </FilesMatch>
+</IfModule>
+
 # Never serve dotfiles (a stray .env, .git) even if one is copied into public/ by mistake.
 <FilesMatch "^\.">
     Require all denied

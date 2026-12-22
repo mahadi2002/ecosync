@@ -126,6 +126,55 @@ final class RuleEngineUnitTest extends TestCase
         self::assertSame(2, $decisions[0]['rule_id'], 'the unknown condition did not hold, the carbon rule did');
     }
 
+    public function testAChargerOnThePlacesOwnSurplusSolarIsNotPausedForGridCarbon(): void
+    {
+        // CR-003: zone 1's place has the sun to run its charger, so grid carbon does not concern it; zone 2's has not.
+        $this->rules->rules = [self::rule(1, 'CARBON_HIGH', 'PAUSE_EV_CHARGERS', 1)];
+        $this->rules->deviceRows = [self::device(1, 'EV_CHARGER', 'ON', 1), self::device(2, 'EV_CHARGER', 'ON', 2)];
+        $this->carbon(700);
+        $asked = [];
+        $engine = new RuleEngine(
+            $this->rules, $this->states, $this->dashboard, null, new DeviceStateMachine(static function (string $m): void {}), null, null,
+            energy: static function (string $now) use (&$asked): array {
+                $asked[] = $now;
+                return [
+                    1 => ['zones' => [1], 'surplus_covers_chargers' => true, 'peak_over_limit' => false],
+                    2 => ['zones' => [2], 'surplus_covers_chargers' => false, 'peak_over_limit' => false],
+                ];
+            },
+        );
+
+        $decisions = $engine->run($this->at());
+
+        self::assertSame([2], array_column($decisions, 'device_id'), 'only the charger without solar is paused');
+        self::assertSame([self::NOW], $asked, 'the places are read once per run');
+    }
+
+    public function testThePeakRulePausesOnlyThePlacesOverTheirLimit(): void
+    {
+        $this->rules->rules = [self::rule(1, 'PEAK_OVER_LIMIT', 'PAUSE_EV_AT_PEAK', 2)];
+        $this->rules->deviceRows = [self::device(1, 'EV_CHARGER', 'ON', 1), self::device(2, 'EV_CHARGER', 'ON', 2), self::device(3, 'LIGHTING', 'ON', 1)];
+        $engine = new RuleEngine(
+            $this->rules, $this->states, $this->dashboard, null, new DeviceStateMachine(static function (string $m): void {}), null, null,
+            energy: static fn (string $now): array => [
+                1 => ['zones' => [1], 'surplus_covers_chargers' => false, 'peak_over_limit' => true],
+                2 => ['zones' => [2], 'surplus_covers_chargers' => false, 'peak_over_limit' => false],
+            ],
+        );
+
+        $decisions = $engine->run($this->at());
+
+        self::assertSame([[1, 'PAUSED']], array_map(static fn (array $d): array => [$d['device_id'], $d['to']], $decisions), 'the charger only, not the light');
+    }
+
+    public function testWithoutAnEnergyViewTheSolarAndPeakRulesNeverHold(): void
+    {
+        $this->rules->rules = [self::rule(1, 'PEAK_OVER_LIMIT', 'PAUSE_EV_AT_PEAK', 2), self::rule(2, 'SOLAR_SURPLUS', 'RUN_ON_SURPLUS_SOLAR', 9)];
+        $this->rules->deviceRows = [self::device(1, 'EV_CHARGER', 'ON', 1)];
+
+        self::assertSame([], $this->engine()->run($this->at()), 'the savings replays: no surplus, no peak');
+    }
+
     public function testUnknownActionKeyChangesNothing(): void
     {
         $this->rules->rules = [self::rule(1, 'CARBON_HIGH', 'SELL_POWER', 1)];

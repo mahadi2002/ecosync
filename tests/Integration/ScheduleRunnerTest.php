@@ -224,6 +224,8 @@ final class ScheduleRunnerTest extends DatabaseTestCase
         // scenario's grid carbon is high from 17:00 to 20:00, so it is paused then and resumed after.
         $ev = $this->idOf('EV-Charger-1');
         $this->pdo()->exec("UPDATE devices SET state = 'OFF' WHERE id = $ev");
+        // No peak limit here: this test is about the schedule and the carbon rules (CR-003's limit is SolarGridTest's).
+        $this->pdo()->exec('UPDATE sites SET peak_grid_limit_kw = NULL WHERE id = 1');
         $this->schedule($ev, '16:00', '21:00');
 
         $this->play('15:45', '21:15');

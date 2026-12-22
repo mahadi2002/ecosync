@@ -137,3 +137,33 @@
   .bar-row { grid-template-columns: 70px minmax(0, 1fr) 92px; gap: 10px; }
 }
 @media (max-width: 420px) { .home-hide-narrow { display: none; } }
+
+/* Solar and the grid: one 16-second day, in four phases of 4 seconds, with the steps lit in step. */
+.solar-lead { max-width: 46em; }
+.solar-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 32px; align-items: center; margin-top: 28px; }
+.day-scene { margin: 0; padding: 18px; border: 1px solid var(--border); border-radius: 24px; background: var(--surface); box-shadow: var(--shadow); }
+.day-scene svg { display: block; width: 100%; height: auto; aspect-ratio: 520 / 300; }
+.ds-pylon, .ds-house, .ds-ground, .ds-batt rect:first-child, .ds-batt path { fill: none; stroke: var(--text-3); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.ds-panels { stroke: var(--line); stroke-width: 4; }
+.ds-sun { fill: none; stroke: var(--solar-fill); stroke-width: 2.5; stroke-linecap: round; animation: ds-sun 16s ease-in-out infinite; }
+.ds-level { fill: var(--save); transform-box: fill-box; transform-origin: left center; animation: ds-level 16s ease-in-out infinite; }
+.ds-f { fill: none; stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 8 12; opacity: 0; animation: flow 1.2s linear infinite, var(--phase) 16s ease-in-out infinite; }
+.f-sun, .f-charge, .f-discharge { stroke: var(--primary); }
+.f-export { stroke: var(--save); }
+.f-import { stroke: var(--grid-fill); }
+.f-sun { --phase: ph-12; } .f-charge, .f-export { --phase: ph-2; } .f-discharge { --phase: ph-3; } .f-import { --phase: ph-4; }
+@keyframes ph-12 { 0%, 48% { opacity: 1; } 52%, 100% { opacity: 0; } }
+@keyframes ph-2 { 0%, 23% { opacity: 0; } 27%, 48% { opacity: 1; } 52%, 100% { opacity: 0; } }
+@keyframes ph-3 { 0%, 48% { opacity: 0; } 52%, 73% { opacity: 1; } 77%, 100% { opacity: 0; } }
+@keyframes ph-4 { 0%, 73% { opacity: 0; } 77%, 98% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ds-sun { 0%, 48% { opacity: 1; } 55%, 95% { opacity: .2; } 100% { opacity: 1; } }
+@keyframes ds-level { 0%, 25% { transform: scaleX(.15); } 48%, 52% { transform: scaleX(1); } 75%, 100% { transform: scaleX(.15); } }
+.day-steps { list-style: none; display: grid; gap: 12px; margin: 0; padding: 0; }
+.ds-step { position: relative; padding: 16px 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
+.ds-step::after { content: ""; position: absolute; inset: -1px; border: 2px solid var(--primary); border-radius: 16px; opacity: 0; pointer-events: none; animation: step-on 16s ease-in-out infinite; }
+.ds-step.s2::after { animation-delay: 4s; } .ds-step.s3::after { animation-delay: 8s; } .ds-step.s4::after { animation-delay: 12s; }
+.ds-step .t { color: var(--line); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .8125rem; font-weight: 500; }
+.ds-step h3 { margin: 4px 0 6px; }
+.ds-step p { margin: 0; color: var(--text-2); }
+@media (max-width: 960px) { .solar-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .ds-f { opacity: 1; } .ds-level { transform: scaleX(.7); } }
