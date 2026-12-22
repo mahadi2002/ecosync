@@ -83,14 +83,18 @@ final class EnergyFlowRepository
                     charge_w = VALUES(charge_w), discharge_w = VALUES(discharge_w), export_w = VALUES(export_w),
                     curtailed_w = VALUES(curtailed_w), import_w = VALUES(import_w), soc_wh = VALUES(soc_wh), peak = VALUES(peak)'
             );
-            $params = [];
+            // Every value bound with its type: native prepares turn a stray bool into '' (a strict-mode error).
+            $i = 1;
             foreach ($chunk as $r) {
                 $f = $r['flow'];
-                array_push($params, $r['site_id'], $r['minute_at'], round($f['solar_w'], 1), round($f['load_w'], 1),
-                    round($f['solar_used_w'], 1), round($f['charge_w'], 1), round($f['discharge_w'], 1), round($f['export_w'], 1),
-                    round($f['curtailed_w'], 1), round($f['import_w'], 1), round($f['soc_wh'], 1), $r['peak'] ? 1 : 0);
+                $stmt->bindValue($i++, (int) $r['site_id'], PDO::PARAM_INT);
+                $stmt->bindValue($i++, (string) $r['minute_at']);
+                foreach (['solar_w', 'load_w', 'solar_used_w', 'charge_w', 'discharge_w', 'export_w', 'curtailed_w', 'import_w', 'soc_wh'] as $key) {
+                    $stmt->bindValue($i++, number_format((float) $f[$key], 1, '.', ''));
+                }
+                $stmt->bindValue($i++, $r['peak'] === true ? 1 : 0, PDO::PARAM_INT);
             }
-            $stmt->execute($params);
+            $stmt->execute();
         }
     }
 
