@@ -705,35 +705,62 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 .auth-aside > :nth-child(2) { animation-delay: calc(1 * var(--stagger)); } .auth-aside > :nth-child(3) { animation-delay: calc(2 * var(--stagger)); }
 .auth-aside > :nth-child(4) { animation-delay: calc(3 * var(--stagger)); }
 
-/* Energy flow card (CR-003): solar, battery, grid and the place, with the lines that carry power moving.
-   Idle lines are thin and grey; a line carrying power is coloured and its dashes flow from source to use. */
+/* Energy flow card (CR-003), redrawn 22 Dec 2026 as a small circuit: solar and the grid share a bus that drops
+   to the place, the battery sits beside it, and solar reaches the grid through an export breaker. Idle lines are
+   thin and grey; a line carrying power takes its colour and pulses travel it from source to use. States that are
+   real get their own motion: the breaker stands open when the place does not sell; grid import over the peak
+   limit turns the grid red and the place flickers once (a power dip); the battery level grows to its charge.
+   Transform and opacity only; the pulses pause off screen ([data-motion-loop]) and with the Pause button. */
 .energy-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: center; }
 .energy-sub { margin: -4px 0 12px; }
 .energy-map { margin: 0; }
 .energy-map svg { display: block; width: 100%; height: auto; }
-.eflow { fill: none; stroke: var(--border-strong); stroke-width: 2; stroke-linecap: round; transition: stroke .3s ease, stroke-width .3s ease; }
-.eflow.on { stroke: var(--primary); stroke-width: 4; stroke-dasharray: 8 12; animation: eflow var(--speed, 2s) linear infinite; }
-.eflow.export.on { stroke: var(--save); }
-.eflow.import.on { stroke: var(--grid-fill); }
-@keyframes eflow { to { stroke-dashoffset: -40; } }
-.enode circle { fill: var(--surface); stroke: var(--border-strong); stroke-width: 2; }
-.sun-node circle { stroke: var(--solar-fill); }
-.batt-node circle { stroke: var(--save); }
-.home-node circle { stroke: var(--text); }
+.ewire { fill: none; stroke: var(--border-strong); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.eflow { fill: none; stroke: var(--primary); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity var(--dur-ui) var(--ease-hover); }
+.eflow.on { opacity: 1; }
+.eflow.export { stroke: var(--save); }
+.eflow.import { stroke: var(--grid-fill); }
+.ejunction { fill: var(--text-3); }
+.breaker .bk-pin { fill: var(--surface); stroke: var(--text-3); stroke-width: 1.5; }
+.breaker .bk-lever { fill: none; stroke: var(--text-3); stroke-width: 2.5; stroke-linecap: round; transform-box: view-box; transform-origin: 246px 48px; transition: transform var(--dur-enter) var(--ease-out); }
+.breaker.open .bk-lever { transform: rotate(-32deg); stroke: var(--mid); }
+.epulses { opacity: 0; transition: opacity var(--dur-ui) var(--ease-hover); }
+.epulses.on { opacity: 1; }
+.ep { fill: var(--primary); stroke: var(--primary); stroke-opacity: .3; stroke-width: 5; animation: var(--path) var(--speed, 2.4s) linear infinite; }
+.epulses .ep + .ep { animation-delay: calc(var(--speed, 2.4s) / -2); }
+.epulses.fast { --speed: 1.2s; } .epulses.mid { --speed: 1.8s; } .epulses.slow { --speed: 2.6s; }
+.epulses.export .ep { fill: var(--save); stroke: var(--save); }
+.epulses.import .ep { fill: var(--grid-fill); stroke: var(--grid-fill); }
+#ep-sun-home { --path: ep-sun-home; } #ep-sun-batt { --path: ep-sun-batt; } #ep-sun-grid { --path: ep-sun-grid; }
+#ep-grid-home { --path: ep-grid-home; } #ep-batt-home { --path: ep-batt-home; }
+@keyframes ep-sun-home { 0% { transform: translate(104px, 76px); } 62% { transform: translate(260px, 76px); } 100% { transform: translate(260px, 171px); } }
+@keyframes ep-sun-batt { from { transform: translate(78px, 92px); } to { transform: translate(78px, 175px); } }
+@keyframes ep-sun-grid { from { transform: translate(104px, 48px); } to { transform: translate(416px, 48px); } }
+@keyframes ep-grid-home { 0% { transform: translate(416px, 76px); } 62% { transform: translate(260px, 76px); } 100% { transform: translate(260px, 171px); } }
+@keyframes ep-batt-home { from { transform: translate(108px, 205px); } to { transform: translate(226px, 205px); } }
+.enode circle { fill: var(--surface); stroke: var(--border-strong); stroke-width: 2; transition: stroke var(--dur-ui) var(--ease-hover); }
+.sun-node > circle { stroke: var(--solar-fill); }
+.batt-node > circle { stroke: var(--save); }
+.home-node > circle { stroke: var(--text); }
 .eicon { fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .sun-node .eicon { stroke: var(--solar); }
-.batt-level { fill: var(--save); stroke: none; }
-.elabel { fill: var(--text-3); font-size: 13px; font-weight: 600; }
+.batt-level { fill: var(--save); stroke: none; transform-box: fill-box; transform-origin: left center; transform: scaleX(var(--level, 0)); transition: transform var(--dur-fill) var(--ease-out); }
+.elabel { fill: var(--text-2); font-size: 13px; font-weight: 600; }
 .evalue { fill: var(--text); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13px; font-weight: 500; }
 .peak-pill { padding: 3px 12px; border-radius: 999px; background: var(--surface-2); color: var(--text-2); font-size: .8125rem; font-weight: 600; }
 .peak-pill.on { background: var(--mid-soft); color: var(--mid); }
+.peak-pill.over { background: var(--high-soft); color: var(--high); }
+.over-limit .grid-node > circle { stroke: var(--high); }
+.over-limit .eflow.import { stroke: var(--high); }
+.over-limit .epulses.import .ep { fill: var(--high); stroke: var(--high); }
+.dip .home-node, .dip .eflow.import { animation: power-dip 700ms steps(1, end) 1; }
+@keyframes power-dip { 0% { opacity: 1; } 15% { opacity: .3; } 30% { opacity: 1; } 45% { opacity: .5; } 60%, 100% { opacity: 1; } }
 .energy-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
 .energy-stats > div { padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); }
 .energy-stats dt { color: var(--text-2); font-size: .8125rem; font-weight: 600; }
 .energy-stats dd { margin: 4px 0 0; font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.energy-stats p { margin: 2px 0 0; font-size: .8125rem; }
+.energy-stats .stat-sub { display: block; margin-top: 2px; font-family: "Inter", system-ui, sans-serif; font-size: .8125rem; font-weight: 400; }
 @media (max-width: 860px) { .energy-body { grid-template-columns: minmax(0, 1fr); } }
-@media (prefers-reduced-motion: reduce) { .eflow.on { animation: none; stroke-dasharray: none; } }
 
 /* Design consistency with the landing page (22 Dec 2026): the same brand mark (a yellow tile with a leaf)
    on every app page, log in and sign up; the year field as compact as the week and month pickers. */
