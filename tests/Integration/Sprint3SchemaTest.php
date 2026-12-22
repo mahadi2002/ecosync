@@ -13,15 +13,15 @@ final class Sprint3SchemaTest extends DatabaseTestCase
     {
         $rules = $this->pdo()->query(
             'SELECT condition_key, action_key, grace_minutes, enabled, created_by IS NOT NULL AS has_owner
-             FROM rules ORDER BY priority'
+             FROM rules ORDER BY priority, id'
         )->fetchAll();
 
         self::assertSame(
-            ['PAUSE_EV_CHARGERS', 'RAISE_AC_SETPOINT_2C', 'LIGHTS_OFF', 'START_DEFERRED_LOADS', 'LIGHTS_ON_OCCUPIED',
-             'RESUME_EV_CHARGERS', 'RESTORE_AC_SETPOINT', 'AC_ON_OCCUPIED'],
+            ['PAUSE_EV_CHARGERS', 'RAISE_AC_SETPOINT_2C', 'PAUSE_EV_AT_PEAK', 'LIGHTS_OFF', 'START_DEFERRED_LOADS', 'LIGHTS_ON_OCCUPIED',
+             'RESUME_EV_CHARGERS', 'RESTORE_AC_SETPOINT', 'AC_ON_OCCUPIED', 'RUN_ON_SURPLUS_SOLAR'], // CR-003 adds the peak (2) and surplus (9) rules
             array_column($rules, 'action_key')
         );
-        self::assertSame(30, (int) $rules[2]['grace_minutes']);
+        self::assertSame(30, (int) $rules[3]['grace_minutes']);
         foreach ($rules as $rule) {
             self::assertSame(1, (int) $rule['enabled']);
             self::assertSame(1, (int) $rule['has_owner']);

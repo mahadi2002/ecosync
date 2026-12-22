@@ -28,6 +28,7 @@
     <a class="home-brand" href="/"><span class="home-logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c8 0 14-6 14-14-8 0-14 6-14 14z"/><path d="M5 19l7-7"/></svg></span>EcoSync</a>
     <nav class="home-nav" aria-label="Main">
       <a href="#how">How it works</a>
+      <a href="#solar">Solar</a>
       <a href="#results">Results</a>
       <a href="/ecoboard.html">Eco Board</a>
     </nav>
@@ -106,6 +107,35 @@
         <li class="step reveal"><span class="num">03</span><h3>Act</h3><p>Lights go off in rooms empty for 30 minutes and come back when people return. Heavy loads wait for a cleaner grid or strong sun.</p></li>
         <li class="step reveal"><span class="num">04</span><h3>Show</h3><p>The dashboard, the lobby Eco Board and the savings report show what changed and what it saved.</p></li>
       </ol>
+    </section>
+
+    <section id="solar" class="solar-sec reveal-group" aria-labelledby="solar-title">
+      <p class="eyebrow">Solar and the grid</p>
+      <h2 id="solar-title">Solar first. The grid only when it is needed.</h2>
+      <p class="muted solar-lead">Most places that use power now make some of it. EcoSync manages both sources every minute: the sun runs the place first, extra sun charges the battery, and what is still left is sold to the grid. At the evening peak, when grid power costs most and the grid is most strained, the stored sun runs the place and the flexible loads wait.</p>
+      <div class="solar-grid">
+        <figure class="day-scene reveal" aria-labelledby="day-caption">
+          <svg viewBox="0 0 520 300" aria-hidden="true">
+            <g class="ds-sun"><circle cx="70" cy="60" r="16"/><path d="M70 30v-8M70 98v-8M40 60h-8M108 60h-8M49 39l-6-6M97 87l-6-6M49 81l-6 6M97 33l-6 6"/></g>
+            <g class="ds-pylon"><path d="M450 280 468 90l18 190M456 210h24M460 150h16M440 112h56"/></g>
+            <g class="ds-house"><path d="M200 280V180l90-62 90 62v100"/><path d="M186 186l104-74 104 74"/><path class="ds-panels" d="M238 150l30-21M262 167l30-21M286 150l26-18"/></g>
+            <g class="ds-batt"><rect x="110" y="236" width="56" height="34" rx="6"/><path d="M166 247v12"/><rect class="ds-level" x="116" y="242" width="40" height="22" rx="3"/></g>
+            <path class="ds-ground" d="M20 280H500"/>
+            <path class="ds-f f-sun" d="M86 74C150 100 210 120 250 140"/>
+            <path class="ds-f f-charge" d="M80 86C100 150 120 200 134 234"/>
+            <path class="ds-f f-export" d="M330 140C380 120 420 110 452 108"/>
+            <path class="ds-f f-discharge" d="M166 252C190 250 205 245 214 240"/>
+            <path class="ds-f f-import" d="M452 112C420 160 400 200 380 230"/>
+          </svg>
+          <figcaption id="day-caption" class="sr-only">A day of a place with solar: the sun runs the place, then charges the battery and sells the rest to the grid; at the evening peak the battery runs the place; at night the grid does.</figcaption>
+        </figure>
+        <ol class="day-steps">
+          <li class="ds-step s1 reveal"><span class="t">Morning</span><h3>The sun runs the place</h3><p>Solar covers the load first, so every kWh it gives is a kWh not bought.</p></li>
+          <li class="ds-step s2 reveal"><span class="t">Midday</span><h3>Extra sun is stored, then sold</h3><p>Surplus charges the battery; once it is full the rest goes to the grid and earns money (net metering). Flexible loads such as an EV charger start on the surplus.</p></li>
+          <li class="ds-step s3 reveal"><span class="t">Evening peak</span><h3>The stored sun covers the peak</h3><p>The battery runs the place when grid power is dearest. If the place would still take more than its limit, flexible loads wait.</p></li>
+          <li class="ds-step s4 reveal"><span class="t">Night</span><h3>The grid fills in</h3><p>The grid supplies only what is left, at the cheaper night price.</p></li>
+        </ol>
+      </div>
     </section>
 
     <section id="results" class="results reveal-group" aria-labelledby="results-title">

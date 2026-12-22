@@ -18,6 +18,7 @@
   <script src="assets/js/schedules.js" defer></script>
   <script src="assets/js/dashboard.js" defer></script>
   <script src="assets/js/solar.js" defer></script>
+  <script src="assets/js/energy-flow.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -111,6 +112,40 @@
         <p class="value" id="kpi-saved">-</p>
         <p class="sub" id="kpi-saved-sub" data-empty="Shown after the first simulation run"></p>
       </article>
+    </section>
+
+    <section class="panel energy" id="energy" aria-labelledby="energy-title" hidden>
+      <div class="panel-head">
+        <h2 id="energy-title">Energy flow</h2>
+        <span class="peak-pill" id="energy-peak"></span>
+      </div>
+      <p class="muted energy-sub" id="energy-sub"></p>
+      <div class="energy-body">
+        <figure class="energy-map">
+          <svg viewBox="0 0 520 270" role="img" aria-labelledby="energy-map-desc">
+            <desc id="energy-map-desc">Where the power comes from and goes to now: solar, the battery, the grid and the place.</desc>
+            <path class="eflow" id="ef-sun-home" d="M104 78 C170 120 210 150 236 178"/>
+            <path class="eflow" id="ef-sun-batt" d="M78 96 L78 172"/>
+            <path class="eflow export" id="ef-sun-grid" d="M110 52 L410 52"/>
+            <path class="eflow import" id="ef-grid-home" d="M442 82 C380 130 320 160 284 182"/>
+            <path class="eflow" id="ef-batt-home" d="M110 214 L230 206"/>
+            <g class="enode sun-node" transform="translate(78 62)"><circle r="30"/><g class="eicon"><circle r="8"/><path d="M0-15v-4M0 15v4M-15 0h-4M15 0h4M-11-11l-3-3M11 11l3 3M-11 11l-3 3M11-11l3-3"/></g></g>
+            <g class="enode grid-node" transform="translate(442 62)"><circle r="30"/><g class="eicon"><path d="M-7 15L0-15 7 15M-10-6h20M-8 4h16"/></g></g>
+            <g class="enode home-node" transform="translate(260 205)"><circle r="34"/><g class="eicon"><path d="M-14 2L0-11 14 2M-10-1V13H10V-1"/></g></g>
+            <g class="enode batt-node" transform="translate(78 205)"><circle r="30"/><g class="eicon"><rect x="-12" y="-7" width="22" height="14" rx="2"/><path d="M12-3v6"/><rect class="batt-level" id="ef-batt-level" x="-10" y="-5" width="0" height="10"/></g></g>
+            <text class="elabel" x="78" y="20" text-anchor="middle">Solar</text>
+            <text class="elabel" x="442" y="20" text-anchor="middle">Grid</text>
+            <text class="elabel" x="78" y="256" text-anchor="middle">Battery</text>
+            <text class="elabel" x="260" y="262" text-anchor="middle">Place</text>
+            <text class="evalue" id="ev-solar" x="128" y="96">-</text>
+            <text class="evalue" id="ev-home" x="300" y="210">-</text>
+            <text class="evalue" id="ev-grid" x="390" y="100" text-anchor="end">-</text>
+            <text class="evalue" id="ev-batt" x="118" y="190">-</text>
+            <text class="evalue" id="ev-export" x="260" y="42" text-anchor="middle">-</text>
+          </svg>
+        </figure>
+        <dl class="energy-stats" id="energy-stats"></dl>
+      </div>
     </section>
 
     <section class="panel" id="solar" aria-labelledby="solar-title" hidden>
