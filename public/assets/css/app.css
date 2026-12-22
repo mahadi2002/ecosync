@@ -940,3 +940,8 @@ td.just-saved::after, tr.just-saved > td::after { border-radius: 0; }
 .rule-card > :not(.rule-head), .rule-head h3, .rule-priority { transition: opacity var(--dur-ui) var(--ease-hover); }
 .rule-card.off > :not(.rule-head), .rule-card.off .rule-head h3, .rule-card.off .rule-priority { opacity: .6; }
 .rule-card .row-actions { margin-top: 2px; }
+
+/* Reports: while a savings comparison runs, a fill creeps across its button (the replay takes a few seconds). */
+#run-savings { position: relative; overflow: hidden; isolation: isolate; }
+#run-savings::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--primary-hover); transform-origin: left center; transform: scaleX(0); pointer-events: none; }
+#run-savings.running::after { transform: scaleX(.92); transition: transform 6s var(--ease-out); }
