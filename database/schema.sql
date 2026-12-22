@@ -9,6 +9,8 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS account_events;
+DROP TABLE IF EXISTS problem_reports;
 DROP TABLE IF EXISTS site_energy_minutes;
 DROP TABLE IF EXISTS zone_comfort;
 DROP TABLE IF EXISTS climate_readings;
@@ -558,4 +560,47 @@ CREATE TABLE zone_comfort (
     PRIMARY KEY (zone_id),
     CONSTRAINT fk_zone_comfort_zone FOREIGN KEY (zone_id) REFERENCES zones (id)
         ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- problem_reports (CR-002): "Report a problem". A User's short report, read on the Users page by the Super Admin
+-- (all) and Admins (from Users), with a status and an optional reply. Migration 022 adds it.
+-- account_events (CR-002): the audit trail of account managers' actions. Migration 023 adds it.
+-- ---------------------------------------------------------------------------
+CREATE TABLE problem_reports (
+    id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id    INT UNSIGNED NOT NULL COMMENT 'the User who reported it',
+    subject    VARCHAR(120) NOT NULL,
+    message    VARCHAR(2000) NOT NULL,
+    status     ENUM('OPEN', 'RESOLVED') NOT NULL DEFAULT 'OPEN',
+    reply      VARCHAR(2000) NULL DEFAULT NULL COMMENT 'a note from the Super Admin or an Admin, shown to the User',
+    replied_by INT UNSIGNED NULL DEFAULT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NULL DEFAULT NULL,
+    PRIMARY KEY (id),
+    KEY idx_problem_reports_user (user_id, created_at),
+    KEY idx_problem_reports_status (status, created_at),
+    CONSTRAINT fk_problem_reports_user FOREIGN KEY (user_id) REFERENCES users (id)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_problem_reports_replied_by FOREIGN KEY (replied_by) REFERENCES users (id)
+        ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE account_events (
+    id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    actor_user_id  INT UNSIGNED NULL DEFAULT NULL COMMENT 'the Super Admin or Admin who acted',
+    target_user_id INT UNSIGNED NULL DEFAULT NULL COMMENT 'the account acted on (for a report: its author)',
+    action         ENUM('APPROVE', 'DEACTIVATE', 'REACTIVATE', 'PROMOTE_ADMIN', 'DEMOTE_ADMIN',
+                        'REPORT_RESOLVE', 'REPORT_REOPEN', 'REPORT_REPLY') NOT NULL,
+    report_id      INT UNSIGNED NULL DEFAULT NULL,
+    created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_account_events_time (created_at),
+    KEY idx_account_events_actor (actor_user_id, created_at),
+    CONSTRAINT fk_account_events_actor FOREIGN KEY (actor_user_id) REFERENCES users (id)
+        ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT fk_account_events_target FOREIGN KEY (target_user_id) REFERENCES users (id)
+        ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT fk_account_events_report FOREIGN KEY (report_id) REFERENCES problem_reports (id)
+        ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
