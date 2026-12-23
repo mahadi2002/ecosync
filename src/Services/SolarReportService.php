@@ -38,16 +38,17 @@ final class SolarReportService
     public function period(string $from, string $to, float $tariff, float $carbonFactor): array
     {
         $radiation = $this->solar->radiationHours($from, $to);
-        $loads = $this->solar->loadKwhByHour($from, $to);
         // A reading up to WINDOW_MINUTES before the period still covers its first minutes.
         $readFrom = date('Y-m-d H:i:s', strtotime($from) - EnergyBasis::WINDOW_MINUTES * 60);
         $withReadings = array_flip($this->solar->sitesWithReadings($readFrom, $to));
         $rows = [];
-        foreach ($this->solar->sites() as $site) {
+        $sites = array_values(array_filter(
+            $this->solar->sites(),
+            static fn (array $s): bool => ($s['solar_kw'] ?? 0.0) > 0 || isset($withReadings[$s['id']]),
+        ));
+        $loads = $this->solar->loadKwhByHour($from, $to, array_column($sites, 'id'));
+        foreach ($sites as $site) {
             $size = $site['solar_kw'] ?? 0.0;
-            if ($size <= 0 && !isset($withReadings[$site['id']])) {
-                continue;
-            }
             $measured = isset($withReadings[$site['id']])
                 ? SolarMath::measuredByHour($this->solar->readings($site['id'], $readFrom, $to), $to, $from)
                 : [];
