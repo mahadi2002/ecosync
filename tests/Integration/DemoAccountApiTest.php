@@ -56,6 +56,9 @@ final class DemoAccountApiTest extends HttpApiTestCase
         self::assertSame(403, $this->call('PUT', "api/zones.php?id=$zone", ['name' => 'Renamed', 'floor' => '3', 'type' => 'CLASSROOM'], $csrf)[0]);
         self::assertSame(403, $this->call('POST', 'api/devices.php', ['zone_id' => $zone, 'name' => 'X', 'category' => 'HVAC', 'rated_watt' => 10], $csrf)[0]);
         self::assertSame(403, $this->call('PUT', "api/devices.php?id=$device", ['name' => 'lol'], $csrf)[0]);
+        self::assertSame(403, $this->call('PATCH', "api/zones.php?id=$zone", ['action' => 'new_qr'], $csrf)[0]);
+        self::assertSame(403, $this->call('GET', 'api/sensor-keys.php')[0]);
+        self::assertSame(403, $this->call('POST', 'api/sensor-keys.php', ['device_id' => $device], $csrf)[0]);
         self::assertSame('AC-301', $this->pdo()->query("SELECT name FROM devices WHERE id = $device")->fetchColumn());
 
         $this->pdo()->exec("UPDATE devices SET driver = 'mqtt', state = 'ON' WHERE id = $device");

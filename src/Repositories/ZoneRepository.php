@@ -157,6 +157,14 @@ final class ZoneRepository
         }
     }
 
+    /** SEC-02: a new check-in token. The old one stops working with this one statement. */
+    public function replaceQrToken(int $id, int $siteId, string $token): bool
+    {
+        $stmt = $this->pdo->prepare('UPDATE zones SET qr_token = ? WHERE id = ? AND site_id = ?');
+        $stmt->execute([$token, $id, $siteId]);
+        return $stmt->rowCount() === 1;
+    }
+
     public function delete(int $id): void
     {
         try {

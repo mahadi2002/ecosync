@@ -110,6 +110,23 @@ final class ZoneService
         return $this->zones->findById($id) ?? [];
     }
 
+    /**
+     * SEC-02: a new QR code for a room, for example after a photo of the old one went round. Only the owner of the
+     * place; the printed code stops working at once.
+     *
+     * @return array{id: int, name: string, qr_token: string}
+     */
+    public function newQrCode(int $id, User $actor): array
+    {
+        $zone = $this->zones->findById($id) ?? throw new NotFoundException('Room not found.');
+        $this->requireSiteAccess((int) $zone['site_id'], $actor, false);
+        $token = bin2hex(random_bytes(16));
+        if (!$this->zones->replaceQrToken($id, (int) $zone['site_id'], $token)) {
+            throw new ConflictException('The room changed a moment ago. Refresh the page and try again.');
+        }
+        return ['id' => $id, 'name' => (string) $zone['name'], 'qr_token' => $token];
+    }
+
     public function delete(int $id, ?User $actor = null): void
     {
         $existing = $this->zones->findById($id);
