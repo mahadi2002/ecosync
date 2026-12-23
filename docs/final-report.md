@@ -1,20 +1,15 @@
 # EcoSync: final report (draft)
 
-> SCRUM-45 draft, first written on 18 December 2026. Owner: Mahadi Hasan Tanmay. Nushrat Shormi does evidence, formatting and proofreading (SCRUM-62).
-> Sections marked **TO FILL** wait for work that has not happened yet: the 13 manual cases that need a browser, phone, stopwatch or lab laptop (SCRUM-60), the rest of the device run (phones, Firefox, the Eco Board at 3 m and the QR check-in from a phone camera, SCRUM-71), the four diagram pictures rendered from their updated sources, the user manual's 9 new screenshots, the mapping to the course SRS numbers, and the Jira board and burndown screenshots. Updated 19 December 2026: design decisions as ADRs (§3.3), the process with counts from GitHub (§8) and the evaluation against every requirement (§9). Updated 20 December 2026: schedules (SCRUM-121), after-hours alerts (SCRUM-122), rooftop solar and the yearly report (SCRUM-124), the wizard's new choices (SCRUM-120), the place move and switching rule (SCRUM-125), and the manual and device test results (SCRUM-60, SCRUM-71). Updated 21 December 2026: the CI test and coverage totals after room climate (SCRUM-123), and the Postman run with the 11 platform endpoints (SCRUM-42). Updated again on 21 December 2026:
->
-> - the audit and its fixes (§5.4a, PR #112), the release for the project show (§7, SCRUM-131) and the reports rerun of the device run (§5.6);
-> - the Jira sprint dates (§8.1) and the GitHub counts up to #113 (§8.6);
-> - the four diagram sources for FR-19 to FR-25 and migration 016 (§3.2);
-> - the view-only devices of SCRUM-129 and the grid carbon limitation (§10), and the checked references (§11, SCRUM-72);
-> - the move from the showcase to the real app on shared cPanel hosting on 22 December 2026 (ADR-6, §7, SCRUM-138),
->   its role-by-role checks (§5.4a) and what it changes in §8, §9.4 and §10.
->
-> Updated on 22 December 2026: the user trial results (§5.7, §9.1), the ten rules (§2.4), the CI totals (§5.1, §5.2) and the CR-003 release (§7).
-> Updated on 23 December 2026: account roles and private Spaces (CR-002), the UIU building, place plans (CR-005) and account recovery (CR-006): scope and roles (§1.3, §2.1), FR-26 to FR-29 (§2.2, §9.2), migrations 019 to 026 (§3.2), test totals (§5.1, §5.2), the live site (§7) and the limits (§10).
->
-> If the instructor gives a template, move these sections into it. The content stays the same.
-> Savings numbers come from `main` on 19 December 2026, after SCRUM-76, SCRUM-77 and SCRUM-90.
+CSE 3422 Software Engineering Laboratory, Section H, United International University, Fall 2026.
+Team: Mahadi Hasan Tanmay, Masud Sarrowar, Rohana Akter Nisha and Nushrat Shormi. Last checked: 23 December 2026.
+
+> **Still to add before the hand-in** (each place is marked **TO FILL** in the text):
+> - the 13 manual test cases that need a browser, phone, stopwatch or lab laptop (§5.6, SCRUM-60);
+> - the rest of the device run and the 1-second measurement of NFR-02 (§5.6, SCRUM-71);
+> - the four diagram pictures, rendered from their updated sources (§3.2, SCRUM-149);
+> - a Postman run with the account roles of 22 December (§5.5, SCRUM-145);
+> - the user manual's 9 new screenshots, and the Jira board and burndown screenshots (Appendix);
+> - the course's own requirement numbers and report template, if the instructor gives them (§2.2).
 
 ## 1. Introduction
 
@@ -23,6 +18,7 @@ In buildings, offices and homes, ACs, lights, fans and projectors often stay on 
 
 ### 1.2 Goal
 EcoSync is a platform for managing the energy of any place that uses power: a building with many floors and tenants, an office, a home or flat, or a housing society. Its owner or manager:
+
 - signs up and maps the place as a site with floors, units and rooms;
 - adds appliances from a list with the wattage on the label, and connects sensors and smart plugs;
 - sees live load and grid carbon;
@@ -33,12 +29,13 @@ The UIU campus floor is the first pilot place on the platform. Everything measur
 
 ### 1.3 Scope
 **Built in this course:**
+
 - Places: a site of type home, flat, office floor, office building, society, campus or "something else" (the user types their own word for it, such as "Mosque"), with floors, units and rooms (SCRUM-110, SCRUM-120). A set-up wizard creates a place, its rooms and appliances in one step, with a kWh and bill estimate (SCRUM-112). A home or flat is set up as the whole home or as one room (SCRUM-120). The appliance catalogue has 93 common Bangladeshi household and office items with typical label watts, and each appliance row has a search box that finds an item by its name (SCRUM-120; names are in English only since 22 December 2026); a device's watts come from the label, from its amps, or from the typical value (SCRUM-111).
 - Solar and the grid (CR-003, `docs/CR-003-solar-grid.md`): every simulated minute each place's power is dispatched solar first, then into the battery, then sold to the grid, and the battery is saved for the evening peak; the grid supplies only the rest. Two rules use it: a peak grid limit holds the EV chargers back in the peak hours, and chargers run on the place's own surplus solar even when grid carbon is high. The dashboard's Energy flow card shows the flows live and the day's kWh and BDT bought and sold. The pilot floor has 30 kW of panels, a 15 kWh battery and a 6 kW peak limit.
 - Schedules: a device switches on and off at set times on chosen days, or from dusk to dawn, with sunset and sunrise worked out offline from `LAT` and `LON` in `.env` (SCRUM-121).
-- After-hours alerts: outside a place's working hours, every device still on gets an alert that is answered with **Keep on** or **Turn off**. A device is switched off when nobody answers only if it is ticked on the Zones page, and a Keep on is never overruled (SCRUM-122).
+- After-hours alerts: outside a place's working hours, every device still on gets an alert that is answered with **Keep on** or **Turn off**. A device is switched off when nobody answers only if it is ticked on the Rooms page, and a Keep on is never overruled (SCRUM-122).
 - Rooftop solar: a place's panel size in kW and an optional battery in kWh, with a solar estimate on the dashboard and in the monthly report, replaced by an inverter's own readings when it sends them (SCRUM-124). A yearly report adds up the twelve monthly reports (SCRUM-124).
-- The pilot: the site "UIU campus" with five seeded zones (Room 301, Room 302, Lab 4, Faculty Office and the Parking EV Bay) and 13 devices. The savings in §6 come from these. On the live site the same Space also holds the whole UIU building for the demonstration: 173 rooms and areas in 14 parts and about 1,300 devices, shown one floor at a time. Room numbers and class times come from UIU's public routines; the wattages are typical values ([uiu-building.md](uiu-building.md)).
+- The pilot: the site "UIU campus" with five seeded rooms and areas (Room 301, Room 302, Lab 4, Faculty Office and the Parking EV Bay) and 13 devices. The savings in §6 come from these. On the live site the same Space also holds the whole UIU building for the demonstration: 173 rooms and areas in 14 parts and about 1,300 devices, shown one floor at a time. Room numbers and class times come from UIU's public routines; the wattages are typical values ([uiu-building.md](uiu-building.md)).
 - Devices are **simulated** by default: a scenario CSV plays one day minute by minute, and three pilot days ship (weekday, exam week, holiday). In live mode (CR-001) a device or zone with a real sensor uses its readings instead (HTTPS API with a key, or MQTT), and plugs with an MQTT driver are switched for real, tested with a local broker (SCRUM-93).
 - Occupancy comes from the scenario and from QR check-ins (a phone scans the room's QR code).
 - Weather (Open-Meteo) and grid carbon (Electricity Maps) are live when reachable. Otherwise the last known values are shown with their time.
@@ -52,6 +49,8 @@ The UIU campus floor is the first pilot place on the platform. Everything measur
 **After the course:** a real smart plug in the demo (the loop is rehearsed with a stand-in plug, SCRUM-114), sharing a Space with other people by a code or QR ([CR-004](CR-004-ux-proposals.md) §2), brand clouds such as Tuya, and our own hardware.
 
 ### 1.4 Team
+
+**Table 1.** Team members and their main parts
 
 | Member | Main parts |
 |---|---|
@@ -67,6 +66,9 @@ Roles confirmed by the team lead on 18 December 2026.
 ## 2. Software Requirements Specification
 
 ### 2.1 Users and roles
+Two names changed during the project. Until 22 December 2026 an ordinary account was called **Admin/Operator**, and only the Super Admin ran the simulation, the rules and the savings report; tests and checks from before that date use the old name. The app calls a **zone** a **room** since the platform features, while the code, the API and the rule names still say zone.
+
+**Table 2.** Roles and what each may do
 
 | Role | Can |
 |---|---|
@@ -74,9 +76,11 @@ Roles confirmed by the team lead on 18 December 2026.
 | Admin | The same for User accounts only. No Space data. |
 | User | Owns private Spaces and sees only those: rooms, devices, schedules, comfort limits, working hours, solar, alerts and reports. Sends problem reports. The owner is the only person who can switch off a safety-critical device by hand. |
 | UIU account (a User that owns the UIU campus) | Also runs the building: the simulation clock and scenario, the rules (they act on the UIU Space only), the planner's what-if, the savings run and the sensor keys. |
-| Visitor (no login) | Sees the public Eco Board (totals only) and checks in to a room with its QR code. |
+| Visitor (no login) | Sees the public Eco Board (no private data) and checks in to a room with its QR code. |
 
 ### 2.2 Functional requirements
+
+**Table 3.** Functional requirements
 
 | ID | Requirement | Where it is built | Status |
 |---|---|---|---|
@@ -88,7 +92,7 @@ Roles confirmed by the team lead on 18 December 2026.
 | FR-06 | Switch a device ON/OFF by hand. Every change is logged. | `DeviceToggleService`, `device_state_log` | Done |
 | FR-07 | The dashboard shows each zone's devices, state and load. | `api/dashboard.php`, `dashboard.html` | Done |
 | FR-08 | The dashboard shows KPIs: active load, today's energy and carbon, carbon saved. | `DashboardService` | Done |
-| FR-09 | Live weather and grid carbon, cached for 5 minutes, with fallback values. | `ExternalDataService`, `external_cache` | Done |
+| FR-09 | Live weather and grid carbon, cached for 5 minutes, with fallback values. | `ExternalDataService`, `external_cache` | Done; without an Electricity Maps key the carbon is a sample value (§9.2) |
 | FR-10 | Energy-saving rules run automatically in priority order. | `RuleEngine` | Done (PR #35) |
 | FR-11 | The building operator (the owner of the UIU campus) edits, enables and disables rules. | `api/rules.php`, `rules.html` | Done (PR #32, #33) |
 | FR-12 | A simulation plays a scenario day: play, pause, speed 1x/10x/60x, step, reset. | `SimulationEngine`, `api/simulation/*` | Done |
@@ -97,12 +101,12 @@ Roles confirmed by the team lead on 18 December 2026.
 | FR-15 | A live activity feed of device changes. | `api/activity.php` | Done (PR #26, #31) |
 | FR-16 | A savings report: the same day with automation off and on, in kWh, kg CO2 and BDT. | `SavingsCalculator`, `reports.html` | Done |
 | FR-17 | Energy readings per device per simulated minute. | `energy_readings` | Done (PR #27) |
-| FR-18 | A public Eco Board: a read-only lobby screen that anyone can open without logging in. It shows totals only, with no emails, tokens or device names. | `api/public/ecoboard.php`, `EcoBoardService`, `ecoboard.html` | Done (PR #21) |
+| FR-18 | A public Eco Board: a read-only lobby screen that anyone can open without logging in. It shows building totals, a short ranking of the greenest rooms and the outdoor air, with no emails, tokens or device names. | `api/public/ecoboard.php`, `EcoBoardService`, `ecoboard.html` | Done (PR #21) |
 | FR-19 | Places above rooms: a site has floors, a floor has units, and every room is in one unit. Only the owner of a place sees and changes its floors, units, rooms and devices; everyone else gets 403, account managers included. | `api/sites.php`, `api/floors.php`, `api/units.php`, `SiteService`, `ZoneService`, `DeviceService`, `DeviceToggleService`, migration `012` | Done (SCRUM-110, SCRUM-125) |
 | FR-20 | Appliance categories for homes and offices, with the watts from the label, from amps (220 x A) or the catalogue's typical value, and a monthly energy report. | `DeviceCategories`, `DeviceService`, `api/reports/monthly.php`, `monthly.html`, migration `013` | Done (SCRUM-111) |
 | FR-21 | A set-up wizard: the type of place (home or flat, whole or one room; office floor or building; society; something else), its floors, units and rooms, and appliances from a searchable catalogue whose watts fill in and can be changed, saved in one go with an estimate. | `api/setup.php`, `SetupService`, `api/appliances.php`, `setup.html`, migration `017` | Done (SCRUM-112, SCRUM-120) |
 | FR-22 | Device schedules: on and off at set times on chosen days, or from dusk to dawn, with every change logged. | `api/schedules.php`, `ScheduleService`, `ScheduleRunner`, migration `014` | Done (SCRUM-121) |
-| FR-23 | After-hours alerts answered with Keep on or Turn off. A device is switched off when nobody answers only if it is ticked on the Zones page; a Keep on is never overruled by another open alert. | `api/after-hours.php`, `AfterHoursService`, migration `015` | Done (SCRUM-122) |
+| FR-23 | After-hours alerts answered with Keep on or Turn off. A device is switched off when nobody answers only if it is ticked on the Rooms page; a Keep on is never overruled by another open alert. | `api/after-hours.php`, `AfterHoursService`, migration `015` | Done (SCRUM-122) |
 | FR-24 | Rooftop solar per place (size in kW, optional battery in kWh), with the solar estimate on the dashboard and in the monthly report. | `api/solar.php`, `PATCH api/sites.php`, `SolarService`, migration `018` | Done (SCRUM-124) |
 | FR-25 | A yearly report: the twelve monthly reports of a year, energy and solar, with yearly totals that are the sum of the months. | `api/reports/yearly.php`, `YearlyReportService`, `yearly.html` | Done (SCRUM-124) |
 | FR-26 | Account roles and private Spaces: the Super Admin and Admins manage accounts and never read a Space; a User sees only their own Spaces; the owner of the UIU campus runs the building controls. | `SpaceScope`, `Guard`, `api/users.php`, `bin/assign-space-owner.php`, migrations `021`, `023` | Done (CR-002) |
@@ -113,6 +117,8 @@ Roles confirmed by the team lead on 18 December 2026.
 **TO FILL:** if the course SRS numbered the requirements differently, map them here. These IDs are the ones the code comments use.
 
 ### 2.3 Non-functional requirements
+
+**Table 4.** Non-functional requirements
 
 | ID | Requirement | How it is met | Evidence |
 |---|---|---|---|
@@ -126,24 +132,27 @@ Roles confirmed by the team lead on 18 December 2026.
 
 ### 2.4 The ten rules
 
-| Priority | Rule | Condition | Action |
-|---|---|---|---|
-| 1 | Pause EV chargers at high carbon | grid carbon high | pause EV chargers |
-| 2 | Raise AC setpoint at high carbon | grid carbon high | raise the AC setpoint by 2 °C |
-| 2 | Keep peak grid use under the limit (rule 9, CR-003) | peak hours and the grid import is above the place's limit | pause the place's EV chargers |
-| 3 | Lights off in empty zones | zone empty for 30 min | switch the lights off |
-| 4 | Start delayed heavy loads at high solar | solar output high | start the delayed heavy loads |
-| 5 | Lights on when a zone fills | zone in use again | switch back on the lights a rule switched off (never a person's OFF) |
-| 6 | Resume EV chargers when carbon is normal | grid carbon LOW or MEDIUM | restart the chargers a rule paused |
-| 7 | Restore AC setpoint when carbon is normal | grid carbon LOW or MEDIUM | put back to 24 °C the setpoints a rule raised |
-| 8 | AC on when an occupied room is hot | zone in use and 28 °C or more outside | switch on the zone's ACs |
-| 9 | Run EV chargers on surplus solar (rule 10, CR-003) | the place's own surplus solar covers 80% of a charger | restart the chargers a rule paused |
+**Table 5.** The ten rules, as seeded
+
+| No. | Rule | Priority | Condition | Action |
+|---|---|---|---|---|
+| 1 | Pause EV chargers at high carbon | 1 | grid carbon high | pause EV chargers |
+| 2 | Raise AC setpoint at high carbon | 2 | grid carbon high | raise the AC setpoint by 2 °C |
+| 3 | Lights off in empty zones | 3 | zone empty for 30 min | switch the lights off |
+| 4 | Start delayed heavy loads at high solar | 4 | solar output high | start the delayed heavy loads |
+| 5 | Lights on when a zone fills | 5 | zone in use again | switch back on the lights a rule switched off (never a person's OFF) |
+| 6 | Resume EV chargers when carbon is normal | 6 | grid carbon LOW or MEDIUM | restart the chargers a rule paused |
+| 7 | Restore AC setpoint when carbon is normal | 7 | grid carbon LOW or MEDIUM | put back to 24 °C the setpoints a rule raised |
+| 8 | AC on when an occupied room is hot | 8 | zone in use and 28 °C or more outside | switch on the zone's ACs |
+| 9 | Keep peak grid use under the limit | 2 | peak hours and the grid import is above the place's limit | pause the place's EV chargers |
+| 10 | Run EV chargers on surplus solar | 9 | the place's own surplus solar covers 80% of a charger | restart the chargers a rule paused |
 
 Rules 1 to 4 save energy; rules 5 to 8 give comfort back once the reason for a saving is gone (SCRUM-77, SCRUM-90). The comfort rules have the higher priority numbers, so a saving rule wins when both want a device, and they only undo what a rule did, never a person's change. With no carbon data, carbon does not count as normal, so nothing is restarted on a guess.
 
-Rules 9 and 10 (CR-003, `docs/CR-003-solar-grid.md`) manage solar and the grid. They have priorities 2 and 9. While the peak rule holds, rule 6 cannot restart a charger, and rule 1 does not pause a charger that runs on the place's own surplus solar.
+Rules 9 and 10 (CR-003, `docs/CR-003-solar-grid.md`) manage solar and the grid. While the peak rule holds, rule 6 cannot restart a charger, and rule 1 does not pause a charger that runs on the place's own surplus solar.
 
 How conflicts resolve, in order:
+
 1. **Safety first.** A safety-critical device is never switched off or paused. The attempt raises an alert instead.
 2. **Lower priority number wins.**
 3. **A manual switch wins** for `override_minutes` (60) of simulated time.
@@ -151,6 +160,7 @@ How conflicts resolve, in order:
 Schedules and after-hours alerts sit beside the rules (SCRUM-121, SCRUM-122). Each tick runs the schedules first and then the rules. While a schedule keeps a device on, no rule switches it off, and rule 5 also brings back a light that a schedule switched off. A manual switch wins over a schedule for the same 60 minutes. A device that its schedule wants on gets no after-hours alert. Neither a schedule nor an unanswered after-hours alert ever switches off a safety-critical device.
 
 Known limits:
+
 - Rule 2 raises each running AC from 24 °C to 26 °C once (`devices.setpoint_c`, migration 006). The saving is an estimate: 6% less AC power per °C above 24 °C.
 - Rule 8 uses the outdoor temperature from the weather API as a stand-in for a room sensor.
 
@@ -175,16 +185,20 @@ The platform features follow the same layers. Schedules: `api/schedules.php`, `S
 ### 3.2 Diagrams
 All diagrams are in `docs/diagrams/`. The `.mmd` Mermaid sources sit next to the PNGs.
 
+**Table 6.** Diagram sources
+
 | Diagram | File | Last changed |
 |---|---|---|
-| Use case | `docs/diagrams/use-case.mmd` | 22 December 2026: FR-01 to FR-25 and the ten rules; only the Super Admin controls the simulation (§2.1) |
+| Use case | `docs/diagrams/use-case.mmd` | 22 December 2026: FR-01 to FR-25 and the ten rules. It is older than the account roles, so it still shows the Super Admin running the simulation; §2.1 is right |
 | Class | `docs/diagrams/class-diagram.mmd` | 21 December 2026: adds the rule engine, the schedule and comfort runners, and the place, wizard, schedule, after-hours, alert, comfort, solar, sensor and report services |
 | ER | `docs/diagrams/er-diagram.mmd` | 21 December 2026: every table in `database/schema.sql`, including the migrations below, `sensor_keys` and `demo_snapshot` |
 | Device state | `docs/diagrams/device-state.mmd` | 21 December 2026: the MANUAL, RULE, SCHEDULE, COMFORT and AFTER_HOURS sources, as `DeviceStateMachine::TRANSITIONS` allows them |
 
-The four `.mmd` sources were updated on 21 December 2026 and each one parses with Mermaid. The PNGs below are still the older pictures. **TO FILL: render the four PNGs from the updated sources** on a machine with a browser, for example `npx -p @mermaid-js/mermaid-cli mmdc -i docs/diagrams/er-diagram.mmd -o docs/diagrams/er-diagram.png -p docs/diagrams/puppeteer-config.json`, once for each diagram.
+The four `.mmd` sources were updated on 21 and 22 December 2026 and each one parses with Mermaid. The pictures below are older than their sources. **TO FILL: render the four PNGs from the updated sources** on a machine with a browser, for example `npx -p @mermaid-js/mermaid-cli mmdc -i docs/diagrams/er-diagram.mmd -o docs/diagrams/er-diagram.png -p docs/diagrams/puppeteer-config.json`, once for each diagram.
 
 Tables and columns added after the diagrams (`database/schema.sql`; an existing database gets them from the migration):
+
+**Table 7.** Database migrations 014 to 026
 
 | Migration | Ticket | Adds |
 |---|---|---|
@@ -201,16 +215,26 @@ Tables and columns added after the diagrams (`database/schema.sql`; an existing 
 | `025_place_plan.sql` | CR-005 | `sites.parked_for`: rooms set aside when a place is made smaller |
 | `026_account_recovery.sql` | CR-006 | `users.username`, `users.email_verified_at`; table `account_tokens` (only the SHA-256 of each link) |
 
-Migrations 019 to 026 came after the ER diagram's last update, so it does not show them.
-
-The updated ER diagram also shows `sensor_keys` and `demo_snapshot` (CR-001), which the older picture left out.
+Migrations 019 to 026 came after the last update of the diagrams, so none of the four shows the account roles, problem reports, place plans or account recovery yet (SCRUM-149).
 
 ![Use case](diagrams/use-case.png)
+
+**Figure 1.** Use case diagram (older than its source, see above)
+
 ![Class diagram](diagrams/class-diagram.png)
+
+**Figure 2.** Class diagram (older than its source)
+
 ![ER diagram](diagrams/er-diagram.png)
+
+**Figure 3.** ER diagram (older than its source)
+
 ![Device states](diagrams/device-state.png)
 
+**Figure 4.** Device states (older than its source)
+
 Device state rules, which the diagram cannot show:
+
 - THROTTLED and PAUSED exist for EV chargers only.
 - A RULE never moves a safety-critical device away from ON.
 - A manual switch-off of a safety-critical device needs the owner of its place.
@@ -221,43 +245,50 @@ Device state rules, which the diagram cannot show:
 Each entry is a short architecture decision record (ADR): the context, the decision, and what follows from it. The source line names the files the entry is based on.
 
 #### ADR-1: Plain PHP 8 with no framework
+
 - **Context.** The app has to run on one laptop with XAMPP and no paid service (NFR-07). The lab and the team's laptops use XAMPP (README, "Setup on XAMPP"). A new Composer or JS dependency needs the team lead's approval, and everything stays free (CONTRIBUTING §4). In the viva each member explains two of their own files without notes (`docs/presentation/who-built-what.md`).
 - **Decision.** Plain PHP 8.1 or newer with PDO, no framework. At run time the app needs only PHP, `ext-pdo` and `ext-json`; PHPUnit and PHPStan are development tools only (`composer.json`).
 - **Consequences.** Installing means copying the folder into `htdocs` and importing `schema.sql` and `seed.sql`. Every request can be read top to bottom: `Guard`, then a service, then a repository. The cost is that routing, input checks, CSRF and output escaping are written by hand (`src/Http/`), so the review checklist covers them (CONTRIBUTING §6) and CI runs PHPStan at level 6 on `src/` and `public/api/` (`phpstan.neon`).
 - **Source.** `README.md` (Stack), `composer.json`, `CONTRIBUTING.md` §4 and §6.
 
 #### ADR-2: A layered design: pages, API, services, repositories
+
 - **Context.** Four people changed the same code in parallel: 105 pull requests were merged into `main` between 16 and 21 December 2026, 63 of them by 19 December (§8.6). SQL spread across pages is hard to test and easy to get wrong.
 - **Decision.** Four layers, each with one rule (CONTRIBUTING §4). An endpoint in `public/api/` only calls `Guard` (login, role, CSRF), reads the input, calls one service and returns JSON. Services in `src/Services` and `src/Simulation` hold the business rules and throw typed exceptions that become 400, 403, 404 or 409. Repositories in `src/Repositories` are the only place with SQL, and use prepared statements with `?` only. Pages put data on screen with `textContent` and call the API through `api.js`, which adds the CSRF header.
 - **Consequences.** Services can be tested against a test database without a web server, and the safety and savings logic sits in a few classes that the coverage gate watches (§5.2). Reviewers check the layer rules first (CONTRIBUTING §6, items 2 to 4). The cost is more files per feature (endpoint, service, repository, page, script), even for a simple read.
 - **Source.** `CONTRIBUTING.md` §4 and §6, §3.1 of this report.
 
 #### ADR-3: Simulation instead of real hardware
+
 - **Context.** The project has no budget for meters or smart plugs (free tiers only, `site/PLAYBOOK.md`; CONTRIBUTING §4). The demo has to give the same result every time and work without internet: the rehearsal script blocks every outside host (§5.4a).
 - **Decision.** A scenario CSV (`scenarios/uiu-weekday.csv`) plays one working day minute by minute on a simulated clock (`SimulationEngine`). Everything time-based reads `sim_state.sim_time`, never the real clock (CONTRIBUTING §4, "Time"). During a run, grid carbon and sunshine also come from the scenario (SCRUM-89). Real devices came later as an option: sensor readings over HTTPS or MQTT and an MQTT plug driver (SCRUM-93, SCRUM-99, SCRUM-100; `docs/real-devices.md`).
 - **Consequences.** Every rule fires at a known minute. The savings replay runs the same day twice, without and with rules, in a throwaway copy (§4). Tests and CI need no hardware. The costs: the results describe a scenario day, not measured use, and the scenario's carbon and sunshine values are illustrative until their sources are checked (§10, SCRUM-72). Mixing the two clocks caused a real bug (manual overrides used `NOW()`); it was fixed with a regression test (§4, `docs/testing/bug-log.md`).
 - **Source.** `README.md`, §1.3 and §4 of this report, `CONTRIBUTING.md` §4.
 
 #### ADR-4: A state machine for every device change
+
 - **Context.** Three sources changed devices at first: a person (`MANUAL`), a rule (`RULE`) and the scenario (`SCENARIO`), as in the `device_state_log.source` column of `database/schema.sql`. Schedules (`SCHEDULE`, SCRUM-121) and after-hours switch-offs (`AFTER_HOURS`, SCRUM-122) were added later. A rule must never switch off a safety-critical device (NFR-03), and every refused change must be logged (NFR-04).
 - **Decision.** Every state change goes through `DeviceStateMachine` (CONTRIBUTING §4). It checks the from and to states, the category, the safety-critical flag and the source. A refused change throws and writes one log line. An allowed change is then written to `device_state_log` with its source (FR-06).
 - **Consequences.** The safety rule lives in one class with 100% line coverage, and CI fails if `RuleEngine` or `DeviceStateMachine` loses a covered line (`bin/coverage-gate.php`). The rule engine records a refused safety action as `BLOCKED_SAFETY`, and the alert service raises `SAFETY_BLOCKED`. States that apply to one category only (THROTTLED and PAUSED for EV chargers) are added in one place. The cost is that every write path has to pass through it. The MQTT plug driver adds a second check of its own and never sends OFF to a safety-critical plug (`src/Devices/MqttDriver.php`).
 - **Source.** `src/Services/DeviceStateMachine.php`, `tests/Unit/DeviceStateMachineTest.php`, `.github/workflows/ci.yml`.
 
 #### ADR-5: A static showcase site with a recorded day, and no live server (superseded by ADR-6 on 22 December 2026)
+
 - **Context.** The app runs on one laptop, so examiners and visitors cannot reach it. Free PHP and MySQL hosting sleeps when idle, asks for card checks or needs database changes (hosting research of 17 December 2026, `site/ARCHITECTURE.md` ADR-1). The domain's DNS is already on Cloudflare (ADR-2 there).
 - **Decision.** Each site build records the real engine's output for one day on a throwaway database, and the visitor's browser replays it (`site/recorder/record.php`, `demo-api.js`). The site is deployed to Cloudflare Pages from GitHub Actions. A push to `main` updates a preview; the live site changes only when the Site workflow is run by hand with `target=production` (`.github/workflows/site.yml`).
 - **Consequences.** Nothing runs on a server and nothing costs money. The build fails if `dist/` holds PHP, SQL, `.env`, the demo password, a token pattern or a link to the private repository, and the site sends a strict CSP (`default-src 'self'`). The costs: a visitor's changes stay in their own browser, anything not recorded cannot be shown, and the recording must be rebuilt whenever the app's behaviour changes (for example after PR #64).
-- **History.** Change request CR-001, approved on 18 December 2026, proposed replacing this site with the live app on an Oracle Always Free VM. The app-side work was merged: live mode, the sensor readings API, the MQTT bridge and the demo account (PRs #61 and #62). On 19 December 2026 the server was dropped: Oracle had no free capacity in the Mumbai home region for either free shape (A1.Flex and E2.1.Micro), and the team chose not to pay. This ADR stands. The server kit (`deploy/`, `site/SERVER.md`) is kept for anyone who hosts the app later.
+- **History.** Change request CR-001, approved on 18 December 2026, proposed replacing this site with the live app on an Oracle Always Free VM. The app-side work was merged: live mode, the sensor readings API, the MQTT bridge and the demo account (PRs #61 and #62). On 19 December 2026 the server was dropped: Oracle had no free capacity in the Mumbai home region for either free shape (A1.Flex and E2.1.Micro), and the team chose not to pay, so this decision stood until ADR-6. The server kit (`deploy/`, `site/SERVER.md`) is kept for anyone who hosts the app later.
 - **Source.** `site/ARCHITECTURE.md`, `site/CR-001-live-app.md` (amendment of 19 December 2026), `.github/workflows/site.yml`.
 
 #### ADR-6: The real app on shared cPanel hosting, with a cron that moves the clock
+
 - **Context.** The showcase (ADR-5) could not show what the app does with a server behind it: real accounts and approval, the set-up wizard saving a place, rules acting on their own, the savings run. The team lead already pays for a shared cPanel hosting plan (DianaHost) with PHP and MySQL, so hosting the app there adds no cost. Shared hosting allows no long-running process, so nothing can tick the simulation clock between page loads, and the old clock counted at most 5 seconds of real time per tick (`SimulationEngine::MAX_REAL_SECONDS_PER_TICK`).
 - **Decision.** The app itself runs at `ecosync.mahadihasantanmay.com` (SCRUM-138, PRs #116 and #119), on PHP 8.1 and MariaDB 10.6. Only `public/` is the web root; `.env` (permissions 600), `src/` and `database/` sit outside it, behind a deny-all `.htaccess`. `deploy/cpanel/build-zip.sh` builds the upload zip from a git commit with the production `.htaccess` (CSP, HSTS, `nosniff`, `Referrer-Policy`, `X-Frame-Options`, HTTP to HTTPS), a `.user.ini` with error display off, and an `.env` template. A cron job runs `bin/sim-tick.php` every minute; a cron tick counts up to 2 minutes of real time (`MAX_REAL_SECONDS_PER_CRON_TICK`), so the clock and the rules keep running with no page open. The domain's Cloudflare record points to the host (DNS only) and cPanel AutoSSL issues a Let's Encrypt certificate. A release is a new zip, uploaded and extracted over the app folder, after CI passes and the owner says yes.
 - **Consequences.** Visitors and examiners use the real app: sign-up, approval, the wizard, the dashboard, the Eco Board and the savings run, against the database. The cost: the clock moves in one-minute steps between page loads; the MQTT bridge (`bin/mqtt-bridge.php`) cannot run, because shared hosting allows no long-running process, so real plugs still need a VPS; deploying is a manual upload, not a pipeline. The showcase on Cloudflare Pages is kept as a fallback until after the project show.
 - **Source.** `docs/deploy-cpanel.md`, `deploy/cpanel/`, `bin/sim-tick.php`, `tests/Integration/SimulationEngineTest.php` (the cron tick tests), `AUDIT.md` (22 December 2026). The upload kit and the cron script are in PRs #116 and #119, merged into `main` on 22 December 2026 at 04:11 (+06).
 
 ### 3.4 User interface
+
 - Design: "Mono Yellow" by Masud (`docs/design/`): zinc greys with one yellow accent, light and dark themes, used by both the app and the showcase site (SCRUM-95).
 - The theme follows the device setting on the first visit and remembers the user's choice; the lobby Eco Board opens in dark mode.
 - Accessibility: yellow is only a fill in light mode (never thin text), text pairs reach 4.5:1 and form borders 3:1, carbon levels are always written (Low, Moderate, High), every page works by keyboard and at 390 px wide, and all motion stops when the device asks for reduced motion.
@@ -267,21 +298,25 @@ Each entry is a short architecture decision record (ADR): the context, the decis
 
 What EcoSync can detect about a room and the grid, and how each value gets in. Readings arrive over HTTPS with a key per sensor (`POST api/readings.php`) or over MQTT (`docs/real-devices.md`). A device or room without a sensor, or one silent for 10 minutes, follows the simulated day.
 
+**Table 8.** What EcoSync can read, and how
+
 | Value | How it gets in | Hardware that could send it (examples, not tested on real devices) |
 |---|---|---|
 | Room in use or empty | QR check-in from a phone; a room sensor (`{"zone": "Room 301", "occupied": true}`, or MQTT `ecosync/<zone>/occupied`); or the scenario file | A motion or presence sensor on an ESP32 |
 | Room temperature, CO2 and PM2.5 | The room's sensor key (`{"zone": "Room 301", "temperature_c": 27.4, "co2_ppm": 1350, "pm25": 12.5}`, SCRUM-123) or the scenario file | A CO2 and temperature sensor (such as an SCD40) and a PM2.5 sensor (such as a PMS5003) on an ESP32 |
 | Power per device (watts) | A meter or smart plug (`{"device": "AC-301", "watts": 1480}`, or MQTT `ecosync/<device>/watts`; Tasmota energy messages are understood) | A Tasmota or Shelly smart plug for small loads; a clamp meter for ACs |
 | Outside weather: temperature, cloud cover, sunlight | Open-Meteo (free, no key), cached for 5 minutes | None |
+| Outside air: US AQI, PM2.5 and PM10 (shown on the Eco Board) | Open-Meteo Air Quality (a model, not a local sensor) | None |
 | Grid carbon intensity | Electricity Maps, or a fixed sample value without a key; the scenario file in the simulation | None |
 | Rooftop solar output (watts) | An inverter posts its watts with the sensor key of any device or room in its place (`POST api/solar-readings.php`, SCRUM-124); without readings, an estimate from the panel size and the sunlight | A solar inverter that can send HTTP requests |
 
 Not measured: humidity and light level. Each would need a new reading type and a rule that uses it (§10).
 
 ## 4. Implementation notes
+
 - **Simulated time.** Everything time-based uses the simulation clock, never the real clock: rules, grace periods, overrides, occupancy and energy readings. This was a real bug: manual overrides first used real NOW() and expired at the wrong time. It was found in review and fixed with a regression test.
 - **Savings.** The scenario day is replayed twice in a throwaway copy: once with no rules (baseline) and once with the rules. `EnergyIntegrator` turns the watt readings into kWh. CO2 is counted by time of day: each kWh, in both replays, at the grid carbon the scenario sets at that moment (550 g/kWh, 680 from 17:00 to 20:00, 560 after on the weekday), the same values the rules act on; 0.55 kg/kWh from `settings` is used only where the scenario sets none. Money = kWh x 8 BDT/kWh. Both factors are in `settings`, and the sources are discussed in `docs/research-figures.md`.
-- **Public pages** (Eco Board, check-in) show totals only: no emails, tokens or device names. A test checks the Eco Board JSON for each of these.
+- **Public pages** (Eco Board, check-in) show no emails, tokens or device names. A test checks the Eco Board JSON for each of these.
 - **Scenario-driven carbon and sunshine** (SCRUM-89). A scenario row such as `17:00,carbon,grid,680` wins over the live API while the simulation runs. The value is read from the file at the simulated time, so nothing is stored and Reset clears it.
 - **Savings per rule** (SCRUM-78). Each device's saving goes to the one rule that changed it in the automated replay; a device changed by two rules is reported as "Combined effects" instead of being guessed, so the rows always add up to the total.
 - **Schedules** (SCRUM-121). A schedule says what a device's state should be inside its window, not only when to switch, so a jump of the simulated clock past the on time still ends with the device on. At the end of a window it switches the device off once; `handled_until` keeps a window's switch-off from acting twice. The savings replay and the what-if planner run the rules alone, so schedules are not part of the saving.
@@ -291,12 +326,18 @@ Not measured: humidity and light level. Each would need a new reading type and a
 ## 5. Testing
 
 ### 5.1 Automated tests (PHPUnit)
-- 1,087 tests, 3,506 assertions, 10 skipped. All pass on `main` (19 December 2026, GitHub Actions CI run 50530338582 on commit 489ab19, which is 690dece on `main` now (history rewritten 21 Dec; commit times match)).
-- Since that run, 19 test files were added for the platform features: `ScheduleWindowTest`, `ScheduleRunnerTest`, `ScheduleServiceTest`, `SchedulesApiTest` and `Migration014Test` (schedules); `WorkingHoursTest`, `AfterHoursServiceTest`, `AfterHoursKeepOnTest`, `AfterHoursFollowupsTest`, `AfterHoursApiTest` and `Migration015Test` (after-hours alerts); `SetupChoicesTest` and `Migration017Test` (the wizard's choices); `SolarMathTest`, `SolarReportTest`, `SolarFollowupsTest`, `SolarApiTest` and `Migration018Test` (solar and the yearly report); and `PlaceMovesTest` (SCRUM-125). Counted in the files on `main` at bb15df9: 104 test files under `tests/` with 810 test methods (`grep -c "public function test"` over every `*Test.php`), against 85 files and 690 methods at 690dece. A method with a data provider runs once per data row, so CI's count of tests is higher than the count of methods.
-- After the platform features and room climate (SCRUM-120 to SCRUM-129) were merged: 1,429 tests, 5,251 assertions, 10 skipped, all passing (21 December 2026, GitHub Actions CI run 50669048743 on `main` at a7f8dd4, now f9e093d). The same totals on `main` at 17e1378, after the audit fixes (PR #112) and before the release for the project show (CI run 50788965281, 21 December 2026): the audit changed CSS, page JavaScript and documents, and added no tests.
-- With CR-003 (solar and grid): 1,456 tests, 8,557 assertions, 10 skipped, no failures (CI run 50969941080 on c55d2f9, 22 December 2026).
-- With account roles, the UIU building, place plans and account recovery: 1,541 tests, 9,192 assertions, 10 skipped, no failures (CI run 51137950193 on be6e808, 23 December 2026, PR #129). Update this line if tests are added before the hand-in.
-- They run in CI on every pull request, on PHP 8.1 and 8.2 with MariaDB.
+The latest run on `main` has **1,544 tests and 9,205 assertions, with no failures**; 10 tests are skipped. They are in 128 test files.
+
+**Table 9.** Test totals on `main` over the project
+
+| Date | State of `main` | CI run | Tests | Assertions | Lines covered |
+|---|---|---|---|---|---|
+| 19 December 2026 | Rules, reports, savings (690dece) | 50530338582 | 1,087 | 3,506 | 93.12% (3250 / 3490) |
+| 21 December 2026 | Platform features and room climate (f9e093d); the same after the audit (17e1378, run 50788965281) | 50669048743 | 1,429 | 5,251 | 91.19% (4345 / 4765) |
+| 22 December 2026 | CR-003, solar and grid (c55d2f9) | 50969941080 | 1,456 | 8,557 | 89.95% (4573 / 5084) |
+| 23 December 2026 | Account roles, UIU building, place plans, account recovery and the sign-in fixes (7d94869) | 51251223088 | 1,544 | 9,205 | 90.53% (5442 / 6011) |
+
+- The tests run in CI on every pull request, on PHP 8.1 and 8.2 with MariaDB.
 - Every new feature is merged with a regression proof: the new test was shown to fail with the change removed.
 
 ```
@@ -304,22 +345,24 @@ TEST_DB_USER=... TEST_DB_PASS=... TEST_DB_REQUIRED=1 vendor/bin/phpunit
 ```
 
 ### 5.2 Coverage (NFR-06)
-Measured with PCOV by the CI coverage job (CI run 51137950193 on be6e808, 23 December 2026, 1,541 tests):
+Measured with PCOV by the CI coverage job (CI run 51251223088 on 7d94869, 23 December 2026):
+
+**Table 10.** Line coverage
 
 | Scope | Lines |
 |---|---|
-| Whole codebase | 90.73% (5442 / 5998) |
+| Whole codebase | 90.53% (5442 / 6011) |
 | `RuleEngine` | 100% (166 / 166) |
 | `DeviceStateMachine` | 100% (31 / 31) |
 | `AlertService` | 97.41% (113 / 116) |
 | `RuleService` | 97.78% (44 / 45) |
 | `SavingsCalculator` | 97.51% (196 / 201) |
 
-With CR-003, on 22 December 2026, the whole codebase was at 89.95% (4573 / 5084 lines; CI run 50969941080). Before CR-003, on `main` at a7f8dd4, now f9e093d (CI run 50669048743, 21 December 2026), the whole codebase was at 91.19% (4345 / 4765) with `RuleEngine` at 147 / 147; the whole-codebase figure was the same on `main` at 17e1378 (CI run 50788965281). On 19 December 2026, before those features, the whole codebase was at 93.12% (3250 / 3490 lines, 1,087 tests). CI fails a pull request when line coverage drops below 85%, or when `RuleEngine` or `DeviceStateMachine` loses a covered line (`bin/coverage-gate.php`, SCRUM-80). CI also runs PHPStan at level 6 on `src/` and `public/api/`, with no baseline.
+The earlier totals are in the table in §5.1. CI fails a pull request when line coverage drops below 85%, or when `RuleEngine` or `DeviceStateMachine` loses a covered line (`bin/coverage-gate.php`, SCRUM-80). CI also runs PHPStan at level 6 on `src/` and `public/api/`, with no baseline.
 
 NFR-06 is met: the rule engine and state machine are well above 80%.
 
-To rerun: `composer coverage`. The summary page is in the appendix. `src/Http`, `src/External` and `bootstrap.php` show 0% because they run only inside a real web request. Those requests are made by the Selenium tests, the automated dry run and two HTTP-level API tests, in separate PHP processes that PCOV does not measure.
+To rerun: `composer coverage`. An early summary page is in the appendix. `src/Http`, `src/External` and `bootstrap.php` show 0% because they run only inside a real web request. Those requests are made by the Selenium tests, the automated dry run and 18 HTTP-level test classes, in separate PHP processes that PCOV does not measure.
 
 ### 5.3 Browser tests (Selenium)
 `tests/selenium` covers sign-in for each role, device switching, the question before a safety-critical device is switched off, privacy between Spaces, creating a rule, and the Reports page of an ordinary User. The suite was updated for the CR-002 roles and run on 23 December 2026 against a freshly seeded local database (Python 3, Selenium 4.55.0, headless Chrome on Windows): 8 of 8 passed.
@@ -341,11 +384,12 @@ Run them once more on the lab PC before the demo (`tests/selenium/README.md`).
 Every page was checked with Playwright at 390x844 (phone) and 1920x1080 (lobby screen), as Super Admin and as Admin/Operator. There was no sideways scrolling and no console errors. The fixes are in PR #37.
 
 ### 5.4a Website, showcase and demo checks
+
 - `site/tests/smoke.mjs`: every page of the built site at 390 and 1280 px; fails on console errors, failed requests or sideways scrolling.
 - `site/tests/demo.mjs`: 134 checks of the recorded demo (dashboard, zones, reports, alerts, rules, check-in and other pages), including the savings figure and the per-rule split (Site run on c55d2f9, 22 December 2026).
 - A content-security check opens every page with the live CSP in light and dark at both widths; any blocked script or style is an error.
-- `tests/rehearsal/dry-run.mjs --offline`: the full 5-minute demo script on a fresh database with every outside host blocked. It passes in about 37 seconds.
-- Audit of the live app, 22 December 2026 (`AUDIT.md` on `chore/audit-22dec`, fixes in PR #119), after the move to cPanel (ADR-6). Every role was used on the live app. A visitor gets 401 from all 21 protected endpoints; a pending account is refused at login ("Account not active"; a deactivated one goes through the same check, `AuthService::login`); an Admin/Operator gets 403 for the clock, the savings run, the users list and sensor keys; the Super Admin opens all 12 app pages. axe-core found no violations on any of the 12 app pages as either role, and no page scrolled sideways in light or dark (as the Super Admin at 375, 768, 1280 and 1920 px, as an Admin/Operator at 375 and 1280 px). After the fixes (English-only appliance names, the phone login form on the first screen, the role shown as "User", bcrypt cost 12, a favicon, meta and social tags, a 404 page) and the new landing page, Lighthouse on the live site scored 99 to 100 in Performance, Accessibility, Best practices and SEO on the landing, login and Eco Board pages, on mobile and desktop. A savings run on the live server took 1.6 seconds and gave the same 30.99 kWh, 20.34 kg CO2 and BDT 247.92 as §6.
+- `tests/rehearsal/dry-run.mjs --offline`: the full 5-minute demo script on a fresh database with every outside host blocked. It passed in 37 seconds on Linux, and in 67 to 107 seconds on a Windows laptop on 23 December 2026, with the account roles.
+- Audit of the live app, 22 December 2026 ([`AUDIT.md`](../AUDIT.md), fixes in PR #119), with the roles as they were that day, after the move to cPanel (ADR-6). Every role was used on the live app. A visitor gets 401 from all 21 protected endpoints; a pending account is refused at login ("Account not active"; a deactivated one goes through the same check, `AuthService::login`); an Admin/Operator gets 403 for the clock, the savings run, the users list and sensor keys; the Super Admin opens all 12 app pages. axe-core found no violations on any of the 12 app pages as either role, and no page scrolled sideways in light or dark (as the Super Admin at 375, 768, 1280 and 1920 px, as an Admin/Operator at 375 and 1280 px). After the fixes (English-only appliance names, the phone login form on the first screen, the role shown as "User", bcrypt cost 12, a favicon, meta and social tags, a 404 page) and the new landing page, Lighthouse on the live site scored 99 to 100 in Performance, Accessibility, Best practices and SEO on the landing, login and Eco Board pages, on mobile and desktop. A savings run on the live server took 1.6 seconds and gave the same 30.99 kWh, 20.34 kg CO2 and BDT 247.92 as §6.
 - Repository, design and performance audit, 21 December 2026 ([`AUDIT.md`](../AUDIT.md), PR #112). 20 pages of the live site and of CI's build of `main` were opened at 375, 768, 1280 and 1920 px in light and dark: 320 screenshots, with no console errors, failed requests, sideways scrolling or images without `alt`. axe-core (WCAG 2.0, 2.1 and 2.2 A and AA) found no violations on any of the 20 pages in either theme. Lighthouse scored Accessibility, Best Practices and SEO 100 on all 10 pages it was run on, mobile and desktop. The audit listed 55 items, and the 10 with the best severity-to-effort ratio were fixed:
   - the Alerts page on the live site did not open the after-hours list, because Cloudflare Pages serves `alerts.html` as `/alerts`;
   - the dashboard and Eco Board moved while loading (layout shift 0.61 and 0.37 on a phone, down to 0.17 and 0.09);
@@ -363,14 +407,17 @@ Every page was checked with Playwright at 390x844 (phone) and 1920x1080 (lobby s
 [`tests/postman/EcoSync.postman_collection.json`](../tests/postman/README.md) has one folder per API and covers 35 of the 41 API files under `public/api/` (not `api/comfort.php`, `api/energy.php`, `api/plan.php`, `api/problems.php`, `api/account.php` or `api/auth/recover.php`, which have PHPUnit tests): 229 requests and 529 checks, each covered endpoint with a success check and error checks for 400, 401, 403 (wrong role and missing CSRF token), 404, 405, 409, 413 and 429. Run with Newman 6.2.3 on a fresh `schema.sql` + `seed.sql` database on 21 December 2026, on `main` with the platform features and room climate: 529 of 529 checks passed. It has not been run again since the account roles of 22 December changed who may call what, so its role checks need a new run. Folder 20 (PR #105) added the 11 platform endpoints: `api/sites.php`, `api/floors.php`, `api/units.php`, `api/appliances.php`, `api/setup.php`, `api/reports/monthly.php`, `api/reports/yearly.php`, `api/schedules.php`, `api/after-hours.php`, `api/solar.php` and `api/solar-readings.php`. The first run, on 19 December 2026, had 184 requests and 427 checks, all passing.
 
 ### 5.5a Security and live-mode checks
-[`docs/testing/live-site-checks.md`](testing/live-site-checks.md) (SCRUM-103): the app in live mode on the laptop (there was no live server then) and the showcase site, on a fresh install on 19 December 2026. The hosted app (ADR-6) sends CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy` and `X-Frame-Options` (not `Permissions-Policy`, which only the showcase sent), redirects HTTP to HTTPS and keeps `.env` and the code out of reach (403 and 404), checked on 22 December 2026. The 19 December checks cover the demo account's limits, the readings API (401 for a missing, wrong, revoked or other device's key, 413 over 2 KB, 429 over 60 a minute), the seeded password change, the login lockout, 401 without a session, 403 without the CSRF token, and the site's security headers.
+[`docs/testing/live-site-checks.md`](testing/live-site-checks.md) (SCRUM-103) covers the app in live mode on the laptop (there was no live server then) and the showcase site, on a fresh install on 19 December 2026. The hosted app (ADR-6) sends CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy` and `X-Frame-Options` (not `Permissions-Policy`, which only the showcase sent), redirects HTTP to HTTPS and keeps `.env` and the code out of reach (403 and 404), checked on 22 December 2026. The 19 December checks cover the demo account's limits, the readings API (401 for a missing, wrong, revoked or other device's key, 413 over 2 KB, 429 over 60 a minute), the seeded password change, the login lockout, 401 without a session, 403 without the CSRF token, and the site's security headers.
 
-26 checks, 25 passed, 1 left for a person. One check failed at first: changing a password did not end sessions already signed in with the old one. That was fixed in SCRUM-108 (a session now keeps a digest of the password hash it logged in with, so the next call after a change gets 401) and the check passed on a rerun. The HTTP to HTTPS redirect and HSTS on the site's domain passed after SCRUM-106. SCRUM-103 is Done: the site also sends `X-Frame-Options` and `Permissions-Policy` (PR #89). The one left needs a browser: the securityheaders.com grade (check S4).
+Of the 26 checks, 25 passed and 1 is left for a person. One check failed at first: changing a password did not end sessions already signed in with the old one. That was fixed in SCRUM-108 (a session now keeps a digest of the password hash it logged in with, so the next call after a change gets 401) and the check passed on a rerun. The HTTP to HTTPS redirect and HSTS on the site's domain passed after SCRUM-106. SCRUM-103 is Done: the site also sends `X-Frame-Options` and `Permissions-Policy` (PR #89). The one left needs a browser: the securityheaders.com grade (check S4).
+
+A sign-in lasts until the browser closes or 12 hours pass without use. Its session file is kept in the app's own folder, outside the web root (`src/Http/Session.php`, `SessionLifetimeTest`).
 
 ### 5.6 Manual test cases
 These runs were made before the account roles changed (CR-002, 22 December 2026). [`docs/testing/manual-test-cases.md`](testing/manual-test-cases.md): 82 cases (TC-01 to TC-82) covering FR-01 to FR-25 and NFR-01 to NFR-07, 27 of them negative. Summary: 82 cases, 69 run, 69 passed (TC-11 and TC-48 failed first and passed after the SCRUM-107 and SCRUM-125 fixes), 13 to run. The first 42 (FR-01 to FR-18 and the NFRs) were run through the API on a fresh install on 19 December 2026: 35 run, all 35 passed. TC-11 (a zone name sent as a list) failed at first with a server error; it was logged as SCRUM-107, fixed (PR #71) and passed when run again. The 40 cases for the platform features (TC-43 to TC-82, FR-19 to FR-25) were run the same way on 20 December 2026: 34 run, all 34 passed. TC-48 failed at first: an Admin/Operator could move a UIU campus room or device into their own place. It was logged as SCRUM-125, fixed (89585e8) and passed when run again, and TC-82 was added for the switching half of that fix. The 13 cases still to run need a browser, a phone, a stopwatch (NFR-02) or a lab laptop: TC-17, TC-19, TC-27, TC-34, TC-37, TC-41, TC-42, TC-49, TC-59, TC-64, TC-72, TC-77 and TC-81. **TO FILL** after the UI pass: their pass/fail, screenshots and any bug keys.
 
 Accessibility (SCRUM-81, [accessibility audit](testing/accessibility.md)), 19 December 2026: all 14 app pages were checked with Lighthouse (Accessibility, Mobile) and with axe-core for WCAG 2.2 A and AA, in light and dark theme and with the forms open. Each page's main task was also done by keyboard only, and each page was checked at 200% zoom. After the fixes, every page scores 100 in Lighthouse, axe finds no violations, every task works by keyboard with a visible focus indicator at every stop, and nothing scrolls sideways or is cut off at 200%. Four Minor problems were found and fixed (SCRUM-116 to 119):
+
 - Keyboard focus was lost after switching a device or pressing a simulation button.
 - Keyboard focus was lost after closing a form.
 - A table cell had no header.
@@ -383,6 +430,8 @@ Device run (SCRUM-71, [device matrix](testing/device-matrix.md)), partly run. On
 ### 5.7 User trial
 The trial (SCRUM-43) was run on 21 December 2026 with 5 students from other sections who had not seen EcoSync before. The results are in [user-trial.md](testing/user-trial.md), merged in PR #113 on 22 December 2026 at 03:52 (+06). The setup, consent text and SUS questionnaire are in [trial-script.md](testing/trial-script.md).
 
+**Table 11.** User trial results
+
 | Measure | Result |
 |---|---|
 | Task attempts recorded as done without help | 25 of 40 (63%) |
@@ -390,20 +439,35 @@ The trial (SCRUM-43) was run on 21 December 2026 with 5 students from other sect
 | Done by none | explain why the Server Rack stays on, create a rule, find the energy saved by rules |
 | Average SUS score | 74.0 (the ticket's target is above 75; 68 is the commonly quoted average) |
 
-Three problems were logged: SCRUM-132 (rule creation fails, Major), SCRUM-133 (rule savings hard to find, Major) and SCRUM-134 (no message when a safety-critical device cannot be switched off, Minor). user-trial.md lists all three as To Do.
+Three problems were logged. user-trial.md, written on the day of the trial, lists all three as To Do; this is what happened to them on 23 December 2026:
+
+**Table 12.** What was done about the trial's problems
+
+| Ticket | Problem in the trial | Severity | Now |
+|---|---|---|---|
+| SCRUM-132 | Rule creation fails | Major | Could not be repeated: the building operator saves the trial's rule at the first try, and a Selenium test covers it. The Priority box, which was empty, is now filled in. |
+| SCRUM-133 | The saving per rule is hard to find | Major | The dashboard's "Carbon saved today" card links straight to the table. |
+| SCRUM-134 | Nobody could say why the Server Rack stays on | Minor | Safety-critical devices say "Rules never switch this off", and switching one off asks first and explains why. |
+
+The changes were tested by the team, not by the trial's participants, so the scores above are unchanged.
 
 **Read these figures with care:**
+
 - The eight tasks in user-trial.md do not match the ten tasks in trial-script.md, so the results cannot be traced to the script.
 - The answer recorded for task 8, the planner question ("UIU holiday"), is wrong: the holiday saves 0.00 kWh (§6). The 25 of 40 therefore includes 5 wrong answers; without them it is 20 of 40 (50%).
-- Task 6 is recorded as run with an "admin/moderator" account. There was no moderator role, and at the time of the trial only the Super Admin could add rules, so it is not established that the refusal behind SCRUM-132 was a fault. Since CR-002 the rules belong to the UIU account and a visitor has no Rules controls.
+- Task 6 is recorded as run with an "admin/moderator" account. There was no moderator role, and at the time of the trial only the Super Admin could add rules, so the refusal behind SCRUM-132 may have been that limit and not a fault. Since CR-002 the rules belong to the UIU account, and other accounts have no Rules page.
 
 ### 5.8 Bug log
-Every problem found by testing, the trial or a review is logged in [`docs/testing/bug-log.md`](testing/bug-log.md) (SCRUM-44), with its severity, status, fix and who verified it. Blocker and Major bugs are fixed; Minor bugs are fixed if time allows or listed in §10. The rows found before the formal test runs are already there; the trial and the test runs add the rest. Two came from the test runs on 20 December 2026, and both are fixed:
-- SCRUM-125 (Major, found by manual case TC-48): an Admin/Operator could move a UIU campus room or device into their own place, and switch devices in a place someone else created. Moves into or out of the UIU campus are now for the Super Admin only, and switching by hand follows the place's edit rule (89585e8, test `PlaceMovesTest`).
+Every problem found by testing, the trial or a review is logged in [`docs/testing/bug-log.md`](testing/bug-log.md) (SCRUM-44), with its severity, status, fix and who verified it. Blocker and Major bugs are fixed; Minor bugs are fixed if time allows or listed in §10. The rows found before the formal test runs are already there; the trial and the test runs add the rest. Two came from the test runs on 20 December 2026 and one from the team's own use of the live site on 23 December; all three are fixed:
+
+- SCRUM-125 (Major, found by manual case TC-48): an Admin/Operator could move a UIU campus room or device into their own place, and switch devices in a place someone else created. The fix limited such moves to the Super Admin and made switching by hand follow the place's edit rule; since CR-002 only the owner of a place can change or switch anything in it (89585e8, test `PlaceMovesTest`).
 - SCRUM-126 (Minor, found by the device run): the reports "Saved by rule" chart hid most rule names. The chart now shows only the rules that saved something, with short names, and every rule stays in the table under it (bb15df9).
+- Sudden sign-outs (Major, reported by Masud and Rohana on the live site): the host deleted a session after about 24 idle minutes, and an old tab could replace a new sign-in. A sign-in now lasts 12 idle hours, and a form keeps what was typed (PR #129, test `SessionLifetimeTest`).
 
 ## 6. Results: savings
 One savings run on the seeded "UIU weekday" scenario:
+
+**Table 13.** One savings run on the UIU weekday
 
 | | Value |
 |---|---|
@@ -414,11 +478,14 @@ One savings run on the seeded "UIU weekday" scenario:
 | Money saved | BDT 247.92 (at 8 BDT/kWh) |
 
 What this means:
+
 - The floor is four rooms and one 7 kW EV charger that charges from 16:00 to 21:00.
 - The research summary (`docs/research-figures.md`, section 4) compares this with published occupancy-control savings.
 - Two-thirds of the saving (20.4 kWh) is rule 1 pausing the EV charger from 17:00 to 20:00, when rule 6 restarts it. That moves charging out of the high-carbon evening rather than making it more efficient: the car leaves at 21:00 with less charge.
 - The lights save 8.4 kWh: rule 3 switches them off in empty rooms and rule 5 switches them back on when people return, so they are on whenever a room is in use.
 - **Saving per rule** (SCRUM-78, Reports page): each device's saving goes to the one saving rule that changed it. A comfort rule (5 to 8) gives back part of that saving, so its effect is netted into the saving rule it undoes (SCRUM-90). A device changed by two saving rules is shown as "Combined effects". On the seeded weekday:
+
+**Table 14.** Saving per rule on the UIU weekday
 
 | Rule | Decisions | Saved kWh | CO2 saved kg | BDT saved |
 |---|---|---|---|---|
@@ -433,6 +500,8 @@ What this means:
 
 **Other kinds of day** (SCRUM-82, with the seeded rules; rules 9 and 10 do not act in a replay, §10; what-if planner, SCRUM-84):
 
+**Table 15.** Saving on three kinds of day
+
 | Scenario | Energy without rules | Saved | CO2 avoided |
 |---|---|---|---|
 | UIU weekday | 204.33 kWh | 30.99 kWh (15.2%) | 20.34 kg |
@@ -442,6 +511,8 @@ What this means:
 On the holiday only the always-on server rack and network switch draw power, so the rules have nothing to save. That is the expected result, and the tests check that a holiday saves less than an exam week.
 
 **How the saving changed during the project** (the same recorded weekday, one day):
+
+**Table 16.** How the saving changed during the project
 
 | Stage | What changed | Energy without rules | Saved | CO2 avoided | Money |
 |---|---|---|---|---|---|
@@ -455,31 +526,39 @@ On the holiday only the always-on server rack and network switch draw power, so 
 - SCRUM-77 and SCRUM-90 lowered the saving on purpose: before them, lights counted as off all day even while rooms were in use, and the charger and the ACs never came back from a high-carbon hour. The new figure is the more honest one.
 - Today's 20.34 kg comes from pausing the EV charger in the high-carbon evening (13.87 kg, all at 680 g/kWh), the lights through rules 3 and 5 (4.98 kg) and the AC setpoint from 17:00 to 20:00 (1.49 kg). Until CO2 was counted by hour, one 0.55 kg/kWh rate gave 17.05 kg: it undercounted exactly the savings the carbon rules exist for. The grid carbon values in the scenario are illustrative (`docs/research-figures.md`). The AC figure is an estimate (6% less AC power per °C).
 
-The Reports page after this run, and the lobby Eco Board in the demo at 09:31 (Room 301 and Lab 4 have been in use for an hour, so they are ranked):
+The Reports page after this run is in Figure 5. Figure 6 is the lobby Eco Board at 09:31 of the pilot day, with the real outdoor air of 23 December 2026. Room 301 and Lab 4 have been in use for an hour, so they are ranked.
 
-![Reports page after a savings run](screenshots/reports-desktop-savings.png)
+![Reports page after a savings run](presentation/img/reports.png)
+
+**Figure 5.** The Reports page after a savings run: 30.99 kWh saved
+
 ![Eco Board with the greenest-rooms leaderboard](presentation/img/ecoboard.png)
+
+**Figure 6.** The Eco Board on the lobby screen at 09:31 of the pilot day
 
 ## 7. The live website
 Since 22 December 2026, **https://ecosync.mahadihasantanmay.com** is the real EcoSync app on the team lead's shared cPanel hosting (ADR-6, SCRUM-138):
-- a landing page at `/` for visitors who are not logged in: what EcoSync does, an animated picture of power flowing from the grid to a building whose rooms light up and go dark, how it decides, the pilot results and who it is for; a logged-in user goes straight to the dashboard;
-- sign-up with approval, the set-up wizard, the dashboard, rooms, rules, reports, alerts, the planner and, for the Super Admin, the Users page, all against the server's database;
+
+- a landing page at `/` for visitors who are not signed in: what EcoSync does, an animated picture of power flowing from the grid to a building whose rooms light up and go dark, how it decides, the pilot results and who it is for; a signed-in user goes straight to the dashboard;
+- sign-up with approval, the set-up wizard, the dashboard, rooms, rules, reports, alerts, the planner and, for the Super Admin and Admins, the Account panel, all against the server's database;
 - the public Eco Board;
 - the simulated pilot day, kept running by a cron job every minute (ADR-6).
 
-The live site runs commit `26d581b` (23 December 2026). After CR-003 (`c55d2f9`) came, on 22 and 23 December: the account roles, private Spaces and the Account panel (CR-002); the UIU building; place plans (CR-005); a sign-in page that fits one screen; and account recovery (CR-006). Migrations 019 to 026 were applied to the live database, each after a backup. PRs #121, #122, #125 and #126 are merged into `main`; #127, #128 and #129 were still open when this was written. The domain has SPF and DKIM records since 23 December, and a real reset email reached a Gmail inbox that night. Choosing a new password from that link has been tested on a local copy, not on the live site.
+The live site runs commit `26d581b` of PR #129 (23 December 2026). After CR-003 (`c55d2f9`) came, on 22 and 23 December: the account roles, private Spaces and the Account panel (CR-002); the UIU building; place plans (CR-005); a sign-in page that fits one screen; and account recovery (CR-006). Migrations 019 to 026 were applied to the live database, each after a backup. `main` holds the same app code since PR #129 was merged on 23 December (7d94869). The domain has SPF and DKIM records since 23 December, and a real reset email reached a Gmail inbox that night. Choosing a new password from that link has been tested on a local copy, not on the live site.
 
 Checked on the live app after each release: protected pages and endpoints refuse visitors; `.env`, `src/` and `database/` cannot be fetched; the security headers are sent and HTTP goes to HTTPS; a new account is refused until it is approved, then the wizard opens and saves a place; a rule switched lights off at 01:27 simulated time with no page open, moved by the cron alone (the clock went from 00:17:55 to 02:26:18 in two real minutes at 60x); the savings run matches §6. The first upload, from PR #116 at `816486b`, was made on 21 December 2026 and the domain switched to it on 22 December; the audit fixes (`317eb8b`) and the landing page with its animations (`808aa19`) followed the same night, each after CI passed. The animations move only `transform` and `opacity` and stop when the visitor's system asks for reduced motion.
 
 ### 7.1 The showcase site, 18 to 21 December 2026
-Before the move, the domain served a showcase on the free Cloudflare Pages tier (ADR-5, approved at G3):
+Before the move, the domain served a showcase on the free Cloudflare Pages tier (ADR-5, approved by the team lead):
+
 - the project pages;
 - a recorded demo that runs the real app pages in the browser, with no server;
 - a progress page built from the merged GitHub pull requests.
 
-It went live on 18 December 2026, served over HTTPS with a free certificate that Cloudflare renews automatically. A merge to `main` updates only a preview copy. The live site changes only when the Site workflow is run by hand with `target=production`, so every release passes the same check first: the preview is smoke-tested, then approved (G4). The first release was checked at phone (390 px) and desktop (1280 px) widths: all 12 pages loaded with no errors, and the demo's Reports page showed the same 14.62 kWh saving as the real app.
+It went live on 18 December 2026, served over HTTPS with a free certificate that Cloudflare renews automatically. A merge to `main` updated only a preview copy. The live site changed only when the Site workflow was run by hand with `target=production`, so every release passed the same check first: the preview was smoke-tested, then approved by the team lead. The first release was checked at phone (390 px) and desktop (1280 px) widths: all 12 pages loaded with no errors, and the demo's Reports page showed the same 14.62 kWh saving as the real app.
 
 The release for the project show (SCRUM-131) went live on 21 December 2026 from `main` at `17e1378`, after the audit fixes (PR #112) and the pitch fixes (PR #111) were merged (Site workflow run 50790715463). The same checks were run on the preview and then on the live domain, in Chromium:
+
 - sign-up, log in and the set-up wizard;
 - a rule acting during the replay ("Lights off in empty zones");
 - Reports with 30.99 kWh, 20.34 kg CO2 and BDT 247.92 and the "Saved by rule" chart;
@@ -496,6 +575,8 @@ The counts in this section were read from the GitHub API on 21 December 2026 at 
 
 ### 8.1 Sprints
 Work was planned in Jira sprints. Each sprint has a goal, and every member has work in it. The Jira dates below were read from the board on 21 December 2026 (Dhaka time). The last column gives the first and last merge of the pull requests that the repository ties to each sprint (by a sprint name in a title, commit or branch, or by a repository document that places the ticket in the sprint).
+
+**Table 17.** Sprints and the work tied to them
 
 | Sprint | Goal | Jira dates (state on 21 Dec) | Work the repository ties to it | Merged |
 |---|---|---|---|---|
@@ -514,6 +595,7 @@ Every ticket uses one format: user story, context, step-by-step tasks, files to 
 
 ### 8.3 Definition of Done
 A ticket is Done when ([CONTRIBUTING §7](../CONTRIBUTING.md#7-definition-of-done)):
+
 1. every acceptance criterion is met, with proof (a test, a screenshot or a document);
 2. new or changed behaviour has tests, and `vendor/bin/phpunit` passes locally and in CI;
 3. pages work at 390 px and 1280 px wide with no console errors;
@@ -522,6 +604,7 @@ A ticket is Done when ([CONTRIBUTING §7](../CONTRIBUTING.md#7-definition-of-don
 
 ### 8.4 Pull request flow
 The flow is set out in [CONTRIBUTING §1 and §6](../CONTRIBUTING.md#1-the-flow-of-one-ticket):
+
 1. Move the ticket to In Progress and branch from the latest `main`, with a prefix (`feat/`, `fix/`, `test/`, `docs/`) and the ticket key in the branch name.
 2. Commit in small steps, in Conventional Commits style with the ticket key at the end.
 3. Run the checks for what changed: PHPUnit always; PHPStan and coverage for PHP; 390 and 1280 px for pages; the site build, smoke and demo tests for `site/`; two migration runs for a schema change (CONTRIBUTING §5).
@@ -534,6 +617,8 @@ A pull request with red CI is not reviewed. The template and the written flow we
 ### 8.5 Continuous integration
 Two GitHub Actions workflows run the checks.
 
+**Table 18.** Continuous integration jobs
+
 | Workflow | Job | Runs on | What it does |
 |---|---|---|---|
 | CI (`ci.yml`) | PHPUnit (PHP 8.1) and PHPUnit (PHP 8.2) | every pull request, every push to `main` | `composer install`, then `vendor/bin/phpunit` against a MariaDB 10.11 service with `TEST_DB_REQUIRED=1`, so a missing database fails the run |
@@ -544,6 +629,8 @@ Two GitHub Actions workflows run the checks.
 
 ### 8.6 Numbers from GitHub
 Read from the GitHub REST API (`pulls`, `pulls/{n}/reviews`, `pulls/{n}/comments`, `issues/{n}/comments`, `actions/workflows/{file}/runs`) on 21 December 2026, 11:46 UTC. The figures of 19 December 2026 follow "19 Dec:" in brackets.
+
+**Table 19.** Counts from GitHub
 
 | Measure | Count |
 |---|---|
@@ -560,28 +647,34 @@ Read from the GitHub REST API (`pulls`, `pulls/{n}/reviews`, `pulls/{n}/comments
 
 GitHub's review feature was used on 4 of the 106 merged pull requests; any other review is not recorded in GitHub. Some reviews happened outside it: PR #100 says in its merge commit that the review was delegated through Masud and is in the PR comments. PRs #111 and #112 were merged on 21 December 2026 with the repository owner's admin bypass of the one-approval rule, because GitHub does not let an author approve their own pull request and the release for the project show was due. Each had green CI and a review comment written with Claude Code and posted from the team lead's account, so neither had an independent human review. Seven production releases were recorded on SCRUM-74 by 18 December 2026, and the release of 21 December 2026 on SCRUM-131; each was checked on a preview first (§7).
 
+By 23 December 2026 the repository had 129 pull requests, 115 of them merged into `main`, and none open. The other counts were not read again.
+
 ## 9. Evaluation against the goals
 Status is **Met** when the code is on `main` and a test or check shows it, **Partly met** when part of the requirement is missing or depends on something outside the repository, **Not met** when it was dropped, and **Not yet evaluated** when the measurement belongs to a test run that has not happened. Test files are in `tests/`; a name after `::` is one test.
 
 ### 9.1 Goals (§1.2)
 
+**Table 20.** Goals
+
 | Goal | Evidence | Status |
 |---|---|---|
-| Track zones and devices | Zones and devices pages and API, 13 seeded devices in 5 zones, FR-04 to FR-08 below | Met |
+| Track zones and devices | Rooms and devices pages and API, 13 seeded devices in 5 zones, FR-04 to FR-08 below | Met |
 | Show live load and grid carbon | Dashboard with the carbon banner and last-known-value fallback (NFR-05); scenario values in the demo | Partly met: load and weather are live, but carbon uses an estimated sample value because the Electricity Maps API is now paid-only (FR-09) |
 | Run energy-saving rules automatically, never touching safety-critical devices | `RuleEngine` with priority, grace and safety first; 100% line coverage; `BLOCKED_SAFETY` decisions and `SAFETY_BLOCKED` alerts | Met: rules 1 to 8 act on `main` (rules 1 and 2 since PR #64, SCRUM-76; rule 5 since SCRUM-77; rules 6 to 8 since SCRUM-90). Rules 9 and 10 (CR-003) are on `main` since PR #121, 22 December 2026 |
 | Show the saving in energy, CO2 and money against the same day without automation | Savings replay: 30.99 kWh, 20.34 kg CO2 and BDT 247.92 on the recorded weekday, split per rule (§6) | Met |
-| Make it easy to use | Sentence-style rules, light and dark themes, layouts checked at 390 px (§5.4) | Partly met: in the user trial of 21 December 2026 (SCRUM-43, 5 students) the average SUS score was 74.0, below the target of above 75, and the three problems logged are open. The trial's task record has the limits listed in §5.7 |
+| Make it easy to use | Sentence-style rules, light and dark themes, layouts checked at 390 px (§5.4) | Partly met: in the user trial of 21 December 2026 (SCRUM-43, 5 students) the average SUS score was 74.0, below the target of above 75. The three problems logged were worked on afterwards (§5.7), but not tried again with students. The trial's task record has the limits listed in §5.7 |
 
 ### 9.2 Functional requirements (§2.2)
 
+**Table 21.** Functional requirements against their evidence
+
 | ID | Evidence | Status |
 |---|---|---|
-| FR-01 Sign-up waits for approval | `AuthServiceTest::testSignupCreatesAPendingAdminWithALowercaseEmail`, `::testPendingAccountIsForbiddenEvenWithTheRightPassword` | Met |
+| FR-01 Sign-up waits for approval | `AuthServiceTest::testSignupCreatesAPendingUserWithALowercaseEmail`, `::testPendingAccountIsForbiddenEvenWithTheRightPassword` | Met |
 | FR-02 Login, logout, attempt limits | `AuthServiceTest` login tests; `LoginThrottleTest` (the 6th attempt for one email and the 31st from one address are refused); Selenium `test_login.py` (§5.3) | Met |
 | FR-03 Accounts are approved or rejected | `AuthServiceTest::testApproveMovesAPendingAccountToActive`; `AccountPanelApiTest`; **Approve** and **Reject** in the Account panel | Met |
 | FR-04 Zones CRUD | `ZoneServiceTest` (create, update, delete, name conflicts, delete refused while devices remain) | Met |
-| FR-05 Devices CRUD | `DeviceServiceTest` (category, priority, safety-critical only by the Super Admin, delete) | Met |
+| FR-05 Devices CRUD | `DeviceServiceTest` (category, priority, safety-critical only by the owner of the place, delete) | Met |
 | FR-06 Manual switch, every change logged | `DeviceToggleServiceTest`; `device_state_log` with its `source` column; Selenium `test_device_toggle.py` | Met |
 | FR-07 Dashboard per zone | `DashboardOccupancyTest`, `DashboardServiceTest::testActiveLoadCountsOnlyDevicesThatAreOn` | Met |
 | FR-08 Dashboard KPIs | `DashboardServiceTest` (active load, carbon level boundaries), `EnergyReadingsTest` (today's carbon from readings) | Met |
@@ -590,17 +683,17 @@ Status is **Met** when the code is on `main` and a test or check shows it, **Par
 | FR-11 The building operator edits, enables and disables rules | `RuleServiceTest`; `DemoAccountApiTest` (the demo account gets 403 on a rule change) | Met |
 | FR-12 Simulation controls | `SimulationEngineTest` (speeds 1, 10 and 60 only, step limits, reset), `SimulationControlApiTest` (only the building operator controls the clock) | Met |
 | FR-13 Occupancy from the scenario and QR check-ins | `OccupancyServiceTest`, `ZoneOccupancyTest`, `SimulationEngineTest::testResetKeepsQrCheckIns` | Met |
-| FR-14 Alerts with read and unread | `AlertServiceTest` (27 tests: the six alert types, no duplicates while unread, mark read); `AnomalyAlertTest` (SCRUM-91: overnight and spike anomalies, one per device per day, safety-critical devices left out, two queries for all devices) | Met |
+| FR-14 Alerts with read and unread | `AlertServiceTest` (28 tests: the six alert types, no duplicates while unread, mark read); `AnomalyAlertTest` (SCRUM-91: overnight and spike anomalies, one per device per day, safety-critical devices left out, two queries for all devices) | Met |
 | FR-15 Live activity feed | `ActivityFeedTest` (newest first, `since`, no email or password hash in the output) | Met |
 | FR-16 Savings report in kWh, kg CO2 and BDT | `SavingsCalculatorTest`, `SavingsSplitTest`, `SavingsMathTest`; Reports page | Met |
 | FR-17 Energy readings per device per simulated minute | `EnergyReadingsTest::testATickWritesOneReadingPerOnDevicePerMinute` | Met |
-| FR-18 Public Eco Board, totals only | `EcoBoardServiceTest::testNothingSensitiveInTheJson`, `::testShapeHasExactlyTheAllowedKeys`; `EcoBoardApiTest` (405 and 400) | Met |
+| FR-18 Public Eco Board, nothing private | `EcoBoardServiceTest::testNothingSensitiveInTheJson`, `::testShapeHasExactlyTheAllowedKeys`; `EcoBoardApiTest` (405 and 400) | Met |
 | FR-19 Places with floors, units and rooms; only the owner sees and changes a place | `SiteServiceTest` (`::testTwoSitesMayEachHaveARoomCalledRoom1ButOneSiteOnlyOnce`), `SitesApiTest`, `PlaceMovesTest`, `Migration012Test`; manual TC-43 to TC-48 and TC-82 passed on 20 December, before the roles changed | Met. The browser view of places (TC-49) is still to run |
 | FR-20 Label, amps or typical watts; monthly report | `ApplianceDeviceTest::testHalfAnAmpIsSavedAs110WattsEstimated`, `RatedWattsTest`, `ApplianceCatalogueTest`, `MonthlyReportServiceTest::testTotalsAreTheSumOfTheDaysAndOfTheWeeks`, `MonthlyReportApiTest`, `Migration013Test`; manual TC-50 to TC-53 passed | Met |
 | FR-21 Set-up wizard with the new choices and a searchable catalogue | `SetupServiceTest::testAFailureHalfWayRollsEverythingBack`, `SetupApiTest`, `SetupChoicesTest` (`::testOneRoomMakesExactlyOneSiteFloorUnitAndRoom`, `::testSomethingElseKeepsItsOwnTypeNameAndTheDashboardShowsIt`), `ApplianceCatalogueTest::testItHasTheSCRUM120ItemsWithTheSafeDefaults`, `EnergyEstimateTest`, `EstimateJsTest`, `Migration017Test`; manual TC-54 to TC-58 passed | Met. The wizard in the browser, with the catalogue search (TC-59), is still to run |
 | FR-22 Device schedules, set times or dusk to dawn | `ScheduleWindowTest` (`::testDuskToDawnTurnsOnAtSunsetAndRunsThroughTheNight`), `ScheduleRunnerTest` (`::testAManualOffWinsForSixtyMinutesThenTheScheduleTakesOver`, `::testASafetyCriticalDeviceIsSwitchedOnButNeverOff`), `ScheduleServiceTest`, `SchedulesApiTest`, `Migration014Test`; manual TC-60 to TC-63 passed | Met. The schedule form in the browser (TC-64) is still to run |
 | FR-23 After-hours alerts with Keep on or Turn off | `AfterHoursServiceTest` (`::testNobodyAnswersThirtyMinutesSoMarkedDevicesGoOffAndTheRackStaysOn`, `::testKeepOnUntilNinePmThenANewAlertAppears`), `AfterHoursKeepOnTest::testKeepOnWinsOverASecondOpenAlertForTheSameDevice`, `AfterHoursFollowupsTest::testTurnOffClaimsTheAlertBeforeSwitchingSoASecondAnswerIsRefused`, `AfterHoursApiTest`, `WorkingHoursTest`, `Migration015Test`; manual TC-65 to TC-71 passed | Met. The banner, list and browser notification (TC-72) are still to run |
-| FR-24 Rooftop solar per place, on the dashboard and in the monthly report | `SolarMathTest` (`::testTwoKilowattsAt600WattsPerSquareMetreGive1Point2KilowattsTimesThePerformanceRatio`, `::testABatteryMovesSurplusToTheEveningOfTheSameDayOnly`), `SolarReportTest::testInverterReadingsReplaceTheEstimateForTheirHour`, `SolarFollowupsTest`, `SolarApiTest::testTheCreatorAndTheSuperAdminSetTheSizeAndNobodyElse`, `Migration018Test`; manual TC-73 to TC-76 passed | Met. The Solar panel and settings in the browser (TC-77) are still to run |
+| FR-24 Rooftop solar per place, on the dashboard and in the monthly report | `SolarMathTest` (`::testTwoKilowattsAt600WattsPerSquareMetreGive1Point2KilowattsTimesThePerformanceRatio`, `::testABatteryMovesSurplusToTheEveningOfTheSameDayOnly`), `SolarReportTest::testInverterReadingsReplaceTheEstimateForTheirHour`, `SolarFollowupsTest`, `SolarApiTest::testOnlyTheOwnerSetsTheSize`, `Migration018Test`; manual TC-73 to TC-76 passed | Met. The Solar panel and settings in the browser (TC-77) are still to run |
 | FR-25 Yearly report, the sum of its months | `SolarReportTest::testYearlyTotalsAreTheSumsOfTheMonthlyReports`, `::testABadYearIsRefused`, `SolarFollowupsTest::testAReadingAcrossMidnightIsSplitBetweenMonthsAndTheYearStillAddsUp`, `SolarApiTest::testTheYearlyReport`; manual TC-78 to TC-80 passed | Met. Printing on one page (TC-81) is still to run |
 | FR-26 Account roles and private Spaces | `AccountPanelApiTest`, `AssignSpaceOwnerTest`; the demo dry run gets 403 for the Super Admin on the dashboard and for a visitor on rules, accounts and controlling the clock (`tests/rehearsal/dry-run.mjs`) | Met |
 | FR-27 Report a problem | `ProblemReportServiceTest` (`::testAUserSendsAReportAndSeesOnlyTheirOwn`, `::testAnAdminSeesUsersReportsOnlyAndEveryActionIsAudited`) | Met |
@@ -608,6 +701,8 @@ Status is **Met** when the code is on `main` and a test or check shows it, **Par
 | FR-29 User names, confirmed email, password reset | `AccountServiceTest` (`::testAResetLinkWorksOnceAndEndsTheOldPassword`, `::testAVerifyLinkCannotResetAPassword`), `AccountRecoveryApiTest`, `Migration026Test`; a real reset email arrived on 23 December 2026 | Met |
 
 ### 9.3 Non-functional requirements (§2.3)
+
+**Table 22.** Non-functional requirements against their evidence
 
 | ID | Evidence | Status |
 |---|---|---|
@@ -621,6 +716,8 @@ Status is **Met** when the code is on `main` and a test or check shows it, **Par
 
 ### 9.4 Other commitments
 
+**Table 23.** Other commitments
+
 | Commitment | Evidence | Status |
 |---|---|---|
 | CR-001: the website becomes the live app on a free server | App-side work merged (PRs #61, #62); the Oracle server dropped on 19 December 2026 (`site/CR-001-live-app.md`); the app hosted on 22 December 2026 on shared cPanel hosting the team lead already pays for (ADR-6, SCRUM-138) | Met differently: the website is the live app, on existing hosting instead of a free VM, so live mode's MQTT bridge does not run there (§10) |
@@ -629,13 +726,13 @@ Status is **Met** when the code is on `main` and a test or check shows it, **Par
 In total, 28 of the 29 functional requirements are met and 1 is partly met (FR-09). Of the 7 non-functional requirements, 5 are met, 1 is partly met (NFR-04) and 1 is not yet evaluated (NFR-02).
 
 ## 10. Limitations and future work
+
 - The savings comparison (§6) does not include CR-003: its replays run without the energy view, so the solar and peak rules never act there and the 30.99 kWh weekday result is unchanged; the Energy flow reports their effect. Solar in the minute flow is estimated from size and sunlight, the export rate and peak prices are settings (Bangladesh's net-metering credit terms were not confirmed from an official source), and only EV chargers are flexible loads.
 - Real devices are supported but not yet installed: sensors can report over HTTPS or MQTT and plugs can be switched over MQTT, tested with a local broker only. The hosted app (ADR-6) accepts sensor readings over HTTPS, but shared hosting allows no long-running process, so the MQTT bridge, and with it switching real plugs, needs a VPS (the kit is in `deploy/` and `site/SERVER.md`). On the host the simulated clock moves in one-minute cron steps between page loads.
-- The upload kit, the clock's cron script, the audit fixes and the landing page that the live site runs are in PRs #116 and #119, merged into `main` on 22 December 2026 at 04:11 (+06).
 - Rule 2's saving is estimated from the setpoint (6% per °C), not measured. Rule 1's saving is mostly charging moved out of the evening: the car leaves with less charge.
 - Rooms are sensed for occupancy, temperature, CO2 and PM2.5, and devices for power; humidity and light level are not read (§3.5). No real room sensor has been tried: the pilot day's climate comes from the scenario file (SCRUM-123).
 - The platform holds any number of places, but only the UIU pilot has been run and measured. The simulation plays scenario rows for the pilot site only. There are three scenario days (weekday, exam week, holiday; SCRUM-82). Their occupancy and loads are modelled from the UIU calendar and routine, not measured (`docs/research-figures.md`).
-- The scenario's hourly grid carbon and sunshine values are illustrative. The source check (SCRUM-72, 19 December 2026) found no published hourly grid carbon for Bangladesh, so the 680 g/kWh evening value is a modelled figure. For comparison, Ember's lifecycle average for 2025 is 696 g/kWh, and the app's 550 g/kWh default is below every recent average (`docs/research-figures.md`), so the CO2 savings are on the low side.
+- The scenario's hourly grid carbon and sunshine values are illustrative. The source check (SCRUM-72, 19 December 2026) found no published hourly grid carbon for Bangladesh, so the 680 g/kWh evening value is a modelled figure. For comparison, Ember's lifecycle average for 2025 is 696 g/kWh [1], and the app's 550 g/kWh default is below every recent average (`docs/research-figures.md`), so the CO2 savings are on the low side.
 - Live grid carbon needs an Electricity Maps API key, and the team has none: SCRUM-19 and SCRUM-20 record that the API is now paid-only. Without a key the app uses the sample value in `scenarios/fallback-external.json` (550 g/kWh, marked as estimated and not live). Weather from Open-Meteo stays live.
 - A Space has one owner and cannot be shared yet: joining with your own account and the Space's code or QR is proposed, not built ([CR-004](CR-004-ux-proposals.md) §2).
 - Schedules use one sunset and sunrise for the whole app, from `LAT` and `LON` in `.env`, not each place's own location. Schedules are not part of the savings replay.
@@ -648,7 +745,7 @@ In total, 28 of the 29 functional requirements are met and 1 is partly met (FR-0
 - After the course: a real smart plug (the checklist is in `docs/real-devices.md`), shared Spaces, brand clouds such as Tuya (devices are reached over MQTT today), and our own sensors and plugs.
 
 ## 11. References
-Copied unchanged from `docs/research-figures.md`, where every link was opened on 19 December 2026 and the quoted value compared with the page (SCRUM-72). The numbers in brackets in `docs/research-figures.md`, such as [1], refer to this list.
+Copied unchanged from `docs/research-figures.md`, where every link was opened on 19 December 2026 and the quoted value compared with the page (SCRUM-72). The numbers in brackets in `docs/research-figures.md`, such as [1], refer to this list; most entries are cited there and not in this report.
 
 [1] Ember and Our World in Data, "Carbon intensity of electricity generation," Our World in Data, 2026. [Online]. Available: https://ourworldindata.org/grapher/carbon-intensity-electricity (accessed Dec. 19, 2026).
 
@@ -729,13 +826,18 @@ Copied unchanged from `docs/research-figures.md`, where every link was opened on
 [39] A. M. A. Huq, "Global solar radiation on horizontal surface in Dhaka for April 90 to March 91," Journal of Mechanical Engineering Research and Developments, vol. 16, pp. 41-46, 1993. [Online]. Available: https://jmerd.me.buet.ac.bd/archive/volume_16/JMERD_paper_vol_16_page_41-46.pdf (accessed Dec. 19, 2026).
 
 ## Appendix
-- **User manual** ([`docs/user-manual.md`](user-manual.md), SCRUM-61): a step-by-step guide for the Super Admin, Admin/Operators
+
+- **User manual** ([`docs/user-manual.md`](user-manual.md), SCRUM-61): a step-by-step guide for the Super Admin, Admins, Users
   and visitors, with 36 screenshots in [`docs/user-manual/`](user-manual/), taken on 19 December 2026. Sections added on
   20 December 2026: 4.4 device schedules, 4.7 after-hours alerts, 4.8 rooftop solar and 4.10 the yearly summary.
   **TO FILL:** the 9 screenshots for those sections (`37-schedule-form.png` to `45-yearly.png`), new copies of
   `06-wizard-type.png`, `09-wizard-appliances.png` and `10-wizard-summary.png` (taken before SCRUM-120 and SCRUM-124),
   and Masud's accuracy check of the new sections.
-- Coverage summary (PCOV, 18 December 2026):
+- An early coverage summary (PCOV, 18 December 2026); the current figures are in §5.2:
 
   ![Coverage summary](screenshots/coverage-summary.png)
+
+  **Figure 7.** Coverage summary of 18 December 2026
+
 - **TO FILL:** Jira sprint board and burndown screenshots.
+- **Update history.** Written on 18 December 2026 (SCRUM-45). 19 December: design decisions (§3.3), process (§8), evaluation (§9) and the savings figures after SCRUM-76, 77 and 90. 20 December: the platform features (SCRUM-120 to 125) and the first manual and device results. 21 December: room climate, the Postman run, the audit, the Jira dates, the GitHub counts and the checked references. 22 December: the move to cPanel hosting (ADR-6), CR-003 and the user trial. 23 December: account roles, the UIU building, place plans, account recovery, the Selenium run, the fixes after the trial, and a check of every figure against its source.
