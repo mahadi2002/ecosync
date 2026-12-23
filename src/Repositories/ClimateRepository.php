@@ -29,17 +29,6 @@ final class ClimateRepository
             ->execute([$zoneId, $metric, round($value, 1), $source, $simTime]);
     }
 
-    /** By zone name (scenario rows); false when there is no such zone. */
-    public function recordByZoneName(string $zone, string $metric, float $value, string $source, string $simTime): bool
-    {
-        $stmt = $this->pdo->prepare(
-            'INSERT INTO climate_readings (zone_id, metric, value, source, sim_time)
-             SELECT id, ?, ?, ?, ? FROM zones WHERE name = ? ORDER BY site_id LIMIT 1'
-        );
-        $stmt->execute([$metric, round($value, 1), $source, $simTime, $zone]);
-        return $stmt->rowCount() === 1;
-    }
-
     /**
      * Every zone's latest fresh values at $now (Y-m-d H:i:s).
      *

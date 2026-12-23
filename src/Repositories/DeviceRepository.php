@@ -78,14 +78,6 @@ final class DeviceRepository
         return $row;
     }
 
-    public function zoneExists(int $zoneId): bool
-    {
-        $stmt = $this->pdo->prepare('SELECT 1 FROM zones WHERE id = ? LIMIT 1');
-        $stmt->execute([$zoneId]);
-
-        return $stmt->fetchColumn() !== false;
-    }
-
     /**
      * The site a zone belongs to and who created it (SCRUM-112), for the device permission check.
      *
