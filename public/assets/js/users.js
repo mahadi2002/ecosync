@@ -216,7 +216,7 @@ function reportItem(report) {
   label.htmlFor = reply.id;
   reply.maxLength = 2000;
   reply.rows = 2;
-  reply.value = report.reply ?? '';
+  reply.defaultValue = report.reply ?? '';
   const box = el('div', 'row-actions');
   const next = report.status === 'OPEN' ? 'RESOLVED' : 'OPEN';
   const body = () => {
@@ -225,9 +225,9 @@ function reportItem(report) {
     return out;
   };
   box.append(
-    actionButton(next === 'RESOLVED' ? 'Mark resolved' : 'Reopen', next === 'RESOLVED' ? '' : 'secondary', `${next === 'RESOLVED' ? 'Resolve' : 'Reopen'} the report ${report.subject}`,
+    actionButton(next === 'RESOLVED' ? 'Mark resolved' : 'Reopen', next === 'RESOLVED' ? '' : 'secondary', `${next === 'RESOLVED' ? 'Mark resolved' : 'Reopen'}: ${report.subject}`,
       () => Api.patch(`api/problems.php?id=${report.id}`, body()), next === 'RESOLVED' ? 'The report is resolved.' : 'The report is open again.'),
-    actionButton('Send reply', 'secondary', `Send the reply to ${report.user_name}`, () => {
+    actionButton('Send reply', 'secondary', `Send reply to ${report.user_name}`, () => {
       if (reply.value.trim() === '') return Promise.reject(new Error('Write a reply first.'));
       return Api.patch(`api/problems.php?id=${report.id}`, { reply: reply.value });
     }, 'The reply was saved. The user sees it under "Your reports".'),
@@ -239,6 +239,7 @@ function reportItem(report) {
 async function loadReports() {
   const reports = await Api.get(`api/problems.php?status=${encodeURIComponent($('report-filter').value)}`);
   $('reports-empty').hidden = reports.length > 0;
+  reports.sort((a, b) => Number(b.status === 'OPEN') - Number(a.status === 'OPEN')); // open first, then newest
   $('report-list').replaceChildren(...reports.map(reportItem));
 }
 
@@ -253,7 +254,6 @@ async function loadEvents() {
 
 async function loadCounts() {
   const counts = await Api.get('api/users.php?view=counts');
-  setCount('users-count', counts.pending + counts.open_reports);
   setCount('reports-count', counts.open_reports);
   $('total-reports').textContent = String(counts.open_reports);
 }
@@ -264,7 +264,7 @@ async function loadAll() {
   renderPending();
   renderTotals();
   renderAccounts();
-  await Promise.all([loadReports(), loadEvents(), loadCounts(), Api.get('api/announcements.php').then(renderNews)]);
+  await Promise.all([loadReports(), loadEvents(), loadCounts(), NavAlerts.refreshTeam(true), Api.get('api/announcements.php').then(renderNews)]);
 }
 
 $('account-search').addEventListener('input', () => renderAccounts());
@@ -309,6 +309,13 @@ $('add-admin').addEventListener('submit', (event) => {
   });
 });
 
+// A new report or sign-up came in while the page is open. A reply being written is never thrown away.
+document.addEventListener('ecosync:team-news', () => {
+  const writing = [...document.querySelectorAll('#report-list textarea')].some((t) => t.value !== t.defaultValue || t === document.activeElement);
+  if (writing) showMessage('Something new came in. Send your reply, then press Refresh to see it.', false);
+  else loadAll().catch((error) => showMessage(error.message, true));
+});
+
 let mayManage = false;
 $('refresh').addEventListener('click', () => {
   if (mayManage) loadAll().catch((error) => showMessage(error.message, true));
@@ -339,4 +346,6 @@ $('logout').addEventListener('click', async () => {
   $('events-title').textContent = superAdmin ? 'Recent account actions' : 'Your recent account actions';
   mayManage = true;
   await loadAll();
+  const target = /^#(reports|pending)-title$/.test(window.location.hash) ? $(window.location.hash.slice(1)) : null;
+  if (target) target.scrollIntoView(); // the lists above it have just grown
 })().catch((error) => showMessage(error.message, true));

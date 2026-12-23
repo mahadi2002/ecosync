@@ -64,14 +64,14 @@ class SimulationRepository
     /**
      * The scenario file and simulated time, without locking (SCRUM-89, for ScenarioLevels).
      *
-     * @return array{csv_path: ?string, sim_time: string}|null
+     * @return array{csv_path: ?string, sim_time: string, running: bool}|null
      */
     public function scenarioAndTime(): ?array
     {
         $row = $this->pdo->query(
-            'SELECT c.csv_path, s.sim_time FROM sim_state s LEFT JOIN scenarios c ON c.id = s.scenario_id WHERE s.id = 1'
+            'SELECT c.csv_path, s.sim_time, s.running FROM sim_state s LEFT JOIN scenarios c ON c.id = s.scenario_id WHERE s.id = 1'
         )->fetch();
-        return $row === false ? null : ['csv_path' => $row['csv_path'], 'sim_time' => (string) $row['sim_time']];
+        return $row === false ? null : ['csv_path' => $row['csv_path'], 'sim_time' => (string) $row['sim_time'], 'running' => (int) $row['running'] === 1];
     }
 
     public function saveState(?int $scenarioId, string $simTime, int $speed, bool $running, ?string $lastTickReal): void

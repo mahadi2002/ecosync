@@ -246,6 +246,47 @@ final class ZoneRepository
         return ['site_id' => $siteId, 'unit_id' => (int) $stmt->fetchColumn()];
     }
 
+    /** @return list<int> the places $userId owns, oldest first (parked ones are left out) */
+    public function ownedSiteIds(int $userId): array
+    {
+        $stmt = $this->pdo->prepare('SELECT id FROM sites WHERE created_by = ? AND parked_for IS NULL ORDER BY id');
+        $stmt->execute([$userId]);
+        return array_map(intval(...), $stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    /**
+     * Where a room on floor $floor of a place goes: the unit most of that floor's rooms are in, else the floor's first
+     * unit, else a new floor ("Ground floor" or "Floor N") with one unit of the same name.
+     */
+    public function unitForFloor(int $siteId, int $floor): int
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT unit_id FROM zones WHERE site_id = ? AND floor = ? AND unit_id IS NOT NULL GROUP BY unit_id ORDER BY COUNT(*) DESC, unit_id LIMIT 1'
+        );
+        $stmt->execute([$siteId, $floor]);
+        $unitId = $stmt->fetchColumn();
+        if ($unitId !== false) {
+            return (int) $unitId;
+        }
+        $order = max(-32768, min(32767, $floor)); // sort_order is a SMALLINT
+        $label = $floor === 0 ? 'Ground floor' : 'Floor ' . $floor;
+        $stmt = $this->pdo->prepare(
+            'SELECT u.id FROM floors f JOIN units u ON u.floor_id = f.id WHERE f.site_id = ? AND (f.label = ? OR f.sort_order = ?) ORDER BY f.label = ? DESC, u.id LIMIT 1'
+        );
+        $stmt->execute([$siteId, $label, $order, $label]);
+        $unitId = $stmt->fetchColumn();
+        if ($unitId !== false) {
+            return (int) $unitId;
+        }
+        $this->pdo->prepare('INSERT INTO floors (site_id, label, sort_order) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE id = id')
+            ->execute([$siteId, $label, $order]);
+        $stmt = $this->pdo->prepare('SELECT id FROM floors WHERE site_id = ? AND label = ?');
+        $stmt->execute([$siteId, $label]);
+        $floorId = (int) $stmt->fetchColumn();
+        $this->pdo->prepare("INSERT INTO units (floor_id, site_id, name, type) VALUES (?, ?, ?, 'OTHER')")->execute([$floorId, $siteId, $label]);
+        return (int) $this->pdo->lastInsertId();
+    }
+
     private function isIntegrityConflict(PDOException $e): bool
     {
         $sqlState = (string) ($e->errorInfo[0] ?? $e->getCode());

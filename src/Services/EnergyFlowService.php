@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\AppMode;
 use App\Energy\EnergyFlow;
 use App\Energy\EnergyRecorder;
 use App\Models\User;
@@ -48,6 +49,8 @@ final class EnergyFlowService
         $state = $this->simulation->scenarioAndTime();
         $now = $state['sim_time'] ?? date('Y-m-d H:i:s');
         $day = substr($now, 0, 10);
+        // A live server's clock is the real time, so it always runs.
+        $running = AppMode::isLive() || ($state['running'] ?? false);
         [$peakStart, $peakEnd] = $this->recorder->peakWindow();
         $prices = $this->prices();
         $sites = [];
@@ -58,6 +61,9 @@ final class EnergyFlowService
             $minutes = $this->flows->minutes($site['id'], "$day 00:00:00", $now);
             $totals = EnergyFlow::totals($minutes);
             $last = $minutes === [] ? null : $minutes[array_key_last($minutes)];
+            if ($last !== null && !$running) {
+                $last = $this->withDevicesNow($last, $site, $day, $now);
+            }
             $sites[] = [
                 'site_id' => $site['id'],
                 'name' => $site['name'],
@@ -73,11 +79,33 @@ final class EnergyFlowService
         }
         return [
             'sim_time' => $now,
+            'running' => $running,
             'peak' => ['start' => $peakStart, 'end' => $peakEnd, 'now' => EnergyFlow::isPeak(substr($now, 11, 5), $peakStart, $peakEnd)],
             'prices' => $prices,
             'battery' => ['reserve_share' => EnergyFlow::RESERVE_SHARE, 'c_rate' => EnergyFlow::C_RATE, 'efficiency' => EnergyFlow::CHARGE_EFFICIENCY],
             'sites' => $sites,
         ];
+    }
+
+    /**
+     * While the clock is paused no minute is written, so a device switched by hand would not show. This splits the
+     * power of the devices that are on now with the last minute's sun and battery. The day's totals do not change.
+     *
+     * @param array<string, mixed> $last
+     * @param array{id: int, battery_kwh: float, exports: bool} $site
+     * @return array<string, mixed>
+     */
+    private function withDevicesNow(array $last, array $site, string $day, string $now): array
+    {
+        $flow = EnergyFlow::minute(
+            (float) $last['solar_w'],
+            $this->flows->loadNow($site['id'], "$day 00:00:00", $now),
+            (float) $last['soc_wh'],
+            $site['battery_kwh'] * 1000,
+            (bool) $last['peak'],
+            $site['exports'],
+        );
+        return ['minute_at' => $last['minute_at'], 'peak' => $last['peak'], 'soc_wh' => $last['soc_wh']] + $flow;
     }
 
     /** @return array{tariff: float, peak_tariff: float, export_rate: float} BDT per kWh */

@@ -116,7 +116,7 @@ try {
     await op.click('#skip');
   }
   await op.waitForURL(/dashboard/);
-  await op.locator('#role').filter({ hasText: /\S/ }).waitFor();
+  await op.locator('#role').filter({ hasText: /\S/ }).waitFor({ state: 'attached' });
   seen.op_role = await text(op, '#role');
   check(seen.op_role === 'User', `the visitor's role badge says ${seen.op_role}`);
   lap(`accounts: "${seen.signup}" / "${seen.inactive}" / "${seen.approved}" / role ${seen.op_role}`);
@@ -162,7 +162,7 @@ try {
   const rack = uiu.locator('.device', { hasText: 'Server Rack' });
   await rack.locator('.badge.safety').first().waitFor({ timeout: 10000 }).catch(() => problems.push('Server Rack has no Safety-critical label'));
   await op.reload();
-  await op.locator('#role').filter({ hasText: /\S/ }).waitFor();
+  await op.locator('#role').filter({ hasText: /\S/ }).waitFor({ state: 'attached' });
   check(await op.getByRole('switch', { name: 'Server Rack power' }).count() === 0, 'the visitor sees the Server Rack of the UIU building');
   const saDashboard = await users.goto(`${BASE}api/dashboard.php`);
   seen.sa_dashboard_api = saDashboard.status();
@@ -246,7 +246,7 @@ try {
   lap(`split "${seen.split[0]}", weekly "${seen.weekly.slice(0, 60)}", greenest ${seen.greenest.length} rooms`);
 
   await op.goto(`${BASE}reports.html`);
-  await op.locator('#role').filter({ hasText: /\S/ }).waitFor();
+  await op.locator('#role').filter({ hasText: /\S/ }).waitFor({ state: 'attached' });
   check(await op.locator('#run-savings').isHidden(), 'the visitor sees "Run savings comparison"');
   // Anyone signed in may read the shared clock; only the building operator controls it.
   seen.visitor_play = await op.evaluate(() => Api.post('api/simulation/control.php', { action: 'play' }).then(() => 'accepted', (e) => e.message));

@@ -243,19 +243,58 @@ function renderZones(zones) {
   const active = document.activeElement?.dataset?.deviceId ?? refocusDevice;
   const scheduleButton = document.activeElement?.dataset?.scheduleDevice; // SCRUM-121's button, same idea
   drawZones(Floors.filter($('floors'), zones, () => renderZones(zones)));
-  if (typeof EcoMotion !== 'undefined') EcoMotion.watch(document.querySelectorAll('#zones .zone')); // off screen, nothing moves
+  // Focus goes back without scrolling: the page must never pull a person who has scrolled on back to the last switch.
   if (active !== null && active !== undefined) {
-    document.querySelector(`#zones input[data-device-id="${active}"]`)?.focus();
+    document.querySelector(`#zones input[data-device-id="${active}"]`)?.focus({ preventScroll: true });
     refocusDevice = null;
   } else if (scheduleButton) {
-    document.querySelector(`#zones button[data-schedule-device="${scheduleButton}"]`)?.focus();
+    document.querySelector(`#zones button[data-schedule-device="${scheduleButton}"]`)?.focus({ preventScroll: true });
   }
 }
 
+// The room cards on the page, by room id, each with what it shows. A refresh replaces only the cards that changed, so
+// with the clock at 60x the page stays light, scrolling is not interrupted and the devices do not start again.
+const cards = new Map();
+let layoutShown = null;
+
+function cardShows(zone) {
+  const plans = typeof Schedules !== 'undefined';
+  return JSON.stringify([zone.name, zone.floor, zone.occupied, zone.load_watts, zone.climate, plans && Schedules.canManage(zone.site_id),
+    zone.devices.map((d) => [d.id, d.name, d.category, d.rated_watt, d.safety_critical, d.source, d.state, d.can_manage, plans ? Schedules.of(d.id) : null])]);
+}
+
 function drawZones(zones) {
+  const layout = JSON.stringify(zones.map((z) => [z.id, z.site_id, z.site_name, z.site_type_label, z.floor_id, z.floor_name, z.unit_id, z.unit_name, z.can_manage]));
+  let changed = false;
+  if (layout === layoutShown) {
+    zones.forEach((zone) => {
+      const old = cards.get(zone.id);
+      const shows = cardShows(zone);
+      if (old.shows === shows && !(switchedDevice && switchedDevice.zoneId === zone.id)) return;
+      const card = zoneCard(zone, !zones.some((z) => z.floor_name));
+      old.card.replaceWith(card);
+      cards.set(zone.id, { shows, card });
+      changed = true;
+    });
+  } else {
+    cards.clear();
+    drawAll(zones);
+    layoutShown = layout;
+    changed = true;
+  }
+  if (changed && typeof EcoMotion !== 'undefined') EcoMotion.watch(document.querySelectorAll('#zones .zone')); // off screen, nothing moves
+}
+
+function newCard(zone, showFloor) {
+  const card = zoneCard(zone, showFloor);
+  cards.set(zone.id, { shows: cardShows(zone), card });
+  return card;
+}
+
+function drawAll(zones) {
   if (!zones.some((zone) => zone.floor_name)) {
     const grid = el('div', 'zones');
-    grid.append(...zones.map((zone) => zoneCard(zone, true)));
+    grid.append(...zones.map((zone) => newCard(zone, true)));
     $('zones').replaceChildren(grid);
     return;
   }
@@ -278,7 +317,7 @@ function drawZones(zones) {
     floor = group.floorId;
     if (group.unit && group.unit !== group.floor) nodes.push(el('p', 'unit-title', group.unit));
     const grid = el('div', 'zones');
-    grid.append(...group.zones.map((zone) => zoneCard(zone, false)));
+    grid.append(...group.zones.map((zone) => newCard(zone, false)));
     nodes.push(grid);
   });
   $('zones').replaceChildren(...nodes);
@@ -303,7 +342,7 @@ async function toggle(device, input) {
   } catch (error) {
     input.checked = !input.checked;
     input.disabled = false;
-    if (refocusDevice !== null) input.focus();
+    if (refocusDevice !== null) input.focus({ preventScroll: true });
     refocusDevice = null;
     showMessage(error.message, true);
     return;
@@ -327,6 +366,7 @@ async function roomOff(zone, count, button) {
   try {
     const { switched, kept_on: keptOn } = await Api.post(`api/devices/room-off.php?id=${zone.id}`);
     showMessage(`${switched} ${switched === 1 ? 'device' : 'devices'} switched off in ${zone.name}.${keptOn.length ? ` Still on: ${keptOn.join(', ')}.` : ''}`, false);
+    if (cards.has(zone.id)) cards.get(zone.id).shows = null; // its button is off: draw it again
     await refreshForSim();
   } catch (error) {
     button.disabled = false;
@@ -334,6 +374,7 @@ async function roomOff(zone, count, button) {
   }
 }
 
+let alertsAsked = 0;
 let refreshing = false;
 let refreshAgain = false; // a change arrived while a refresh was on its way
 
@@ -372,7 +413,11 @@ async function refresh() {
   renderZones(data.zones);
   simOccupancy = Object.fromEntries(data.zones.map((zone) => [zone.name, zone.occupied]));
   $('updated').textContent = `Updated at ${time(data.generated_at)}`;
-  if (typeof NavAlerts !== 'undefined') NavAlerts.refresh(); // new alerts come with the clock
+  // New alerts come with the clock; at 60x that would be two more requests every second, so at most every 5 seconds.
+  if (typeof NavAlerts !== 'undefined' && Date.now() - alertsAsked >= 5000) {
+    alertsAsked = Date.now();
+    NavAlerts.refresh();
+  }
 }
 
 $('refresh').addEventListener('click', () => refreshForSim()); // one reload at a time, so an older answer never lands last

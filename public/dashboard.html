@@ -38,7 +38,15 @@
         <a href="users.html" id="users-link" hidden>Users</a>
       </nav>
       <div class="top-actions">
-        <a class="who" href="account.html" title="My account"><span id="who"></span> <span class="badge role" id="role"></span></a>
+        <div class="profile">
+          <button class="profile-btn" type="button" id="profile" aria-expanded="false" aria-controls="profile-card"><span class="avatar" id="avatar" aria-hidden="true"></span><span class="sr-only">Profile</span> <span id="who"></span></button>
+          <div class="profile-card" id="profile-card" hidden>
+            <strong id="profile-name"></strong>
+            <span class="muted" id="profile-email"></span>
+            <span class="badge role" id="role"></span>
+            <a class="profile-link" href="account.html">My account</a>
+          </div>
+        </div>
         <button class="secondary" type="button" id="refresh">Refresh</button>
         <button class="secondary" type="button" id="logout">Sign out</button>
       </div>
@@ -147,11 +155,11 @@
               <circle class="bk-pin" cx="246" cy="48" r="2.75"/><circle class="bk-pin" cx="274" cy="48" r="2.75"/>
               <path class="bk-lever" d="M246 48H274"/>
             </g>
-            <g class="epulses" id="ep-sun-home"><circle class="ep" r="3.5"/><circle class="ep" r="3.5"/></g>
-            <g class="epulses" id="ep-sun-batt"><circle class="ep" r="3.5"/><circle class="ep" r="3.5"/></g>
-            <g class="epulses export" id="ep-sun-grid"><circle class="ep" r="3.5"/><circle class="ep" r="3.5"/></g>
-            <g class="epulses import" id="ep-grid-home"><circle class="ep" r="3.5"/><circle class="ep" r="3.5"/></g>
-            <g class="epulses" id="ep-batt-home"><circle class="ep" r="3.5"/><circle class="ep" r="3.5"/></g>
+            <g class="epulses" id="ep-sun-home"><circle class="ep" r="4.5"/><circle class="ep" r="4.5"/></g>
+            <g class="epulses" id="ep-sun-batt"><circle class="ep" r="4.5"/><circle class="ep" r="4.5"/></g>
+            <g class="epulses export" id="ep-sun-grid"><circle class="ep" r="4.5"/><circle class="ep" r="4.5"/></g>
+            <g class="epulses import" id="ep-grid-home"><circle class="ep" r="4.5"/><circle class="ep" r="4.5"/></g>
+            <g class="epulses" id="ep-batt-home"><circle class="ep" r="4.5"/><circle class="ep" r="4.5"/></g>
             <g class="enode sun-node" transform="translate(78 62)"><circle r="30"/><g class="eicon"><circle r="7.5"/><path d="M0-14.5v-4M0 14.5v4M-14.5 0h-4M14.5 0h4M-10.3-10.3l-2.8-2.8M10.3 10.3l2.8 2.8M-10.3 10.3l-2.8 2.8M10.3-10.3l2.8-2.8"/></g></g>
             <g class="enode grid-node" id="ef-grid-node" transform="translate(442 62)"><circle r="30"/><g class="eicon"><path d="M-7 15-1.5-14h3L7 15M-11-7h22M-8 3h16M-4.2 3 4.8 15M4.2 3-4.8 15"/></g></g>
             <g class="enode home-node" id="ef-home-node" transform="translate(260 205)"><circle r="34"/><g class="eicon"><path d="M-14 2 0-11 14 2M-10-1.5V13H10V-1.5M-3 13V5h6v8"/></g></g>

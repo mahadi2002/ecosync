@@ -106,6 +106,14 @@ function openZoneForm(zone) {
   $('zone-floor').value = zone?.floor ?? '';
   $('zone-type').value = zone?.type ?? 'CLASSROOM';
   $('zone-description').value = zone?.description ?? '';
+  // Only somebody with more than one place has to say which one a new room is in.
+  const places = new Map(zones.filter((z) => z.can_manage === true).map((z) => [z.site_id, z.site_name]));
+  $('zone-site-field').hidden = zone !== null || places.size < 2;
+  $('zone-site').replaceChildren(...[...places].map(([id, name]) => {
+    const option = el('option', '', name ?? `Place ${id}`);
+    option.value = String(id);
+    return option;
+  }));
   $('zone-form').hidden = false;
   $('zone-name').focus();
 }
@@ -211,6 +219,7 @@ $('zone-form').addEventListener('submit', async (event) => {
     showMessage('Enter a name and a floor.', true);
     return;
   }
+  if (!$('zone-site-field').hidden) body.site_id = Number($('zone-site').value);
   const id = editingZoneId;
   const saved = await run($('zone-save'), () => (id === null
     ? Api.post('api/zones.php', body)

@@ -7,14 +7,21 @@
 // A failed call throws an Error with .message (safe to show) and .status.
 const Api = (() => {
   let csrfToken = null;
+  let inFlight = 0;
+  let failures = 0;
   let pageLoaded = false; // after the first data load, background refreshes (GET) do not show the loading bar
 
   async function send(method, url, body) {
     const showBar = typeof EcoMotion !== 'undefined' && (method !== 'GET' || !pageLoaded);
     if (showBar) EcoMotion.busy(true);
+    inFlight += 1;
     try {
       return await request(method, url, body);
+    } catch (error) {
+      failures += 1;
+      throw error;
     } finally {
+      inFlight -= 1;
       if (showBar) EcoMotion.busy(false);
       if (method === 'GET' && !url.includes('auth/me.php')) pageLoaded = true;
     }
@@ -116,6 +123,9 @@ const Api = (() => {
       window.location.replace('users.html');
       return new Promise(() => {});
     }
+    // The profile card shows the email too: two accounts can have the same or a similar name.
+    const email = document.getElementById('profile-email');
+    if (email) email.textContent = user.email ?? '';
     // Two people sharing one browser share one sign-in: say whose account this is, and when somebody else has
     // signed in in another tab, load this one again, so it never mixes one name with the other's rooms.
     if (signedInAs === null) {
@@ -128,6 +138,7 @@ const Api = (() => {
     return user;
   }
 
+  const activity = () => ({ inFlight, failures });
   return {
     session,
     me,
@@ -135,6 +146,5 @@ const Api = (() => {
     post: (url, body) => send('POST', url, body),
     put: (url, body) => send('PUT', url, body),
     patch: (url, body) => send('PATCH', url, body),
-    delete: (url) => send('DELETE', url),
-  };
+    delete: (url) => send('DELETE', url), activity };
 })();
