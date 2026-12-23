@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Energy;
 
+use App\Devices\EnergyBasis;
 use App\Repositories\EnergyFlowRepository;
 use App\Simulation\ScenarioException;
 use App\Simulation\ScenarioLoader;
@@ -12,7 +13,8 @@ use Closure;
 /**
  * Writes each place's energy flow for the simulated minutes the clock just passed (CR-003), right
  * after the minute's energy readings: the load is those readings summed by place, the solar is
- * the place's size times the radiation at that minute (the scenario's, else the weather API's) and
+ * what the place's own inverter sent in the last 10 minutes, else its size times the radiation at that
+ * minute (the scenario's, else the weather API's), and
  * EnergyFlow decides the battery, export and import. The battery charge carries over from the
  * previous minute of the same day and starts each day at its reserve.
  *
@@ -58,6 +60,8 @@ final class EnergyRecorder
         $from = sprintf('%s %s', $day, gmdate('H:i:s', $first * 60));
         $to = sprintf('%s %s', $day, gmdate('H:i:s', $last * 60));
         $loads = $this->repo->loadByMinute($from, $to);
+        $window = EnergyBasis::WINDOW_MINUTES * 60;
+        $inverters = $this->repo->solarReadings(date('Y-m-d H:i:s', strtotime($from) - $window), substr($to, 0, 16) . ':59');
         $out = [];
         foreach ($this->repo->sites() as $site) {
             $capacityWh = $site['battery_kwh'] * 1000;
@@ -70,6 +74,12 @@ final class EnergyRecorder
                 }
                 $solarW = $site['solar_kw'] > 0 ? (SolarMath::estimateKw($site['solar_kw'], $radiation) ?? 0.0) * 1000 : 0.0;
                 $time = gmdate('H:i', $minute * 60);
+                foreach ($inverters[$site['id']] ?? [] as $r) { // the latest one that still counts at this minute
+                    $age = strtotime("$day $time:59") - strtotime($r['at']);
+                    if ($age >= 0 && $age < $window) {
+                        $solarW = $r['watts'];
+                    }
+                }
                 $peak = EnergyFlow::isPeak($time, $peakStart, $peakEnd);
                 $flow = EnergyFlow::minute($solarW, $loads[$site['id']][$minute] ?? 0.0, $soc, $capacityWh, $peak, $site['exports'],
                     $topUp && !$peak ? EnergyFlow::topUpW($soc, $capacityWh, EnergyFlow::minutesUntil($time, $peakStart)) : 0.0);

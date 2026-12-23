@@ -6,6 +6,7 @@ namespace App\Services;
 use App\AppMode;
 use App\Energy\EnergyFlow;
 use App\Energy\EnergyRecorder;
+use App\Energy\FlowDays;
 use App\Models\User;
 use App\Repositories\EnergyFlowRepository;
 use App\Repositories\SettingsRepository;
@@ -52,7 +53,7 @@ final class EnergyFlowService
         // A live server's clock is the real time, so it always runs.
         $running = AppMode::isLive() || ($state['running'] ?? false);
         [$peakStart, $peakEnd] = $this->recorder->peakWindow();
-        $prices = $this->prices();
+        $prices = FlowDays::pricesFrom($this->settings->all());
         $sites = [];
         foreach ($this->flows->sites() as $site) {
             if ($scope !== null ? !$scope->includes($site['id']) : !SiteService::canManage($viewer, $site['created_by'])) {
@@ -111,19 +112,6 @@ final class EnergyFlowService
                 EnergyFlow::minutesUntil(substr((string) $last['minute_at'], 11, 5), $peakStart)) : 0.0,
         );
         return ['minute_at' => $last['minute_at'], 'peak' => $last['peak'], 'soc_wh' => $last['soc_wh']] + $flow;
-    }
-
-    /** @return array{tariff: float, peak_tariff: float, export_rate: float} BDT per kWh */
-    private function prices(): array
-    {
-        $all = $this->settings->all();
-        $number = static fn (string $key, float $default): float =>
-            isset($all[$key]) && is_numeric($all[$key]) && (float) $all[$key] >= 0 ? (float) $all[$key] : $default;
-        return [
-            'tariff' => $number('tariff_bdt_per_kwh', 8.0),
-            'peak_tariff' => $number('peak_tariff_bdt_per_kwh', 12.0),
-            'export_rate' => $number('export_rate_bdt_per_kwh', 6.0),
-        ];
     }
 
     /**

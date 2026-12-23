@@ -80,6 +80,16 @@ final class SavingsCalculatorTest extends DatabaseTestCase
         };
     }
 
+    private function otherConnection(): PDO
+    {
+        return new PDO(
+            sprintf('mysql:host=%s;port=%s;dbname=%s', getenv('TEST_DB_HOST'), getenv('TEST_DB_PORT'), getenv('TEST_DB_NAME')),
+            (string) getenv('TEST_DB_USER'),
+            (string) getenv('TEST_DB_PASS'),
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
+        );
+    }
+
     /** @return list<array<string, mixed>> */
     private function rows(string $sql): array
     {
@@ -139,6 +149,40 @@ final class SavingsCalculatorTest extends DatabaseTestCase
             'the replay\'s rule log is still put back');
 
         self::assertSame($split, $calculator->history()['latest']['by_rule'], 'stored and read back the same');
+    }
+
+    /** CALC-13: the comparison says how many devices the day has readings for, counted, not a fixed text. */
+    public function testTheComparisonSaysHowManyDevicesItsDayCounts(): void
+    {
+        $pdo = $this->pdo();
+        $calculator = $this->calculator(new NoRules());
+        $total = (int) $pdo->query('SELECT COUNT(*) FROM devices d JOIN zones z ON z.id = d.zone_id WHERE z.site_id = 1')->fetchColumn();
+        $expected = [];
+        foreach ($calculator->scenarioDays() as $day) {
+            $named = [];
+            foreach (file(dirname(__DIR__, 2) . '/scenarios/' . $day['file'], FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+                $cells = explode(',', $line);
+                if ($cells[1] === 'reading') {
+                    $named[$cells[2]] = $pdo->quote($cells[2]);
+                }
+            }
+            $known = (int) $pdo->query('SELECT COUNT(*) FROM devices d JOIN zones z ON z.id = d.zone_id WHERE z.site_id = 1 AND d.name IN (' . implode(',', $named) . ')')->fetchColumn();
+            $expected[$day['name']] = ['devices' => $known, 'total' => $total];
+            self::assertSame($expected[$day['name']], $day['coverage'], $day['name']);
+        }
+        self::assertGreaterThan($expected['UIU holiday']['devices'], $expected['UIU weekday']['devices']);
+
+        self::assertSame($expected['UIU weekday'], $calculator->run()['coverage']);
+        self::assertSame($expected['UIU holiday'], $calculator->whatIf('uiu-holiday.csv')['coverage']);
+        $history = $calculator->history();
+        self::assertSame($expected['UIU weekday'], $history['latest']['coverage']);
+        self::assertSame(['name' => 'UIU weekday', 'coverage' => $expected['UIU weekday']], $history['day']);
+
+        $counted = $pdo->prepare('DELETE FROM devices WHERE name = ?');
+        $pdo->beginTransaction();
+        $counted->execute(['AC-301']);
+        self::assertSame($expected['UIU weekday']['devices'] - 1, $calculator->coverage('uiu-weekday.csv')['devices'], 'a removed device is not counted');
+        $pdo->rollBack();
     }
 
     public function testARunStoredBeforeTheSplitHasNoSplit(): void
@@ -217,6 +261,73 @@ final class SavingsCalculatorTest extends DatabaseTestCase
         self::assertFalse($state['running']);
     }
 
+    /** CALC-6, A-7: the replay runs on a private copy, so every other account sees the building as it is. */
+    public function testAnotherConnectionSeesNothingOfTheReplay(): void
+    {
+        $pdo = $this->pdo();
+        $this->engine()->step(240);
+        $pdo->exec("UPDATE devices SET state = 'OFF' WHERE name IN ('AC-Lab4', 'Lights-301')");
+        $other = $this->otherConnection();
+        // one fingerprint per table: the rows themselves would fill the memory over 96 steps
+        $look = static fn (): array => array_map(static fn (string $sql): string => md5(serialize($other->query($sql)->fetchAll(PDO::FETCH_ASSOC))), [
+            'devices' => 'SELECT * FROM devices ORDER BY id',
+            'sim_state' => 'SELECT * FROM sim_state',
+            'energy_readings' => 'SELECT * FROM energy_readings ORDER BY id',
+            'occupancy_log' => 'SELECT * FROM occupancy_log ORDER BY id',
+            'climate_readings' => 'SELECT * FROM climate_readings ORDER BY id',
+            'device_state_log' => 'SELECT * FROM device_state_log ORDER BY id',
+        ]);
+        $before = $look();
+        $seen = [];
+        $rules = new class ($this->acOffAtHalfPastThree(), static function () use (&$seen, $look, $pdo): void {
+            $seen[] = [$look(), (int) $pdo->query("SELECT COUNT(*) FROM devices WHERE state = 'OFF'")->fetchColumn()];
+        }) implements RuleRunner {
+            public function __construct(private readonly RuleRunner $inner, private readonly \Closure $eachStep)
+            {
+            }
+
+            public function run(DateTimeImmutable $simTime): array
+            {
+                $decisions = $this->inner->run($simTime);
+                ($this->eachStep)();
+                return $decisions;
+            }
+        };
+
+        $this->calculator($rules)->run();
+
+        self::assertCount(96, $seen, 'looked at after each step of the replay with rules');
+        self::assertSame(0, $seen[0][1], 'the replay itself starts with every device ON');
+        self::assertSame(1, $seen[95][1], 'and its rule switches the AC off');
+        foreach ($seen as $step => [$tables, $_]) {
+            self::assertSame($before, $tables, "step $step");
+        }
+        self::assertSame($before, $look(), 'the same rows, with the same ids, after the run');
+        self::assertSame(2, (int) $pdo->query("SELECT COUNT(*) FROM devices WHERE state = 'OFF' AND name IN ('AC-Lab4', 'Lights-301')")->fetchColumn(), 'this connection is back on the real tables');
+    }
+
+    public function testAFailedReplayLeavesNothingBehind(): void
+    {
+        $pdo = $this->pdo();
+        $this->engine()->step(60);
+        $before = $this->rows('SELECT id, state FROM devices ORDER BY id');
+        $rules = new class implements RuleRunner {
+            public function run(DateTimeImmutable $simTime): array
+            {
+                throw new \RuntimeException('a rule failed');
+            }
+        };
+        try {
+            $this->calculator($rules)->run();
+            self::fail('Expected the failure to reach the caller');
+        } catch (\RuntimeException $e) {
+            self::assertSame('a rule failed', $e->getMessage());
+        }
+        self::assertSame($before, $this->rows('SELECT id, state FROM devices ORDER BY id'));
+        self::assertSame('2026-12-21 01:00:00', $pdo->query('SELECT sim_time FROM sim_state')->fetchColumn());
+        self::assertTrue((new SavingsRepository($this->otherConnection()))->acquireLock(), 'the lock is free again');
+    }
+
     public function testRefusesWhileTheSimulationPlays(): void
     {
         $this->engine()->play();
@@ -233,12 +344,7 @@ final class SavingsCalculatorTest extends DatabaseTestCase
 
     public function testRefusesWhileAnotherRunHoldsTheLock(): void
     {
-        $other = new PDO(
-            sprintf('mysql:host=%s;port=%s;dbname=%s', getenv('TEST_DB_HOST'), getenv('TEST_DB_PORT'), getenv('TEST_DB_NAME')),
-            (string) getenv('TEST_DB_USER'),
-            (string) getenv('TEST_DB_PASS'),
-            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
-        );
+        $other = $this->otherConnection();
         self::assertTrue((new SavingsRepository($other))->acquireLock());
         try {
             $this->expectException(ConflictException::class);

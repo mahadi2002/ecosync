@@ -245,7 +245,7 @@ class UserRepository
         $zones = $this->pdo->query("SELECT id FROM zones WHERE site_id IN ($sites)")->fetchAll(PDO::FETCH_COLUMN);
         $devices = $this->pdo->query("SELECT d.id FROM devices d JOIN zones z ON z.id = d.zone_id WHERE z.site_id IN ($sites)")->fetchAll(PDO::FETCH_COLUMN);
         foreach ([
-            'energy_readings' => ['device_id', $devices], 'device_state_log' => ['device_id', $devices],
+            'energy_readings' => ['device_id', $devices], 'device_energy_hours' => ['device_id', $devices], 'device_state_log' => ['device_id', $devices],
             'occupancy_log' => ['zone_id', $zones], 'climate_readings' => ['zone_id', $zones],
             'site_energy_minutes' => ['site_id', explode(', ', $sites)],
         ] as $table => [$column, $ids]) {

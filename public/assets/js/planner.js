@@ -57,6 +57,17 @@ function renderScenarios() {
     return option;
   }));
   if (scenarios.some((s) => s.file === keep)) $('scenario').value = keep;
+  renderCoverage();
+}
+
+// CALC-13: a comparison counts only the devices the chosen day has readings for.
+const count = (n) => Number(n).toLocaleString('en-US');
+function renderCoverage() {
+  const day = scenarios.find((s) => s.file === $('scenario').value);
+  $('coverage').hidden = !day || !day.coverage;
+  if (day && day.coverage) {
+    $('coverage').textContent = `This day has readings for ${count(day.coverage.devices)} of the building's ${count(day.coverage.total)} devices. Only those are counted.`;
+  }
 }
 
 function setBusy(busy) {
@@ -117,7 +128,8 @@ function render(answer, ids, scenarioFile, current) {
   lastResult = { answer, ids, scenario: scenarioFile };
   $('result').hidden = false;
   $('result-what').textContent = `${ids.length} ${ids.length === 1 ? 'rule' : 'rules'} on "${answer.scenario.name}": `
-    + `${fmt(answer.baseline_kwh, 2)} kWh with automation off, ${fmt(answer.automated_kwh, 2)} kWh with these rules.`;
+    + `${fmt(answer.baseline_kwh, 2)} kWh with automation off, ${fmt(answer.automated_kwh, 2)} kWh with these rules.`
+    + (answer.coverage ? ` Counted: ${count(answer.coverage.devices)} of ${count(answer.coverage.total)} devices, the ones this day has readings for.` : '');
   $('kpi-kwh').textContent = `${fmt(answer.saved_kwh, 2)} kWh`;
   $('kpi-kwh-sub').textContent = answer.baseline_kwh > 0 ? `${fmt((100 * answer.saved_kwh) / answer.baseline_kwh, 1)}% of the day` : '';
   $('kpi-co2').textContent = `${fmt(answer.kg, 2)} kg`;
@@ -196,6 +208,7 @@ $('tick-current').addEventListener('click', () => {
   const on = new Set(enabledIds());
   document.querySelectorAll('#rule-list input').forEach((box) => { box.checked = on.has(Number(box.value)); });
 });
+$('scenario').addEventListener('change', renderCoverage);
 $('apply').addEventListener('click', apply);
 $('refresh').addEventListener('click', () => { currentRuns.clear(); load().catch((error) => showMessage(error.message, true)); });
 $('logout').addEventListener('click', async () => {

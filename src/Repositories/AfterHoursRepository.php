@@ -229,12 +229,12 @@ final class AfterHoursRepository
      */
     public function tryLock(): bool
     {
-        return (int) $this->pdo->query("SELECT GET_LOCK('ecosync_after_hours', 0)")->fetchColumn() === 1;
+        return (int) $this->pdo->query("SELECT GET_LOCK(CONCAT('ecosync_after_hours_', MD5(DATABASE())), 0)")->fetchColumn() === 1;
     }
 
     public function unlock(): void
     {
-        $this->pdo->query("SELECT RELEASE_LOCK('ecosync_after_hours')");
+        $this->pdo->query("SELECT RELEASE_LOCK(CONCAT('ecosync_after_hours_', MD5(DATABASE())))");
     }
 
     /** Sets the switch-off time of a pending alert that has none (its device was marked after the alert came). */

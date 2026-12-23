@@ -153,20 +153,22 @@ class SensorRepository
 
     /**
      * Stores the device's watts for the minute that starts at $minute, replacing a reading already
-     * there (one reading per device per minute, so kWh = SUM(watts) / 60000 stays right), and marks
-     * the device as reporting.
+     * there (one reading per device per minute, so kWh = SUM(watts) / 60000 stays right), marks the
+     * device as reporting and adds up its hour again. Three steps, each committed on its own: the clock's
+     * tick locks readings, devices and hours in another order, and holding two of them here could deadlock.
      */
     public function storeWatts(int $deviceId, float $watts, string $minute, string $now): void
     {
-        $this->inTransaction(function () use ($deviceId, $watts, $minute, $now): void {
+        $this->inTransaction(function () use ($deviceId, $watts, $minute): void {
             $update = $this->pdo->prepare('UPDATE energy_readings SET watts = ? WHERE device_id = ? AND sim_time = ?');
             $update->execute([$watts, $deviceId, $minute]);
             if ($update->rowCount() === 0 && !$this->hasReading($deviceId, $minute)) {
                 $this->pdo->prepare('INSERT INTO energy_readings (device_id, watts, sim_time) VALUES (?, ?, ?)')
                     ->execute([$deviceId, $watts, $minute]);
             }
-            $this->pdo->prepare('UPDATE devices SET sensor_seen_at = ? WHERE id = ?')->execute([$now, $deviceId]);
         });
+        $this->pdo->prepare('UPDATE devices SET sensor_seen_at = ? WHERE id = ?')->execute([$now, $deviceId]);
+        (new EnergyHoursRepository($this->pdo))->rollUpDevice($deviceId, $minute);
     }
 
     /**
