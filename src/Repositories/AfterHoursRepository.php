@@ -122,34 +122,95 @@ final class AfterHoursRepository
         ], $rows);
     }
 
+    /** The unanswered questions about devices in $ownerId's own Spaces (CR-002): add conditions, then bind [$ownerId, ...]. */
+    private const MINE_PENDING =
+        "FROM alerts a JOIN devices d ON d.id = a.device_id JOIN zones z ON z.id = d.zone_id
+              JOIN sites s ON s.id = z.site_id LEFT JOIN units u ON u.id = z.unit_id LEFT JOIN floors f ON f.id = u.floor_id
+         WHERE a.type = 'AFTER_HOURS' AND a.action_status = 'PENDING' AND s.created_by = ? AND s.parked_for IS NULL";
+
+    /** @return array{0: string, 1: list<int>} the conditions for one floor or one room, up to a question id, and their values */
+    private static function place(?int $floorId, ?int $zoneId, ?int $upTo): array
+    {
+        $sql = '';
+        $values = [];
+        foreach (['u.floor_id = ?' => $floorId, 'z.id = ?' => $zoneId, 'a.id <= ?' => $upTo] as $condition => $value) {
+            if ($value !== null) {
+                $sql .= " AND $condition";
+                $values[] = $value;
+            }
+        }
+        return [$sql, $values];
+    }
+
+    /** The site of a floor or a room in one of $ownerId's own Spaces, or null. */
+    public function ownedSite(int $ownerId, ?int $floorId, ?int $zoneId): ?int
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT s.id FROM ' . ($floorId !== null ? 'floors' : 'zones') . ' p JOIN sites s ON s.id = p.site_id
+             WHERE p.id = ? AND s.created_by = ? AND s.parked_for IS NULL'
+        );
+        $stmt->execute([$floorId ?? $zoneId, $ownerId]);
+        $id = $stmt->fetchColumn();
+        return $id === false ? null : (int) $id;
+    }
+
+    /** @return list<array{alert_id: int, device_id: int, device: string, room: string, safety_critical: bool}> */
+    public function pendingIn(int $ownerId, ?int $floorId, ?int $zoneId, ?int $upTo): array
+    {
+        [$place, $values] = self::place($floorId, $zoneId, $upTo);
+        $stmt = $this->pdo->prepare('SELECT a.id, d.id AS device_id, d.name AS device, z.name AS room, d.safety_critical '
+            . self::MINE_PENDING . $place . ' ORDER BY a.id');
+        $stmt->execute([$ownerId, ...$values]);
+        return array_map(static fn (array $r): array => [
+            'alert_id' => (int) $r['id'],
+            'device_id' => (int) $r['device_id'],
+            'device' => (string) $r['device'],
+            'room' => (string) $r['room'],
+            'safety_critical' => (int) $r['safety_critical'] === 1,
+        ], $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /** Keeps every waiting device of one floor or one room on until $keepUntil, in one statement. How many. */
+    public function keepOnTogether(int $ownerId, ?int $floorId, ?int $zoneId, ?int $upTo, string $keepUntil): int
+    {
+        [$place, $values] = self::place($floorId, $zoneId, $upTo);
+        $stmt = $this->pdo->prepare(
+            "UPDATE alerts SET action_status = 'KEPT_ON', keep_until = ?, answered_by = ?, answered_at = NOW(), is_read = 1
+             WHERE action_status = 'PENDING' AND id IN (SELECT id FROM (SELECT a.id " . self::MINE_PENDING . $place . ') mine)'
+        );
+        $stmt->execute([$keepUntil, $ownerId, $ownerId, ...$values]);
+        return $stmt->rowCount();
+    }
+
     /**
      * The unanswered alerts for the banner, newest first.
      *
      * @return list<array<string, mixed>>
      */
-    public function pendingForDisplay(): array
+    public function pendingForDisplay(int $ownerId): array
     {
-        $rows = $this->pdo->query(
-            "SELECT a.id, a.device_id, d.name AS device, z.name AS zone, s.name AS site, a.message, a.sim_time,
-                    a.deadline, d.auto_off_after_hours, s.created_by,
-                    z.site_id = " . SiteRepository::DEFAULT_SITE_SQL . " AS is_default
-             FROM alerts a JOIN devices d ON d.id = a.device_id JOIN zones z ON z.id = d.zone_id
-             LEFT JOIN sites s ON s.id = z.site_id
-             WHERE a.type = 'AFTER_HOURS' AND a.action_status = 'PENDING' ORDER BY a.id DESC"
-        )->fetchAll(PDO::FETCH_ASSOC);
+        $stmt = $this->pdo->prepare(
+            'SELECT a.id, a.device_id, d.name AS device, z.id AS zone_id, z.name AS zone, s.name AS site, f.id AS floor_id,
+                    COALESCE(f.label, z.floor) AS floor, f.sort_order, a.message, a.sim_time, a.deadline, d.auto_off_after_hours, d.safety_critical '
+            . self::MINE_PENDING . ' ORDER BY a.id DESC'
+        );
+        $stmt->execute([$ownerId]);
         return array_map(static fn (array $r): array => [
             'id' => (int) $r['id'],
             'device_id' => (int) $r['device_id'],
             'device' => (string) $r['device'],
+            'zone_id' => (int) $r['zone_id'],
             'zone' => (string) $r['zone'],
-            'site' => $r['site'] !== null ? (string) $r['site'] : null,
+            'floor_id' => $r['floor_id'] !== null ? (int) $r['floor_id'] : null,
+            'floor' => (string) $r['floor'],
+            'floor_order' => (int) $r['sort_order'],
+            'site' => (string) $r['site'],
             'message' => (string) $r['message'],
             'sim_time' => $r['sim_time'] !== null ? (string) $r['sim_time'] : null,
             'deadline' => $r['deadline'] !== null ? (string) $r['deadline'] : null,
             'auto_off' => (bool) $r['auto_off_after_hours'],
-            'created_by' => $r['created_by'] !== null ? (int) $r['created_by'] : null,
-            'is_default' => (int) $r['is_default'] === 1,
-        ], $rows);
+            'safety_critical' => (int) $r['safety_critical'] === 1,
+        ], $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 
     /** @return list<int> devices someone chose to keep on until after $now */
@@ -210,16 +271,16 @@ final class AfterHoursRepository
 
     /**
      * Closes a PENDING alert. False when it is not pending any more (answered meanwhile).
-     * An answer by a person also marks it read.
+     * An answer by a person also marks it read, and so does RESOLVED: nothing is left to do.
      */
     public function close(int $alertId, string $status, ?int $answeredBy = null, ?string $keepUntil = null): bool
     {
         $stmt = $this->pdo->prepare(
             "UPDATE alerts SET action_status = ?, keep_until = ?, answered_by = ?,
-                    answered_at = IF(? IS NULL, answered_at, NOW()), is_read = IF(? IS NULL, is_read, 1)
+                    answered_at = IF(? IS NULL, answered_at, NOW()), is_read = IF(? IS NULL AND ? <> 'RESOLVED', is_read, 1)
              WHERE id = ? AND action_status = 'PENDING'"
         );
-        $stmt->execute([$status, $keepUntil, $answeredBy, $answeredBy, $answeredBy, $alertId]);
+        $stmt->execute([$status, $keepUntil, $answeredBy, $answeredBy, $answeredBy, $status, $alertId]);
         return $stmt->rowCount() === 1;
     }
 

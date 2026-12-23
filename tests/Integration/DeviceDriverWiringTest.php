@@ -148,7 +148,7 @@ final class DeviceDriverWiringTest extends DatabaseTestCase
         $alerts = $this->unreachableAlerts();
         self::assertCount(1, $alerts);
         self::assertSame(
-            'Server Rack was left ON at the plug: EcoSync never cuts power to a safety-critical device over MQTT. Switch it off at the device.',
+            'Server Rack was left ON at the plug: EcoSync never cuts the power of a real safety-critical device. Switch it off at the device.',
             $alerts[0]['message']
         );
         self::assertInstanceOf(MqttDriver::class, DeviceDrivers::resolver($this->pdo(), $publisher)->for('mqtt'));

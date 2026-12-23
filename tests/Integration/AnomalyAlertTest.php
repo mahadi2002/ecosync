@@ -114,7 +114,30 @@ final class AnomalyAlertTest extends DatabaseTestCase
 
         $this->service()->scan(self::DAY . ' 14:03:00');
 
-        self::assertSame(['AC-Lab4 is drawing 2.2 kW, usually 1.4 kW at this hour'], $this->anomalies());
+        self::assertSame(['AC-Lab4 is drawing 2.24 kW, usually 1.40 kW at this hour'], $this->anomalies());
+    }
+
+    public function testADeviceItsScheduleHasJustSwitchedOnIsNoSpike(): void
+    {
+        $id = $this->acLab4(1400, [2240, 2240, 2240]);
+        $log = $this->pdo()->prepare("INSERT INTO device_state_log (device_id, from_state, to_state, source, sim_time) VALUES (?, 'OFF', 'ON', ?, ?)");
+        $log->execute([$id, 'SCHEDULE', self::DAY . ' 14:00:00']);
+        $this->service()->scan(self::DAY . ' 14:03:00');
+        self::assertSame([], $this->anomalies(), 'the AC has just started its work');
+
+        $this->pdo()->exec("UPDATE device_state_log SET source = 'MANUAL'");
+        $this->service()->scan(self::DAY . ' 14:03:00');
+        self::assertCount(1, $this->anomalies(), 'switched on by hand it is compared at once');
+    }
+
+    public function testALightLeftOnForAMinuteAtMidnightIsNotLeftOnOvernight(): void
+    {
+        $id = $this->on('Projector-301');
+        $this->reading($id, 290, self::DAY . ' 00:01:00');
+        $this->service()->scan(self::DAY . ' 00:01:00');
+        self::assertSame([], $this->anomalies(), 'the empty-room rule has not had its turn');
+        $this->service()->scan(self::DAY . ' 01:00:00');
+        self::assertCount(1, $this->anomalies());
     }
 
     public function testTwoHighReadingsOrOneNormalAmongThemIsNot(): void
