@@ -107,7 +107,7 @@ The **Users** link in the menu shows a red count: sign-ups waiting plus reported
 
 **Report a problem (Users).** Every app page has **Report a problem** in the menu. Write a subject (up to 120
 characters) and what happened (up to 2,000), then **Send report**. At most 5 reports an hour. Nothing from your Space
-is attached. Replies show under **Your reports**.
+is attached. Replies show under **Your reports**. When the team answers, **Report a problem** in the menu shows a number and the other pages show a one-line notice with **Read the answer**.
 
 ### 3.1 A new user signs up
 
