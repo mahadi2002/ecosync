@@ -48,8 +48,8 @@ final class ComfortRepository
         $rows = $this->pdo->query(
             "SELECT d.id, d.name, d.category, d.state, d.safety_critical, d.override_until, z.id AS zone_id, z.name AS zone,
                     (SELECT l.source FROM device_state_log l WHERE l.device_id = d.id ORDER BY l.id DESC LIMIT 1) AS last_source
-             FROM devices d JOIN zones z ON z.id = d.zone_id
-             WHERE d.category IN ('FAN', 'HVAC', 'HEATER') ORDER BY z.id, d.id"
+             FROM devices d JOIN zones z ON z.id = d.zone_id JOIN sites s ON s.id = z.site_id
+             WHERE d.category IN ('FAN', 'HVAC', 'HEATER') AND s.parked_for IS NULL ORDER BY z.id, d.id"
         )->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static fn (array $r): array => [
             'id' => (int) $r['id'],

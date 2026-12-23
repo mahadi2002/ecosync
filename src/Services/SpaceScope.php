@@ -45,7 +45,7 @@ final class SpaceScope
         }
         $stmt = ($pdo ?? Database::connection())->prepare(
             'SELECT id, created_by, id = ' . SiteRepository::DEFAULT_SITE_SQL . ' AS is_default
-             FROM sites WHERE created_by = ? OR id = ' . SiteRepository::DEFAULT_SITE_SQL . ' ORDER BY id'
+             FROM sites WHERE parked_for IS NULL AND (created_by = ? OR id = ' . SiteRepository::DEFAULT_SITE_SQL . ') ORDER BY id' // CR-005: not the rooms set aside
         );
         $stmt->execute([$user->id]);
         $ids = [];

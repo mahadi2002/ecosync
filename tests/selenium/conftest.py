@@ -5,6 +5,8 @@ Settings come from environment variables, so nothing local is written into the t
   ECOSYNC_URL              where the app is served, default http://127.0.0.1:8000/
   ECOSYNC_EMAIL            Super Admin email, default the seeded superadmin@ecosync.local
   ECOSYNC_PASSWORD         Super Admin password, default the seeded EcoSync@2026
+  ECOSYNC_OWNER_EMAIL      building operator (owner of the UIU Space), default the seeded uiu@ecosync.local
+  ECOSYNC_OWNER_PASSWORD   its password, default the seeded EcoSync@2026
   ECOSYNC_BROWSER          chrome (default) or firefox
   ECOSYNC_BROWSER_BINARY   path to the browser, when it is not where Selenium looks
   ECOSYNC_HEADLESS         1 (default) runs without a window, 0 shows the browser
@@ -35,6 +37,15 @@ def super_admin():
     return {
         "email": os.environ.get("ECOSYNC_EMAIL", "superadmin@ecosync.local"),
         "password": os.environ.get("ECOSYNC_PASSWORD", "EcoSync@2026"),
+    }
+
+
+@pytest.fixture(scope="session")
+def owner():
+    """The UIU account: it owns the UIU Space, so it switches devices and edits rules (CR-002)."""
+    return {
+        "email": os.environ.get("ECOSYNC_OWNER_EMAIL", "uiu@ecosync.local"),
+        "password": os.environ.get("ECOSYNC_OWNER_PASSWORD", "EcoSync@2026"),
     }
 
 
@@ -90,35 +101,32 @@ def browser(new_browser):
 
 
 @pytest.fixture
-def operator_account(new_browser, base_url, super_admin):
-    """An ACTIVE Admin/Operator made through the UI, with a new email each run.
+def user_account(new_browser, base_url, super_admin):
+    """An ACTIVE User with no Space, made through the UI, with a new email each run.
 
     Setup: sign up on signup.html, then the Super Admin approves it on users.html.
     Teardown: the Super Admin deactivates it again on users.html. The account row
-    stays (the app has no delete), but it can no longer log in.
+    stays (the app has no delete), but it can no longer sign in.
     """
     suffix = uuid.uuid4().hex[:8]
     account = {
-        "full_name": f"Selenium Operator {suffix}",
+        "full_name": f"Selenium User {suffix}",
         "email": ui.unique_email(),
-        "password": f"Op-{suffix}-Pass1",
+        "password": f"Us-{suffix}-Pass1",
     }
 
     driver = new_browser()
     message = ui.sign_up(driver, base_url, account["full_name"], account["email"], account["password"])
-    assert message == "Account created. You can log in after a Super Admin approves it.", message
+    assert message.startswith("Account created. You can sign in after a Super Admin approves it."), message
 
-    ui.log_in(driver, base_url, super_admin["email"], super_admin["password"])
-    ui.open_users(driver, base_url)
-    assert ui.user_status(driver, account["email"]) == "Pending"
-    ui.press_user_action(driver, account["email"], "Approve")
+    ui.log_in_as_manager(driver, base_url, super_admin["email"], super_admin["password"])
+    ui.approve_user(driver, account["email"])
     assert ui.user_status(driver, account["email"]) == "Active"
     ui.log_out_from_header(driver)
 
     yield account
 
     cleanup = new_browser()
-    ui.log_in(cleanup, base_url, super_admin["email"], super_admin["password"])
-    ui.open_users(cleanup, base_url)
+    ui.log_in_as_manager(cleanup, base_url, super_admin["email"], super_admin["password"])
     if ui.user_status(cleanup, account["email"]) == "Active":
         ui.press_user_action(cleanup, account["email"], "Deactivate")

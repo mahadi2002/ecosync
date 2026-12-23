@@ -15,8 +15,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 
 TIMEOUT = float(os.environ.get("ECOSYNC_TIMEOUT", "10"))
 
-ROLE_NAMES = {"SUPER_ADMIN": "Super Admin", "ADMIN": "User"}
-SAFETY_REFUSAL = "Safety-critical devices can only be switched off by the Super Admin"
+ROLE_NAMES = {"SUPER_ADMIN": "Super Admin", "ADMIN": "Admin", "USER": "User"}
 LOGIN_REFUSAL = "Invalid email or password"
 
 
@@ -58,9 +57,9 @@ def visible_message(driver):
 
 
 def log_in(driver, base_url, email, password):
-    """Logs in through the form and waits for the dashboard to show who is logged in.
+    """Signs a User in through the form and waits for the dashboard to show who it is.
 
-    SCRUM-112: the first login of an account with no place of its own opens the set-up
+    SCRUM-112: the first sign-in of an account with no place of its own opens the set-up
     wizard (setup.html); this helper presses "Skip for now" there to reach the dashboard.
     """
     open_login(driver, base_url)
@@ -71,11 +70,18 @@ def log_in(driver, base_url, email, password):
     wait_for_dashboard(driver)
 
 
+def log_in_as_manager(driver, base_url, email, password):
+    """Signs a Super Admin or an Admin in: they land on the account panel, not the dashboard (CR-002)."""
+    open_login(driver, base_url)
+    submit_login(driver, email, password)
+    wait_for_users(driver)
+
+
 def wait_for_dashboard(driver):
     wait(driver).until(EC.url_contains("dashboard.html"))
     wait(driver).until(lambda d: d.find_element(By.ID, "role").text.strip() != "")
-    # The zone cards come from GET api/dashboard.php right after the role is set.
-    wait(driver).until(lambda d: len(d.find_elements(By.CSS_SELECTOR, "#zones li.device")) > 0)
+    # "Updated at" is written after GET api/dashboard.php, also for a User with no rooms.
+    wait(driver).until(lambda d: d.find_element(By.ID, "updated").text.strip() != "")
 
 
 def log_out_from_header(driver):
@@ -155,13 +161,33 @@ def server_state(driver, name):
     return server_device(driver, name)["state"]
 
 
+def try_toggle(driver, device_id, state):
+    """Sends the switch request straight to the server, as this browser's user. Returns the HTTP status."""
+    return driver.execute_async_script(
+        """
+        const [id, state, done] = arguments;
+        (async () => {
+          const me = await (await fetch('api/auth/me.php')).json();
+          const response = await fetch(`api/devices/toggle.php?id=${id}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.data.csrf_token },
+            body: JSON.stringify({ state }),
+          });
+          done(response.status);
+        })().catch((error) => done(String(error)));
+        """,
+        device_id,
+        state,
+    )
+
+
 # ---------- signup.html and users.html ----------
 
 def sign_up(driver, base_url, full_name, email, password):
     driver.get(page_url(base_url, "signup.html"))
     wait(driver).until(EC.visibility_of_element_located((By.ID, "signup-form")))
     # The role choice shows only while no Super Admin exists. The seeded database has one,
-    # so the new account is an Admin/Operator and the role field stays hidden.
+    # so the new account is a User and the role field stays hidden.
     driver.find_element(By.ID, "full_name").send_keys(full_name)
     driver.find_element(By.ID, "signup-email").send_keys(email)
     driver.find_element(By.ID, "signup-password").send_keys(password)
@@ -169,23 +195,33 @@ def sign_up(driver, base_url, full_name, email, password):
     return visible_message(driver)
 
 
-def open_users(driver, base_url):
-    driver.get(page_url(base_url, "users.html"))
+def wait_for_users(driver):
+    wait(driver).until(EC.url_contains("users.html"))
     wait(driver).until(EC.visibility_of_element_located((By.ID, "table")))
 
 
-def user_row(driver, email):
-    xpath = f"//tbody[@id='rows']/tr[td[2][normalize-space(.)={_xpath_literal(email)}]]"
+def _row(driver, table_body, email):
+    # The All accounts table adds " (confirmed)" after a confirmed email.
+    xpath = f"//tbody[@id='{table_body}']/tr[starts-with(normalize-space(td[2]), {_xpath_literal(email)})]"
     return wait(driver).until(EC.presence_of_element_located((By.XPATH, xpath)))
 
 
+def _press(driver, table_body, email, label, done):
+    button = _row(driver, table_body, email).find_element(By.XPATH, f".//button[normalize-space(.)={_xpath_literal(label)}]")
+    driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", button)
+    button.click()
+    wait(driver).until(lambda d: d.find_element(By.ID, "message").text.strip().endswith(f"was {done}."))
+
+
 def user_status(driver, email):
-    return user_row(driver, email).find_element(By.XPATH, "td[4]").text.strip()
+    return _row(driver, "rows", email).find_element(By.XPATH, "td[4]").text.strip()
+
+
+def approve_user(driver, email):
+    """Approves an account in the Pending approvals table."""
+    _press(driver, "pending-rows", email, "Approve", "approved")
 
 
 def press_user_action(driver, email, label):
-    """Presses Approve, Deactivate or Reactivate on one row and waits for the confirmation."""
-    button = user_row(driver, email).find_element(By.XPATH, f"td[6]//button[normalize-space(.)={_xpath_literal(label)}]")
-    button.click()
-    done = {"Approve": "approved", "Deactivate": "deactivated", "Reactivate": "reactivated"}[label]
-    wait(driver).until(lambda d: d.find_element(By.ID, "message").text.strip().endswith(f"was {done}."))
+    """Presses Deactivate or Reactivate in the All accounts table and waits for the confirmation."""
+    _press(driver, "rows", email, label, {"Deactivate": "deactivated", "Reactivate": "reactivated"}[label])

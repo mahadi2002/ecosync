@@ -4,6 +4,7 @@ import os
 
 import pytest
 from selenium.webdriver.common.by import By
+from selenium.webdriver.support import expected_conditions as EC
 
 import ecosync_ui as ui
 
@@ -23,8 +24,8 @@ def switch_and_check(driver, name, expected):
     assert ui.server_state(driver, name) == expected
 
 
-def test_super_admin_switches_normal_device_off_and_on(browser, base_url, super_admin):
-    ui.log_in(browser, base_url, super_admin["email"], super_admin["password"])
+def test_owner_switches_normal_device_off_and_on(browser, base_url, owner):
+    ui.log_in(browser, base_url, owner["email"], owner["password"])
 
     device = ui.server_device(browser, NORMAL_DEVICE)
     assert not device["safety_critical"], f"{NORMAL_DEVICE} must not be safety-critical for this test"
@@ -52,24 +53,36 @@ def test_super_admin_switches_normal_device_off_and_on(browser, base_url, super_
             ui.wait(browser).until(lambda d: ui.server_state(d, NORMAL_DEVICE) == start)
 
 
-def test_operator_cannot_switch_off_safety_critical_device(new_browser, base_url, operator_account):
-    browser = new_browser()
-    ui.log_in(browser, base_url, operator_account["email"], operator_account["password"])
-    assert browser.find_element(By.ID, "role").text.strip() == ui.ROLE_NAMES["ADMIN"]
-
+def test_switching_off_a_safety_critical_device_asks_first(browser, base_url, owner):
+    """SCRUM-134: the question says why the device stays on, and Cancel changes nothing."""
+    ui.log_in(browser, base_url, owner["email"], owner["password"])
     device = ui.server_device(browser, SAFETY_DEVICE)
     assert device["safety_critical"], f"{SAFETY_DEVICE} must be safety-critical for this test"
     if device["state"] != "ON":
         pytest.skip(f"{SAFETY_DEVICE} is {device['state']}; this test needs it ON")
-    assert ui.shown_state(browser, SAFETY_DEVICE) == "ON"
-    assert ui.switch_checked(browser, SAFETY_DEVICE)
 
     ui.click_switch(browser, SAFETY_DEVICE)
+    question = ui.wait(browser).until(EC.alert_is_present())
+    assert "is safety-critical" in question.text
+    question.dismiss()
 
-    assert ui.visible_message(browser) == ui.SAFETY_REFUSAL
-    assert "error" in browser.find_element(By.ID, "message").get_attribute("class").split()
-    # The switch flips back and can be used again; the badge never changed.
-    ui.wait(browser).until(lambda d: ui.switch_checked(d, SAFETY_DEVICE) and ui.switch_enabled(d, SAFETY_DEVICE))
+    assert ui.visible_message(browser).startswith(f"{SAFETY_DEVICE} stays on.")
+    assert ui.switch_checked(browser, SAFETY_DEVICE)
     assert ui.shown_state(browser, SAFETY_DEVICE) == "ON"
-    # The server kept it ON.
     assert ui.server_state(browser, SAFETY_DEVICE) == "ON"
+
+
+def test_another_user_cannot_see_or_switch_the_building(new_browser, base_url, owner, user_account):
+    """CR-002: a Space is private. The server refuses too, not only the page."""
+    owner_browser = new_browser()
+    ui.log_in(owner_browser, base_url, owner["email"], owner["password"])
+    device = ui.server_device(owner_browser, NORMAL_DEVICE)
+
+    browser = new_browser()
+    ui.log_in(browser, base_url, user_account["email"], user_account["password"])
+    assert browser.find_element(By.ID, "role").text.strip() == ui.ROLE_NAMES["USER"]
+    assert not browser.find_elements(By.CSS_SELECTOR, "#zones li.device")
+
+    status = ui.try_toggle(browser, device["id"], "OFF" if device["state"] == "ON" else "ON")
+    assert status in (403, 404)
+    assert ui.server_state(owner_browser, NORMAL_DEVICE) == device["state"]

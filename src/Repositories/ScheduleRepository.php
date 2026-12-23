@@ -37,7 +37,8 @@ final class ScheduleRepository
             'SELECT s.id, s.device_id, s.days, s.on_at, s.off_at, s.handled_until,
                     d.name, d.category, d.safety_critical, d.state, d.override_until
              FROM device_schedules s JOIN devices d ON d.id = s.device_id
-             WHERE s.enabled = 1 ORDER BY s.device_id'
+             JOIN zones z ON z.id = d.zone_id JOIN sites si ON si.id = z.site_id
+             WHERE s.enabled = 1 AND si.parked_for IS NULL ORDER BY s.device_id'
         )->fetchAll(PDO::FETCH_ASSOC);
         $out = [];
         foreach ($rows as $r) {

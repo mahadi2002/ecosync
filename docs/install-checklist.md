@@ -64,7 +64,7 @@ the `mysql` imports.
    Open it on the phone: it must show "Room 302, Floor 3". Do not tap the buttons.
    A new `schema.sql` import changes the token: make the QR again after any clean start.
 10. **Backup screenshots** of the dashboard, the Zones page, the Users page, the phone check-in page and the
-    Operator refusal message, in one folder on the desktop. Not in the repo.
+    Account panel, in one folder on the desktop. Not in the repo.
 11. Charger, power plan "never sleep" while plugged in, browser zoom 125% for the projector.
 
 ## Cleanup after a rehearsal (and once on the morning of the demo)
@@ -76,7 +76,7 @@ back to their seed state. It keeps the QR tokens.
 DELETE FROM occupancy_log WHERE source = 'QR';
 DELETE FROM devices WHERE zone_id IN (SELECT id FROM zones WHERE name = 'Room 303');
 DELETE FROM zones WHERE name = 'Room 303';
-DELETE FROM users WHERE email = 'operator@ecosync.local';
+DELETE FROM users WHERE email = 'visitor@ecosync.local';
 DELETE FROM login_attempts;
 UPDATE devices SET override_until = NULL,
   state = IF(name IN ('AC-301','Lights-301','AC-Lab4','Lights-Lab4','Server Rack','Lights-Faculty','Network Switch'), 'ON', 'OFF');
@@ -89,9 +89,10 @@ rehearsal shows up again when the clock passes that time.
 
 1. XAMPP Control Panel: Apache and MySQL green.
 2. Run the cleanup SQL above if anything was clicked since the last cleanup.
-3. **Window 1** (normal browser window), log in as the Super Admin. Open six tabs:
-   `dashboard.html`, `zones.html`, `users.html`, `rules.html`, `alerts.html`, `reports.html`
-   (all under http://localhost/ecosync/public/).
+3. **Window 1** (normal browser window), sign in as the UIU account (`uiu@ecosync.local`). Open five tabs:
+   `dashboard.html`, `zones.html`, `rules.html`, `alerts.html`, `reports.html`
+   (all under http://localhost/ecosync/public/). In a **second browser** (Edge, for example), sign in as the Super
+   Admin; it opens the Account panel.
 4. **Park the simulation at 08:15**, on the dashboard tab:
    - Click **Reset**, OK.
    - Press F12, **Console** tab, paste and press Enter:
@@ -121,5 +122,5 @@ rehearsal shows up again when the clock passes that time.
 | Phone cannot open the check-in page | Classroom Wi-Fi often blocks phone-to-laptop traffic. Turn on Windows **Mobile hotspot**, connect the phone to it, run `ipconfig` again (hotspot address is usually `192.168.137.1`) and use that address. If it still fails, open the Check-in page in a laptop tab instead. |
 | Room badge did not change after a check-in | If the simulation is paused, press F5 on the dashboard (the Refresh button does not reload simulated occupancy). |
 | Simulation panel shows an error or the day is over | Reset, then park at 08:15 again (step 4 above). |
-| "Email already registered" or "zone already exists" | Cleanup was skipped. Use `operator2@ecosync.local` or `Room 304`. |
+| "Email already registered" or "zone already exists" | Cleanup was skipped. Use `visitor2@ecosync.local` or `Room 304`. |
 | Using `php -S` instead of Apache | Start it as `C:\xampp\php\php.exe -S 0.0.0.0:8090 -t public` so the phone can reach it, and use port 8090 in the phone link without `/ecosync/public`. |

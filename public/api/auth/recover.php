@@ -1,0 +1,38 @@
+<?php
+declare(strict_types=1);
+
+// CR-006, getting back into an account. Public, limited per network address.
+// POST {action: "request", login}: email a reset link to the account with this email or user name. The answer
+//   is the same whether or not there is one.
+// POST {action: "reset", token, password}: set a new password with the link's token.
+// POST {action: "verify", token}: confirm an email address with the link's token.
+require __DIR__ . '/../../../src/bootstrap.php';
+
+use App\Database;
+use App\Exceptions\ValidationException;
+use App\Http\Guard;
+use App\Http\Request;
+use App\Http\Response;
+use App\Http\TextInput;
+use App\Repositories\LoginAttemptRepository;
+use App\Services\AccountService;
+use App\Services\SignupThrottle;
+
+Guard::method('POST');
+Guard::requireCsrf();
+(new SignupThrottle(new LoginAttemptRepository(Database::connection())))->attempt($_SERVER['REMOTE_ADDR'], SignupThrottle::RECOVERY);
+
+$input = Request::json();
+$service = AccountService::create();
+switch ($input['action'] ?? null) {
+    case 'request':
+        $service->requestReset(TextInput::get($input, 'login'));
+        Response::ok(['requested' => true]);
+    case 'reset':
+        $service->resetPassword(TextInput::get($input, 'token'), $input['password'] ?? null);
+        Response::ok(['reset' => true]);
+    case 'verify':
+        $service->verifyEmail(TextInput::get($input, 'token'));
+        Response::ok(['verified' => true]);
+}
+throw new ValidationException('Action must be request, reset or verify');

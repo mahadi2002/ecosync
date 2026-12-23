@@ -129,6 +129,9 @@ DEMO_EMAIL=
   display off and keep function arguments (such as the database password) out of logged stack traces. Errors
   go to the `php-errors.log` set in step 3 (without that line, to `error_log` files next to the PHP file that
   failed) and to cPanel's **Errors** page.
+- Account emails (CR-006) need no setting for this site: links start with `https://ecosync.mahadihasantanmay.com` and
+  come from `noreply@` that host. For another address set `APP_URL` and `MAIL_FROM`. For the emails to reach Gmail and
+  others, the domain needs the SPF and DKIM records that cPanel shows under **Email Deliverability**.
 - Put `demo@ecosync.local` in `DEMO_EMAIL` if you want the "Continue with the demo account" button (step 7).
   `LAT`/`LON` are the UIU campus; they set dusk and dawn for schedules.
 

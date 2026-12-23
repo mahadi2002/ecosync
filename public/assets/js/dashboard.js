@@ -20,6 +20,8 @@ const CATEGORY_NAMES = {
 };
 
 
+let hasSavings = true; // CR-002: only the building operator's Space has a savings run
+
 function showMessage(text, isError) {
   $('message').textContent = text;
   $('message').classList.toggle('error', isError);
@@ -87,9 +89,16 @@ function renderKpis({ grid_carbon: carbon, weather, active_load: load, today_car
   $('kpi-today-sub').textContent = `${today.kwh} kWh used today`;
 
   // The empty text lives in the page (data-empty), so a copy of the page can word it for its own setting.
-  $('kpi-saved').textContent = saved.kg === null ? 'Not yet' : `${saved.kg} kg CO2`;
+  $('kpi-saved').textContent = saved.kg === null ? (hasSavings ? 'Not yet' : 'Not measured') : `${saved.kg} kg CO2`;
   $('kpi-saved').classList.toggle('state', saved.kg === null); // a word, not a number: calmer size
-  $('kpi-saved-sub').textContent = saved.kg === null ? $('kpi-saved-sub').dataset.empty : 'Compared with automation off';
+  if (saved.kg === null) {
+    $('kpi-saved-sub').textContent = hasSavings ? $('kpi-saved-sub').dataset.empty : 'Measured for the UIU building only';
+  } else {
+    // SCRUM-133: the trial could not find which rule saved the most, so the figure links to that table.
+    const link = el('a', '', 'Saving per rule');
+    link.href = 'reports.html#by-rule';
+    $('kpi-saved-sub').replaceChildren(link);
+  }
 }
 
 function deviceRow(device, zone) {
@@ -97,7 +106,7 @@ function deviceRow(device, zone) {
   const info = el('div', 'device-info');
   const name = el('span', 'device-name', device.name);
   info.append(name, el('span', 'muted', `${CATEGORY_NAMES[device.category] ?? device.category}, ${watts(device.rated_watt)}`));
-  if (device.safety_critical) info.append(el('span', 'badge safety', 'Safety-critical'));
+  if (device.safety_critical) info.append(el('span', 'badge safety', 'Safety-critical'), el('span', 'muted', 'Rules never switch this off'));
   // CR-001: a real sensor reported in the last 10 minutes (live mode); the others follow the scenario.
   if (device.source === 'SENSOR') info.append(el('span', 'badge active', 'Sensor'));
   // SCRUM-121: the device's schedule, and the button to set one where this user may.
@@ -267,6 +276,13 @@ function drawZones(zones) {
 // FR-06: the server decides. On a refusal (403 safety-critical, 409 changed) the switch flips back.
 async function toggle(device, input) {
   const state = input.checked ? 'ON' : 'OFF';
+  // SCRUM-134: say what the label means at the moment it matters, and stop an accidental click.
+  if (state === 'OFF' && device.safety_critical && device.can_manage === true
+    && !window.confirm(`${device.name} is safety-critical: it is meant to stay on, so rules and schedules never switch it off.\n\nSwitch it off anyway?`)) {
+    input.checked = true;
+    showMessage(`${device.name} stays on. It is safety-critical, so only you can switch it off, never a rule or a schedule.`, false);
+    return;
+  }
   if (document.activeElement === input) refocusDevice = String(device.id); // disabling drops focus
   input.disabled = true;
   showMessage('', false);
@@ -349,6 +365,7 @@ $('logout').addEventListener('click', async () => {
 (async () => {
   const me = await Api.me();
   $('who').textContent = me.full_name;
+  hasSavings = me.operator !== false;
   $('role').textContent = ROLE_NAMES[me.role];
   $('users-link').hidden = me.role !== 'SUPER_ADMIN';
   // SCRUM-112: add another place later. Stays hidden where the set-up API is not there.

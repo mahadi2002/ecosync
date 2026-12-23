@@ -24,7 +24,16 @@ final class Guard
     /** 401 unless an ACTIVE user is logged in. */
     public static function requireLogin(): User
     {
-        return self::currentUser() ?? throw new UnauthorizedException();
+        $user = self::currentUser();
+        if ($user === null) {
+            // A tab with an old session gets a new, empty one here. Its cookie could arrive after a sign-in
+            // in another tab and replace it, which signed people out at once. A refusal needs no cookie.
+            if (!headers_sent()) {
+                header_remove('Set-Cookie');
+            }
+            throw new UnauthorizedException();
+        }
+        return $user;
     }
 
     /** The logged-in user, or null. */

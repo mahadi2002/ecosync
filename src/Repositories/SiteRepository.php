@@ -115,7 +115,7 @@ final class SiteRepository
     /** How many sites the user created; none means the set-up wizard opens after login (SCRUM-112). */
     public function countSitesCreatedBy(int $userId): int
     {
-        return $this->count('SELECT COUNT(*) FROM sites WHERE created_by = ?', $userId);
+        return $this->count('SELECT COUNT(*) FROM sites WHERE created_by = ? AND parked_for IS NULL', $userId);
     }
 
     public function countFloors(int $siteId): int
