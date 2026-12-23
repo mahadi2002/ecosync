@@ -179,6 +179,19 @@ function rows() {
   });
 }
 
+// U-17: how many rooms over the account's limit this list would go; 0 or less fits. Counted as the server does: every
+// place's rooms, the set-aside ones too, a corridor per floor, and a room whose name is already there is not added.
+function overLimit(list) {
+  const have = data.places.reduce((sum, place) => sum + place.rooms.length + place.set_aside.rooms, 0);
+  const names = new Set((current?.rooms ?? []).map((room) => room.name.toLowerCase()));
+  const before = names.size;
+  list.forEach((row) => {
+    for (let i = 0; i < Math.min(row.rooms, data.limits.rooms_per_floor); i += 1) names.add(`room ${row.first_number + i}`);
+    if ($('shared').checked) names.add(`${row.label} corridor`.toLowerCase());
+  });
+  return have + names.size - before - data.limits.rooms;
+}
+
 function total() {
   const list = rows();
   const kit = (kind) => data.kits.find((k) => k.kind === kind);
@@ -186,7 +199,10 @@ function total() {
   const devices = list.reduce((sum, row) => sum + row.rooms * kit(row.kind).devices, 0) + ($('shared').checked ? list.length * 2 : 0);
   const watts = list.reduce((sum, row) => sum + row.rooms * kit(row.kind).watts, 0);
   $('builder-total').textContent = `${plural(list.length, 'floor')}, ${plural(rooms, 'room')}, ${plural(devices, 'device')}, ${(watts / 1000).toFixed(0)} kW if every room ran at once.`;
-  $('builder-save').disabled = list.length === 0;
+  const over = overLimit(list);
+  if (over > 0) $('builder-total').textContent += ` That is ${plural(over, 'room')} too many: one account can have up to ${data.limits.rooms} rooms, corridors and rooms you already have or set aside included. Use fewer floors or rooms.`;
+  $('builder-total').classList.toggle('over', over > 0);
+  $('builder-save').disabled = list.length === 0 || over > 0;
   draw();
   $('kind-hint').textContent = kit($('room-kind').value).contents ? `Each room gets: ${kit($('room-kind').value).contents}.` : 'Rooms start with no devices.';
 }

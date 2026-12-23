@@ -6,7 +6,8 @@
   <script src="assets/js/theme.js"></script>
   <script src="assets/js/motion.js"></script>
   <title>Rooms and devices - EcoSync</title>
-  <meta name="description" content="EcoSync is a building energy management system for electricity: it shows where power goes in each room, switches off what empty rooms do not need, and shows the saving in kWh, CO2 and taka.">
+  <meta name="description" content="The rooms and devices of your places on EcoSync, with QR codes, schedules, comfort, solar and sensors.">
+  <meta name="robots" content="noindex">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -28,6 +29,7 @@
   <script src="assets/js/comfort-settings.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
     <a class="brand" href="./">EcoSync</a>
     <div class="topbar-menu" id="topbar-menu">
@@ -69,7 +71,7 @@
     </button>
   </header>
 
-  <main class="page settling">
+  <main id="main" class="page settling" tabindex="-1">
     <h1>Rooms and devices</h1>
     <p class="message sticky" id="message" role="status" hidden></p>
 

@@ -13,12 +13,31 @@
     button.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
   }
 
-  button.addEventListener('click', () => set(!bar.classList.contains('menu-open')));
+  // D-24: while the menu is open the keyboard stays in it: the menu's links and buttons, then the menu button.
+  const isOpen = () => bar.classList.contains('menu-open') && button.getClientRects().length > 0; // not on a wide screen
+  const stops = () => [...document.getElementById('topbar-menu').querySelectorAll('a[href], button')]
+    .filter((node) => !node.disabled && node.getClientRects().length > 0).concat(button);
+
+  button.addEventListener('click', () => {
+    const open = !bar.classList.contains('menu-open');
+    set(open);
+    if (open) stops()[0].focus();
+  });
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && bar.classList.contains('menu-open')) {
+    if (!isOpen()) return;
+    if (event.key === 'Escape') {
+      const card = document.getElementById('profile-card');
+      if (card && !card.hidden) return; // the first Escape closes the profile, below
       set(false);
       button.focus();
+      return;
     }
+    if (event.key !== 'Tab' || (!bar.contains(document.activeElement) && document.activeElement !== document.body)) return;
+    const list = stops();
+    const at = list.indexOf(document.activeElement);
+    const step = event.shiftKey ? -1 : 1;
+    event.preventDefault();
+    list[at === -1 ? 0 : (at + step + list.length) % list.length].focus();
   });
 })();
 

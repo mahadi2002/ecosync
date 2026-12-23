@@ -6,7 +6,8 @@
   <script src="assets/js/theme.js"></script>
   <script src="assets/js/motion.js"></script>
   <title>Set up a place - EcoSync</title>
-  <meta name="description" content="EcoSync is a building energy management system for electricity: it shows where power goes in each room, switches off what empty rooms do not need, and shows the saving in kWh, CO2 and taka.">
+  <meta name="description" content="Set up your home, office or building on EcoSync: floors, rooms, appliances and a first estimate of the bill.">
+  <meta name="robots" content="noindex">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -19,6 +20,7 @@
   <script src="assets/js/setup.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
     <a class="brand" href="./">EcoSync</a>
     <div class="topbar-menu" id="topbar-menu">
@@ -60,7 +62,7 @@
     </button>
   </header>
 
-  <main class="page setup">
+  <main id="main" class="page setup" tabindex="-1">
     <h1>Set up a place</h1>
     <p class="muted">Tell EcoSync about your home, office or building and the appliances in it. It takes a few minutes, and nothing is saved until the last step.</p>
 
