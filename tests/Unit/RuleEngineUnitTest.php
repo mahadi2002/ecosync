@@ -111,6 +111,17 @@ final class RuleEngineUnitTest extends TestCase
         self::assertSame(0, $this->dashboard->reads, 'no rule enabled: the readings are not even read');
     }
 
+    public function testAPauseRuleLeavesAChargerThatIsOffAloneAndLogsNothing(): void
+    {
+        $this->rules->rules = [self::rule(1, 'CARBON_HIGH', 'PAUSE_EV_CHARGERS')];
+        $this->rules->deviceRows = [self::device(1, 'EV_CHARGER', 'OFF'), self::device(2, 'EV_CHARGER', 'OFF', 1, true)];
+        $this->carbon(700);
+
+        self::assertSame([], $this->engine()->run($this->at()));
+        self::assertSame([], $this->logged, 'no refused change every minute');
+        self::assertSame([], $this->blocked);
+    }
+
     public function testUnknownConditionKeyIsIgnoredAndLaterRulesStillRun(): void
     {
         $this->rules->rules = [
@@ -210,7 +221,7 @@ final class RuleEngineUnitTest extends TestCase
         self::assertSame($paused ? 1 : 0, count($decisions));
     }
 
-    public function testHighCarbonPausesOnlyChargersThatAreOnAndLogsTheRefusedOne(): void
+    public function testHighCarbonPausesOnlyChargersThatAreOn(): void
     {
         $this->rules->rules = [self::rule(1, 'CARBON_HIGH', 'PAUSE_EV_CHARGERS', 1)];
         $this->rules->deviceRows = [
@@ -235,8 +246,7 @@ final class RuleEngineUnitTest extends TestCase
             'to' => 'PAUSED',
             'outcome' => 'APPLIED',
         ]], $decisions);
-        self::assertCount(1, $this->logged, 'the OFF charger is refused by the state machine and logged once');
-        self::assertStringContainsString('OFF->PAUSED by RULE', $this->logged[0]);
+        self::assertSame([], $this->logged, 'the OFF charger is not even tried (audit A-12)');
     }
 
     public function testScenarioCarbonWinsOverTheLiveCache(): void

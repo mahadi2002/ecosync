@@ -81,7 +81,7 @@ function renderSplit(split) {
   }));
   $('split-note').textContent = rows.length === 0
     ? 'None of the ticked rules acted on this day.'
-    : 'A rule that gives comfort back (rules 5 to 8) shows 0: what it gives back is counted in the saving rule it undoes.';
+    : 'A rule that gives comfort back (one that switches on, restarts or restores) shows 0: what it gives back is counted in the saving rule it undoes.';
   if (ruleChart) { ruleChart.destroy(); ruleChart = null; }
   // The chart shows the rules that saved something; the 0 kWh comfort rules are in the table.
   const bars = rows.filter((r) => r.kwh !== 0);
