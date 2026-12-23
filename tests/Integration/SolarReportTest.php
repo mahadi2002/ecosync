@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration;
 
+use App\Energy\FlowDays;
 use App\Repositories\DashboardRepository;
 use App\Repositories\SettingsRepository;
 use App\Repositories\SimulationRepository;
@@ -46,7 +47,7 @@ final class SolarReportTest extends DatabaseTestCase
         return new MonthlyReportService(
             new WeeklyReportService(new WeeklyReportRepository($pdo), new SettingsRepository($pdo), new SimulationRepository($pdo)),
             new SimulationRepository($pdo),
-            new SolarReportService(new SolarRepository($pdo)),
+            new SolarReportService(new SolarRepository($pdo), FlowDays::create($pdo)),
         );
     }
 
@@ -64,6 +65,7 @@ final class SolarReportTest extends DatabaseTestCase
         for ($i = 0; $i < $minutes; $i++) {
             $insert->execute([$this->device, $watts, $t->modify("+$i minutes")->format('Y-m-d H:i:s')]);
         }
+        $this->rollUpReadings();
     }
 
     private function inverter(string $at, float $watts): void
@@ -101,7 +103,9 @@ final class SolarReportTest extends DatabaseTestCase
         $this->radiation('2026-03-10 12:00:00', 600.0);
         $this->load('2026-03-10 12:00:00', 60, 600.0);
         $this->load('2026-03-10 20:00:00', 30, 1200.0);
-        self::assertEqualsWithDelta(0.8, $this->monthly()->report('2026-03')['solar']['sites'][0]['grid_avoided_kwh'], 1e-9);
+        // The Energy flow card's battery: 0.1 kWh of the surplus goes in (0.5C), the grid fills the rest before the peak, and the
+        // peak hour takes 0.1 kWh out, 0.1 / 0.1895 of it solar. So 0.6 used directly + 0.0528.
+        self::assertEqualsWithDelta(0.653, $this->monthly()->report('2026-03')['solar']['sites'][0]['grid_avoided_kwh'], 1e-9);
     }
 
     public function testInverterReadingsReplaceTheEstimateForTheirHour(): void

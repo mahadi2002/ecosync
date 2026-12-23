@@ -63,6 +63,16 @@ abstract class DatabaseTestCase extends TestCase
         return self::$pdo;
     }
 
+    /** Adds the readings up per hour again, as the app does when it writes them: for tests that insert or delete readings themselves. */
+    protected function rollUpReadings(): void
+    {
+        $this->pdo()->exec('DELETE FROM device_energy_hours');
+        $span = $this->pdo()->query('SELECT MIN(sim_time) AS first, MAX(sim_time) AS last FROM energy_readings')->fetch();
+        if ($span['first'] !== null) {
+            (new \App\Repositories\EnergyHoursRepository($this->pdo()))->rollUp((string) $span['first'], (string) $span['last']);
+        }
+    }
+
     /** Runs a .sql file one statement at a time. Statements end with ";" at the end of a line. */
     protected static function runSqlFile(string $file): void
     {
