@@ -3,12 +3,14 @@ declare(strict_types=1);
 
 namespace Tests\Integration;
 
+use App\Exceptions\ConflictException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\TooManyRequestsException;
 use App\Exceptions\UnauthorizedException;
 use App\Exceptions\ValidationException;
 use App\Repositories\SensorRepository;
 use App\Services\SensorService;
+use App\Services\SpaceScope;
 use DateTimeImmutable;
 
 /** CR-001 (SCRUM-99): SensorService in-process, next to the HTTP checks in ReadingsApiTest. */
@@ -24,6 +26,9 @@ final class SensorServiceTest extends DatabaseTestCase
             $pdo->exec("DELETE FROM $table");
         }
         $pdo->exec("DELETE FROM occupancy_log WHERE source = 'SENSOR'");
+        $pdo->exec("DELETE d FROM devices d JOIN zones z ON z.id = d.zone_id JOIN sites s ON s.id = z.site_id WHERE s.name LIKE 'Home _'");
+        $pdo->exec("DELETE z FROM zones z JOIN sites s ON s.id = z.site_id WHERE s.name LIKE 'Home _'");
+        $pdo->exec("DELETE FROM sites WHERE name LIKE 'Home _'");
         $this->service = new SensorService(new SensorRepository($pdo));
         $this->now = new DateTimeImmutable('2027-01-05 09:30:40');
     }
@@ -119,6 +124,74 @@ final class SensorServiceTest extends DatabaseTestCase
                 self::assertInstanceOf($class, $e);
             }
         }
+    }
+
+    /** J-4: two places can each have an "AC" and a "Bedroom"; the place in the topic decides, and nothing is guessed. */
+    public function testABrokerReadingGoesToThePlaceInItsTopicOnly(): void
+    {
+        [$a, $b] = [$this->home('Home a'), $this->home('Home b')];
+        $this->service->recordFromBroker('device', 'AC', 700.0, $this->now, $b['site']);
+        $this->service->recordFromBroker('zone', 'Bedroom', true, $this->now, $b['site']);
+        self::assertSame([$b['device']], array_map(intval(...), $this->pdo()->query('SELECT device_id FROM energy_readings')->fetchAll(\PDO::FETCH_COLUMN)));
+        self::assertNull($this->pdo()->query("SELECT sensor_seen_at FROM zones WHERE id = {$a['zone']}")->fetchColumn());
+        self::assertNotNull($this->pdo()->query("SELECT sensor_seen_at FROM zones WHERE id = {$b['zone']}")->fetchColumn());
+
+        foreach ([['device', 'AC', 1.0, null], ['zone', 'Bedroom', true, null], ['device', 'AC-301', 1.0, $b['site']]] as [$kind, $name, $value, $site]) {
+            try {
+                $this->service->recordFromBroker($kind, $name, $value, $this->now, $site);
+                self::fail("accepted $kind $name");
+            } catch (NotFoundException) { // an old topic means the UIU building, which has no "AC"
+                self::assertSame(1, (int) $this->pdo()->query('SELECT COUNT(*) FROM energy_readings')->fetchColumn());
+            }
+        }
+        $this->pdo()->exec("INSERT INTO devices (zone_id, name, category, rated_watt) VALUES ({$b['zone']}, 'AC', 'HVAC', 900)");
+        $this->expectException(ConflictException::class);
+        $this->service->recordFromBroker('device', 'AC', 1.0, $this->now, $b['site']);
+    }
+
+    /** J-3: a key belongs to one device by its id, so the same name in another place changes nothing. */
+    public function testAKeyWritesOnlyToTheDeviceItWasMadeForWhenTwoPlacesUseTheSameName(): void
+    {
+        [$a, $b] = [$this->home('Home a'), $this->home('Home b')];
+        $key = 'Bearer ' . $this->service->createKey(['device_id' => $b['device']])['key'];
+        $this->service->record($key, ['device' => 'AC', 'watts' => 640], $this->now);
+        self::assertSame([$b['device']], array_map(intval(...), $this->pdo()->query('SELECT device_id FROM energy_readings')->fetchAll(\PDO::FETCH_COLUMN)));
+        self::assertNull($this->pdo()->query("SELECT sensor_seen_at FROM devices WHERE id = {$a['device']}")->fetchColumn());
+        // By name it is not clear which one is meant, unless the place is given too.
+        self::assertSame($a['site'], $this->service->createKey(['device' => 'AC'], $a['site'])['site_id']);
+        $this->expectException(ValidationException::class);
+        $this->service->createKey(['device' => 'AC']);
+    }
+
+    public function testAnAccountHasALimitOfWorkingKeysAndOfNewKeysAnHour(): void
+    {
+        $home = $this->home('Home a');
+        $mine = new SensorService(new SensorRepository($this->pdo(), SpaceScope::sites([$home['site']])));
+        $insert = fn (int $n, string $made, string $revoked) => $this->pdo()->exec('INSERT INTO sensor_keys (device_id, key_hash, created_at, revoked_at) VALUES '
+            . implode(', ', array_map(static fn (int $i): string => "({$home['device']}, '" . hash('sha256', "$made$i") . "', $made, $revoked)", range(1, $n))));
+        $insert(SensorService::MAX_ACTIVE_KEYS - 1, 'NOW() - INTERVAL 2 DAY', 'NULL');
+        $mine->createKey(['device_id' => $home['device']]);
+        try {
+            $mine->createKey(['device_id' => $home['device']]);
+            self::fail('one key too many');
+        } catch (ConflictException) {
+            $this->pdo()->exec('DELETE FROM sensor_keys');
+        }
+        $insert(SensorService::MAX_NEW_KEYS_PER_HOUR, 'NOW()', 'NOW()'); // making and revoking keys in a loop
+        $this->expectException(TooManyRequestsException::class);
+        $mine->createKey(['device_id' => $home['device']]);
+    }
+
+    /** @return array{site: int, zone: int, device: int} a place with a Bedroom and its AC */
+    private function home(string $name): array
+    {
+        $pdo = $this->pdo();
+        $pdo->exec("INSERT INTO sites (name, type) VALUES ('$name', 'HOME')");
+        $site = (int) $pdo->lastInsertId();
+        $pdo->exec("INSERT INTO zones (site_id, name, floor, type, qr_token) VALUES ($site, 'Bedroom', '1', 'HOME_ROOM', MD5(RAND()))");
+        $zone = (int) $pdo->lastInsertId();
+        $pdo->exec("INSERT INTO devices (zone_id, name, category, rated_watt) VALUES ($zone, 'AC', 'HVAC', 1000)");
+        return ['site' => $site, 'zone' => $zone, 'device' => (int) $pdo->lastInsertId()];
     }
 
     public function testRevokeNeedsAPositiveId(): void

@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration;
 
-/** CR-001 (SCRUM-99): POST api/readings.php with a sensor key, and the Super Admin's key management. */
+/** CR-001 (SCRUM-99): POST api/readings.php with a sensor key, and the owners' key management (J-3). */
 final class ReadingsApiTest extends HttpApiTestCase
 {
     private string $deviceKey = '';
@@ -119,10 +119,45 @@ final class ReadingsApiTest extends HttpApiTestCase
         self::assertSame(401, $this->post(['device' => 'AC-301', 'watts' => 100], $this->deviceKey)[0]);
     }
 
-    public function testOnlyTheSuperAdminManagesKeys(): void
+    /** J-3: every owner makes keys for their own devices and rooms; nobody else's can be reached, by id or by name. */
+    public function testAnOwnerMakesKeysForTheirOwnPlaceOnly(): void
     {
-        $this->addUser('keys-op@test.local', 'Keys#Pass1');
-        $csrf = $this->logIn('keys-op@test.local', 'Keys#Pass1');
+        $pdo = $this->pdo();
+        $ids = [];
+        foreach (['a', 'b'] as $who) {
+            $this->addUser("keys-$who@test.local", 'Keys#Pass1');
+            $pdo->exec("INSERT INTO sites (name, type, created_by) SELECT 'Keys home', 'HOME', id FROM users WHERE email = 'keys-$who@test.local'");
+            $site = (int) $pdo->lastInsertId();
+            $pdo->exec("INSERT INTO zones (site_id, name, floor, type, qr_token) VALUES ($site, 'Bedroom', '1', 'HOME_ROOM', MD5(RAND()))");
+            $zone = (int) $pdo->lastInsertId();
+            $pdo->exec("INSERT INTO devices (zone_id, name, category, rated_watt) VALUES ($zone, 'AC', 'HVAC', 1000)");
+            $ids[$who] = ['zone' => $zone, 'device' => (int) $pdo->lastInsertId(), 'site' => $site];
+        }
+        $csrf = $this->logIn('keys-a@test.local', 'Keys#Pass1');
+        self::assertSame([200, []], [$this->call('GET', 'api/sensor-keys.php')[0], $this->call('GET', 'api/sensor-keys.php')[2]['data']], 'none of the UIU keys');
+        [$status, , $made] = $this->call('POST', 'api/sensor-keys.php', ['device' => 'AC'], $csrf);
+        self::assertSame(201, $status, 'the other home\'s AC does not make the name unclear');
+        self::assertSame($ids['a']['site'], $made['data']['site_id']);
+        self::assertSame(201, $this->call('POST', 'api/sensor-keys.php', ['zone_id' => $ids['a']['zone']], $csrf)[0]);
+        foreach ([['device_id' => $ids['b']['device']], ['zone_id' => $ids['b']['zone']], ['device' => 'AC-301'], ['zone' => 'Room 301'], ['device_id' => '1'], []] as $input) {
+            self::assertSame(400, $this->call('POST', 'api/sensor-keys.php', $input, $csrf)[0], (string) json_encode($input));
+        }
+        self::assertSame(403, $this->call('POST', 'api/sensor-keys.php', ['device' => 'AC'], 'wrong')[0], 'CSRF');
+        $uiuKey = (int) $pdo->query('SELECT MIN(id) FROM sensor_keys')->fetchColumn();
+        self::assertSame(404, $this->call('DELETE', "api/sensor-keys.php?id=$uiuKey", null, $csrf)[0]);
+
+        $this->cookie = '';
+        self::assertSame(200, $this->post(['device' => 'AC', 'watts' => 900], $made['data']['key'])[0]);
+        self::assertSame([$ids['a']['device']], array_map(intval(...), $pdo->query('SELECT device_id FROM energy_readings')->fetchAll(\PDO::FETCH_COLUMN)));
+        self::assertSame(401, $this->post(['device' => 'AC-301', 'watts' => 900], $made['data']['key'])[0]);
+    }
+
+    public function testManagersAndGuestsGetNoKeys(): void
+    {
+        $this->addUser('keys-admin@test.local', 'Keys#Pass1');
+        $this->pdo()->exec("UPDATE users SET role = 'ADMIN' WHERE email = 'keys-admin@test.local'");
+        self::assertSame(401, $this->call('GET', 'api/sensor-keys.php')[0]);
+        $csrf = $this->logIn('keys-admin@test.local', 'Keys#Pass1');
         self::assertSame(403, $this->call('GET', 'api/sensor-keys.php')[0]);
         self::assertSame(403, $this->call('POST', 'api/sensor-keys.php', ['device' => 'AC-302'], $csrf)[0]);
     }
