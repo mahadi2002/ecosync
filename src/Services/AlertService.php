@@ -16,7 +16,7 @@ use App\Repositories\AlertRepository;
  * An alert is not raised again while an unread one of the same type exists for the device
  * (API_DOWN: for the source). Read it, and the next scan may raise it again.
  * A safety-critical device (server rack, network switch) is meant to stay ON in an empty room and at
- * night, so it never gets EMPTY_ZONE or AFTER_HOURS (SCRUM-105); OVER_RATED and LONG_RUNTIME still apply.
+ * night, so it never gets EMPTY_ZONE or AFTER_HOURS (SCRUM-105); nor LONG_RUNTIME; OVER_RATED still applies.
  * AFTER_HOURS comes from AfterHoursService (SCRUM-122): per-site working hours, one alert per device
  * until it is answered (keep on, turn off) or no longer needed, and the switch-off when nobody answers.
  */
@@ -85,11 +85,11 @@ final class AlertService
                 $raise('OVER_RATED', $id, 'CRITICAL', sprintf('%s draws %s W, over its rated %d W', $name, self::num($d['watts']), $d['rated_watt']));
             }
             $seconds = $now - strtotime($d['on_since']);
+            if ($d['safety_critical']) {
+                continue; // a device that must stay ON gets no long-runtime or waste alert
+            }
             if ($seconds > self::LONG_RUNTIME_SECONDS) {
                 $raise('LONG_RUNTIME', $id, 'WARNING', sprintf('%s has been ON for %.1f hours', $name, $seconds / 3600));
-            }
-            if ($d['safety_critical']) {
-                continue; // waste alerts are not for a device that must stay ON
             }
             if ($d['occupied'] === 0) {
                 $raise('EMPTY_ZONE', $id, 'INFO', sprintf('%s is ON but %s is empty', $name, $d['zone_name']));

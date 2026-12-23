@@ -217,7 +217,7 @@ final class AlertServiceTest extends DatabaseTestCase
         self::assertSame([], $this->alerts());
     }
 
-    public function testSafetyCriticalDeviceStillGetsOverRatedAndLongRuntime(): void
+    public function testSafetyCriticalDeviceStillGetsOverRatedButNoLongRuntime(): void
     {
         $id = $this->on('Server Rack');
         $this->stateLog($id, 'ON', '06:00:00');
@@ -226,7 +226,7 @@ final class AlertServiceTest extends DatabaseTestCase
 
         $this->service()->scan(self::DAY . ' 19:00:00');
 
-        self::assertEqualsCanonicalizing(['OVER_RATED:CRITICAL', 'LONG_RUNTIME:WARNING'], $this->kinds());
+        self::assertSame(['OVER_RATED:CRITICAL'], $this->kinds()); // it is meant to run all day
     }
 
     public function testOffDeviceRaisesNothing(): void
