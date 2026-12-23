@@ -2,7 +2,8 @@
 
 // "Connect a sensor" on the Rooms page (CR-001, J-3): the owner of a place makes a key for one of their devices
 // (watts) or rooms (in use, climate). A new key is shown once. Uses zones.js (zones, el) and Floors.
-(() => {
+const SensorKeys = (() => {
+  let list = []; // the keys on the page
   let mine = []; // the rooms the user owns
   let wired = false;
 
@@ -21,7 +22,7 @@
   function keyRow(k) {
     const row = el('tr');
     const who = el('div', 'account-who');
-    who.append(el('strong', '', k.target), el('span', 'muted', [k.kind === 'device' ? k.room : null, k.site_name].filter(Boolean).join(', ')));
+    who.append(el('strong', '', k.target), el('span', 'muted', [k.kind === 'device' ? k.room : null, k.site_name, k.set_aside ? 'set aside' : null].filter(Boolean).join(', ')));
     const actions = el('td');
     if (!k.revoked_at) {
       actions.append(button('Revoke', 'secondary', `Revoke the key for ${k.target}`, async () => {
@@ -48,6 +49,7 @@
 
   async function load() {
     const keys = await Api.get('api/sensor-keys.php');
+    list = keys;
     $('key-rows').replaceChildren(...keys.map(keyRow));
     $('key-empty').hidden = keys.length > 0;
   }
@@ -87,6 +89,8 @@
     $('key-example').textContent = `POST ${new URL('api/readings.php', window.location.href).href}\nAuthorization: Bearer ${made.key}\nContent-Type: application/json\n\n${JSON.stringify(body)}`;
     $('key-topic').textContent = made.topic ?? '';
     $('key-topic-line').hidden = !made.topic;
+    $('key-no-topic').textContent = `It has no MQTT topic, because ${made.topic_note}. Rename it to use MQTT, or send the readings to the web address above.`;
+    $('key-no-topic').hidden = Boolean(made.topic);
     $('key-copy').textContent = 'Copy key';
     $('key-new').hidden = false;
     $('key-new').focus();
@@ -101,8 +105,8 @@
     try {
       const made = await Api.post('api/sensor-keys.php', { [field]: Number(id) });
       say('', false);
+      showKey(made); // first: it is shown only this once, also when the list does not load
       await load();
-      showKey(made);
     } catch (error) {
       say(error.message, true);
     } finally {
@@ -151,4 +155,12 @@
   }
 
   document.addEventListener('ecosync:rooms', () => show().catch((error) => say(error.message, true)));
+
+  return {
+    /** What to add to "was saved" when a device or room with a working key got a new name; '' when nothing changes. */
+    renamed(kind, id, before, now) {
+      if (before === now || !list.some((k) => k.kind === kind && k.target_id === id && !k.revoked_at)) return '';
+      return ` Its sensor must send the new name now: change "${before}" to "${now}" in the sensor's settings (in the MQTT topic too), or its readings are refused.`;
+    },
+  };
 })();

@@ -59,7 +59,7 @@ final class SensorService
      *
      * @param array<string, mixed> $input {"device_id": id}, {"zone_id": id}, {"device": name} or {"zone": name}
      * @param ?int $siteId look for a name in this place only
-     * @return array{id: int, key: string, target: string, kind: string, site_id: int, topic: ?string}
+     * @return array{id: int, key: string, target: string, kind: string, site_id: int, topic: ?string, topic_note: ?string} topic_note: why there is no topic
      */
     public function createKey(array $input, ?int $siteId = null): array
     {
@@ -80,14 +80,33 @@ final class SensorService
         }
         $key = 'esk_' . bin2hex(random_bytes(32));
         $id = $this->sensors->createKey($isDevice ? $target['id'] : null, $isDevice ? null : $target['id'], hash('sha256', $key));
+        [$topic, $note] = $this->topic($isDevice, $target);
         return [
             'id' => $id,
             'key' => $key,
             'target' => $target['name'],
             'kind' => $isDevice ? 'device' : 'zone',
             'site_id' => $target['site_id'],
-            'topic' => MqttReading::topic($target['site_id'], $target['name'], $isDevice ? 'watts' : 'occupied'),
+            'topic' => $topic,
+            'topic_note' => $note,
         ];
+    }
+
+    /**
+     * The MQTT topic of a device or room, or null and the reason. The bridge finds it by its name inside the place, so
+     * a name used twice there (every room of a building can have an "AC 1") has no topic; its key works all the same.
+     *
+     * @param array{id: int, name: string, site_id: int, rated_watt?: int} $target
+     * @return array{?string, ?string}
+     */
+    private function topic(bool $isDevice, array $target): array
+    {
+        $topic = MqttReading::topic($target['site_id'], $target['name'], $isDevice ? 'watts' : 'occupied');
+        if ($topic === null) {
+            return [null, 'the name has a /, + or # in it'];
+        }
+        $same = $isDevice ? $this->sensors->devices($target['name'], $target['site_id']) : $this->sensors->zones($target['name'], $target['site_id']);
+        return count($same) === 1 ? [$topic, null] : [null, 'this place has more than one ' . ($isDevice ? 'device' : 'room') . ' with this name'];
     }
 
     /**
@@ -216,6 +235,9 @@ final class SensorService
     public function recordFromBroker(string $kind, string $name, float|bool $value, DateTimeImmutable $now, ?int $siteId = null): array
     {
         $siteId ??= $this->sensors->defaultSiteId() ?? throw new NotFoundException('There is no place yet');
+        if (!$this->sensors->ownerIsActive($siteId)) {
+            throw new UnauthorizedException("The owner of place $siteId is not active");
+        }
         $isDevice = $kind === 'device';
         $found = $isDevice ? $this->sensors->devices($name, $siteId) : $this->sensors->zones($name, $siteId);
         $word = $isDevice ? 'device' : 'room';

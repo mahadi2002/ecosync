@@ -34,5 +34,8 @@ const Fields = (() => {
     return false;
   }
 
-  return { fail, clear };
+  /** For a form that opens again: no error is left from the last time. */
+  const clearAll = (form) => form.querySelectorAll('[data-error-id]').forEach(clear);
+
+  return { fail, clear, clearAll };
 })();
