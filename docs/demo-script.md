@@ -35,7 +35,7 @@ Every number below was checked on a fresh `schema.sql` + `seed.sql` database wit
 Local demo logins: `uiu@ecosync.local` and `superadmin@ecosync.local`, both `EcoSync@2026` (never on a live site).
 New visitor for the demo: `visitor@ecosync.local` / `Visitor@2026`.
 
-What the dashboard shows at the start (08:15, paused): badge "APIs: last known values" without internet,
+What the dashboard shows at the start (08:15, paused): badge "Weather and carbon: last known values" without internet,
 banner "Grid carbon is moderate (550 g CO2/kWh)" (the sample value), Active load **5 of 13 devices on** (the EV charger counts).
 The rule "Lights off in empty zones" already switched the lights of Room 301, Lab 4 and the Faculty Office
 off at 04:00 while the clock was parked; the Live activity list shows those three rule decisions.
@@ -126,7 +126,7 @@ Fallbacks:
    "The CARBON / WEATHER API is not responding; showing the last good data". Click **Mark all read**.
 3. **Savings** (Masud, 30 s). Window 1, tab 6. Click **Run savings comparison**.
    Audience sees "Saved 30.95 kWh in this run." and **30.95 kWh, about 20.32 kg CO2, BDT 247.60**
-   (the recorded day without the demo's check-in gives 30.99 kWh).
+   (the simulated day without the demo's check-in gives 30.99 kWh).
    Say: "We replay the same day twice, rules off and rules on. CO2 is counted at the grid carbon of each hour, so the evening pause counts at 680 grams; money is 8 taka per kWh."
    Scroll to **Saving per rule**: "Pause EV chargers at high carbon" **20.40 kWh**, "Lights off in empty zones"
    **8.36 kWh** and "Raise AC setpoint at high carbon" **2.19 kWh**. The comfort rules (5 to 7) show 0: what they give
@@ -192,7 +192,7 @@ savings change.
 550 g CO2/kWh). The app needs no internet for anything in this script:
 
 - On a fresh database with no internet, the first dashboard load stores the sample values and marks them not live
-  (badge "APIs: last known values"). Every number above was checked that way.
+  (badge "Weather and carbon: last known values"). Every number above was checked that way.
 - With internet, the dashboard keeps the last good value when an API stops answering and shows its time.
   Nothing has to be switched: losing the internet mid-demo only changes the badge and adds the
   "API is not responding" warnings to Alerts.
