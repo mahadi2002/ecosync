@@ -7,7 +7,7 @@ const $ = (id) => document.getElementById(id);
 const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin', USER: 'User' };
 const TYPE_NAMES = { CLASSROOM: 'Classroom', LAB: 'Lab', OFFICE: 'Office', HOME_ROOM: 'Home room', EV_BAY: 'EV bay', COMMON: 'Common area' };
 const CATEGORY_NAMES = {
-  HVAC: 'HVAC',
+  HVAC: 'Air conditioning',
   LIGHTING: 'Lighting',
   EV_CHARGER: 'EV charger',
   IT_LOAD: 'IT load',
