@@ -40,8 +40,9 @@ const SimPanel = (() => {
     $('sim-clock').textContent = clock;
     $('sim-day').textContent = live
       ? `Real time, ${day}. Rooms without a sensor follow ${state.scenario ? state.scenario.name : 'the scenario'}.`
-      : state.scenario ? `${state.scenario.name}, ${day}${state.can_control === false ? '. Your place follows this simulated day.' : ''}` : day;
-    $('sim-title').textContent = live ? 'Live' : 'Simulation';
+      : state.scenario ? `${state.scenario.name}, ${day}` : day;
+    // A User's place follows the building's clock; the heading says so without making the box taller.
+    $('sim-title').textContent = live ? 'Live' : state.can_control === false ? 'Simulated day for your place' : 'Simulation';
     $('sim-controls').hidden = live || state.can_control === false;
 
     const status = live ? 'Live' : state.day_over ? 'Day over' : state.running ? 'Running' : 'Paused';
