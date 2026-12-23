@@ -111,6 +111,7 @@ Two names changed during the project. Until 22 December 2026 an ordinary account
 | FR-27 | Report a problem: a User writes to the account managers, is told when they answer, and reads the reply; at most 5 reports an hour. | `api/problems.php`, `ProblemReportService`, `problems.html`, migration `022` | Done (CR-002) |
 | FR-28 | Place plans: fill a building from a list of floors with ready room kits, and move between room, home, floor and building without losing rooms. | `api/plan.php`, `PlacePlanService`, `RoomKits`, `place.html`, migration `025` | Done (CR-005) |
 | FR-29 | Sign in with the email or a user name, confirm the email, and reset a forgotten password by a one-time link. | `api/auth/recover.php`, `api/account.php`, `AccountService`, `recover.html`, `account.html`, migration `026` | Done (CR-006) |
+| FR-30 | Leaving EcoSync: the Super Admin deletes any Admin or User account by typing its email, and a person closes or deletes their own account with their password. Deleting removes the places, devices and history. | `api/users.php`, `api/account.php`, `AccountService::leave`, `UserRepository::deleteWithPlaces`, migrations `029`, `030` | Done |
 
 **TO FILL:** if the course SRS numbered the requirements differently, map them here. The code comments use FR-01 to FR-17; for FR-18 to FR-29 the table above is the link to the code.
 
@@ -196,7 +197,7 @@ The sources were updated on 23 December 2026 (SCRUM-149) and the pictures render
 
 Tables and columns that the later migrations added (`database/schema.sql` has them all; an existing database gets them from the migration):
 
-**Table 7.** Database migrations 014 to 028
+**Table 7.** Database migrations 014 to 030
 
 | Migration | Ticket | Adds |
 |---|---|---|
@@ -214,6 +215,8 @@ Tables and columns that the later migrations added (`database/schema.sql` has th
 | `026_account_recovery.sql` | CR-006 | `users.username`, `users.email_verified_at`; table `account_tokens` (only the SHA-256 of each link) |
 | `027_report_reply_notice.sql` | CR-002 | `problem_reports.owner_unread`: the report was answered and the User has not looked yet |
 | `028_announcements_budget.sql` | Account panel | table `announcements`; `users.announcement_seen_id` and `users.monthly_budget_bdt`; audit action `RESET_LINK` |
+| `029_delete_account.sql` | Audit | `account_events.target_name` keeps the name of a deleted account; audit action `DELETE` |
+| `030_audit_fixes.sql` | Audit | audit actions for rejected sign-ups, announcements, and people who close or delete their own account |
 
 ![Use case](diagrams/use-case.png)
 

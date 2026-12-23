@@ -125,19 +125,19 @@ them. A new one appears within about 20 seconds, in the bell and on the account 
 
 ### 3.1 A new user signs up
 
-New staff create their own account at **Sign up** (`signup.html`). They type their name, email and a password of 8
+New users choose **Create account** on the sign-in page. They type their name, email and a password of 8
 to 72 characters, then click **Create account**.
 
 ![The sign-up form, with Create account boxed](user-manual/01-sign-up.png)
 
-They see "Account created. You can sign in after the EcoSync team approves it." Until then, login answers "Account not
-active".
+They see "Account created. You can sign in after the EcoSync team approves it." Until then, signing in answers "Your account is
+waiting for approval".
 
 ![The message after signing up](user-manual/02-sign-up-done.png)
 
 ### 3.2 Log in
 
-Go to the app's address, type your email and password, and click **Log in**. After 5 wrong passwords for one email,
+Go to the app's address, type your email and password, and click **Sign in**. After 5 wrong passwords for one email,
 login is blocked for 15 minutes.
 
 ![The login page, with Log in boxed](user-manual/03-log-in.png)
@@ -162,6 +162,12 @@ which account you are in. It works for every role.
   then open the link we send there. The old address stays until you do, and gets a notice afterwards.
 - **User name.** 3 to 30 letters, numbers, dots, hyphens or underscores.
 - **Password.** Needs the current one, and signs out your other devices.
+- **Close or delete my account.** Both ask for your current password.
+  - **Close it for now** signs you out and stops the sign-in. Your places and history stay, and the EcoSync team can
+    open the account again.
+  - **Delete it for good** also asks you to type your email. It removes your account, places, rooms, devices, reports
+    and energy history. Nobody can bring them back.
+  - The Super Admin and the UIU account cannot be closed or deleted here, because the app needs both.
 
 An address such as `superadmin@ecosync.local` cannot receive email. **Add a real address first**, or a forgotten
 password can only be reset on the server (`database/set_password.php`).
@@ -267,9 +273,8 @@ A room is any room or area with its own devices: a classroom, a lab, an office o
 
 ![The Add room form, with Save room boxed](user-manual/13-add-zone.png)
 
-**Edit** changes a room, and **Delete** removes it. In the UIU campus, only the Super Admin can delete, and only a
-room with no devices (move or delete its devices first). In a place a user set up themselves, that user and the
-Super Admin add, edit and delete its rooms and devices. A room name can be used once per place. **Devices** shows only that room's devices.
+**Edit** changes a room, and **Delete** removes it. Only a room with no devices can be
+deleted (move or delete its devices first). Only the owner of a place adds, edits and deletes its rooms and devices. A room name can be used once per place. **Devices** shows only that room's devices.
 
 ### 3.6 Add a device
 
@@ -280,7 +285,7 @@ Super Admin add, edit and delete its rooms and devices. A room name can be used 
    by category: "lights off" switches only Lighting, and the AC rules act only on HVAC. Choose the **Priority**:
    **Low** (the default) or **High**. It is kept with the device for your own records; no rule acts on it yet.
 4. Tick **Safety-critical** for anything that must never be switched off by a rule, such as a server rack or a
-   network switch. Only the Super Admin sees this box.
+   network switch.
 5. Click **Save device**.
 
 A new device starts **OFF**, except a safety-critical one, which starts **ON**: it is meant to be running, and no rule
@@ -383,7 +388,7 @@ device, or a room filling up.
 
 ### 4.2 Run the simulation (the UIU account)
 
-On the lab laptop, EcoSync replays a recorded day. Its clock is at the top of the dashboard. Admins and operators see
+On the lab laptop, EcoSync replays a recorded day. Its clock is at the top of the dashboard. Other users see
 the clock but not the buttons.
 
 ![The simulation controls, boxed](user-manual/21-simulation.png)
@@ -458,8 +463,8 @@ opens the same form.
 
 ### 4.5 Rooms and QR codes
 
-Everyone signed in can see **Rooms**. Admins and operators can add and edit rooms and devices as in sections 3.5 and
-3.6. Only the Super Admin can delete them or create sensor keys. Each room's **Check-in page** is the page its QR code
+**Rooms** shows the rooms and devices of your own places. You add, edit and delete them as in sections 3.5 and
+3.6. Each room's **Check-in page** is the page its QR code
 opens (section 5.2).
 
 The Rooms page also has **Device schedules** (section 4.4), **After hours** (section 4.7) and **Rooftop solar**
