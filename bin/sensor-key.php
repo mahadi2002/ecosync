@@ -29,7 +29,7 @@ try {
             throw new InvalidArgumentException('The last argument must be --place=NUMBER');
         }
         $made = $service->createKey([$argv[2] => $argv[3]], $place ?? $sensors->defaultSiteId());
-        echo "Key for {$made['kind']} {$made['target']} in place {$made['site_id']} (shown once, keep it secret):\n{$made['key']}\nMQTT topic: " . ($made['topic'] ?? 'none: the name has a /, + or # in it') . "\n";
+        echo "Key for {$made['kind']} {$made['target']} in place {$made['site_id']} (shown once, keep it secret):\n{$made['key']}\nMQTT topic: " . ($made['topic'] ?? "none: {$made['topic_note']}") . "\n";
         exit(0);
     }
     if ($command === 'list') {

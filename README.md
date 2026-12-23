@@ -600,7 +600,7 @@ Authorization: Bearer esk_...          (or X-Sensor-Key: esk_... where a server 
 |---|---|
 | 200 `{target, stored_at}` | stored; watts go in the minute they fall in, replacing a reading already there |
 | 400 | bad JSON, watts outside 0 to 3 × rated, `at` not ISO 8601 with an offset, more than 1 minute ahead or 1 hour old |
-| 401 | no key, unknown or revoked key, or a key for another device or zone |
+| 401 | no key, unknown or revoked key, a key for another device or zone (also: the old name after a rename), or the owner's account is not active |
 | 413 | body over 2 KB |
 | 429 | over 60 readings a minute for this key (`Retry-After: 60`) |
 

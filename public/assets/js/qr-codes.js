@@ -91,7 +91,19 @@ const RoomCodes = (() => {
     $('qr-link').href = link(room);
   }
 
-  function open(zone) {
+  // A new code may have been made in another tab, and an old one is useless on a door: ask before showing or printing.
+  async function freshen() {
+    const tokens = new Map((await Api.get('api/zones.php')).map((zone) => [zone.id, zone.qr_token]));
+    [...zones, room].forEach((zone) => { if (zone && tokens.has(zone.id)) zone.qr_token = tokens.get(zone.id); });
+  }
+
+  async function open(zone) {
+    try {
+      await freshen();
+    } catch (error) {
+      showMessage(error.message, true);
+      return;
+    }
     room = zone;
     draw();
     $('qr-note').hidden = !['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
@@ -99,7 +111,17 @@ const RoomCodes = (() => {
     $('qr-dialog').showModal();
   }
 
-  $('qr-print-one').addEventListener('click', () => print([[room]]));
+  $('qr-print-one').addEventListener('click', async () => {
+    try {
+      await freshen();
+      draw();
+      print([[room]]);
+    } catch (error) {
+      $('qr-message').textContent = error.message;
+      $('qr-message').classList.add('error');
+      $('qr-message').hidden = false;
+    }
+  });
   $('qr-close').addEventListener('click', () => $('qr-dialog').close());
   $('qr-new').addEventListener('click', async (event) => {
     if (!window.confirm(`Make a new QR code for "${room.name}"? The old code stops working at once, so print the new one and put it on the door.`)) return;
@@ -119,7 +141,7 @@ const RoomCodes = (() => {
       event.target.focus();
     }
   });
-  $('qr-print-all').addEventListener('click', () => print(pagesOf(printable())));
+  $('qr-print-all').addEventListener('click', () => freshen().then(() => print(pagesOf(printable()))).catch((error) => showMessage(error.message, true)));
 
   return {
     open,

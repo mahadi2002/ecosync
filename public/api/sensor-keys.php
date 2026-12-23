@@ -24,7 +24,9 @@ if (DemoAccountService::isDemo($user)) { // it watches the UIU building without 
     throw new ForbiddenException('The demo account cannot connect sensors');
 }
 $pdo = Database::connection();
-$service = new SensorService(new SensorRepository($pdo, SpaceScope::sites((new ZoneRepository($pdo))->ownedSiteIds($user->id))));
+$zones = new ZoneRepository($pdo);
+// With the rooms set aside: their keys still work, so the owner sees and revokes them here. No new key is made for them.
+$service = new SensorService(new SensorRepository($pdo, SpaceScope::sites([...$zones->ownedSiteIds($user->id), ...$zones->setAsideSiteIds($user->id)])));
 $method = Request::method();
 
 if ($method === 'GET') {

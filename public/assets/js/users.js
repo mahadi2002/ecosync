@@ -80,7 +80,7 @@ async function act(button, request, done) {
     if (await request() === false) return;
     await loadAll();
     showMessage(done, false);
-    if (!item) return;
+    if (!list) return; // no row, or the lists were drawn again while the confirm dialog was open
     const next = keys.filter(Boolean).map((key) => list.querySelector(`[data-key="${key}"]`)).find(Boolean);
     if (next) next.tabIndex = -1;
     (next ?? heading)?.focus();
