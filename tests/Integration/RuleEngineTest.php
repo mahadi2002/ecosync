@@ -553,6 +553,24 @@ final class RuleEngineTest extends DatabaseTestCase
         self::assertSame('ON', $this->state('Test AC'), 'a new empty spell waits 30 minutes again');
     }
 
+    public function testTheAcOfARunningServerRackStaysOnInAnEmptyRoom(): void
+    {
+        $lab = (int) $this->pdo()->query("SELECT id FROM zones WHERE name = 'Lab 4'")->fetchColumn();
+        $this->occupancy($lab, 0, '08:00:00');
+        $this->occupancy(1, 0, '08:00:00');
+        $this->addDevice('Test camera', 'IT_LOAD', 1, 'ON', true);
+        $this->pdo()->exec("UPDATE devices SET rated_watt = 5 WHERE name = 'Test camera'");
+
+        $this->engine()->run($this->at('10:00:00'));
+        self::assertSame('ON', $this->state('AC-Lab4'), 'it cools the Server Rack');
+        self::assertSame('OFF', $this->state('AC-301'), 'a camera needs no cooling');
+
+        $this->pdo()->exec("UPDATE devices SET state = 'OFF' WHERE name = 'Server Rack'");
+        $this->engine()->run($this->at('10:15:00'));
+        $this->pdo()->exec("UPDATE devices SET state = 'ON' WHERE name = 'Server Rack'");
+        self::assertSame('OFF', $this->state('AC-Lab4'), 'nothing to cool any more');
+    }
+
     public function testOnlyAnAcARuleSwitchedOffComesBackOn(): void
     {
         $this->occupancy(1, 1, '08:00:00');
