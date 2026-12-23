@@ -50,6 +50,7 @@ final class SimulationEngineFactory
             // A device a schedule (SCRUM-121) or a comfort rule (SCRUM-123) keeps on: no rule switches it off.
             keptOn: static fn (string $now): array => array_merge($schedules->keptOnAt($now), $comfort->keptOnAt($now)),
             energy: static fn (string $now): array => $energy->siteStates($now), // CR-003: the solar-surplus and peak rules
+            allPlaces: true,
         );
         return new SimulationEngine(
             new SimulationRepository($pdo),
@@ -69,6 +70,7 @@ final class SimulationEngineFactory
      * @param list<int>|null $onlyRuleIds SCRUM-83 what-if: run exactly these rules
      * @param (\Closure(string): list<int>)|null $keptOn devices a schedule keeps ON: no rule switches them OFF (SCRUM-121)
      * @param (\Closure(string): array<int, array{zones: list<int>, surplus_covers_chargers: bool, peak_over_limit: bool}>)|null $energy CR-003
+     * @param bool $allPlaces also act on the places whose owner switched the rules on (audit J-2); only the live tick does
      */
     public static function rules(
         PDO $pdo,
@@ -77,10 +79,11 @@ final class SimulationEngineFactory
         ?array $onlyRuleIds = null,
         ?\Closure $keptOn = null,
         ?\Closure $energy = null,
+        bool $allPlaces = false,
     ): RuleEngine {
         $levels = self::levels($pdo);
         return new RuleEngine(
-            new RuleEngineRepository($pdo, $onlyRuleIds),
+            new RuleEngineRepository($pdo, $onlyRuleIds, $allPlaces),
             new DeviceStateRepository($pdo, $drive ? DeviceDrivers::listener($pdo) : null),
             new DashboardRepository($pdo),
             $onSafetyBlocked,
