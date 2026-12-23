@@ -20,17 +20,7 @@ if ($_GET !== []) {
 $pdo = Database::connection();
 $now = new DateTimeImmutable();
 // Air, weather and carbon refresh at most every 5 minutes and retry a dead API once a minute, whoever
-// asks first (this board, the dashboard or the cron job); a failed fetch never fails the board. Under
-// PHP-FPM the board gets its answer first and the refresh runs after it (the next refresh shows it), so a
-// slow API never delays the lobby screen.
-$refresh = static fn () => ExternalDataServiceFactory::create($pdo)->refreshIfDue($now);
-if (function_exists('fastcgi_finish_request')) {
-    register_shutdown_function(static function () use ($refresh): void {
-        fastcgi_finish_request();
-        $refresh();
-    });
-} else {
-    $refresh();
-}
+// asks first (this board, the dashboard or the cron job); a failed fetch never fails the board.
+ExternalDataServiceFactory::refreshForPage($pdo, $now);
 $service = EcoBoardService::publicBoard($pdo); // the UIU building only (Spaces are private)
 Response::ok($service->build($now), 'public, max-age=15');

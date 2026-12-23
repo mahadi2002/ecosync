@@ -22,13 +22,8 @@ $user = Guard::requireUserAccount(Guard::requireLogin()); // CR-002: account man
 $pdo = Database::connection();
 $now = new DateTimeImmutable();
 
-// Refresh weather, carbon and outdoor air if the cache is older than 5 minutes (FR-09).
-// A refresh problem must never blank the dashboard (NFR-05), so it is only logged.
-try {
-    ExternalDataServiceFactory::create($pdo)->refreshIfDue($now);
-} catch (Throwable $e) {
-    error_log('EcoSync: external refresh error: ' . $e->getMessage());
-}
+// Weather, carbon and outdoor air, if the cache is older than 5 minutes (FR-09).
+ExternalDataServiceFactory::refreshForPage($pdo, $now);
 
 $service = new DashboardService(
     new DashboardRepository($pdo, SpaceScope::of($user, $pdo)), // CR-002: only the user's own Spaces
