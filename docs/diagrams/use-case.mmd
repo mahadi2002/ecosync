@@ -1,57 +1,69 @@
-%% SCRUM-14 use case diagram, updated for SCRUM-45 with FR-19 to FR-25 and the 10 rules. Source of docs/diagrams/use-case.png.
+%% SCRUM-14 use case diagram, updated for SCRUM-149 with the account roles (CR-002) and FR-26 to FR-29. Source of docs/diagrams/use-case.png.
 %% Mermaid has no use-case type, so actors are slanted nodes and use cases are stadium nodes.
+%% The UIU account is a User that owns the UIU campus, so it can do all a User can. The Super Admin and Admins never see a Space.
 flowchart LR
+  VI[/"Visitor<br/>(not signed in)"/]
+  US[/"User<br/>(owns private Spaces)"/]
+  OP[/"UIU account<br/>(building operator)"/]
+  AD[/"Admin"/]
   SA[/"Super Admin"/]
-  AO[/"Admin/Operator"/]
-  PU[/"Public / phone user"/]
 
   subgraph EcoSync
-    UC01(["Sign up<br/>FR-01"])
-    UC02(["Log in / log out<br/>FR-02"])
-    UC03(["Approve, deactivate,<br/>reactivate users<br/>FR-03"])
-    UC04(["Create and edit zones<br/>FR-04"])
-    UC04d(["Delete zone<br/>FR-04"])
-    UC05(["Create and edit devices<br/>FR-05"])
-    UC05d(["Delete device and<br/>safety-critical flag<br/>FR-05"])
-    UC06(["Manual ON/OFF,<br/>1 h override<br/>FR-06"])
-    UC06s(["Switch off<br/>safety-critical device<br/>FR-06"])
-    UC07(["View dashboard KPIs<br/>FR-07"])
-    UC08(["View carbon<br/>advisory banner<br/>FR-08"])
-    UC09(["Fetch weather and carbon,<br/>cache 5 min, fallback<br/>FR-09"])
-    UC10(["Run rule engine<br/>10 rules<br/>FR-10"])
-    UC11(["Manage rules<br/>FR-11"])
-    UC11r(["Read rules<br/>FR-11"])
-    UC12(["Run simulation<br/>play, pause, speed,<br/>step, reset<br/>FR-12"])
-    UC13s(["Occupancy from<br/>scenario<br/>FR-13"])
-    UC13q(["QR check-in<br/>(no login)<br/>FR-13"])
-    UC14(["View alerts,<br/>mark read<br/>FR-14"])
-    UC15(["Live activity feed<br/>FR-15"])
-    UC16(["Run savings report<br/>FR-16"])
-    UC17(["Load and carbon charts<br/>FR-17"])
-    UC18(["Eco Board, read only<br/>(no login)<br/>FR-18"])
-    UC19(["Manage own places:<br/>floors, units, rooms<br/>FR-19"])
-    UC19m(["Move a room or device<br/>into or out of UIU campus<br/>FR-19"])
-    UC20(["Add appliances with<br/>label watts, monthly report<br/>FR-20"])
-    UC21(["Set up a place<br/>with the wizard<br/>FR-21"])
-    UC22(["Schedule a device<br/>(times or dusk to dawn)<br/>FR-22"])
-    UC23(["Answer after-hours alert:<br/>Keep on / Turn off<br/>FR-23"])
-    UC24(["Set rooftop solar<br/>and battery size<br/>FR-24"])
-    UC25(["View yearly report<br/>FR-25"])
+    subgraph PUB["Open to everyone"]
+      UC01(["Sign up<br/>FR-01"])
+      UC13q(["QR check-in<br/>FR-13"])
+      UC18(["Eco Board, read only<br/>FR-18"])
+      UC29r(["Reset a forgotten<br/>password by email<br/>FR-29"])
+    end
+    subgraph ACC["Every signed-in account"]
+      UC02(["Sign in / sign out<br/>FR-02"])
+      UC29(["My account: user name,<br/>email, password<br/>FR-29"])
+    end
+    subgraph SPACE["Own Spaces only"]
+      UC21(["Set up a place<br/>with the wizard<br/>FR-21"])
+      UC28(["Change the place's plan,<br/>add floors of rooms<br/>FR-28"])
+      UC19(["Manage floors, units,<br/>rooms and devices<br/>FR-04, FR-05, FR-19, FR-20"])
+      UC06(["Switch a device by hand,<br/>1 h override<br/>FR-06"])
+      UC07(["Dashboard, KPIs and<br/>energy flow<br/>FR-07, FR-08"])
+      UC22(["Schedules and<br/>comfort limits<br/>FR-22"])
+      UC23(["Answer after-hours alert:<br/>Keep on / Turn off<br/>FR-23"])
+      UC14(["Alerts and activity feed<br/>FR-14, FR-15"])
+      UC24(["Set rooftop solar<br/>and battery size<br/>FR-24"])
+      UC25(["Monthly and yearly report<br/>FR-20, FR-25"])
+      UC27(["Report a problem,<br/>read the reply<br/>FR-27"])
+    end
+    subgraph BLD["Running the building"]
+      UC12(["Run the simulation:<br/>play, pause, speed,<br/>step, reset<br/>FR-12"])
+      UC11(["Manage the rules<br/>FR-11"])
+      UC16(["Savings run and<br/>what-if planner<br/>FR-16"])
+      UCsk(["Sensor keys"])
+      UC10(["Run the rule engine,<br/>10 rules<br/>FR-10"])
+      UC13s(["Occupancy from<br/>the scenario<br/>FR-13"])
+      UC17(["Record energy readings<br/>FR-17"])
+    end
+    subgraph MGT["Account panel, no Space data"]
+      UC03(["Approve, reject, deactivate,<br/>reactivate Users<br/>FR-03, FR-26"])
+      UC27m(["Answer and resolve<br/>problem reports<br/>FR-27"])
+      UC26(["Add and remove Admins<br/>FR-26"])
+    end
+    UC09(["Fetch weather, air quality<br/>and carbon, with fallback<br/>FR-09"])
   end
 
-  PU --- UC01 & UC13q & UC18
-  SA & AO --- UC02
-  SA --- UC03
-  SA & AO --- UC04 & UC05 & UC06
-  SA --- UC04d & UC05d & UC06s & UC11 & UC16
-  AO --- UC11r
-  SA & AO --- UC07 & UC14 & UC15 & UC17
-  SA --- UC12
-  UC07 -.->|includes| UC08
+  OM[("Open-Meteo<br/>weather, air quality")]
+  EM[("Electricity Maps<br/>grid carbon")]
+
+  VI --- UC01 & UC13q & UC18 & UC29r
+  US --- UC02 & UC29
+  US --- UC21 & UC28 & UC19 & UC06 & UC07 & UC22 & UC23 & UC14 & UC24 & UC25 & UC27
+  OP -->|is a| US
+  OP --- UC12 & UC11 & UC16 & UCsk
+  AD --- UC02 & UC29 & UC03 & UC27m
+  SA -->|does all an Admin does| AD
+  SA --- UC26
   UC12 -.->|includes| UC10
   UC12 -.->|includes| UC13s
+  UC12 -.->|includes| UC17
   UC09 -.->|feeds| UC07
-  UC09 --- OM[("Open-Meteo<br/>weather")]
-  UC09 --- EM[("Electricity Maps<br/>carbon")]
-  SA & AO --- UC19 & UC20 & UC21 & UC22 & UC23 & UC24 & UC25
-  SA --- UC19m
+  UC09 -.->|feeds| UC18
+  UC09 --- OM
+  UC09 --- EM

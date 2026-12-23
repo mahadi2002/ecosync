@@ -1,5 +1,5 @@
-%% SCRUM-45 ER diagram, from database/schema.sql and migrations 001-018 (sites, floors and units SCRUM-110; schedules SCRUM-121;
-%% after-hours SCRUM-122; room climate SCRUM-123; solar SCRUM-124; sensor keys and demo snapshot CR-001). Source of er-diagram.png.
+%% SCRUM-149 ER diagram, from database/schema.sql and migrations 001-026: SCRUM-45's version plus solar and grid minutes (CR-003),
+%% account events and problem reports (CR-002), parked places (CR-005) and account links (CR-006). Source of er-diagram.png.
 erDiagram
   users ||--o{ device_state_log : "switches (user_id)"
   users ||--o{ rules : "creates (created_by)"
@@ -26,10 +26,21 @@ erDiagram
   devices |o--o{ sensor_keys : "reads for"
   zones |o--o{ sensor_keys : "reads for"
   devices ||--o| demo_snapshot : "reset point"
+  sites ||--o{ site_energy_minutes : "solar, battery, grid per minute"
+  sites |o--o{ sites : "set aside for (parked_for)"
+  users ||--o{ account_tokens : "reset and confirm links"
+  users ||--o{ problem_reports : "reports (user_id)"
+  users |o--o{ problem_reports : "answers (replied_by)"
+  users ||--o{ account_events : "does (actor_user_id)"
+  users |o--o{ account_events : "is changed by (target_user_id)"
+  problem_reports |o--o{ account_events : "about (report_id)"
 
   users {
     int id PK
+    string full_name
+    string username UK
     string email UK
+    datetime email_verified_at
     string role
     string status
   }
@@ -40,6 +51,9 @@ erDiagram
     string type_label
     float solar_kw
     float battery_kwh
+    bool exports_to_grid
+    float peak_grid_limit_kw
+    int parked_for FK
     int created_by FK
   }
   floors {
@@ -212,4 +226,43 @@ erDiagram
     int device_id PK
     string state
     datetime override_until
+  }
+  site_energy_minutes {
+    int site_id PK
+    datetime minute_at PK
+    float solar_w
+    float load_w
+    float solar_used_w
+    float charge_w
+    float discharge_w
+    float export_w
+    float curtailed_w
+    float import_w
+    float soc_wh
+    bool peak
+  }
+  account_tokens {
+    int id PK
+    int user_id FK
+    string purpose
+    string email
+    string token_hash UK
+    datetime expires_at
+    datetime used_at
+  }
+  problem_reports {
+    int id PK
+    int user_id FK
+    string subject
+    string message
+    string status
+    string reply
+    int replied_by FK
+  }
+  account_events {
+    int id PK
+    int actor_user_id FK
+    int target_user_id FK
+    string action
+    int report_id FK
   }
