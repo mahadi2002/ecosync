@@ -64,7 +64,7 @@
     <p class="muted" id="updated"></p>
     <p id="run-row" hidden>
       <button type="button" id="run-savings">Run savings comparison</button>
-      <span class="muted">Replays the scenario day with and without automation, for the devices that day has data for (13 on the UIU weekday). Takes up to a minute.</span>
+      <span class="muted">Replays the scenario day with and without automation. <span id="day-coverage"></span> Takes a few seconds.</span>
     </p>
     <p id="own-reports" hidden>The energy your places used and what it cost, by week, month and year.</p>
     <!-- SCRUM-129: the printable summaries as buttons, not links inside a sentence. -->
@@ -92,7 +92,7 @@
           <p class="sub">Latest run</p>
         </article>
       </section>
-      <p class="muted" id="baseline-note">The baseline is the same simulated day with every counted device left on. Pausing an EV charger counts as saved, although the car then gets less charge. A model, not a meter.</p>
+      <p class="muted" id="baseline-note"><span id="run-coverage"></span> The baseline is the same simulated day with every counted device left on. Pausing an EV charger counts as saved, although the car then gets less charge. A model, not a meter.</p>
 
       <h2 class="section-title" id="by-rule">Saved by rule (latest run)</h2>
       <p class="message" id="split-empty" hidden></p>
