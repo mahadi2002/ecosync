@@ -37,6 +37,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 function showPlace(place) {
   current = place;
   $('plan').hidden = place === null;
+  $('auto').hidden = place === null;
   $('new-name').hidden = place !== null;
   const canBuild = place === null || place.level === 'BUILDING';
   $('builder').hidden = !canBuild;
@@ -51,6 +52,8 @@ function showPlace(place) {
     ? ` ${plural(place.set_aside.rooms, 'room')} set aside (${place.set_aside.names.join(', ')}${place.set_aside.rooms > place.set_aside.names.length ? ' ...' : ''}).`
     : '';
   $('plan-line').textContent = `${place.name} is ${LEVEL_WORDS[place.level]} with ${plural(place.floors.length, 'floor')}, ${plural(place.rooms.length, 'room')} and ${plural(place.devices, 'device')}.${aside}${place.can_change ? '' : ' It runs the scenarios, so it stays a building.'}`;
+  $('auto-rules').checked = place.auto_rules;
+  $('auto-rules').disabled = !place.can_change; // the UIU building always has them
   document.querySelectorAll('input[name="level"]').forEach((input) => {
     input.checked = input.value === place.level;
     input.disabled = !place.can_change;
@@ -110,6 +113,22 @@ $('plan-form').addEventListener('submit', async (event) => {
     const place = await Api.put('api/plan.php', body);
     await load(place.id);
     showMessage(`${place.name} is now ${LEVEL_WORDS[place.level]}.`, false);
+  });
+});
+
+/* ---------- The energy rules here ---------- */
+
+$('auto-rules').addEventListener('change', async (event) => {
+  const box = event.target;
+  const place = current;
+  const on = box.checked;
+  await run(box, async () => {
+    try {
+      place.auto_rules = (await Api.patch('api/plan.php', { site_id: place.id, auto_rules: on })).auto_rules;
+    } finally {
+      if (current === place) box.checked = place.auto_rules;
+    }
+    showMessage(on ? `The energy rules now run in ${place.name}.` : `The energy rules no longer run in ${place.name}.`, false);
   });
 });
 
