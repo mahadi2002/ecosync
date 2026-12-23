@@ -374,7 +374,19 @@ async function roomOff(zone, count, button) {
   }
 }
 
+// At 60x the dashboard reloads every second; the alerts follow at most every 3 seconds, and the last request is never
+// dropped, so an alert raised just before Pause still shows.
 let alertsAsked = 0;
+let alertsTimer = null;
+function askForAlerts() {
+  if (typeof NavAlerts === 'undefined' || alertsTimer !== null) return;
+  alertsTimer = window.setTimeout(() => {
+    alertsTimer = null;
+    alertsAsked = Date.now();
+    NavAlerts.refresh();
+  }, Math.max(0, 3000 - (Date.now() - alertsAsked)));
+}
+
 let refreshing = false;
 let refreshAgain = false; // a change arrived while a refresh was on its way
 
@@ -413,11 +425,7 @@ async function refresh() {
   renderZones(data.zones);
   simOccupancy = Object.fromEntries(data.zones.map((zone) => [zone.name, zone.occupied]));
   $('updated').textContent = `Updated at ${time(data.generated_at)}`;
-  // New alerts come with the clock; at 60x that would be two more requests every second, so at most every 5 seconds.
-  if (typeof NavAlerts !== 'undefined' && Date.now() - alertsAsked >= 5000) {
-    alertsAsked = Date.now();
-    NavAlerts.refresh();
-  }
+  askForAlerts(); // new alerts come with the clock
 }
 
 $('refresh').addEventListener('click', () => refreshForSim()); // one reload at a time, so an older answer never lands last
