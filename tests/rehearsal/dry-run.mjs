@@ -99,7 +99,7 @@ try {
   await op.fill('#signup-email', OP.email);
   await op.fill('#signup-password', OP.password);
   await op.click('#signup-form button[type=submit]');
-  seen.signup = await message(op, /Account created/);
+  seen.signup = await message(op, /Account created/, '#signup-done');
   await login(op, OP);
   seen.inactive = await message(op, /not active/i);
   const adminCtx = await context();
