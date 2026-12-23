@@ -202,6 +202,26 @@ function deleteButton(user) {
   return button;
 }
 
+// Deactivating signs the person out at once, so it asks first.
+function deactivateButton(user) {
+  const button = el('button', 'danger', 'Deactivate');
+  button.type = 'button';
+  button.setAttribute('aria-label', `Deactivate ${user.full_name}`);
+  button.addEventListener('click', () => confirmThen(
+    `Deactivate ${user.full_name} (${user.email})? They are signed out at once and cannot sign in until you reactivate the account. Nothing is deleted.`,
+    async () => {
+      try {
+        await patchUser(user, 'deactivate')();
+        await loadAll();
+        showMessage(`${user.full_name} was deactivated.`, false);
+      } catch (error) {
+        showMessage(error.message, true);
+      }
+    },
+  ));
+  return button;
+}
+
 function renderAccounts() {
   const query = $('account-search').value.trim().toLowerCase();
   const shown = accounts.filter(matchesFilters).filter((u) => query === '' || u.full_name.toLowerCase().includes(query) || u.email.toLowerCase().includes(query) || (u.username ?? '').includes(query));
@@ -209,7 +229,8 @@ function renderAccounts() {
     const action = el('div', 'row-actions');
     if (user.role !== 'SUPER_ADMIN' && user.id !== me.id) {
       const { action: name, label, done } = ACTIONS[user.status];
-      action.append(actionButton(label, name === 'deactivate' ? 'danger' : '', `${label} ${user.full_name}`, patchUser(user, name), `${user.full_name} was ${done}.`));
+      if (name === 'deactivate') action.append(deactivateButton(user));
+      else action.append(actionButton(label, '', `${label} ${user.full_name}`, patchUser(user, name), `${user.full_name} was ${done}.`));
       if (user.status === 'ACTIVE' && !user.email.endsWith('.local')) {
         action.append(actionButton('Send reset link', 'secondary', `Send reset link to ${user.full_name}`, patchUser(user, 'send_reset'), `A link to choose a new password was sent to ${user.email}. It works for 60 minutes.`));
       }

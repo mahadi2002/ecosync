@@ -87,7 +87,7 @@ any building, office, home or society. Our first pilot is one UIU campus floor."
 
 **Shots:**
 1. Private window: Full name `Demo Visitor`, email `visitor@ecosync.local`, password `Visitor@2026`,
-   **Create account**. The page says "Account created. You can sign in after a Super Admin approves it."
+   **Create account**. The page says "Account created. You can sign in after the EcoSync team approves it."
 2. Super Admin's browser: F5, **Approve** on Demo Visitor. "Demo Visitor was approved."
 3. Private window: **Sign in** on the same card, with the same email and password. The **Set up a place** page opens.
 4. **Home**, then **One room**, **Next**. Name `My bedroom`, **Next**.

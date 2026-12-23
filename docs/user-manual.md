@@ -130,7 +130,7 @@ to 72 characters, then click **Create account**.
 
 ![The sign-up form, with Create account boxed](user-manual/01-sign-up.png)
 
-They see "Account created. You can sign in after a Super Admin approves it." Until then, login answers "Account not
+They see "Account created. You can sign in after the EcoSync team approves it." Until then, login answers "Account not
 active".
 
 ![The message after signing up](user-manual/02-sign-up-done.png)
@@ -527,7 +527,7 @@ switched.
 
 Until a place saves its own hours it uses the defaults: 09:00 to 18:00 every day, with a 30-minute wait. A day that is
 not a working day is after hours all day. An end time before the start time is a night shift that runs past
-midnight. Only the person who set up the place and the Super Admin can change its hours and ticks; everyone else sees
+midnight. Only the owner of the place can change its hours and ticks; everyone else sees
 them greyed out.
 
 **What happened.** The **Alerts** page shows the outcome under each after-hours alert:
@@ -555,7 +555,7 @@ If a place has solar panels, EcoSync shows what they give and how much grid elec
 3. If there is a battery, type its size in **Battery (kWh, optional)**. Empty means no battery.
 4. Click **Save solar**.
 
-Only the person who set up the place and the Super Admin can change it. The panel also says when the place's inverter
+Only the owner of the place can change it. The panel also says when the place's inverter
 last sent a reading, or "No inverter readings yet."
 
 <!-- ![Rooftop solar on the Rooms page, with Save solar boxed](user-manual/42-rooftop-solar-settings.png) -->
@@ -608,7 +608,7 @@ line thicker and its beads quicker. The card updates about every 2 seconds while
 paused the beads stand still, and a device you switch changes the kW at once. Beside it:
 **Solar today**, **Covered without the grid** (power the battery bought does not count), **Battery took in**,
 **Battery gave**, **Sold to the grid** and **Bought from the grid** in kWh and BDT, the
-**Peak grid draw** against the place's limit, and the **Net grid bill today**.
+**Highest draw in peak hours** against the place's limit, and the **Net grid bill today**.
 
 Two rules use it (section 3.9):
 
@@ -619,7 +619,7 @@ Two rules use it (section 3.9):
   paused starts again, and the high-carbon rule leaves it running, because it uses the place's solar, not the grid.
 
 The prices (normal, peak, and the export rate) and the peak hours are settings: set them from your own bill and
-agreement. The UIU pilot floor has 30 kW of panels, a 15 kWh battery and a 6 kW peak limit. The savings
+agreement. The UIU campus has 30 kW of panels, a 15 kWh battery and a 6 kW peak limit. The savings
 comparison (section 4.9) does not include these two rules; the Energy flow card reports their effect.
 
 ### 4.9 Reports and the per-rule savings
@@ -673,7 +673,7 @@ summary** button on the weekly or monthly summary.
 <!-- ![Yearly summary, with Year and Print or save as PDF boxed](user-manual/45-yearly.png) -->
 
 It shows:
-- three totals for the year: **Energy used**, **CO2 emitted** and **Electricity cost**;
+- three totals for the year: **Energy used**, **CO2 emitted** and **Electricity cost** (all energy used, before solar);
 - **Energy per month**: a chart and a table with the kWh, CO2 kg and BDT of each month, and a **Year** row;
 - how much of the energy was measured by sensors and how much estimated from rated watts;
 - **Rooftop solar**, when a place has it: a row for each month and a table **By place**.
@@ -691,7 +691,7 @@ The **Planner** answers "what if we used these rules on this kind of day?" witho
 2. Tick the rules to try. **Tick all** ticks every rule, and **Tick the rules that are on now** copies the current
    set.
 3. Choose the **Kind of day**.
-4. Click **Compare**. It takes a few seconds.
+4. Click **Compare**. It can take up to a minute for a large building.
 
 ![The Planner, with Compare boxed](user-manual/31-planner.png)
 
@@ -712,7 +712,7 @@ The moon (or sun) button at the top right switches between light and dark. The c
 
 Next to "Updated at", a badge says where the outside data comes from:
 - **APIs live:** fresh weather and carbon.
-- **APIs: last known values:** the internet data could not be fetched just now, so the latest saved values are used.
+- **Weather and carbon: last known values:** the internet data could not be fetched just now, so the latest saved values are used.
   Everything still works.
 - **APIs: no data:** nothing has been fetched yet.
 
@@ -756,7 +756,7 @@ leave, scan again and tap **The room is empty now**.
 
 | What you see | What to do |
 |---|---|
-| **APIs: last known values** | Nothing to fix. The internet weather or carbon data could not be fetched, so EcoSync uses the latest saved values. It retries by itself. |
+| **Weather and carbon: last known values** | Nothing to fix. The internet weather or carbon data could not be fetched, so EcoSync uses the latest saved values. It retries by itself. |
 | "Your form expired. Reload the page and try again" (403) | Reload the page (F5) and do it again. This happens after a long time on one page or after logging in on another tab. |
 | The wrong person's name at the top | The browser is still signed in as that person. One browser holds one sign-in for all its tabs, and may fill in a saved email. **Sign out**, then type your own email or user name. Use a second browser or a private window for a second account. If another account signs in in a second window, the first window opens again for that account and says so. |
 | "Please sign in" or "Your sign-in ended" | You signed out, were away for more than 12 hours, the password was changed, or an admin deactivated your account. In a form, sign in again in a new tab, come back and press the button again: what you typed is still there. |

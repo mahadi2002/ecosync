@@ -239,7 +239,7 @@ $('zone-form').addEventListener('submit', async (event) => {
 function openDeviceForm(device) {
   const rooms = deviceRooms(device);
   if (rooms.length === 0) {
-    showMessage(zones.length === 0 ? 'Add a room first.' : 'You cannot add devices to these rooms. Only the person who added a place and the Super Admin can.', true);
+    showMessage(zones.length === 0 ? 'Add a room first.' : 'You cannot add devices to these rooms. Only the owner of a place can.', true);
     return;
   }
   editingDeviceId = device ? device.id : null;
@@ -272,7 +272,7 @@ function groupRow(zoneId, count, rows) {
   });
   const th = el('th');
   th.scope = 'colgroup';
-  th.colSpan = 9;
+  th.colSpan = 7;
   th.append(toggle);
   const row = el('tr', 'zone-group');
   row.append(th);
@@ -314,8 +314,6 @@ function renderDevices(devices) {
       extra(cell(CATEGORY_NAMES[device.category] ?? device.category, 'Category')),
       cell(`${device.rated_watt} W`, 'Watts'),
       cell(el('span', `badge state-${String(device.state).toLowerCase()}`, device.state), 'State'),
-      extra(cell(Number(device.active_hours ?? 0).toFixed(2), 'Active hours')),
-      extra(cell(Number(device.energy_kwh ?? 0).toFixed(3), 'kWh')),
       extra(cell(actions)),
       detailsCell(row, device),
     );
@@ -332,7 +330,7 @@ function renderDevices(devices) {
   if (devices.length === 0) {
     const row = el('tr');
     const td = cell('No devices here yet.');
-    td.colSpan = 9;
+    td.colSpan = 7;
     row.append(td);
     $('device-rows').append(row);
   }

@@ -97,7 +97,7 @@ function render() {
     li.id = `rule-${rule.id}`;
     li.tabIndex = -1; // focus target after saving
     const head = el('div', 'rule-head');
-    head.append(el('span', 'rule-priority', String(rule.priority)), el('h3', null, rule.name));
+    head.append(el('span', 'rule-priority', String(rule.priority)), el('h3', 'rule-name', rule.name));
     if (canWrite) {
       // On/off is a switch on the card (the same control as a device); Edit is a quiet text button.
       head.append(ruleSwitch(rule, li));

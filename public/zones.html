@@ -10,7 +10,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261226">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261227">
   <script src="assets/js/api.js" defer></script>
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
@@ -67,7 +67,7 @@
 
   <main class="page settling">
     <h1>Rooms and devices</h1>
-    <p class="message" id="message" role="status" hidden></p>
+    <p class="message sticky" id="message" role="status" hidden></p>
 
     <div class="floors" id="floors" role="group" aria-label="Floor" hidden></div>
 
@@ -175,7 +175,7 @@
           </div>
           <div id="safety-field" hidden>
             <label class="check"><input type="checkbox" id="device-safety" name="safety_critical"> Safety-critical</label>
-            <p class="hint">Only the Super Admin can switch it off.</p>
+            <p class="hint">Rules never switch it off. Only the owner of the place can, after a question.</p>
           </div>
         </div>
         <div class="actions">
@@ -187,7 +187,7 @@
       <div class="table-wrap">
         <table class="stack">
           <thead>
-            <tr><th scope="col">Name</th><th scope="col">Room</th><th scope="col">Category</th><th scope="col">Watts</th><th scope="col">State</th><th scope="col">Active hours</th><th scope="col">kWh</th><th scope="col">Actions</th><th scope="col" class="details-cell"><span class="sr-only">Details</span></th></tr>
+            <tr><th scope="col">Name</th><th scope="col">Room</th><th scope="col">Category</th><th scope="col">Watts</th><th scope="col">State</th><th scope="col">Actions</th><th scope="col" class="details-cell"><span class="sr-only">Details</span></th></tr>
           </thead>
           <tbody id="device-rows"></tbody>
         </table>

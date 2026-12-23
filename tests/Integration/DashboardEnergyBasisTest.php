@@ -48,6 +48,19 @@ final class DashboardEnergyBasisTest extends DatabaseTestCase
         self::assertSame('LABEL', $devices['AC-301']['watt_source']);
     }
 
+    public function testAHandSwitchIsShownOnlyWhileItHolds(): void
+    {
+        $pdo = $this->pdo();
+        $pdo->exec("UPDATE sim_state SET sim_time = '2026-12-21 12:05:00' WHERE id = 1");
+        $pdo->exec("UPDATE devices SET override_until = '2026-12-21 13:05:00' WHERE name = 'AC-301'");
+        $pdo->exec("UPDATE devices SET override_until = '2026-12-21 12:05:00' WHERE name = 'AC-302'");
+
+        $devices = $this->devices(new DateTimeImmutable('2026-12-21 10:00:00'));
+
+        self::assertSame('2026-12-21 13:05:00', $devices['AC-301']['override_until']);
+        self::assertNull($devices['AC-302']['override_until'], 'it ended this minute');
+    }
+
     public function testTheOlderFieldsAreAllStillThere(): void
     {
         $device = $this->devices(new DateTimeImmutable('2026-12-21 10:00:00'))['AC-301'];

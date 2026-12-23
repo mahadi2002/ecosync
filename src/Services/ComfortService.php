@@ -86,7 +86,7 @@ final class ComfortService
         $cold = $input['cold_c'] ?? null;
         foreach (['hot_c' => $hot, 'cold_c' => $cold] as $key => $value) {
             if (!(is_int($value) || is_float($value)) || $value < self::MIN_C || $value > self::MAX_C) {
-                throw new ValidationException("$key must be a number of degrees C from 5 to 45");
+                throw new ValidationException(($key === 'hot_c' ? 'Too hot above' : 'Too cold below') . ' must be a number of degrees C from 5 to 45');
             }
         }
         if ($hot - $cold < self::MIN_GAP_C) {

@@ -53,7 +53,7 @@ Show: Window 1, tab 1 (dashboard). Point at the banner, the zone cards and the L
 
 1. Window 2 (private), sign-up page. Full name `Demo Visitor`, email `visitor@ecosync.local`,
    password `Visitor@2026`, click **Create account**.
-   Audience sees: "Account created. You can sign in after a Super Admin approves it."
+   Audience sees: "Account created. You can sign in after the EcoSync team approves it."
 2. Choose **Sign in** on the same card, enter the same email and password, click **Sign in**.
    Audience sees: "Account not active". Say: "New accounts wait for the Super Admin."
 3. Window 3 (Account panel). Press F5 so the new row shows. Click **Approve** on Demo Visitor.

@@ -167,6 +167,15 @@ textarea { display: block; min-height: 7.5rem; resize: vertical; }
 .auth-panels .switch { margin: var(--g) 0 0; }
 /* A message floats over the page instead of making the card taller. */
 .auth .message { position: fixed; z-index: 10; top: 16px; left: 50%; width: max-content; max-width: min(420px, calc(100vw - 32px)); margin: 0; border: 1px solid var(--border-strong); box-shadow: var(--shadow); transform: translateX(-50%); animation: none; }
+/* The room check-in and the 404 page are one centred card, without the forms' layout; their message is in the card. */
+.auth.checkin, .auth.notfound { grid-template-rows: minmax(0, 1fr); place-items: center; padding: 72px 16px 32px; }
+.auth.checkin main, .auth.notfound main { padding: 32px; }
+.auth.checkin .brand, .auth.notfound .brand { margin: 0 0 16px; }
+.auth.checkin .message { position: static; width: auto; max-width: none; margin: 16px 0 0; box-shadow: none; transform: none; }
+.auth.privacy main { max-width: 640px; }
+.privacy h2 { margin: 24px 0 8px; font-size: 1.0625rem; }
+.privacy ul { margin: 0; padding-left: 20px; }
+.privacy li + li { margin-top: 6px; }
 /* The toggle's pill slides to the chosen form. */
 .auth-tabs { position: relative; margin-bottom: var(--g); }
 .auth-tabs::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 6px); border-radius: 999px; background: var(--surface); box-shadow: 0 1px 2px rgba(24, 24, 27, .08), 0 0 0 1px var(--border); transition: transform .32s var(--ease-out, ease-out); }
@@ -398,6 +407,7 @@ td button { padding: 5px 14px; font-size: .875rem; }
 .device { display: flex; align-items: center; gap: 12px; }
 .device-info { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; font-size: .9375rem; }
 .device-name { font-weight: 600; }
+.badge.manual { background: var(--surface-2); color: var(--text); white-space: normal; }
 .badge.safety { background: var(--high-soft); color: var(--high); border-color: transparent; }
 .badge.type-label { margin-bottom: 4px; background: var(--mid-soft); color: var(--mid); border-color: transparent; } /* SCRUM-91 */
 .badge.state-on { background: var(--low-soft); color: var(--low); border-color: transparent; }
@@ -519,7 +529,7 @@ label.check input { width: auto; }
 td a.button { padding: 5px 14px; font-size: .875rem; }
 
 /* Reports (SCRUM-38) */
-.chart-box { position: relative; height: 320px; margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); }
+.chart-box { position: relative; min-width: 0; height: 320px; margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); }
 .chart-box.chart-box-short { height: 200px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 td.num, th.num { text-align: right; font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
@@ -643,7 +653,7 @@ table.compact th, table.compact td { padding: 6px 12px; }
     --text: #000; --text-2: #000; --text-3: #000; --primary-text: #000; --shadow: none;
   }
   html, body { background: #fff !important; color: #000 !important; font-size: 10pt; }
-  .topbar, .no-print, .demo-banner { display: none !important; }
+  .topbar, .no-print, .demo-banner, .after-hours-banner { display: none !important; }
   .page { max-width: none; margin: 0; padding: 0; }
   .report-sheet { max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: #fff; }
   .report-head { border-bottom: 2px solid #000; }
@@ -902,7 +912,7 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
    limit turns the grid red and the place flickers once (a power dip); the battery level grows to its charge.
    Transform and opacity only; the pulses pause off screen ([data-motion-loop]) and with the Pause button. */
 .energy-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: center; }
-.energy-sub { margin: -4px 0 12px; }
+.energy-sub { margin: 4px 0 12px; }
 .energy-battery { margin: 0 0 14px; padding-left: 12px; border-left: 3px solid var(--save); }
 .energy-map { margin: 0; }
 .energy-map svg { display: block; width: 100%; height: auto; }
@@ -969,6 +979,7 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 .report-news { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin: 0 0 16px; padding: 10px 16px; border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 14px; background: var(--surface); font-weight: 600; }
 .report-news a { padding: 4px 0; }
 .report-message { white-space: pre-wrap; overflow-wrap: anywhere; }
+.card-form p strong, .room-title h2, #pending-table td, #zone-rows td:first-child, .rule-name { overflow-wrap: anywhere; }
 #confirm-panel { border-color: var(--mid); }
 
 /* ---------- Visual pass (24 Dec 2026) ----------
@@ -1173,13 +1184,14 @@ label.level:has(input:disabled) { cursor: default; }
 .card-form .hint + .row-actions, .card-form textarea + .row-actions { margin-top: 14px; }
 a.who { color: inherit; text-decoration: none; }
 a.who:hover { text-decoration: underline; text-decoration-color: var(--primary); text-decoration-thickness: 2px; }
+.signup-done p { margin: 12px 0 0; }
+#panel-signup h1:focus { outline: none; }
 .auth.auth-plain { --strip-h: 0px; }
 .auth-plain .auth-layout { grid-template-columns: minmax(0, 420px); justify-content: center; }
 .auth-plain #done h1:focus { outline: none; }
 
 /* Account panel: one account per row without sideways scrolling, one card per account on a phone. */
 .message.sticky { position: sticky; top: 76px; z-index: 5; }
-.nowrap { white-space: nowrap; }
 .account-who { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .account-who .muted { font-size: .875rem; }
 table.accounts th, table.accounts td { padding: 12px 10px; }

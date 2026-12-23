@@ -62,7 +62,7 @@ function row(alert) {
   if (!alert.is_read) meta.push('Unread');
   // Each part stays on one line, so a date never breaks at its hyphens; the text is the same as before.
   const metaLine = el('p', 'alert-meta muted');
-  meta.forEach((part, i) => metaLine.append(...(i > 0 ? [' · '] : []), el('span', 'nowrap', part)));
+  meta.forEach((part, i) => metaLine.append(...(i > 0 ? [' · '] : []), el('span', part.startsWith('Device: ') ? '' : 'nowrap', part)));
   body.append(metaLine);
   li.append(badge, body);
   if (!alert.is_read) {

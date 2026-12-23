@@ -68,15 +68,16 @@
     const note = $('base-note');
     note.hidden = !(d.zones_occupied === 0 && total > 0);
     if (!note.hidden) {
-      const top = groups.slice(0, 2).map((g) => g.label.toLowerCase()).join(' and ');
+      const top = groups.slice(0, 2).map((g) => g.label).join(', then ');
       note.textContent = `No room is in use, so this is what runs anyway: mostly ${top}. The rules switch off the lights in rooms empty for 30 minutes.`;
     }
 
     renderSpark(Array.isArray(d.load_today) ? d.load_today : [], d.building_time);
     const live = d.mode === 'live';
+    if (!live) $('foot-source').textContent = 'a simulated day, not meters';
     $('power-meta').textContent = live
       ? `EcoSync meters · updated ${hhmm(d.generated_at)}`
-      : `EcoSync, replayed pilot day · building clock ${hhmm(d.building_time)}`;
+      : `EcoSync, simulated day · building clock ${hhmm(d.building_time)}`;
   }
 
   function minutesOf(t) {
@@ -232,19 +233,27 @@
     $('carbon-why').textContent = c.status === 'NO_DATA'
       ? 'Bangladesh grid carbon needs an Electricity Maps key; no sample value is shown.'
       : `The last reading (${c.fetched_at ? c.fetched_at.slice(0, 16) : 'unknown'}) is too old to show, and no sample value is shown.`;
+    if (d.mode !== 'live') $('carbon-then').textContent = 'The simulated day brings its own carbon figures, so the rules keep working.';
     $('carbon-meta').textContent = has ? `Electricity Maps · updated ${hhmm(c.fetched_at)}` : 'Electricity Maps · not available';
   }
 
   // ---------- Rooms ----------
+  const MAX_ROOM_DOTS = 40;
+
   function renderRooms(d) {
     $('zones').textContent = `${d.zones_occupied} of ${d.zones_total}`;
     const dots = $('room-dots');
-    if (dots.childElementCount !== d.zones_total) {
-      dots.replaceChildren(...Array.from({ length: d.zones_total }, () => { const s = document.createElement('span'); s.className = 'rd'; return s; }));
+    // A dot per room for a floor; one bar for a building, where the dots would push the tile off the screen.
+    const bar = d.zones_total > MAX_ROOM_DOTS;
+    const parts = bar ? 1 : d.zones_total;
+    dots.classList.toggle('as-bar', bar);
+    if (dots.childElementCount !== parts) {
+      dots.replaceChildren(...Array.from({ length: parts }, () => { const s = document.createElement('span'); s.className = 'rd'; return s; }));
     }
+    if (bar) dots.firstElementChild.style.setProperty('--w', String(d.zones_occupied / d.zones_total));
     [...dots.children].forEach((s, i) => s.classList.toggle('on', i < d.zones_occupied));
     renderGreenest(Array.isArray(d.leaderboard) ? d.leaderboard : []);
-    $('rooms-meta').textContent = `Room check-ins (QR) and sensors · ${d.mode === 'live' ? `updated ${hhmm(d.generated_at)}` : `building clock ${hhmm(d.building_time)}`}`;
+    $('rooms-meta').textContent = `${d.mode === 'live' ? 'Room check-ins (QR) and sensors' : 'Simulated day and room check-ins (QR)'} · ${d.mode === 'live' ? `updated ${hhmm(d.generated_at)}` : `building clock ${hhmm(d.building_time)}`}`;
   }
 
   // SCRUM-86: the greenest rooms today, lowest kWh per occupied hour first. Hidden until there is a ranking.
@@ -297,7 +306,7 @@
     if (ok) {
       $('status-text').textContent = d.mode === 'live'
         ? `Live · updated ${hhmm(d.generated_at)}`
-        : `Replayed pilot day · ${hhmm(d.building_time)}`;
+        : `Simulated day · ${hhmm(d.building_time)}`;
     } else {
       $('status-text').textContent = lastGood ? `Offline · figures from ${hhmm(lastGood.generated_at)}` : 'Offline';
     }

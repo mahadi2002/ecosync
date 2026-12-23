@@ -245,7 +245,7 @@ try {
   await me.fill('#signup-email', 'visitor@example.test');
   await me.fill('#signup-password', 'not-a-real-one');
   await me.click('#signup-form button[type=submit]');
-  await me.locator('#message', { hasText: 'Account created. You can sign in now.' }).waitFor({ timeout: 5000 });
+  await me.locator('#signup-done', { hasText: 'Account created. You can sign in now.' }).waitFor({ timeout: 5000 });
   check(true, 'sign-up is approved at once in the demo');
   const storedText = await me.evaluate(() => JSON.stringify({ ...window.localStorage }));
   check(!storedText.includes('not-a-real-one'), 'the password itself is not stored');
