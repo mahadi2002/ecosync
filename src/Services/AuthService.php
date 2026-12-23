@@ -26,7 +26,7 @@ final class AuthService
 
     /** action => the audit trail's action (account_events) */
     private const EVENTS = [
-        'approve' => 'APPROVE', 'deactivate' => 'DEACTIVATE', 'reactivate' => 'REACTIVATE', 'reject' => 'DEACTIVATE',
+        'approve' => 'APPROVE', 'deactivate' => 'DEACTIVATE', 'reactivate' => 'REACTIVATE', 'reject' => 'REJECT',
         'make_admin' => 'PROMOTE_ADMIN', 'make_user' => 'DEMOTE_ADMIN',
     ];
 
@@ -81,8 +81,11 @@ final class AuthService
     {
         $password = is_string($password) ? $password : '';
         // bcrypt ignores everything after 72 bytes, so a longer password is refused.
-        if (mb_strlen($password) < 8 || strlen($password) > 72) {
+        if (mb_strlen($password) < 8 || mb_strlen($password) > 72) {
             throw new ValidationException('Password must be 8 to 72 characters');
+        }
+        if (strlen($password) > 72) {
+            throw new ValidationException('This password is too long. A Bangla letter counts as three: use 24 or fewer');
         }
         if (in_array(strtolower($password), self::COMMON_PASSWORDS, true)) {
             throw new ValidationException('This password is one of the first that attackers try. Choose another');
@@ -168,7 +171,9 @@ final class AuthService
             throw new UnauthorizedException('Invalid email or password');
         }
         if (!$user->isActive()) {
-            throw new ForbiddenException('Account not active');
+            throw new ForbiddenException($user->status === User::PENDING
+                ? 'Your account is waiting for approval. You can sign in once the EcoSync team approves it'
+                : 'This account is not active. Ask the EcoSync team to open it again');
         }
         // A hash made at a lower cost (the seed, or before cost 12) is replaced now that the password is known.
         if (password_needs_rehash($user->passwordHash, PASSWORD_DEFAULT, self::HASH_OPTIONS)) {

@@ -79,6 +79,14 @@ document.querySelectorAll('[data-mode-link]').forEach((link) => {
   });
 });
 
+// Said once, after "Close or delete my account".
+try {
+  const left = sessionStorage.getItem('ecosync-left');
+  sessionStorage.removeItem('ecosync-left');
+  if (left === 'delete') showMessage('Your account and everything in it are deleted. Thank you for trying EcoSync.', false);
+  if (left === 'close') showMessage('Your account is closed. To open it again, ask the EcoSync team.', false);
+} catch { /* storage blocked */ }
+
 // Show or hide a password: the button says what a press will do.
 document.querySelectorAll('.pw-toggle').forEach((button) => {
   button.addEventListener('click', () => {

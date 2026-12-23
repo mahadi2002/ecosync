@@ -123,4 +123,53 @@ final class DeleteAccountApiTest extends HttpApiTestCase
         self::assertTrue($users->deleteWithPlaces($id));
         self::assertFalse($users->deleteWithPlaces($id), 'the click that lost the race: no second audit row');
     }
+
+    public function testAPersonDeletesTheirOwnAccountWithThePasswordAndTheEmail(): void
+    {
+        $id = $this->id('leaving@delete.test');
+        $site = $this->place($id);
+        $other = $this->place($this->id('staying@delete.test'));
+        self::assertSame(401, $this->call('PATCH', 'api/account.php', ['action' => 'delete'], $this->csrf())[0], 'a guest');
+
+        $csrf = $this->logIn('leaving@delete.test', self::PASSWORD);
+        $ask = fn (string $password, string $email): int => $this->call('PATCH', 'api/account.php', ['action' => 'delete', 'current_password' => $password, 'confirm' => $email], $csrf)[0];
+        self::assertSame(403, $ask('wrong-password', 'leaving@delete.test'));
+        self::assertSame(400, $ask(self::PASSWORD, 'staying@delete.test'), 'another email');
+        self::assertSame($id, $this->id('leaving@delete.test'), 'nothing happened yet');
+
+        self::assertSame(200, $ask(self::PASSWORD, ' Leaving@Delete.test '));
+        self::assertSame(0, $this->id('leaving@delete.test'));
+        self::assertSame([0, 1], [$this->rows("sites WHERE id = $site"), $this->rows("sites WHERE id = $other")]);
+        self::assertSame(401, $this->call('GET', 'api/account.php')[0], 'signed out');
+        self::assertSame(1, $this->rows("account_events WHERE action = 'SELF_DELETE' AND actor_user_id IS NULL AND target_name IS NOT NULL"));
+    }
+
+    public function testClosingKeepsEverythingAndTheTeamCanReopen(): void
+    {
+        $id = $this->id('leaving@delete.test');
+        $site = $this->place($id);
+        $csrf = $this->logIn('leaving@delete.test', self::PASSWORD);
+        self::assertSame(200, $this->call('PATCH', 'api/account.php', ['action' => 'close', 'current_password' => self::PASSWORD], $csrf)[0]);
+        self::assertSame([1, 1], [$this->rows("users WHERE id = $id AND status = 'INACTIVE'"), $this->rows("sites WHERE id = $site")]);
+        $again = $this->call('POST', 'api/auth/login.php', ['email' => 'leaving@delete.test', 'password' => self::PASSWORD], $this->csrf());
+        self::assertSame(403, $again[0]);
+        self::assertStringContainsString('not active', (string) $again[2]['error']);
+
+        $csrf = $this->logIn('boss@delete.test', self::PASSWORD);
+        self::assertSame(200, $this->call('PATCH', "api/users.php?id=$id", ['action' => 'reactivate'], $csrf)[0]);
+    }
+
+    public function testTheSuperAdminAndTheBuildingsAccountCannotLeave(): void
+    {
+        $hash = password_hash(self::PASSWORD, PASSWORD_BCRYPT, ['cost' => 4]);
+        $this->pdo()->prepare("UPDATE users SET password_hash = ? WHERE role = 'SUPER_ADMIN' OR id = (SELECT created_by FROM sites ORDER BY id LIMIT 1)")->execute([$hash]);
+        $boss = (string) $this->pdo()->query("SELECT email FROM users WHERE role = 'SUPER_ADMIN'")->fetchColumn();
+        $owner = (string) $this->pdo()->query('SELECT u.email FROM sites s JOIN users u ON u.id = s.created_by ORDER BY s.id LIMIT 1')->fetchColumn();
+        foreach ([$boss => 403, $owner => 409] as $email => $status) {
+            $csrf = $this->logIn($email, self::PASSWORD);
+            foreach (['close', 'delete'] as $action) {
+                self::assertSame($status, $this->call('PATCH', 'api/account.php', ['action' => $action, 'current_password' => self::PASSWORD, 'confirm' => $email], $csrf)[0], "$email $action");
+            }
+        }
+    }
 }

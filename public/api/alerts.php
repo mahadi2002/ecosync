@@ -4,12 +4,14 @@ declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';
 
 use App\Database;
+use App\Exceptions\ForbiddenException;
 use App\Exceptions\ValidationException;
 use App\Http\Guard;
 use App\Http\Request;
 use App\Http\Response;
 use App\Repositories\AlertRepository;
 use App\Services\AlertService;
+use App\Services\DemoAccountService;
 use App\Services\SpaceScope;
 
 Guard::method('GET', 'POST');
@@ -29,6 +31,11 @@ if (Request::method() === 'GET') {
     }
     $unreadOnly = ($_GET['unread'] ?? '') === '1';
     Response::ok($service->list($limit, $unreadOnly, $user));
+}
+
+// The demo account watches the building; it must not hide alerts from its owner (P50).
+if (DemoAccountService::isDemo($user)) {
+    throw new ForbiddenException('The demo account cannot mark alerts as read');
 }
 
 // POST marks alerts read: {"ids": [1, 2]} or {"all": true}.

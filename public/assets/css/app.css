@@ -166,7 +166,7 @@ textarea { display: block; min-height: 7.5rem; resize: vertical; }
 .auth-panels label { margin: var(--g) 0 4px; }
 .auth-panels .switch { margin: var(--g) 0 0; }
 /* A message floats over the page instead of making the card taller. */
-.auth .message { position: fixed; z-index: 10; top: 16px; left: 50%; width: max-content; max-width: min(420px, calc(100vw - 32px)); margin: 0; border: 1px solid var(--border-strong); box-shadow: var(--shadow); transform: translateX(-50%); animation: none; }
+.auth .message { position: fixed; z-index: 10; bottom: 20px; left: 50%; width: max-content; max-width: min(420px, calc(100vw - 32px)); margin: 0; border: 1px solid var(--border-strong); box-shadow: var(--shadow); transform: translateX(-50%); animation: none; }
 /* The room check-in and the 404 page are one centred card, without the forms' layout; their message is in the card. */
 .auth.checkin, .auth.notfound { grid-template-rows: minmax(0, 1fr); place-items: center; padding: 72px 16px 32px; }
 .auth.checkin main, .auth.notfound main { padding: 32px; }
@@ -1204,3 +1204,8 @@ table.accounts th, table.accounts td { padding: 12px 10px; }
   table.accounts td::before { content: attr(data-label); color: var(--text-2); font-size: .8125rem; }
   table.accounts td:has(> .row-actions:empty) { display: none; }
 }
+
+/* My account: close or delete. */
+.leave-choice { display: grid; gap: 12px; margin: 0 0 16px; padding: 0; border: 0; }
+.leave-choice label { display: flex; align-items: flex-start; gap: 10px; margin: 0; font-weight: 400; line-height: 1.5; cursor: pointer; }
+.leave-choice input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 2px 0 0; }

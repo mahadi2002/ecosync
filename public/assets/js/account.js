@@ -68,6 +68,40 @@ onSubmit('email-form', async () => {
   return linkSent(sent, email);
 });
 
+// Close or delete. The words on the button always say which one it is; deleting also asks for the email.
+const leaving = () => document.querySelector('input[name=leave]:checked').value;
+document.querySelectorAll('input[name=leave]').forEach((radio) => radio.addEventListener('change', () => {
+  const forGood = leaving() === 'delete';
+  $('leave-confirm-row').hidden = !forGood;
+  $('leave-button').textContent = forGood ? 'Delete my account for good' : 'Close my account';
+}));
+
+$('leave-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const action = leaving();
+  const empty = [$('leave-password'), ...(action === 'delete' ? [$('leave-confirm')] : [])].find((field) => field.value.trim() === '');
+  if (empty) {
+    showMessage(empty === $('leave-password') ? 'Enter your current password' : 'Type your email to delete your account', true);
+    empty.focus();
+    return;
+  }
+  const question = action === 'delete'
+    ? 'Delete your account and everything in it for good? This cannot be undone.'
+    : 'Close your account? You are signed out at once.';
+  if (!window.confirm(question)) return;
+  $('leave-button').disabled = true;
+  try {
+    const { left } = await change({ action, current_password: $('leave-password').value, confirm: $('leave-confirm').value });
+    try { sessionStorage.setItem('ecosync-left', left); } catch { /* storage blocked: no goodbye line */ }
+    window.location.replace('login.html');
+  } catch (error) {
+    showMessage(error.message, true);
+    $('leave-password').value = '';
+    $('leave-password').focus();
+    $('leave-button').disabled = false;
+  }
+});
+
 $('resend').addEventListener('click', (event) => run(event.target, async () => {
   const user = await Api.get('api/account.php');
   return linkSent((await change({ action: 'resend' })).sent, user.email);
@@ -90,5 +124,12 @@ $('logout').addEventListener('click', async () => {
   $('users-link').hidden = !manager;
   if (manager) document.querySelectorAll('.nav a:not(#users-link, #team-reports-link)').forEach((link) => { link.hidden = true; });
   document.querySelector('.brand').href = manager ? 'users.html' : './';
+  const stays = me.role === 'SUPER_ADMIN' || me.operator === true;
+  $('leave').hidden = (await Api.session()).is_demo === true;
+  $('leave-form').hidden = stays;
+  $('leave-refused').hidden = !stays;
+  $('leave-refused').textContent = me.role === 'SUPER_ADMIN'
+    ? 'The Super Admin account cannot be closed or deleted here: nobody else could manage the accounts.'
+    : 'This account runs the UIU building and its simulation, so it cannot be closed or deleted.';
   render(await Api.get('api/account.php'));
 })().catch((error) => showMessage(error.message, true));
