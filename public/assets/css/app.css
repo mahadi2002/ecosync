@@ -1243,3 +1243,24 @@ table.accounts th, table.accounts td { padding: 12px 10px; }
 .jump-links { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 20px 0 0; }
 .jump-links a { padding: 6px 0; font-weight: 600; }
 .panel > h2[tabindex="-1"] { scroll-margin-top: 16px; }
+
+/* D-25: the first Tab on every page can jump over the header. */
+.skip-link { position: absolute; left: 12px; top: -60px; z-index: 40; padding: 8px 14px; border-radius: 999px; background: var(--primary); color: var(--on-primary); font-weight: 600; }
+.skip-link:focus { top: 12px; }
+main:focus { outline: none; }
+@media print { .skip-link { display: none; } }
+
+/* U-17: more rooms than one account can have. */
+#builder-total.over { color: var(--high); }
+
+/* U-09: a long name without spaces breaks inside its cell and never widens the page. */
+#zone-rows td:first-child, #device-rows td:first-child, #device-rows td:nth-child(2), #key-rows td:first-child, .comfort-table td:first-child, .comfort-table td:nth-child(2), #schedule-rows td, .group-toggle { overflow-wrap: anywhere; }
+.group-toggle { white-space: normal; }
+#after-hours .check .muted, .zone-head h4 { min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 721px) { #zone-rows td:first-child, #device-rows td:first-child, #device-rows td:nth-child(2), .comfort-table td:first-child { min-width: 8rem; } }
+#zone-filter, #key-room, #key-target, .floors { max-width: 100%; }
+#zone-filter { width: auto; max-width: min(60vw, 20rem); text-overflow: ellipsis; }
+#room-name, #zone-form-title, #device-form-title { overflow-wrap: anywhere; }
+
+/* U-21: on the recovery page a message stands in the card, not over its button. */
+.auth-plain .message { position: static; width: auto; max-width: none; margin: 16px 0 0; box-shadow: none; transform: none; animation: none; }
