@@ -53,6 +53,7 @@ final class EnergyRecorder
             }
         }
         [$peakStart, $peakEnd] = $this->peakWindow();
+        $topUp = $this->peakCostsMore();
         $live = null;
         $from = sprintf('%s %s', $day, gmdate('H:i:s', $first * 60));
         $to = sprintf('%s %s', $day, gmdate('H:i:s', $last * 60));
@@ -70,7 +71,8 @@ final class EnergyRecorder
                 $solarW = $site['solar_kw'] > 0 ? (SolarMath::estimateKw($site['solar_kw'], $radiation) ?? 0.0) * 1000 : 0.0;
                 $time = gmdate('H:i', $minute * 60);
                 $peak = EnergyFlow::isPeak($time, $peakStart, $peakEnd);
-                $flow = EnergyFlow::minute($solarW, $loads[$site['id']][$minute] ?? 0.0, $soc, $capacityWh, $peak, $site['exports']);
+                $flow = EnergyFlow::minute($solarW, $loads[$site['id']][$minute] ?? 0.0, $soc, $capacityWh, $peak, $site['exports'],
+                    $topUp && !$peak ? EnergyFlow::topUpW($soc, $capacityWh, EnergyFlow::minutesUntil($time, $peakStart)) : 0.0);
                 $soc = $flow['soc_wh'];
                 $out[] = ['site_id' => $site['id'], 'minute_at' => "$day $time:00", 'flow' => $flow, 'peak' => $peak];
             }
@@ -81,6 +83,14 @@ final class EnergyRecorder
     public function clearDay(string $day): void
     {
         $this->repo->clearDay("$day 00:00:00", "$day 23:59:59");
+    }
+
+    /** Whether peak power is dearer (as the settings or their defaults say): only then does the battery buy before the peak. */
+    public function peakCostsMore(): bool
+    {
+        $all = ($this->settings)();
+        $price = static fn (string $key, float $default): float => isset($all[$key]) && is_numeric($all[$key]) ? (float) $all[$key] : $default;
+        return $price('peak_tariff_bdt_per_kwh', 12.0) > $price('tariff_bdt_per_kwh', 8.0);
     }
 
     /** @return array{0: string, 1: string} the peak window's start and end, "H:i" */

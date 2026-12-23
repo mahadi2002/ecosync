@@ -591,14 +591,20 @@ power comes from and goes to:
 2. Extra sun charges the battery.
 3. When the battery is full, the rest is sold to the grid (net metering), unless the place does not export.
 4. In the **peak hours** (17:00 to 23:00 unless the settings say otherwise) the battery runs the place, so the
-   stored sun replaces the dearest grid power. Outside the peak the battery waits.
-5. The grid supplies only what is left.
+   stored power replaces the dearest grid power, down to a 10% reserve. Outside the peak the battery waits.
+5. If the sun has not filled the battery 4 hours before the peak (13:00), it tops up from the grid at the lower
+   price, evenly, so it is full when the peak starts. This happens only where peak power costs more.
+6. The grid supplies only what is left.
+
+A place whose use is far above its sun, such as the UIU building, fills its battery mostly in step 5. A home with
+spare sun fills it in step 2. A sentence on the card says what the battery is doing now and what comes next.
 
 The dashboard's **Energy flow** card shows it live: lines carrying power move from the source to where it is used
 (yellow for solar and the battery, green for solar sold, grey for power bought), with the kW on each. More power makes a
 line thicker and its beads quicker. The card updates about every 2 seconds while the clock plays. While the clock is
 paused the beads stand still, and a device you switch changes the kW at once. Beside it:
-**Solar today**, **Covered without the grid**, **Sold to the grid** and **Bought from the grid** in kWh and BDT, the
+**Solar today**, **Covered without the grid** (power the battery bought does not count), **Battery took in**,
+**Battery gave**, **Sold to the grid** and **Bought from the grid** in kWh and BDT, the
 **Peak grid draw** against the place's limit, and the **Net grid bill today**.
 
 Two rules use it (section 3.9):
@@ -749,7 +755,7 @@ leave, scan again and tap **The room is empty now**.
 |---|---|
 | **APIs: last known values** | Nothing to fix. The internet weather or carbon data could not be fetched, so EcoSync uses the latest saved values. It retries by itself. |
 | "Your form expired. Reload the page and try again" (403) | Reload the page (F5) and do it again. This happens after a long time on one page or after logging in on another tab. |
-| The wrong person's name at the top | The browser is still signed in as that person. One browser holds one sign-in for all its tabs, and may fill in a saved email. **Sign out**, then type your own email or user name. Use a second browser or a private window for a second account. |
+| The wrong person's name at the top | The browser is still signed in as that person. One browser holds one sign-in for all its tabs, and may fill in a saved email. **Sign out**, then type your own email or user name. Use a second browser or a private window for a second account. If another account signs in in a second window, the first window opens again for that account and says so. |
 | "Please sign in" or "Your sign-in ended" | You signed out, were away for more than 12 hours, the password was changed, or an admin deactivated your account. In a form, sign in again in a new tab, come back and press the button again: what you typed is still there. |
 | Forgot your password | On the sign-in page, open the password reset link and enter your user name or email. It needs a real email on your account (**My account**). |
 | "Too many login attempts. Try again in 15 minutes" | Wait 15 minutes, or ask the Super Admin to unblock it. |

@@ -62,7 +62,7 @@ final class EnergyFlowService
             $totals = EnergyFlow::totals($minutes);
             $last = $minutes === [] ? null : $minutes[array_key_last($minutes)];
             if ($last !== null && !$running) {
-                $last = $this->withDevicesNow($last, $site, $day, $now);
+                $last = $this->withDevicesNow($last, $site, $day, $now, $peakStart);
             }
             $sites[] = [
                 'site_id' => $site['id'],
@@ -80,6 +80,9 @@ final class EnergyFlowService
         return [
             'sim_time' => $now,
             'running' => $running,
+            // When a battery the sun has not filled tops up from the grid; null where peak power costs no more.
+            'top_up_from' => $this->recorder->peakCostsMore()
+                ? gmdate('H:i', (EnergyFlow::minutesUntil('00:00', $peakStart) * 60 + 86400 - EnergyFlow::TOP_UP_HOURS * 3600) % 86400) : null,
             'peak' => ['start' => $peakStart, 'end' => $peakEnd, 'now' => EnergyFlow::isPeak(substr($now, 11, 5), $peakStart, $peakEnd)],
             'prices' => $prices,
             'battery' => ['reserve_share' => EnergyFlow::RESERVE_SHARE, 'c_rate' => EnergyFlow::C_RATE, 'efficiency' => EnergyFlow::CHARGE_EFFICIENCY],
@@ -95,7 +98,7 @@ final class EnergyFlowService
      * @param array{id: int, battery_kwh: float, exports: bool} $site
      * @return array<string, mixed>
      */
-    private function withDevicesNow(array $last, array $site, string $day, string $now): array
+    private function withDevicesNow(array $last, array $site, string $day, string $now, string $peakStart): array
     {
         $flow = EnergyFlow::minute(
             (float) $last['solar_w'],
@@ -104,6 +107,8 @@ final class EnergyFlowService
             $site['battery_kwh'] * 1000,
             (bool) $last['peak'],
             $site['exports'],
+            $this->recorder->peakCostsMore() ? EnergyFlow::topUpW((float) $last['soc_wh'], $site['battery_kwh'] * 1000,
+                EnergyFlow::minutesUntil(substr((string) $last['minute_at'], 11, 5), $peakStart)) : 0.0,
         );
         return ['minute_at' => $last['minute_at'], 'peak' => $last['peak'], 'soc_wh' => $last['soc_wh']] + $flow;
     }
@@ -134,6 +139,7 @@ final class EnergyFlowService
             'load_kw' => $kw('load_w'),
             'solar_used_kw' => $kw('solar_used_w'),
             'battery_charge_kw' => $kw('charge_w'),
+            'battery_from_grid_kw' => round(EnergyFlow::gridChargeW($m) / 1000, 2),
             'battery_discharge_kw' => $kw('discharge_w'),
             'export_kw' => $kw('export_w'),
             'import_kw' => $kw('import_w'),
