@@ -24,6 +24,12 @@ final class SchedulesThenRules implements RuleRunner
     ) {
     }
 
+    /** After a reset: devices left on by the earlier replay go off before the day's first minute is counted. */
+    public function startDay(DateTimeImmutable $midnight): void
+    {
+        $this->schedules->run($midnight);
+    }
+
     public function run(DateTimeImmutable $simTime): array
     {
         return array_merge(

@@ -214,7 +214,7 @@ final class SimulationEngine
         if ($scenarioId !== null && !$this->repo->scenarioExists($scenarioId)) {
             throw new ValidationException('No scenario with that id');
         }
-        return $this->inTransaction(function (array $s) use ($scenarioId): array {
+        $state = $this->inTransaction(function (array $s) use ($scenarioId): array {
             $day = substr($s['sim_time'], 0, 10);
             $this->repo->clearDay("$day 00:00:00", "$day 23:59:59");
             $this->energy?->clearDay($day);
@@ -235,6 +235,10 @@ final class SimulationEngine
             $s['last_tick_real'] = null;
             return [$s, [], false]; // the 00:00 rows are applied by the first tick or step
         });
+        if ($this->rules instanceof SchedulesThenRules) {
+            $this->rules->startDay(new DateTimeImmutable($state['sim_time']));
+        }
+        return $state;
     }
 
     /**
