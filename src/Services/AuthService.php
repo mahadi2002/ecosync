@@ -68,6 +68,14 @@ final class AuthService
         }
     }
 
+    /** The most used passwords of 8 characters or more, in lower case. */
+    private const COMMON_PASSWORDS = ['password', 'password1', 'password12', 'password123', 'passw0rd', 'p@ssw0rd', 'p@ssword',
+        '12345678', '123456789', '1234567890', '87654321', '987654321', '0123456789', '11111111', '00000000', '12341234', '11223344',
+        '123123123', '88888888', 'qwertyui', 'qwertyuiop', 'qwerty12', 'qwerty123', 'qwerty1234', '1q2w3e4r', '1q2w3e4r5t', '1qaz2wsx',
+        'qazwsxedc', 'asdfghjk', 'asdfghjkl', 'zxcvbnm123', 'abcd1234', 'abc12345', 'abcdefgh', 'a1b2c3d4', 'aa123456', 'iloveyou',
+        'sunshine', 'princess', 'football', 'baseball', 'superman', 'welcome1', 'welcome123', 'letmein1', 'letmein123', 'admin123',
+        'admin1234', 'administrator', 'changeme', 'test1234', 'trustno1', 'bangladesh', 'bangladesh123', 'ecosync123'];
+
     /** The password rule for sign-up, reset and change. */
     public static function validPassword(mixed $password): string
     {
@@ -75,6 +83,9 @@ final class AuthService
         // bcrypt ignores everything after 72 bytes, so a longer password is refused.
         if (mb_strlen($password) < 8 || strlen($password) > 72) {
             throw new ValidationException('Password must be 8 to 72 characters');
+        }
+        if (in_array(strtolower($password), self::COMMON_PASSWORDS, true)) {
+            throw new ValidationException('This password is one of the first that attackers try. Choose another');
         }
         // bcrypt stops at a null character: password_hash() throws an error on it.
         if (str_contains($password, "\0")) {
@@ -106,11 +117,18 @@ final class AuthService
         if (mb_strlen($fullName) < 2 || mb_strlen($fullName) > 100) {
             throw new ValidationException('Name must be 2 to 100 characters');
         }
+        // The name greets its owner in an email, which a stranger may have asked for with someone else's address.
+        if (preg_match('~[\p{Cc}]|://|www\.~iu', $fullName) !== 0) {
+            throw new ValidationException('Enter a name without links or line breaks');
+        }
         if (strlen($email) > 190 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             throw new ValidationException('Enter a valid email address');
         }
         self::refuseEmailSlip($email);
         $password = self::validPassword($input['password'] ?? null);
+        if (strtolower($password) === $email) {
+            throw new ValidationException('Do not use your email as the password');
+        }
         if (!in_array($role, [User::USER, User::ADMIN, User::SUPER_ADMIN], true)) {
             throw new ValidationException('Unknown role');
         }
@@ -267,7 +285,9 @@ final class AuthService
         if ($this->users->defaultSiteOwner() === $user->id) {
             throw new ConflictException('This account runs the UIU building and the simulation, so it cannot be deleted');
         }
-        $this->users->deleteWithPlaces($user->id);
+        if (!$this->users->deleteWithPlaces($user->id)) {
+            throw new NotFoundException('User not found');
+        }
         $this->events?->record($actor->id, null, 'DELETE', null, $user->fullName);
     }
 
@@ -283,6 +303,9 @@ final class AuthService
         if ($to === User::ADMIN) {
             if (!$user->isActive()) {
                 throw new UnprocessableException('Only an active User can become an Admin. Approve or reactivate the account first');
+            }
+            if (DemoAccountService::isDemo($user)) {
+                throw new ConflictException('The demo account opens without a password, so it cannot be an Admin');
             }
             // An Admin never opens a Space, so an account that owns one would leave it with nobody to run it.
             $spaces = $this->users->spaceCounts()[$user->id]['spaces'] ?? 0;
