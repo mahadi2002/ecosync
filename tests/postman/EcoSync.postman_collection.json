@@ -38,7 +38,8 @@
                   "// A fresh suffix for every run, so names and emails do not clash with an earlier run.",
                   "pm.collectionVariables.set('run', String(Date.now()));",
                   "pm.collectionVariables.set('op_email', 'postman.op.' + pm.collectionVariables.get('run') + '@ecosync.local');",
-                  "pm.collectionVariables.set('throttle_email', 'postman.throttle.' + pm.collectionVariables.get('run') + '@ecosync.local');"
+                  "pm.collectionVariables.set('throttle_email', 'postman.throttle.' + pm.collectionVariables.get('run') + '@ecosync.local');",
+                  "pm.collectionVariables.set('admin_email', 'postman.admin.' + pm.collectionVariables.get('run') + '@ecosync.local');"
                 ]
               }
             },
@@ -304,7 +305,7 @@
         },
         {
           "id": "db2e3e52-b3f8-5c15-90ed-b838aa971239",
-          "name": "signup: new Admin/Operator (201, PENDING)",
+          "name": "signup: new User (201, PENDING)",
           "request": {
             "method": "POST",
             "header": [
@@ -347,9 +348,9 @@
                 "exec": [
                   "pm.test('Status is 201', () => pm.response.to.have.status(201));",
                   "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
-                  "pm.test('New account is a PENDING Admin/Operator', () => {",
+                  "pm.test('New account is a PENDING User', () => {",
                   "    const u = pm.response.json().data;",
-                  "    pm.expect(u.role).to.eql('ADMIN');",
+                  "    pm.expect(u.role).to.eql('USER');",
                   "    pm.expect(u.status).to.eql('PENDING');",
                   "    pm.expect(u).to.not.have.property('password_hash');",
                   "    pm.collectionVariables.set('op_id', u.id);",
@@ -1639,7 +1640,7 @@
         },
         {
           "id": "9f5bde87-567b-5721-bbe4-93e539398da4",
-          "name": "users: approve twice (409)",
+          "name": "users: approve twice changes nothing (200)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -1685,12 +1686,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
-                  "pm.test('Body has ok: false and an error message', () => {",
-                  "    const b = pm.response.json();",
-                  "    pm.expect(b.ok).to.eql(false);",
-                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
-                  "});"
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('Still ACTIVE', () => pm.expect(pm.response.json().data.status).to.eql('ACTIVE'));"
                 ]
               }
             }
@@ -1755,8 +1753,298 @@
               }
             }
           ]
+        },
+        {
+          "id": "94c8baf5-fc95-5dc5-9bf5-c4236e288954",
+          "name": "dashboard: the Super Admin sees no Space (403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/dashboard.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "dashboard.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "74b8391c-7e42-5d0f-8b94-e04af3e7c6b8",
+          "name": "control: the Super Admin cannot run the clock (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/simulation/control.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "simulation",
+                "control.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"play\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "e03a142f-7763-5c2a-a497-0b047479d9d6",
+          "name": "rules: the Super Admin has no rules (403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/rules.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "rules.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "9441e06c-83a9-5d2f-b0a5-8399c8e8e490",
+          "name": "devices: the Super Admin sees no devices (403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/devices.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "devices.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
+    },
+    {
+      "name": "02b sign in as the building operator (UIU account)",
+      "item": [
+        {
+          "name": "logout the Super Admin (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/logout.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "if (pm.response.code === 200 && pm.response.json().data && pm.response.json().data.csrf_token) {",
+                  "    pm.collectionVariables.set('csrf', pm.response.json().data.csrf_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "login: UIU account (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/login.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{uiu_email}}\",\n  \"password\": \"{{uiu_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('Logged in as a User that runs the building', () => pm.expect(pm.response.json().data.user.role).to.eql('USER'));",
+                  "if (pm.response.code === 200 && pm.response.json().data && pm.response.json().data.csrf_token) {",
+                  "    pm.collectionVariables.set('csrf', pm.response.json().data.csrf_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get CSRF as the UIU account",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/auth/me.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has a csrf_token', () => pm.expect(pm.response.json().data.csrf_token).to.match(/^[0-9a-f]{64}$/));",
+                  "pm.collectionVariables.set('csrf', pm.response.json().data.csrf_token);",
+                  "pm.test('me shows the building operator', () => { const u = pm.response.json().data.user; pm.expect(u.email).to.eql(pm.collectionVariables.get('uiu_email')); pm.expect(u.operator).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "id": "a3b7311d-ea5e-564a-936c-be1556d03deb"
     },
     {
       "id": "8dabd13a-138b-5e50-857e-106ebc736374",
@@ -7962,11 +8250,11 @@
     },
     {
       "id": "e9b636de-20ba-512a-94be-ad59383a116a",
-      "name": "19 role checks as Admin-Operator",
+      "name": "19 role checks as an ordinary User",
       "item": [
         {
           "id": "4f904e05-846e-550a-b9f1-3fe5666399a2",
-          "name": "login: approved Admin/Operator (200)",
+          "name": "login: approved User (200)",
           "request": {
             "method": "POST",
             "header": [
@@ -8009,7 +8297,7 @@
                 "exec": [
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
-                  "pm.test('Logged in as Admin/Operator', () => pm.expect(pm.response.json().data.user.role).to.eql('ADMIN'));",
+                  "pm.test('Logged in as a User', () => pm.expect(pm.response.json().data.user.role).to.eql('USER'));",
                   "if (pm.response.code === 200 && pm.response.json().data && pm.response.json().data.csrf_token) {",
                   "    pm.collectionVariables.set('csrf', pm.response.json().data.csrf_token);",
                   "}"
@@ -8020,7 +8308,7 @@
         },
         {
           "id": "b5319f2e-a77f-5ce8-90da-f3d34a4f13b5",
-          "name": "Get CSRF as Admin/Operator",
+          "name": "Get CSRF as the User",
           "request": {
             "method": "GET",
             "header": [],
@@ -8046,7 +8334,7 @@
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "pm.test('Has a csrf_token', () => pm.expect(pm.response.json().data.csrf_token).to.match(/^[0-9a-f]{64}$/));",
                   "pm.collectionVariables.set('csrf', pm.response.json().data.csrf_token);",
-                  "pm.test('me shows role ADMIN', () => pm.expect(pm.response.json().data.user.role).to.eql('ADMIN'));"
+                  "pm.test('me shows role USER and not the operator', () => { const u = pm.response.json().data.user; pm.expect(u.role).to.eql('USER'); pm.expect(u.operator).to.not.eql(true); });"
                 ]
               }
             }
@@ -8054,7 +8342,7 @@
         },
         {
           "id": "b322e8db-5a89-555b-8363-de17d833d437",
-          "name": "dashboard: Admin/Operator may read it (200)",
+          "name": "dashboard: a User sees only their own Spaces (200)",
           "request": {
             "method": "GET",
             "header": [],
@@ -8077,7 +8365,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));"
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('No UIU room is in it', () => pm.expect(pm.response.text()).to.not.include('Lab 4'));"
                 ]
               }
             }
@@ -8085,7 +8374,7 @@
         },
         {
           "id": "5c0c092f-fe36-5fc1-8918-f2569ce52a3d",
-          "name": "rules: Admin/Operator may read them (200)",
+          "name": "rules: only the operator reads them (403)",
           "request": {
             "method": "GET",
             "header": [],
@@ -8107,8 +8396,13 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));"
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "    pm.expect(b.error).to.include(\"building operator\");",
+                  "});"
                 ]
               }
             }
@@ -8171,7 +8465,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('403 for the Admin/Operator role', () => pm.response.to.have.status(403));",
+                  "pm.test('403 for an ordinary User', () => pm.response.to.have.status(403));",
                   "pm.test('Body has ok: false and an error message', () => {",
                   "    const b = pm.response.json();",
                   "    pm.expect(b.ok).to.eql(false);",
@@ -8217,7 +8511,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('403 for the Admin/Operator role', () => pm.response.to.have.status(403));",
+                  "pm.test('403 for an ordinary User', () => pm.response.to.have.status(403));",
                   "pm.test('Body has ok: false and an error message', () => {",
                   "    const b = pm.response.json();",
                   "    pm.expect(b.ok).to.eql(false);",
@@ -8230,7 +8524,7 @@
         },
         {
           "id": "418b011d-d72b-5710-9d1d-aea2a9026594",
-          "name": "devices: create a safety-critical device (403)",
+          "name": "devices: create one in UIU's room (403)",
           "request": {
             "method": "POST",
             "header": [
@@ -8270,12 +8564,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('403 for the Admin/Operator role', () => pm.response.to.have.status(403));",
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
                   "pm.test('Body has ok: false and an error message', () => {",
                   "    const b = pm.response.json();",
                   "    pm.expect(b.ok).to.eql(false);",
                   "    pm.expect(b.error).to.be.a('string').and.not.empty;",
-                  "    pm.expect(b.error).to.include(\"safety_critical\");",
+                  "    pm.expect(b.error).to.include(\"Only the owner of this Space\");",
                   "});"
                 ]
               }
@@ -8317,7 +8611,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('403 for the Admin/Operator role', () => pm.response.to.have.status(403));",
+                  "pm.test('403 for an ordinary User', () => pm.response.to.have.status(403));",
                   "pm.test('Body has ok: false and an error message', () => {",
                   "    const b = pm.response.json();",
                   "    pm.expect(b.ok).to.eql(false);",
@@ -8330,7 +8624,7 @@
         },
         {
           "id": "b69584f3-8305-5def-aadc-eed2765b961a",
-          "name": "toggle: Server Rack OFF (403, safety)",
+          "name": "toggle: UIU's Server Rack OFF (403)",
           "request": {
             "method": "POST",
             "header": [
@@ -8377,12 +8671,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('403 for the Admin/Operator role', () => pm.response.to.have.status(403));",
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
                   "pm.test('Body has ok: false and an error message', () => {",
                   "    const b = pm.response.json();",
                   "    pm.expect(b.ok).to.eql(false);",
                   "    pm.expect(b.error).to.be.a('string').and.not.empty;",
-                  "    pm.expect(b.error).to.include(\"Super Admin\");",
+                  "    pm.expect(b.error).to.include(\"Only the owner of this Space\");",
                   "});"
                 ]
               }
@@ -8391,7 +8685,7 @@
         },
         {
           "id": "b6c0a73f-f818-51a8-a230-fd642d004d05",
-          "name": "toggle: Lights-302 ON as Admin/Operator (200)",
+          "name": "toggle: UIU's Lights-302 ON (403)",
           "request": {
             "method": "POST",
             "header": [
@@ -8438,9 +8732,13 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
-                  "pm.test('State is ON', () => pm.expect(pm.response.json().data.state).to.eql('ON'));"
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "    pm.expect(b.error).to.include(\"Only the owner of this Space\");",
+                  "});"
                 ]
               }
             }
@@ -8448,7 +8746,7 @@
         },
         {
           "id": "14feed53-6c2f-5701-bec5-c1ab7dbca01a",
-          "name": "toggle: Lights-302 back OFF (200)",
+          "name": "toggle: UIU's Lights-302 OFF (403)",
           "request": {
             "method": "POST",
             "header": [
@@ -8495,9 +8793,13 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
-                  "pm.test('State is OFF', () => pm.expect(pm.response.json().data.state).to.eql('OFF'));"
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "    pm.expect(b.error).to.include(\"Only the owner of this Space\");",
+                  "});"
                 ]
               }
             }
@@ -8546,7 +8848,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('403 for the Admin/Operator role', () => pm.response.to.have.status(403));",
+                  "pm.test('403 for an ordinary User', () => pm.response.to.have.status(403));",
                   "pm.test('Body has ok: false and an error message', () => {",
                   "    const b = pm.response.json();",
                   "    pm.expect(b.ok).to.eql(false);",
@@ -8587,7 +8889,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('403 for the Admin/Operator role', () => pm.response.to.have.status(403));",
+                  "pm.test('403 for an ordinary User', () => pm.response.to.have.status(403));",
                   "pm.test('Body has ok: false and an error message', () => {",
                   "    const b = pm.response.json();",
                   "    pm.expect(b.ok).to.eql(false);",
@@ -8600,7 +8902,7 @@
         },
         {
           "id": "52f02431-5ed8-507f-8b89-d523ca913389",
-          "name": "whatif: Admin/Operator may compare (200)",
+          "name": "whatif: only the operator compares (403)",
           "request": {
             "method": "POST",
             "header": [
@@ -8636,8 +8938,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));"
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
                 ]
               }
             }
@@ -8685,12 +8991,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('403 for the Admin/Operator role', () => pm.response.to.have.status(403));",
+                  "pm.test('403 for an ordinary User', () => pm.response.to.have.status(403));",
                   "pm.test('Body has ok: false and an error message', () => {",
                   "    const b = pm.response.json();",
                   "    pm.expect(b.ok).to.eql(false);",
                   "    pm.expect(b.error).to.be.a('string').and.not.empty;",
-                  "    pm.expect(b.error).to.include(\"Only Super Admin\");",
+                  "    pm.expect(b.error).to.include(\"building operator\");",
                   "});"
                 ]
               }
@@ -8745,12 +9051,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('403 for the Admin/Operator role', () => pm.response.to.have.status(403));",
+                  "pm.test('403 for an ordinary User', () => pm.response.to.have.status(403));",
                   "pm.test('Body has ok: false and an error message', () => {",
                   "    const b = pm.response.json();",
                   "    pm.expect(b.ok).to.eql(false);",
                   "    pm.expect(b.error).to.be.a('string').and.not.empty;",
-                  "    pm.expect(b.error).to.include(\"Only Super Admin\");",
+                  "    pm.expect(b.error).to.include(\"building operator\");",
                   "});"
                 ]
               }
@@ -8781,7 +9087,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('403 for the Admin/Operator role', () => pm.response.to.have.status(403));",
+                  "pm.test('403 for an ordinary User', () => pm.response.to.have.status(403));",
                   "pm.test('Body has ok: false and an error message', () => {",
                   "    const b = pm.response.json();",
                   "    pm.expect(b.ok).to.eql(false);",
@@ -8794,7 +9100,7 @@
         },
         {
           "id": "4e466488-7702-5de4-9640-5c2c2d6addf5",
-          "name": "alerts: Admin/Operator may read them (200)",
+          "name": "alerts: a User reads their own (200)",
           "request": {
             "method": "GET",
             "header": [],
@@ -8825,7 +9131,7 @@
         },
         {
           "id": "58b454d0-37d9-5731-98e6-708adea225d9",
-          "name": "logout Admin/Operator (200)",
+          "name": "logout the User (200)",
           "request": {
             "method": "POST",
             "header": [
@@ -8942,7 +9248,7 @@
         },
         {
           "id": "be8e2958-3b98-5466-9f50-3c06cb88e3ef",
-          "name": "login: Super Admin for the platform endpoints (200)",
+          "name": "login: the User for the platform endpoints (200)",
           "request": {
             "method": "POST",
             "header": [
@@ -8968,7 +9274,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{sa_email}}\",\n  \"password\": \"{{sa_password}}\"\n}"
+              "raw": "{\n  \"email\": \"{{op_email}}\",\n  \"password\": \"{{op_password}}\"\n}"
             }
           },
           "response": [],
@@ -10813,7 +11119,7 @@
         },
         {
           "id": "c8d2b755-58ad-53cf-b124-22ba70d2f021",
-          "name": "logout: Super Admin (200)",
+          "name": "logout: the User (200)",
           "request": {
             "method": "POST",
             "header": [
@@ -10843,6 +11149,2052 @@
                 "exec": [
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "33eea428-7c95-56d2-8ef0-c7488cdde043",
+      "name": "21 accounts: My account, recovery, reports, plan, the Admin role",
+      "item": [
+        {
+          "id": "88e342a0-bbcc-5951-9953-7cb78e65a824",
+          "name": "Get CSRF: signed out, before My account",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/auth/me.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has a csrf_token', () => pm.expect(pm.response.json().data.csrf_token).to.match(/^[0-9a-f]{64}$/));",
+                  "pm.collectionVariables.set('csrf', pm.response.json().data.csrf_token);",
+                  "pm.test('user is null again', () => pm.expect(pm.response.json().data.user).to.eql(null));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "77ef5de9-6870-523f-8ed1-3f7e498c0e23",
+          "name": "login: the User, for My account (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/login.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{op_email}}\",\n  \"password\": \"{{op_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('Logged in with role USER', () => pm.expect(pm.response.json().data.user.role).to.eql('USER'));",
+                  "if (pm.response.code === 200 && pm.response.json().data && pm.response.json().data.csrf_token) {",
+                  "    pm.collectionVariables.set('csrf', pm.response.json().data.csrf_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "0a2737a0-2cc3-5138-b814-fe5448dfce2e",
+          "name": "Get CSRF: the User, for My account",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/auth/me.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has a csrf_token', () => pm.expect(pm.response.json().data.csrf_token).to.match(/^[0-9a-f]{64}$/));",
+                  "pm.collectionVariables.set('csrf', pm.response.json().data.csrf_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "45673df6-e478-5202-821c-cdb470d6ffa4",
+          "name": "account: my account (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/account.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "account.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('It is mine, with no password hash', () => { const u = pm.response.json().data; pm.expect(u.email).to.eql(pm.collectionVariables.get('op_email')); pm.expect(u).to.not.have.property('password_hash'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "c814c4c7-4cd5-5de4-8c92-51c89ce62039",
+          "name": "account: change without CSRF (403)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/account.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "account.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"username\",\n  \"username\": \"pm{{run}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "    pm.expect(b.error).to.include(\"expired\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "2cf0ff18-e7d7-5e08-8092-24e5fef04944",
+          "name": "account: unknown action (400)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/account.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "account.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"delete\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "    pm.expect(b.error).to.include(\"Action must be\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "1270495a-37d2-5e55-ad81-d1178c86a75c",
+          "name": "account: bad user name (400)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/account.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "account.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"username\",\n  \"username\": \"a b\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "4bd1df65-44b1-5fd3-afe4-9e9ad86fbae5",
+          "name": "account: new user name (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/account.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "account.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"username\",\n  \"username\": \"pm{{run}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('The user name changed', () => pm.expect(pm.response.json().data.username).to.eql('pm' + pm.collectionVariables.get('run')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "cd19d7fc-71fc-50a8-989f-417c8c377310",
+          "name": "account: password change with the wrong current one (403)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/account.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "account.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"password\",\n  \"current_password\": \"Not-the-password-1\",\n  \"new_password\": \"Another@2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "    pm.expect(b.error).to.include('current password');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "8daab3a0-65bf-5e01-9689-de22b90b61b6",
+          "name": "energy: my own Spaces (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/energy.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "energy.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "6355cf2f-3ed7-5ab3-8627-2a697c1e280b",
+          "name": "energy: POST is not allowed (405)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/energy.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "energy.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 405', () => pm.response.to.have.status(405));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "96709dfe-eefd-5507-aac7-0e2d714c2d35",
+          "name": "comfort: my rooms (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/comfort.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "comfort.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "c72ced2c-49f2-59cf-b15a-814f70067ad7",
+          "name": "plan: my places (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/plan.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "plan.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('Has the Postman flat', () => pm.expect(pm.response.text()).to.include('Postman flat ' + pm.collectionVariables.get('run')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "adb94b83-3105-5ea9-9637-b5d972dda1ec",
+          "name": "plan: unknown level (400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/plan.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "plan.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"site_id\": {{pm_site}},\n  \"level\": \"CASTLE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "c277bbe4-f38e-559e-93f5-21b5e3d16aec",
+          "name": "plan: a floor of two equipped rooms (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/plan.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "plan.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman hall {{run}}\",\n  \"floors\": [\n    {\n      \"label\": \"Level 1\",\n      \"rooms\": 2,\n      \"first_number\": 101,\n      \"kind\": \"CLASSROOM\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "8ea540f1-7831-547e-81a0-9fbb88f487b1",
+          "name": "problems: empty message (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/problems.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "problems.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"Fan\",\n  \"message\": \"  \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "f473421d-c630-565d-9abf-bccc8be6d551",
+          "name": "problems: report one (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/problems.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "problems.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"Fan does not switch\",\n  \"message\": \"Sent by the Postman run {{run}}.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('It is OPEN', () => pm.expect(pm.response.json().data.status).to.eql('OPEN'));",
+                  "pm.collectionVariables.set('report_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "fc20b888-398b-595d-9049-e8ae582df1d1",
+          "name": "problems: my own reports (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/problems.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "problems.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('The report is listed', () => pm.expect(pm.response.json().data.some(r => r.id === Number(pm.collectionVariables.get('report_id')))).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "fb30227f-d456-57dd-a720-bf160cf3cdb5",
+          "name": "problems: a User cannot resolve one (403)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/problems.php?id={{report_id}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "problems.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{report_id}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"RESOLVED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "8f3def0f-a7f7-5855-84ca-f5f4f7b2a279",
+          "name": "logout: the User, after My account (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/logout.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "if (pm.response.code === 200 && pm.response.json().data && pm.response.json().data.csrf_token) {",
+                  "    pm.collectionVariables.set('csrf', pm.response.json().data.csrf_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "120ce17e-107e-5b08-a7c8-5a9028367532",
+          "name": "Get CSRF: signed out, for recovery",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/auth/me.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has a csrf_token', () => pm.expect(pm.response.json().data.csrf_token).to.match(/^[0-9a-f]{64}$/));",
+                  "pm.collectionVariables.set('csrf', pm.response.json().data.csrf_token);",
+                  "pm.test('user is null again', () => pm.expect(pm.response.json().data.user).to.eql(null));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "22e6d578-856a-544a-8466-bb7bb0fb7fc6",
+          "name": "signup: a second User, to become an Admin (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/signup.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "signup.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Postman Admin\",\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{op_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.collectionVariables.set('admin_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "008d0f19-a76f-5ed4-8bd9-f8ce1053023d",
+          "name": "recover: the answer is the same for an unknown account (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/recover.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "recover.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"request\",\n  \"login\": \"nobody.{{run}}@ecosync.local\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('Says only that it was requested', () => pm.expect(pm.response.json().data).to.eql({requested: true}));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "8ac182cf-16d4-5ce4-b69d-aed15be4be6c",
+          "name": "recover: a made-up reset link (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/recover.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "recover.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"reset\",\n  \"token\": \"0000000000000000000000000000000000000000000000000000000000000000\",\n  \"password\": \"Another@2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "86933215-93b8-5d5e-8be5-6a18334b0aff",
+          "name": "recover: a made-up confirm link (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/recover.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "recover.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"verify\",\n  \"token\": \"0000000000000000000000000000000000000000000000000000000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "55918eb6-53e7-55c4-87f3-5d5f4ef0111a",
+          "name": "recover: unknown action (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/recover.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "recover.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"guess\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "    pm.expect(b.error).to.include(\"Action must be\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "f51bf9bd-819b-5738-bd36-53a03c4ebd10",
+          "name": "recover: GET is not allowed (405)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/auth/recover.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "recover.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 405', () => pm.response.to.have.status(405));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "7e71f410-32ad-5507-9d54-574802f08f6d",
+          "name": "login: Super Admin, for the account panel (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/login.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{sa_email}}\",\n  \"password\": \"{{sa_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('Logged in with role SUPER_ADMIN', () => pm.expect(pm.response.json().data.user.role).to.eql('SUPER_ADMIN'));",
+                  "if (pm.response.code === 200 && pm.response.json().data && pm.response.json().data.csrf_token) {",
+                  "    pm.collectionVariables.set('csrf', pm.response.json().data.csrf_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "2b088e43-fb41-57cd-b7fd-c1e7bcdbd4c9",
+          "name": "Get CSRF: Super Admin, for the account panel",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/auth/me.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has a csrf_token', () => pm.expect(pm.response.json().data.csrf_token).to.match(/^[0-9a-f]{64}$/));",
+                  "pm.collectionVariables.set('csrf', pm.response.json().data.csrf_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "8ddf5efd-a3f1-5a2c-bd0f-771d378e13c7",
+          "name": "users: counts for the badge (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/users.php?view=counts",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "users.php"
+              ],
+              "query": [
+                {
+                  "key": "view",
+                  "value": "counts"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('One pending account and one open report at least', () => { const c = pm.response.json().data; pm.expect(c.pending).to.be.at.least(1); pm.expect(c.open_reports).to.be.at.least(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "1649c15e-ee9c-5743-9745-94731ac57740",
+          "name": "problems: the open ones (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/problems.php?status=OPEN",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "problems.php"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "OPEN"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('The report is listed', () => pm.expect(pm.response.json().data.some(r => r.id === Number(pm.collectionVariables.get('report_id')))).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "1938a286-0a47-5380-88d5-97ff66a5f7f4",
+          "name": "problems: reply and resolve (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/problems.php?id={{report_id}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "problems.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{report_id}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"RESOLVED\",\n  \"reply\": \"Fixed.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('RESOLVED with the reply', () => { const r = pm.response.json().data; pm.expect(r.status).to.eql('RESOLVED'); pm.expect(r.reply).to.eql('Fixed.'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "28684e2e-35aa-5f00-9d1b-2e2272b31a73",
+          "name": "users: an owner of a Space cannot become an Admin (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/users.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "users.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"make_admin\",\n  \"email\": \"{{op_email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "f1dc8fac-8f51-5aae-af7b-a982efdd8ed9",
+          "name": "users: approve the second User (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/users.php?id={{admin_id}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "users.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{admin_id}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"approve\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "99224efc-f51e-5749-93e6-73a77e5e671c",
+          "name": "users: make the second User an Admin (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/users.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "users.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"make_admin\",\n  \"email\": \"{{admin_email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('Role is ADMIN', () => pm.expect(pm.response.json().data.role).to.eql('ADMIN'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "0fa663ad-23ef-5faf-96e8-83245879aa42",
+          "name": "users: the audit trail has it (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/users.php?view=events",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "users.php"
+              ],
+              "query": [
+                {
+                  "key": "view",
+                  "value": "events"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('Has recent actions', () => pm.expect(pm.response.json().data).to.be.an('array').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "8d01acd3-7abb-5fd8-aeb8-a419c405b908",
+          "name": "logout: Super Admin, after the account panel (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/logout.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "if (pm.response.code === 200 && pm.response.json().data && pm.response.json().data.csrf_token) {",
+                  "    pm.collectionVariables.set('csrf', pm.response.json().data.csrf_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "a6d0b20d-30df-50d1-964c-384681c82c62",
+          "name": "login: the new Admin (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/login.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{op_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('Logged in with role ADMIN', () => pm.expect(pm.response.json().data.user.role).to.eql('ADMIN'));",
+                  "if (pm.response.code === 200 && pm.response.json().data && pm.response.json().data.csrf_token) {",
+                  "    pm.collectionVariables.set('csrf', pm.response.json().data.csrf_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "10918742-b7f6-5339-ae6d-74a15efe8b3a",
+          "name": "Get CSRF: the new Admin",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/auth/me.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has a csrf_token', () => pm.expect(pm.response.json().data.csrf_token).to.match(/^[0-9a-f]{64}$/));",
+                  "pm.collectionVariables.set('csrf', pm.response.json().data.csrf_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "fa4e8efc-9fc2-533e-ad3f-b58f1cfa62cf",
+          "name": "users: an Admin sees Users only (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/users.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "users.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "pm.test('No Admin or Super Admin in the list', () => pm.expect(pm.response.json().data.every(u => u.role === 'USER')).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "9540cae0-2c9c-5dcc-a076-8054020b0f6f",
+          "name": "users: an Admin cannot make Admins (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/users.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "users.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"make_admin\",\n  \"email\": \"{{uiu_email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "293848be-0ea1-5aa6-bcec-dbf09decce26",
+          "name": "dashboard: an Admin sees no Space (403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/dashboard.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "dashboard.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "ecbf5958-6526-516e-80c5-ca6745061714",
+          "name": "rules: an Admin has no rules (403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/rules.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "rules.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "c2b3210f-9f0c-5ef8-842f-752cab8b0b0d",
+          "name": "energy: an Admin sees no Space (403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/energy.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "energy.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "db0e2f21-6122-5a89-8646-35b5581229a1",
+          "name": "plan: an Admin has no places (403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/plan.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "plan.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Body has ok: false and an error message', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ok).to.eql(false);",
+                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "2a1d01db-93ee-53d1-9a05-b3fe68695f72",
+          "name": "logout: the new Admin (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/logout.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
+                  "if (pm.response.code === 200 && pm.response.json().data && pm.response.json().data.csrf_token) {",
+                  "    pm.collectionVariables.set('csrf', pm.response.json().data.csrf_token);",
+                  "}"
                 ]
               }
             }
@@ -10942,6 +13294,26 @@
     },
     {
       "key": "pm_schedule",
+      "value": ""
+    },
+    {
+      "key": "uiu_email",
+      "value": "uiu@ecosync.local"
+    },
+    {
+      "key": "uiu_password",
+      "value": "EcoSync@2026"
+    },
+    {
+      "key": "admin_email",
+      "value": ""
+    },
+    {
+      "key": "admin_id",
+      "value": ""
+    },
+    {
+      "key": "report_id",
       "value": ""
     }
   ]

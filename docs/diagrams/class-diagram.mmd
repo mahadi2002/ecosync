@@ -1,6 +1,6 @@
 %% SCRUM-14 class diagram (PHP namespace App\). Source of docs/diagrams/class-diagram.png.
-%% Public methods only, main ones. Updated for SCRUM-45 with the rule engine and the platform features
-%% (places SCRUM-110, wizard SCRUM-112/120, schedules SCRUM-121, after-hours SCRUM-122, room climate SCRUM-123, solar SCRUM-124).
+%% Public methods only, main ones. Updated for SCRUM-149 with the energy flow (CR-003), account roles and problem reports (CR-002),
+%% place plans (CR-005) and account recovery (CR-006). "Platform" groups services of App\Services for the picture.
 classDiagram
   direction LR
 
@@ -8,6 +8,7 @@ classDiagram
     class User {
       +isActive() bool
       +isSuperAdmin() bool
+      +isAccountManager() bool
       +fromRow(row)$ User
       +toArray() array
     }
@@ -16,25 +17,26 @@ classDiagram
   namespace Services {
     class AuthService {
       +signup(input) User
-      +login(email, password) User
-      +listUsers() array
-      +changeStatus(userId, action) User
+      +login(login, password) User
+      +listUsers(viewer) array
+      +promoteByEmail(email, actor) User
+      +changeStatus(userId, action, actor) User
     }
     class LoginThrottle {
       +attempt(email, ip) void
       +clear(email, ip) void
     }
     class ZoneService {
-      +list() array
-      +create(input) array
-      +update(id, input) array
-      +delete(id) void
-    }
-    class DeviceService {
-      +list(zoneId) array
+      +list(viewer, scope) array
       +create(input, actor) array
       +update(id, input, actor) array
-      +delete(id) void
+      +delete(id, actor) void
+    }
+    class DeviceService {
+      +list(zoneId, scope) array
+      +create(input, actor) array
+      +update(id, input, actor) array
+      +delete(id, actor) void
     }
     class DeviceStateMachine {
       +refusal(from, to, category, safetyCritical, source)$ ?string
@@ -42,10 +44,10 @@ classDiagram
     }
     class DeviceToggleService {
       +toggle(user, deviceId, state) array
-      +checkManualChange(from, to, safetyCritical, role, category)$ void
+      +checkManualChange(from, to, safetyCritical, isOwner, category)$ void
     }
     class DashboardService {
-      +build(now) array
+      +build(now, viewer) array
       +banner(carbonLevel, gramsPerKwh)$ array
       +activeLoadWatts(devices)$ int
     }
@@ -63,14 +65,14 @@ classDiagram
       +automationAvailable() bool
       +run() array
       +history(limit) array
-      +compare(baselineKwh, automatedKwh, carbonFactor, tariff)$ array
+      +compare(baselineKwh, automatedKwh, carbonFactor, tariff, co2SavedKg)$ array
     }
   }
 
   namespace Simulation {
     class SimulationEngine {
       +state() array
-      +tick() array
+      +tick(maxRealSeconds) array
       +play() array
       +pause() array
       +setSpeed(speed) array
@@ -106,7 +108,7 @@ classDiagram
 
   namespace Platform {
     class SiteService {
-      +tree(viewer) array
+      +tree(viewer, scope) array
       +createSite(input, actor) array
       +updateSite(id, input, actor) array
       +deleteSite(id, actor) void
@@ -139,10 +141,10 @@ classDiagram
     class AlertService {
       +scan(simTime) int
       +list(limit, unreadOnly, viewer) array
-      +markRead(ids) int
+      +markRead(ids, by) int
     }
     class ComfortService {
-      +list(viewer) array
+      +list(viewer, scope) array
       +save(zoneId, input, actor) array
     }
     class ComfortRunner {
@@ -168,7 +170,74 @@ classDiagram
     }
   }
 
+  namespace Accounts {
+    class SpaceScope {
+      +of(user, pdo)$ SpaceScope
+      +includes(siteId) bool
+      +isOperator() bool
+      +sql(column) string
+    }
+    class AccountService {
+      +requestReset(login) void
+      +resetPassword(token, password) User
+      +verifyEmail(token) User
+      +changeUsername(user, username) User
+      +changePassword(user, current, new) User
+      +requestEmailChange(user, email, current) bool
+    }
+    class ProblemReportService {
+      +create(input, user, now) array
+      +mine(user) array
+      +list(manager, status) array
+      +update(id, input, manager) array
+    }
+    class PlacePlanService {
+      +overview(user) array
+      +change(input, user) array
+      +build(input, user) array
+    }
+    class Mailer {
+      <<interface>>
+      +send(to, subject, text) bool
+    }
+    class PhpMailer {
+      +send(to, subject, text) bool
+    }
+  }
+
+  namespace Energy {
+    class EnergyFlow {
+      +minute(solarW, loadW, socWh, capacityWh, peak, exports)$ array
+      +totals(minutes)$ array
+      +money(totals, tariff, peakTariff, exportRate)$ array
+      +isPeak(time, start, end)$ bool
+    }
+    class EnergyRecorder {
+      +record(day, first, last, csvPath) void
+      +clearDay(day) void
+      +siteStates(now) array
+    }
+    class EnergyFlowService {
+      +today(viewer, scope) array
+    }
+  }
+
   namespace Repositories {
+    class AccountTokenRepository {
+      +add(userId, purpose, email, token, minutes) void
+      +take(token, purpose) ?array
+      +revokeAll(userId) void
+    }
+    class AccountEventRepository {
+      +record(actorId, targetId, action, reportId) void
+      +recent(limit, actorId) array
+    }
+    class ProblemReportRepository {
+      +create(userId, subject, message) int
+      +list(status, usersOnly, limit) array
+      +setStatus(id, status) bool
+      +setReply(id, reply, by) void
+    }
     class UserRepository {
       +findById(id) ?User
       +findByEmail(email) User
@@ -177,24 +246,24 @@ classDiagram
     }
     class LoginAttemptRepository {
       +add(emailHash, ip) int
-      +recent(ip, minutes, emailHash) array
+      +recent(ip, minutes, emailHash, except) array
       +clear(emailHash, ip, minutes) void
     }
     class ZoneRepository {
       +findAllWithDeviceCount() array
       +countDevices(zoneId) int
-      +create(name, floor, type, description, qrToken) int
+      +create(name, floor, type, description, qrToken, siteId, unitId) int
       +delete(id) void
     }
     class DeviceRepository {
-      +findAll(zoneId) array
+      +findAll(zoneId, scope) array
       +findById(id) ?array
-      +create(zoneId, name, category, ratedWatt, priority, safetyCritical) int
+      +create(zoneId, name, category, ratedWatt, ...) int
       +delete(id) void
     }
     class DeviceStateRepository {
       +find(id) ?array
-      +changeState(deviceId, from, to, source, userId, overrideMinutes, mayStopSafetyCritical) bool
+      +changeState(deviceId, from, to, source, userId, ...) bool
     }
     class SettingsRepository {
       +all() array
@@ -226,7 +295,7 @@ classDiagram
       +acquireLock() bool
       +snapshot(dayStart, dayEnd) array
       +restore(snapshot, dayStart, dayEnd) void
-      +insertRun(scenarioId, baselineKwh, automatedKwh, co2SavedKg, bdtSaved) int
+      +insertRun(scenarioId, baselineKwh, automatedKwh, co2SavedKg, bdtSaved, byRule) int
       +recentRuns(limit) array
     }
   }
@@ -278,7 +347,7 @@ classDiagram
   RuleEngine ..|> RuleRunner : implements
   SchedulesThenRules ..|> RuleRunner : implements
   SchedulesThenRules o-- ScheduleRunner : first
-  SchedulesThenRules o-- RuleEngine : then
+  SchedulesThenRules o-- RuleRunner : then the rules
   SchedulesThenRules o-- ComfortRunner : then
   RuleEngine ..> DeviceStateMachine : asks
   ScheduleRunner ..> DeviceStateMachine : asks
@@ -289,3 +358,16 @@ classDiagram
   ScheduleService ..> User : actor
   SolarService ..> SensorService : authenticates with
   YearlyReportService ..> MonthlyReportService : sums
+
+  %% Accounts, Spaces and the energy flow
+  AuthService ..> AccountEventRepository : records
+  SpaceScope ..> User : of
+  AccountService ..> AccountTokenRepository : uses
+  AccountService ..> Mailer : sends with
+  PhpMailer ..|> Mailer : implements
+  ProblemReportService ..> ProblemReportRepository : uses
+  ProblemReportService ..> AccountEventRepository : records
+  PlacePlanService ..> User : owner
+  EnergyFlowService ..> EnergyFlow : totals with
+  EnergyFlowService ..> SpaceScope : limits to
+  EnergyRecorder ..> EnergyFlow : each minute
