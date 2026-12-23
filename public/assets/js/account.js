@@ -90,6 +90,7 @@ $('leave-form').addEventListener('submit', async (event) => {
     : 'Close your account? You are signed out at once.';
   if (!window.confirm(question)) return;
   $('leave-button').disabled = true;
+  showMessage('', false);
   try {
     const { left } = await change({ action, current_password: $('leave-password').value, confirm: $('leave-confirm').value });
     try { sessionStorage.setItem('ecosync-left', left); } catch { /* storage blocked: no goodbye line */ }
