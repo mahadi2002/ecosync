@@ -60,15 +60,16 @@ class WeeklyReportRepository
      * kWh per device in the range (SCRUM-111), biggest first, with what the report needs to say
      * whether it was measured or estimated. Only devices with readings in the range.
      *
-     * @return list<array{device_id: int, name: string, category: string, rated_watt: int, watt_source: string, sensor_seen_at: ?string, kwh: float}>
+     * @return list<array{device_id: int, zone_id: int, room: string, floor: string, place: string, name: string, category: string, rated_watt: int, watt_source: string, sensor_seen_at: ?string, kwh: float}>
      */
     public function kwhByDevice(string $from, string $to): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT d.id, d.name, d.category, d.rated_watt, d.watt_source, d.sensor_seen_at, SUM(h.watt_minutes) / 60000 AS kwh
-             FROM device_energy_hours h JOIN devices d ON d.id = h.device_id JOIN zones z ON z.id = d.zone_id
+            'SELECT d.id, d.zone_id, z.name AS room, z.floor, s.name AS place, d.name, d.category, d.rated_watt, d.watt_source, d.sensor_seen_at,
+                    SUM(h.watt_minutes) / 60000 AS kwh
+             FROM device_energy_hours h JOIN devices d ON d.id = h.device_id JOIN zones z ON z.id = d.zone_id JOIN sites s ON s.id = z.site_id
              WHERE h.hour_start BETWEEN ? AND ? AND ' . $this->scope->sql('z.site_id') . '
-             GROUP BY d.id, d.name, d.category, d.rated_watt, d.watt_source, d.sensor_seen_at
+             GROUP BY d.id, d.zone_id, z.name, z.floor, s.name, d.name, d.category, d.rated_watt, d.watt_source, d.sensor_seen_at
              ORDER BY kwh DESC, d.id ASC'
         );
         $stmt->execute([$from, $to]);
@@ -76,6 +77,10 @@ class WeeklyReportRepository
         foreach ($stmt->fetchAll() as $row) {
             $out[] = [
                 'device_id' => (int) $row['id'],
+                'zone_id' => (int) $row['zone_id'],
+                'room' => (string) $row['room'],
+                'floor' => (string) $row['floor'],
+                'place' => (string) $row['place'],
                 'name' => (string) $row['name'],
                 'category' => (string) $row['category'],
                 'rated_watt' => (int) $row['rated_watt'],

@@ -114,6 +114,8 @@ final class MonthlyReportService
             'alerts' => $period['alerts'],
             'energy_basis' => $period['energy_basis'],
             'by_device' => $period['by_device'],
+            'by_floor' => $period['by_floor'],
+            'by_room' => $period['by_room'],
             // SCRUM-124: added field only
             'solar' => $this->solar?->period($period['start'] . ' 00:00:00', $period['end'] . ' 23:59:59', $tariff, $factor),
         ];
