@@ -653,8 +653,15 @@ cost, a row for each week and each day, the busiest day, and the energy per devi
 days with no energy are left out of the day list, with a note saying how many; the chart above it still shows every
 day, and a computer or a printout lists them all.
 
+Beside **Electricity cost** (all energy used, before solar) every summary shows the **Net electricity bill**: what the grid
+costs at the normal and the peak price, minus the solar you sold, the same as the Energy flow card. A day with no energy
+flow data says so and counts at the normal price. Without solar or a battery both are the same.
+
+A large building prints its floors and its 20 largest rooms instead of every device; the page on screen, and the monthly
+CSV file, have them all.
+
 **Monthly budget.** Write what you want to spend in BDT and click **Save budget**. A bar shows how much of it the month on
-the page has used, and turns red when you are over. Only you see your budget.
+the page has used, from the net bill when there is one, and turns red when you are over. Only you see your budget.
 
 **Download for Excel (CSV)** saves the month's days and devices as a spreadsheet file.
 
@@ -673,7 +680,8 @@ summary** button on the weekly or monthly summary.
 <!-- ![Yearly summary, with Year and Print or save as PDF boxed](user-manual/45-yearly.png) -->
 
 It shows:
-- three totals for the year: **Energy used**, **CO2 emitted** and **Electricity cost** (all energy used, before solar);
+- four totals for the year: **Energy used**, **CO2 emitted**, **Electricity cost** (all energy used, before solar) and
+  **Net electricity bill** (after solar and battery);
 - **Energy per month**: a chart and a table with the kWh, CO2 kg and BDT of each month, and a **Year** row;
 - how much of the energy was measured by sensors and how much estimated from rated watts;
 - **Rooftop solar**, when a place has it: a row for each month and a table **By place**.
@@ -691,7 +699,8 @@ The **Planner** answers "what if we used these rules on this kind of day?" witho
 2. Tick the rules to try. **Tick all** ticks every rule, and **Tick the rules that are on now** copies the current
    set.
 3. Choose the **Kind of day**.
-4. Click **Compare**. It can take up to a minute for a large building.
+   The page says how many of the building's devices that day has readings for; only those are counted.
+4. Click **Compare**. It takes a few seconds.
 
 ![The Planner, with Compare boxed](user-manual/31-planner.png)
 

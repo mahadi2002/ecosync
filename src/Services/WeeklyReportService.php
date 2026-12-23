@@ -103,6 +103,8 @@ final class WeeklyReportService
             // SCRUM-111: added fields only
             'energy_basis' => $period['energy_basis'],
             'by_device' => $period['by_device'],
+            'by_floor' => $period['by_floor'],
+            'by_room' => $period['by_room'],
         ];
     }
 
@@ -116,7 +118,8 @@ final class WeeklyReportService
      *     totals: array{kwh: float, co2_kg: float, bdt: float}, net: array<string, mixed>|null,
      *     days: list<array{date: string, kwh: float, net_bdt: ?float}>,
      *     savings: array{latest: array<string, mixed>|null}, alerts: array{total: int, by_type: array<string, int>},
-     *     energy_basis: array{measured_kwh: float, estimated_kwh: float}, by_device: list<array<string, mixed>>}
+     *     energy_basis: array{measured_kwh: float, estimated_kwh: float}, by_device: list<array<string, mixed>>,
+     *     by_floor: list<array<string, mixed>>, by_room: list<array<string, mixed>>}
      */
     public function period(DateTimeImmutable $start, DateTimeImmutable $end): array
     {
@@ -143,10 +146,15 @@ final class WeeklyReportService
         }
 
         $byDevice = [];
+        $floors = [];
+        $rooms = [];
         $basis = [EnergyBasis::MEASURED => 0.0, EnergyBasis::ESTIMATED => 0.0];
         foreach ($this->reports->kwhByDevice($from, $to) as $row) {
             $kind = EnergyBasis::forPeriod($row['sensor_seen_at'], $from, $to);
             $basis[$kind] += $row['kwh'];
+            $where = ['place' => $row['place'], 'floor' => $row['floor']];
+            self::addTo($floors, $row['place'] . "\n" . $row['floor'], $where, $row['kwh']);
+            self::addTo($rooms, (string) $row['zone_id'], $where + ['room' => $row['room']], $row['kwh']);
             $byDevice[] = [
                 'device_id' => $row['device_id'],
                 'name' => $row['name'],
@@ -180,7 +188,31 @@ final class WeeklyReportService
                 'estimated_kwh' => round($basis[EnergyBasis::ESTIMATED], 3),
             ],
             'by_device' => $byDevice,
+            // For the printed report of a large building: its 1,300 devices would fill 20 pages.
+            'by_floor' => self::biggestFirst($floors),
+            'by_room' => self::biggestFirst($rooms),
         ];
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $groups
+     * @param array<string, string> $names
+     */
+    private static function addTo(array &$groups, string $key, array $names, float $kwh): void
+    {
+        $groups[$key] ??= $names + ['devices' => 0, 'kwh' => 0.0];
+        $groups[$key]['devices']++;
+        $groups[$key]['kwh'] += $kwh;
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $groups
+     * @return list<array<string, mixed>>
+     */
+    private static function biggestFirst(array $groups): array
+    {
+        usort($groups, static fn (array $a, array $b): int => $b['kwh'] <=> $a['kwh']);
+        return array_map(static fn (array $g): array => ['kwh' => round($g['kwh'], 3)] + $g, $groups);
     }
 
     /**

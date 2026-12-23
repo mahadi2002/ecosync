@@ -15,6 +15,7 @@
   <script src="assets/js/api.js" defer></script>
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
+  <script src="assets/js/report-parts.js" defer></script>
   <script src="assets/js/yearly.js" defer></script>
 </head>
 <body>
@@ -73,11 +74,11 @@
       <p class="message" id="message" role="status" hidden></p>
     </div>
 
-    <article class="report-sheet" id="report" aria-label="Yearly energy report" hidden>
+    <article class="report-sheet has-net net-column" id="report" aria-label="Yearly energy report" aria-busy="true">
       <header class="report-head">
         <p class="report-brand">EcoSync</p>
         <h2 class="report-title">Yearly energy report</h2>
-        <p class="report-range" id="range"></p>
+        <p class="report-range" id="range">January to December 2026</p>
       </header>
 
       <p class="message" id="empty" hidden>No energy data for this year.</p>
@@ -87,19 +88,25 @@
           <article class="kpi">
             <h3>Energy used</h3>
             <p class="value" id="kpi-kwh">-</p>
-            <p class="sub" id="kpi-kwh-sub"></p>
+            <p class="sub" id="kpi-kwh-sub">Total for the year</p>
           </article>
           <article class="kpi">
             <h3>CO2 emitted</h3>
             <p class="value" id="kpi-co2">-</p>
-            <p class="sub" id="kpi-co2-sub"></p>
+            <p class="sub" id="kpi-co2-sub">At 0.55 kg per kWh for all energy used, before solar</p>
           </article>
           <article class="kpi">
             <h3>Electricity cost</h3>
             <p class="value" id="kpi-bdt">-</p>
-            <p class="sub" id="kpi-bdt-sub"></p>
+            <p class="sub" id="kpi-bdt-sub">At BDT 8.00 per kWh for all energy used, before solar</p>
+          </article>
+          <article class="kpi" id="kpi-net-card">
+            <h3>Net electricity bill</h3>
+            <p class="value" id="kpi-net">-</p>
+            <p class="sub" id="kpi-net-sub">After solar and battery: bought from the grid, minus solar sold</p>
           </article>
         </section>
+        <p class="muted" id="net-note" hidden></p>
 
         <section class="report-section">
           <h3 class="section-title">Energy per month</h3>
@@ -110,7 +117,7 @@
             <table class="stack compact">
               <caption class="sr-only">kWh, CO2 and cost for each month of the year; the totals are the sums of the months</caption>
               <thead>
-                <tr><th scope="col">Month</th><th scope="col" class="num">kWh</th><th scope="col" class="num">CO2 kg</th><th scope="col" class="num">BDT</th></tr>
+                <tr><th scope="col">Month</th><th scope="col" class="num">kWh</th><th scope="col" class="num">CO2 kg</th><th scope="col" class="num">BDT</th><th scope="col" class="num net-col">Net bill BDT</th></tr>
               </thead>
               <tbody id="month-rows"></tbody>
               <tfoot id="month-total"></tfoot>

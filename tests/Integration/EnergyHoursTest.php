@@ -161,6 +161,22 @@ final class EnergyHoursTest extends DatabaseTestCase
         self::assertSame($card['totals']['on_site_kwh'], $site['grid_avoided_kwh']);
     }
 
+    public function testFloorsAndRoomsAddUpToTheDevicesForThePrintedSummary(): void
+    {
+        SimulationEngineFactory::create($this->pdo(), false)->step(130);
+        $report = $this->weekly()->report('2026-W52');
+        foreach (['by_floor', 'by_room'] as $list) {
+            self::assertSame(count($report['by_device']), array_sum(array_column($report[$list], 'devices')), $list);
+            self::assertEqualsWithDelta($report['totals']['kwh'], array_sum(array_column($report[$list], 'kwh')), 0.0005 * count($report[$list]) + 0.0005, $list);
+            $kwh = array_column($report[$list], 'kwh');
+            $sorted = $kwh;
+            rsort($sorted);
+            self::assertSame($sorted, $kwh, "$list: biggest first");
+        }
+        self::assertGreaterThan(1, count($report['by_room']));
+        self::assertSame(['kwh', 'place', 'floor', 'room', 'devices'], array_keys($report['by_room'][0]));
+    }
+
     public function testADayWithNoFlowDataSaysSoAndAHomeWithoutSolarPaysTheSame(): void
     {
         $pdo = $this->pdo();
