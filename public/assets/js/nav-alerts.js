@@ -226,11 +226,12 @@ const NavAlerts = (() => {
   }
 
   async function refreshReportNews() {
-    if (onProblemsPage()) return; // that page shows the answers itself
+    // The page itself shows the answers; the recorded demo has no such page, so no link either.
+    if (onProblemsPage() || !document.getElementById('problems-link')) return;
     try {
       setReportNews((await Api.get('api/problems.php?view=news')).unread);
     } catch {
-      setReportNews(0); // signed out, an older server or the recorded demo
+      setReportNews(0); // signed out or an older server
     }
   }
 
