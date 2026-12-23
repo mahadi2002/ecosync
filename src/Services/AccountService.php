@@ -131,7 +131,7 @@ final class AccountService
     {
         $email = $newEmail ?? $user->email;
         $link = $this->link($user, AccountTokenRepository::VERIFY, $email, self::VERIFY_MINUTES);
-        return $link !== null && $this->mailer->send($email, 'Confirm your email for EcoSync', self::greeting($user)
+        return $link !== null && $this->mailer->send($email, 'Confirm your email for EcoSync', ($newEmail === null ? self::greeting($user) : "Hello,\n\n")
             . "Open this link to confirm this email address for your EcoSync account. It works once, for 24 hours:\n$link\n\n"
             . "If you did not ask for this, ignore this email.\n\nEcoSync\n");
     }
@@ -139,16 +139,16 @@ final class AccountService
     /** Confirms an address. A changed email takes effect only now, so a typing error locks nobody out. */
     public function verifyEmail(string $token): User
     {
-        [$user, $old] = $this->inTransaction(function () use ($token): array {
+        [$user, $before] = $this->inTransaction(function () use ($token): array {
             [$user, $email] = $this->take($token, AccountTokenRepository::VERIFY);
             $this->users->markVerified($user->id, $email);
             if ($email !== $user->email) {
                 $this->tokens->revokeAll($user->id); // a reset link in the old mailbox must not open the account
             }
-            return [$this->users->findById($user->id) ?? $user, $user->email];
+            return [$this->users->findById($user->id) ?? $user, $user];
         });
-        if ($old !== $user->email) {
-            $this->mailer->send($old, 'Your EcoSync email was changed', "Hello {$user->fullName},\n\n"
+        if ($before->email !== $user->email) {
+            $this->mailer->send($before->email, 'Your EcoSync email was changed', self::greeting($before)
                 . "The email of your EcoSync account was changed to another address.\n"
                 . "If this was not you, tell the Super Admin at once.\n\nEcoSync\n");
         }
@@ -191,7 +191,6 @@ final class AccountService
             throw new ConflictException('This account runs the UIU building and the simulation, so it cannot be closed or deleted');
         }
         $this->checkPassword($user, $current);
-        $events = new AccountEventRepository($this->pdo);
         if ($delete) {
             if (!is_string($confirm) || strtolower(trim($confirm)) !== strtolower($user->email)) {
                 throw new ValidationException('Type your email to delete your account');
@@ -199,13 +198,12 @@ final class AccountService
             if (!$this->users->deleteWithPlaces($user->id)) {
                 throw new ConflictException('This account is already deleted');
             }
-            $events->record(null, null, 'SELF_DELETE', null, $user->fullName);
         } else {
             if (!$this->users->changeStatus($user->id, User::ACTIVE, User::INACTIVE)) {
                 throw new ConflictException('This account is already closed');
             }
             $this->tokens->revokeAll($user->id);
-            $events->record($user->id, $user->id, 'SELF_CLOSE');
+            (new AccountEventRepository($this->pdo))->record($user->id, $user->id, 'SELF_CLOSE');
         }
         $this->mailer->send($user->email, $delete ? 'Your EcoSync account was deleted' : 'Your EcoSync account was closed', self::greeting($user)
             . ($delete ? "Your EcoSync account, your places, devices and history were deleted, as you asked. This cannot be undone.\n"
@@ -277,7 +275,7 @@ final class AccountService
 
     private function notifyPasswordChanged(User $user): void
     {
-        $this->mailer->send($user->email, 'Your EcoSync password was changed', "Hello {$user->fullName},\n\n"
+        $this->mailer->send($user->email, 'Your EcoSync password was changed', self::greeting($user)
             . "The password of your EcoSync account was just changed, and every other device was signed out.\n"
             . 'If this was not you, reset it here: ' . PhpMailer::appUrl() . "/recover.html\n\nEcoSync\n");
     }
