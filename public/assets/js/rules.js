@@ -147,7 +147,7 @@ function openForm(rule) {
   $('rule-name').value = rule?.name ?? '';
   $('rule-condition').value = rule?.condition_key ?? Object.keys(CONDITIONS)[0];
   $('rule-action').value = rule?.action_key ?? Object.keys(ACTIONS)[0];
-  $('rule-priority').value = rule?.priority ?? '';
+  $('rule-priority').value = rule?.priority ?? 50; // the middle, so a new rule can be saved without knowing the order
   $('rule-grace').value = rule?.grace_minutes ?? 0;
   $('rule-enabled').checked = rule ? rule.enabled : true;
   $('rule-form').hidden = false;

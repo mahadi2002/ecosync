@@ -47,12 +47,13 @@
   </header>
 
   <main class="page">
-    <h1>Savings report</h1>
+    <h1 id="title">Savings report</h1>
     <p class="muted" id="updated"></p>
     <p id="run-row" hidden>
       <button type="button" id="run-savings">Run savings comparison</button>
       <span class="muted">Replays the scenario day with and without automation. Takes a few seconds.</span>
     </p>
+    <p id="own-reports" hidden>The energy your places used and what it cost, by week, month and year.</p>
     <!-- SCRUM-129: the printable summaries as buttons, not links inside a sentence. -->
     <p class="report-links" id="report-links"><span class="muted">Summaries to print or save as PDF:</span> <a class="button secondary" id="weekly-link" href="weekly.html">Weekly summary</a> <a class="button secondary" href="monthly.html">Monthly summary</a> <a class="button secondary" href="yearly.html">Yearly summary</a></p>
     <p class="message" id="message" role="status" hidden></p>
@@ -79,7 +80,7 @@
         </article>
       </section>
 
-      <h2 class="section-title">Saved by rule (latest run)</h2>
+      <h2 class="section-title" id="by-rule">Saved by rule (latest run)</h2>
       <p class="message" id="split-empty" hidden></p>
       <div id="split" hidden>
         <div class="chart-box chart-box-short">

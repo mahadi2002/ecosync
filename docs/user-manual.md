@@ -359,7 +359,7 @@ The six cards, left to right:
 | **Best time to run heavy loads** | The 2-hour window with the most sun left today: the time to run washing, charging or other heavy jobs |
 | **Active load** | Power being used right now, and how many devices are on |
 | **Today's carbon** | CO2 from the energy used so far today |
-| **Carbon saved today** | CO2 avoided by the rules, from the latest savings comparison. "Not yet" until one has been run |
+| **Carbon saved today** | CO2 avoided by the rules, from the latest savings comparison. "Not yet" until one has been run. **Saving per rule** opens the table on Reports. Only the UIU building has a savings run, so other accounts see "Not measured" |
 
 Under the cards, **Live activity** lists what changed and why, newest first: a rule acting, someone switching a
 device, or a room filling up.
@@ -388,12 +388,11 @@ rules for 60 minutes. The message at the top says until when.
 
 ![A room card, with the Projector-301 switch boxed](user-manual/22-switch-device.png)
 
-Some switches can't be turned off:
-- **Safety-critical** devices (the red badge), such as the server rack and network switch, can be switched off only
-  by the Super Admin. Anyone else gets the message below, and the switch flips back.
+Two cases to know:
+- **Safety-critical** devices (the red badge), such as the server rack and network switch, are meant to stay on. No
+  rule or schedule ever switches them off. The owner of the Space can, after a question that explains this; press
+  **Cancel** and the device stays on.
 - If someone else changed the device a moment before you, the switch flips back and asks you to try again.
-
-![An operator refused: "Safety-critical devices can only be switched off by the Super Admin"](user-manual/23-safety-refused.png)
 
 ### 4.4 Device schedules
 
@@ -598,7 +597,7 @@ comparison (section 4.9) does not include these two rules; the Energy flow card 
 rules saved.
 
 1. Pause the simulation first (the report refuses while the clock runs).
-2. Click **Run savings comparison** (Super Admin). It takes a few seconds.
+2. Click **Run savings comparison** (the UIU account only; other accounts see just the weekly, monthly and yearly summaries). It takes a few seconds.
 
 ![Reports, with Run savings comparison boxed](user-manual/26-reports.png)
 
@@ -724,10 +723,10 @@ leave, scan again and tap **The room is empty now**.
 | **APIs: last known values** | Nothing to fix. The internet weather or carbon data could not be fetched, so EcoSync uses the latest saved values. It retries by itself. |
 | "Your form expired. Reload the page and try again" (403) | Reload the page (F5) and do it again. This happens after a long time on one page or after logging in on another tab. |
 | "Please sign in" | Your session ended: you signed out, the password was changed, or an admin deactivated your account. Sign in again. |
-| Forgot your password | Ask the Super Admin. On the server they run `php database/set_password.php <your email>`. |
+| Forgot your password | On the sign-in page, open the password reset link and enter your user name or email. It needs a real email on your account (**My account**). |
 | "Too many login attempts. Try again in 15 minutes" | Wait 15 minutes, or ask the Super Admin to unblock it. |
 | "Pause the simulation before running the savings report" | Click **Pause** on the dashboard, then run the report again. |
-| A switch flips back | It is safety-critical (only the Super Admin can switch it off), or someone changed it a moment before you. Read the message at the top. |
+| A switch flips back | You cancelled the question for a safety-critical device, or someone changed it a moment before you. Read the message at the top. |
 | The page looks broken or old | Hard refresh: Ctrl+F5 (Windows) or Cmd+Shift+R (Mac). |
 | http://localhost/ecosync/public/ does not open | In the XAMPP Control Panel, check that Apache and MySQL are both started (green). |
 
@@ -739,7 +738,7 @@ leave, scan again and tap **The room is empty now**.
 | **kW** | A unit of power: how fast energy is being used right now |
 | **CO2 intensity** (g CO2/kWh) | How much CO2 the grid releases for each kWh it supplies. It changes through the day: highest in the evening peak in Bangladesh |
 | **Setpoint** | The temperature an AC aims for. 2 °C warmer uses noticeably less energy |
-| **Safety-critical** | A device that must stay on, such as a server rack or network switch. Rules can never switch it off, and people other than the Super Admin can't either |
+| **Safety-critical** | A device that must stay on, such as a server rack or network switch. Rules and schedules never switch it off; only the owner of the Space can, by hand |
 | **Override** | A switch a person changed by hand. It wins over the rules for 60 minutes |
 | **Room** | A room or area with its own devices and QR code (called a zone in the code and the API) |
 | **Rule** | One "when ..., then ..." sentence that EcoSync acts on by itself |

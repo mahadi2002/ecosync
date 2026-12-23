@@ -322,7 +322,7 @@ td button { padding: 5px 14px; font-size: .875rem; }
 .kpi .value { margin: 6px 0 2px; font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .kpi .sub { margin: 0; color: var(--text-2); font-size: .875rem; }
 
-.section-title { margin: 32px 0 0; font-size: 1.125rem; }
+.section-title { margin: 32px 0 0; font-size: 1.125rem; scroll-margin-top: 24px; }
 .zones { columns: 320px 3; column-gap: 12px; margin-top: 12px; }
 /* Balanced columns (SCRUM-105): each card keeps its own height and the columns even out,
    so a short zone leaves no empty block and no zone sits alone in a last row. */
