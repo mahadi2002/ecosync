@@ -45,7 +45,8 @@ use DateTimeImmutable;
  * Empty rooms: AC_OFF_EMPTY switches off the ACs of a room that was empty for the rule's grace minutes, and
  * AC_ON_RETURN switches back on, when people are there again, only the ACs a rule switched off. An AC a person, a
  * schedule or a comfort setting left off stays off. The two act on empty and on occupied rooms, never on the
- * same room at once, and the grace minutes stand between them, so an AC does not flap.
+ * same room at once, and the grace minutes stand between them, so an AC does not flap. The ACs of a room with a
+ * running server rack (a large safety-critical IT device) stay on: the rack needs them.
  *
  * Places: the UIU building, and in the live tick also the places whose owner switched the rules on
  * (RuleEngineRepository, $allPlaces). The solar and peak conditions of CR-003 use each place's own flow, and high
@@ -285,7 +286,8 @@ final class RuleEngine implements RuleRunner
                     default => null,
                 },
                 'AC_ON_OCCUPIED' => $isAc && $here ? 'ON' : null,
-                'AC_OFF_EMPTY' => $isAc && $here ? 'OFF' : null,
+                // An AC that cools a running server rack stays on, people or not
+                'AC_OFF_EMPTY' => $isAc && $here && (int) ($d['cools_equipment'] ?? 0) === 0 ? 'OFF' : null,
                 // Only an AC a rule switched off (the empty-room rule is the only one that does)
                 'AC_ON_RETURN' => $isAc && $here
                     && ($d['state'] === 'ON' || $this->rules->lastChangeSource($id) === 'RULE') ? 'ON' : null,

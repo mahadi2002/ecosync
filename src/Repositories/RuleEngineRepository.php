@@ -8,6 +8,9 @@ use PDO;
 /** What the RuleEngine reads: the rules, the devices and how long a zone has been empty (FR-10). */
 class RuleEngineRepository
 {
+    /** A running safety-critical IT device from this size (a server rack, not a camera or a switch) needs its room's AC. */
+    private const NEEDS_COOLING_W = 500;
+
     /** The rooms whose devices the rules act on: a condition on zones z. */
     private readonly string $places;
 
@@ -72,7 +75,9 @@ class RuleEngineRepository
     {
         return $this->pdo->query(
             'SELECT d.id, d.zone_id, z.name AS zone, d.name, d.category, d.setpoint_c, d.safety_critical, d.state, d.override_until,
-                    (COALESCE(st.solar_kw, 0) > 0 OR st.id = ' . SiteRepository::DEFAULT_SITE_SQL . ") AS own_solar
+                    (COALESCE(st.solar_kw, 0) > 0 OR st.id = ' . SiteRepository::DEFAULT_SITE_SQL . ") AS own_solar,
+                    (d.category = 'HVAC' AND EXISTS (SELECT 1 FROM devices e WHERE e.zone_id = d.zone_id AND e.category = 'IT_LOAD'
+                        AND e.safety_critical = 1 AND e.state = 'ON' AND e.rated_watt >= " . self::NEEDS_COOLING_W . ")) AS cools_equipment
              FROM devices d JOIN zones z ON z.id = d.zone_id JOIN sites st ON st.id = z.site_id
              WHERE {$this->places}
                AND d.category IN ('LIGHTING', 'HVAC', 'EV_CHARGER')
