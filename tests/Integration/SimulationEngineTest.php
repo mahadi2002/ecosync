@@ -67,6 +67,38 @@ final class SimulationEngineTest extends DatabaseTestCase
         self::assertSame('UIU weekday', $state['scenario']['name']);
     }
 
+    public function testABigStepRunsTheRulesOnEveryQuarterHour(): void
+    {
+        $engine = $this->engine();
+        $engine->step(20); // 00:20
+        $this->ruleCalls = [];
+        $state = $engine->step(45);
+        self::assertSame(['00:30:00', '00:45:00', '01:00:00', '01:05:00'], $this->ruleCalls);
+        self::assertSame('2026-12-21 01:05:00', $state['sim_time']);
+        self::assertTrue($state['moved']);
+
+        $this->ruleCalls = [];
+        $engine->step(15);
+        self::assertSame(['01:20:00'], $this->ruleCalls, 'a step of 15 minutes or less stays one move');
+    }
+
+    public function testEventsOfEveryPassComeBackAndTheDayEndsOnce(): void
+    {
+        $engine = $this->engine();
+        $engine->step(240);
+        $engine->step(240);
+        $state = $engine->step(240); // 08:00 to 12:00
+        self::assertContains('08:30', array_column($state['events'], 'time'));
+        self::assertContains('10:00', array_column($state['events'], 'time'));
+        $engine->step(240);
+        $engine->step(240);
+        $this->ruleCalls = [];
+        $state = $engine->step(240);
+        self::assertTrue($state['day_over']);
+        self::assertCount(16, $this->ruleCalls);
+        self::assertSame('23:59:59', end($this->ruleCalls));
+    }
+
     public function testTickDoesNothingWhilePaused(): void
     {
         $this->wait(3);
@@ -117,7 +149,7 @@ final class SimulationEngineTest extends DatabaseTestCase
 
         self::assertSame('2026-12-21 01:00:00', $state['sim_time']);
         self::assertTrue($state['running']);
-        self::assertSame(['01:00:00'], $this->ruleCalls, 'the rules run once, at the new time');
+        self::assertSame(['00:15:00', '00:30:00', '00:45:00', '01:00:00'], $this->ruleCalls, 'the rules run on every quarter hour on the way');
     }
 
     public function testACronTickAfterABrowserTickDoesNotCountTheSameSecondsTwice(): void
