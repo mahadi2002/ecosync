@@ -18,6 +18,7 @@ const EVENT_WORDS = {
   REPORT_RESOLVE: 'resolved a report from',
   REPORT_REOPEN: 'reopened a report from',
   REPORT_REPLY: 'replied to a report from',
+  RESET_LINK: 'sent a password reset link to',
 };
 // The one status action that fits each status in the accounts list.
 const ACTIONS = {
@@ -137,14 +138,50 @@ function renderPending() {
   }));
 }
 
+// Days since the last sign-in; null when there was none. The server's times have no zone, so both sides are read the same way.
+function daysSince(stamp) {
+  return stamp ? (Date.now() - new Date(stamp.replace(' ', 'T')).getTime()) / 86400000 : null;
+}
+
+function renderTotals() {
+  $('total-all').textContent = String(accounts.length);
+  $('total-pending').textContent = String(accounts.filter((u) => u.status === 'PENDING').length);
+  $('total-recent').textContent = String(accounts.filter((u) => u.last_login_at && daysSince(u.last_login_at) <= 7).length);
+}
+
+function matchesFilters(user) {
+  const status = $('filter-status').value;
+  const days = daysSince(user.last_login_at);
+  const seen = { '': true, recent: days !== null && days <= 7, old: days !== null && days > 30, never: days === null }[$('filter-seen').value];
+  return seen && (status === '' || user.status === status);
+}
+
+function renderNews(items) {
+  $('news-empty').hidden = items.length > 0;
+  $('news-list').replaceChildren(...items.map((item) => {
+    const box = el('div', 'card-form');
+    box.append(el('p', 'report-message', item.message), el('p', 'muted', `${item.author ?? 'A removed account'}, ${item.created_at.slice(0, 16)}. Shown until ${item.ends_at.slice(0, 16)}.`));
+    if (item.can_remove) {
+      const row = el('div', 'row-actions');
+      row.append(actionButton('Remove', 'secondary', `Remove the announcement: ${item.message.slice(0, 60)}`, () => Api.delete(`api/announcements.php?id=${item.id}`), 'The announcement was removed.'));
+      box.append(row);
+    }
+    return box;
+  }));
+}
+
 function renderAccounts() {
   const query = $('account-search').value.trim().toLowerCase();
-  const shown = accounts.filter((u) => query === '' || u.full_name.toLowerCase().includes(query) || u.email.toLowerCase().includes(query) || (u.username ?? '').includes(query));
+  const shown = accounts.filter(matchesFilters).filter((u) => query === '' || u.full_name.toLowerCase().includes(query) || u.email.toLowerCase().includes(query) || (u.username ?? '').includes(query));
   $('rows').replaceChildren(...shown.map((user) => {
     let action = '';
     if (user.role !== 'SUPER_ADMIN' && user.id !== me.id) {
       const { action: name, label, done } = ACTIONS[user.status];
-      action = actionButton(label, name === 'deactivate' ? 'danger' : '', `${label} ${user.full_name}`, patchUser(user, name), `${user.full_name} was ${done}.`);
+      action = el('div', 'row-actions');
+      action.append(actionButton(label, name === 'deactivate' ? 'danger' : '', `${label} ${user.full_name}`, patchUser(user, name), `${user.full_name} was ${done}.`));
+      if (user.status === 'ACTIVE' && !user.email.endsWith('.local')) {
+        action.append(actionButton('Send reset link', 'secondary', `Send reset link to ${user.full_name}`, patchUser(user, 'send_reset'), `A link to choose a new password was sent to ${user.email}. It works for 60 minutes.`));
+      }
     }
     const row = el('tr');
     row.append(
@@ -161,6 +198,7 @@ function renderAccounts() {
     return row;
   }));
   $('table').hidden = false;
+  $('accounts-shown').textContent = shown.length === accounts.length ? '' : `Showing ${shown.length} of ${accounts.length} accounts.`;
 }
 
 function reportItem(report) {
@@ -217,17 +255,39 @@ async function loadCounts() {
   const counts = await Api.get('api/users.php?view=counts');
   setCount('users-count', counts.pending + counts.open_reports);
   setCount('reports-count', counts.open_reports);
+  $('total-reports').textContent = String(counts.open_reports);
 }
 
 async function loadAll() {
   accounts = await Api.get('api/users.php');
   if (me.role === 'SUPER_ADMIN') renderAdmins();
   renderPending();
+  renderTotals();
   renderAccounts();
-  await Promise.all([loadReports(), loadEvents(), loadCounts()]);
+  await Promise.all([loadReports(), loadEvents(), loadCounts(), Api.get('api/announcements.php').then(renderNews)]);
 }
 
 $('account-search').addEventListener('input', () => renderAccounts());
+['filter-status', 'filter-seen'].forEach((id) => $(id).addEventListener('change', () => renderAccounts()));
+$('news-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const button = event.target.querySelector('button');
+  if ($('news-message').value.trim() === '') {
+    showMessage('Write the announcement first.', true);
+    return;
+  }
+  button.disabled = true;
+  try {
+    await Api.post('api/announcements.php', { message: $('news-message').value, days: Number($('news-days').value) });
+    $('news-message').value = '';
+    await loadAll();
+    showMessage('The announcement is in every User\'s bell.', false);
+  } catch (error) {
+    showMessage(error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+});
 $('report-filter').addEventListener('change', () => loadReports().catch((error) => showMessage(error.message, true)));
 
 $('add-admin').addEventListener('submit', (event) => {

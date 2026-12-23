@@ -21,6 +21,7 @@ classDiagram
       +listUsers(viewer) array
       +promoteByEmail(email, actor) User
       +changeStatus(userId, action, actor) User
+      +manageable(userId, actor) User
     }
     class LoginThrottle {
       +attempt(email, ip) void
@@ -44,6 +45,7 @@ classDiagram
     }
     class DeviceToggleService {
       +toggle(user, deviceId, state) array
+      +roomOff(user, zoneId) array
       +checkManualChange(from, to, safetyCritical, isOwner, category)$ void
     }
     class DashboardService {
@@ -180,6 +182,8 @@ classDiagram
     class AccountService {
       +requestReset(login) void
       +resetPassword(token, password) User
+      +sendResetFor(user) void
+      +setBudget(user, bdt) ?int
       +verifyEmail(token) User
       +changeUsername(user, username) User
       +changePassword(user, current, new) User
@@ -190,6 +194,13 @@ classDiagram
       +mine(user) array
       +list(manager, status) array
       +update(id, input, manager) array
+    }
+    class AnnouncementService {
+      +list(manager) array
+      +create(input, manager) int
+      +delete(id, manager) void
+      +forUser(user) array
+      +markSeen(user, upToId) void
     }
     class PlacePlanService {
       +overview(user) array
@@ -231,6 +242,13 @@ classDiagram
     class AccountEventRepository {
       +record(actorId, targetId, action, reportId) void
       +recent(limit, actorId) array
+    }
+    class AnnouncementRepository {
+      +create(message, by, days) int
+      +active(limit) array
+      +delete(id) void
+      +seenId(userId) int
+      +markSeen(userId, upToId) void
     }
     class ProblemReportRepository {
       +create(userId, subject, message) int
@@ -367,6 +385,7 @@ classDiagram
   PhpMailer ..|> Mailer : implements
   ProblemReportService ..> ProblemReportRepository : uses
   ProblemReportService ..> AccountEventRepository : records
+  AnnouncementService ..> AnnouncementRepository : uses
   PlacePlanService ..> User : owner
   EnergyFlowService ..> EnergyFlow : totals with
   EnergyFlowService ..> SpaceScope : limits to

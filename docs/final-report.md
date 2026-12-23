@@ -189,14 +189,14 @@ All diagrams are in `docs/diagrams/`. The `.mmd` Mermaid sources sit next to the
 |---|---|---|
 | Use case | `docs/diagrams/use-case.mmd` | FR-01 to FR-29 with the five kinds of user of §2.1 |
 | Class | `docs/diagrams/class-diagram.mmd` | The main classes and their public methods, with the energy flow, account roles, problem reports, place plans and account recovery |
-| ER | `docs/diagrams/er-diagram.mmd` | All 29 tables of `database/schema.sql` (migrations 001 to 027) with their main columns |
+| ER | `docs/diagrams/er-diagram.mmd` | All 30 tables of `database/schema.sql` (migrations 001 to 028) with their main columns |
 | Device state | `docs/diagrams/device-state.mmd` | Which source may make each change, as `DeviceStateMachine::TRANSITIONS` allows it |
 
 The sources were updated on 23 December 2026 (SCRUM-149) and the pictures rendered from them. A script compared the class names, methods and parameters with `src/`, and the tables and columns with `database/schema.sql`. The class and ER pictures are large: open the files to read them.
 
 Tables and columns that the later migrations added (`database/schema.sql` has them all; an existing database gets them from the migration):
 
-**Table 7.** Database migrations 014 to 027
+**Table 7.** Database migrations 014 to 028
 
 | Migration | Ticket | Adds |
 |---|---|---|
@@ -213,6 +213,7 @@ Tables and columns that the later migrations added (`database/schema.sql` has th
 | `025_place_plan.sql` | CR-005 | `sites.parked_for`: rooms set aside when a place is made smaller |
 | `026_account_recovery.sql` | CR-006 | `users.username`, `users.email_verified_at`; table `account_tokens` (only the SHA-256 of each link) |
 | `027_report_reply_notice.sql` | CR-002 | `problem_reports.owner_unread`: the report was answered and the User has not looked yet |
+| `028_announcements_budget.sql` | Account panel | table `announcements`; `users.announcement_seen_id` and `users.monthly_budget_bdt`; audit action `RESET_LINK` |
 
 ![Use case](diagrams/use-case.png)
 
@@ -323,7 +324,7 @@ Not measured: humidity and light level. Each would need a new reading type and a
 ## 5. Testing
 
 ### 5.1 Automated tests (PHPUnit)
-The latest run on `main` has **1,544 tests and 9,205 assertions, with no failures**; 10 tests are skipped. They are in 128 test files.
+The latest run (PR #132, 23 December 2026) has **1,552 tests and 9,299 assertions, with no failures**; 10 tests are skipped.
 
 **Table 9.** Test totals on `main` over the project
 
@@ -333,6 +334,7 @@ The latest run on `main` has **1,544 tests and 9,205 assertions, with no failure
 | 21 December 2026 | Platform features and room climate (f9e093d); the same after the audit (17e1378, run 50788965281) | 50669048743 | 1,429 | 5,251 | 91.19% (4345 / 4765) |
 | 22 December 2026 | CR-003, solar and grid (c55d2f9) | 50969941080 | 1,456 | 8,557 | 89.95% (4573 / 5084) |
 | 23 December 2026 | Account roles, UIU building, place plans, account recovery and the sign-in fixes (7d94869) | 51251223088 | 1,544 | 9,205 | 90.53% (5442 / 6011) |
+| 23 December 2026 | Notification bell, announcements, room off and monthly budget (PR #132 before its merge, b2100cb) | 51273897050 | 1,552 | 9,299 | 89.10% (5453 / 6120) |
 
 - The tests run in CI on every pull request, on PHP 8.1 and 8.2 with MariaDB.
 - Every new feature is merged with a regression proof: the new test was shown to fail with the change removed.
@@ -402,7 +404,7 @@ Every page was checked with Playwright at 390x844 (phone) and 1920x1080 (lobby s
 
 ### 5.5 API tests (Postman)
 
-[`tests/postman/EcoSync.postman_collection.json`](../tests/postman/README.md) calls all 41 API files under `public/api/`. It was updated on 23 December 2026 for the account roles (SCRUM-145).
+[`tests/postman/EcoSync.postman_collection.json`](../tests/postman/README.md) calls 41 of the 44 API files under `public/api/`; PHPUnit tests the three newest over HTTP (`AnnouncementsAndToolsApiTest`). It was updated on 23 December 2026 for the account roles (SCRUM-145).
 
 **Result (Newman 6.2.3, a fresh local install, 23 December 2026):** 282 requests, 654 checks, 0 failed. The run of 21 December, before the account roles, had 229 requests and 529 checks and also passed.
 
@@ -549,7 +551,7 @@ Since 22 December 2026, **https://ecosync.mahadihasantanmay.com** is the real Ec
 - the public Eco Board;
 - the simulated pilot day, kept running by a cron job every minute (ADR-6).
 
-The live site runs commit `26d581b` of PR #129 (23 December 2026). After CR-003 (`c55d2f9`) came, on 22 and 23 December: the account roles, private Spaces and the Account panel (CR-002); the UIU building; place plans (CR-005); a sign-in page that fits one screen; and account recovery (CR-006). Migrations 019 to 026 were applied to the live database, each after a backup. `main` holds the same app code since PR #129 was merged on 23 December (7d94869). The domain has SPF and DKIM records since 23 December, and a real reset email reached a Gmail inbox that night. Choosing a new password from that link has been tested on a local copy, not on the live site.
+The live site runs commit `b2100cb` of PR #132 (23 December 2026). After CR-003 (`c55d2f9`) came, on 22 and 23 December: the account roles, private Spaces and the Account panel (CR-002); the UIU building; place plans (CR-005); a sign-in page that fits one screen; account recovery (CR-006); the notice that a report was answered; and the notification bell with announcements, room off and the monthly budget. Migrations 019 to 028 were applied to the live database, each after a backup. The domain has SPF and DKIM records since 23 December, and a real reset email reached a Gmail inbox that night. Choosing a new password from that link has been tested on a local copy, not on the live site.
 
 Checked on the live app after each release: protected pages and endpoints refuse visitors; `.env`, `src/` and `database/` cannot be fetched; the security headers are sent and HTTP goes to HTTPS; a new account is refused until it is approved, then the wizard opens and saves a place; a rule switched lights off at 01:27 simulated time with no page open, moved by the cron alone (the clock went from 00:17:55 to 02:26:18 in two real minutes at 60x); the savings run matches §6. The first upload, from PR #116 at `816486b`, was made on 21 December 2026 and the domain switched to it on 22 December; the audit fixes (`317eb8b`) and the landing page with its animations (`808aa19`) followed the same night, each after CI passed. The animations move only `transform` and `opacity` and stop when the visitor's system asks for reduced motion.
 

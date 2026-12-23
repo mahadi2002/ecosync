@@ -334,6 +334,22 @@ const Api = (() => {
   }
 
   // The recording decides: DeviceToggleService::checkManualChange was run for every case.
+  // POST api/devices/room-off.php?id=<room>: DeviceToggleService::roomOff, one switch at a time.
+  function roomOff(data, query) {
+    const on = allDevicesAt(data, clockMinute()).filter((d) => d.zone_id === Number(query.get('id')) && d.state !== 'OFF');
+    const answer = { switched: 0, kept_on: [] };
+    on.forEach((d) => {
+      try {
+        if (d.safety_critical) throw fail(403, '');
+        toggle(data, new URLSearchParams({ id: String(d.id) }), { state: 'OFF' });
+        answer.switched += 1;
+      } catch {
+        answer.kept_on.push(d.name);
+      }
+    });
+    return answer;
+  }
+
   function toggle(data, query, body) {
     if (body.state !== 'ON' && body.state !== 'OFF') throw fail(422, 'state must be ON or OFF');
     const minute = clockMinute();
@@ -1488,6 +1504,8 @@ const Api = (() => {
         return zones(data);
       case 'GET api/devices.php':
         return devices(data, query);
+      case 'POST api/devices/room-off.php':
+        return roomOff(data, query);
       case 'POST api/devices/toggle.php':
         return toggle(data, query, body ?? {});
       case 'GET api/occupancy.php':

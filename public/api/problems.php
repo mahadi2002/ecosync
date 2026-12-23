@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 // "Report a problem" (CR-002). Writes need the CSRF token.
 //   A User:      GET   their own reports, newest first, with any reply.
-//                GET   ?view=news: {unread}, how many were answered since the User last looked.
 //                PATCH {read: true}: the User has seen the answers.
 //                POST  {subject (1-120), message (1-2000)}: a new report. At most 5 an hour; not the demo account.
 //   A manager:   GET   ?status=OPEN|RESOLVED|ALL: the reports they handle (the Super Admin: all; an Admin: Users').
@@ -24,9 +23,6 @@ $pdo = Database::connection();
 $service = new ProblemReportService(new ProblemReportRepository($pdo), new AccountEventRepository($pdo));
 $method = Request::method();
 
-if ($method === 'GET' && ($_GET['view'] ?? '') === 'news') {
-    Response::ok(['unread' => $service->countUnread($user)]);
-}
 if ($method === 'GET') {
     Response::ok($user->isAccountManager() ? $service->list($user, $_GET['status'] ?? null) : $service->mine($user));
 }

@@ -49,6 +49,38 @@ class DeviceStateRepository
     }
 
     /**
+     * The same as placeAccess, for a room. Null when the room does not exist.
+     *
+     * @return array{created_by: ?int, is_default: bool}|null
+     */
+    public function zoneAccess(int $zoneId): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT st.created_by, z.site_id = ' . SiteRepository::DEFAULT_SITE_SQL . ' AS is_default
+             FROM zones z JOIN sites st ON st.id = z.site_id WHERE z.id = ?'
+        );
+        $stmt->execute([$zoneId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return is_array($row) ? [
+            'created_by' => $row['created_by'] === null ? null : (int) $row['created_by'],
+            'is_default' => (int) $row['is_default'] === 1,
+        ] : null;
+    }
+
+    /** @return list<array{id: int, name: string, safety_critical: bool}> the room's devices that are not OFF */
+    public function onInZone(int $zoneId): array
+    {
+        $stmt = $this->pdo->prepare("SELECT id, name, safety_critical FROM devices WHERE zone_id = ? AND state <> 'OFF' ORDER BY id");
+        $stmt->execute([$zoneId]);
+        return array_map(static fn (array $r): array => [
+            'id' => (int) $r['id'],
+            'name' => (string) $r['name'],
+            'safety_critical' => (int) $r['safety_critical'] === 1,
+        ], $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /**
      * Moves the device from $from to $to and logs it, in one transaction.
      * False if the state was not $from any more (a click in another tab or a rule got there first),
      * or if the device is safety-critical and $mayStopSafetyCritical is false while $to is not ON.

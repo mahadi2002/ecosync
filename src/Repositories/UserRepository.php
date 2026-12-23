@@ -10,7 +10,7 @@ use PDOException;
 
 class UserRepository
 {
-    private const COLUMNS = 'id, full_name, email, password_hash, role, status, created_at, last_login_at, username, email_verified_at';
+    private const COLUMNS = 'id, full_name, email, password_hash, role, status, created_at, last_login_at, username, email_verified_at, monthly_budget_bdt';
 
     public function __construct(private readonly PDO $pdo)
     {
@@ -158,5 +158,10 @@ class UserRepository
         $stmt = $this->pdo->prepare('UPDATE users SET password_hash = ? WHERE email = ?');
         $stmt->execute([$passwordHash, $email]);
         return $stmt->rowCount() === 1;
+    }
+
+    public function setMonthlyBudget(int $id, ?int $bdt): void
+    {
+        $this->pdo->prepare('UPDATE users SET monthly_budget_bdt = ? WHERE id = ?')->execute([$bdt, $id]);
     }
 }
