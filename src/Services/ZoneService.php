@@ -93,7 +93,7 @@ final class ZoneService
     {
         $existing = $this->zones->findById($id);
         if ($existing === null) {
-            throw new NotFoundException('Zone not found.');
+            throw new NotFoundException('Room not found.');
         }
         $this->requireSiteAccess((int) $existing['site_id'], $actor, false);
 
@@ -131,7 +131,7 @@ final class ZoneService
     {
         $existing = $this->zones->findById($id);
         if ($existing === null) {
-            throw new NotFoundException('Zone not found.');
+            throw new NotFoundException('Room not found.');
         }
         $this->requireSiteAccess((int) $existing['site_id'], $actor, true);
 
@@ -240,8 +240,8 @@ final class ZoneService
         }
         if (!SiteService::canManage($actor, $createdBy)) {
             throw new ForbiddenException($deleting
-                ? 'Only the owner of this Space can delete its rooms.'
-                : 'Only the owner of this Space can change its rooms.');
+                ? 'Only the owner of this place can delete its rooms.'
+                : 'Only the owner of this place can change its rooms.');
         }
     }
 
@@ -272,7 +272,7 @@ final class ZoneService
         $type = strtoupper(trim(TextInput::get($input, 'type')));
         if (!in_array($type, self::ALLOWED_TYPES, true)) {
             throw new ValidationException(
-                'Invalid zone type. Allowed: ' . implode(', ', self::ALLOWED_TYPES) . '.'
+                'Invalid room type. Allowed: ' . implode(', ', self::ALLOWED_TYPES) . '.'
             );
         }
 

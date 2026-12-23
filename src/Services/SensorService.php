@@ -163,7 +163,7 @@ final class SensorService
         }
 
         if (($input['zone'] ?? null) !== $sensor['target']) {
-            throw new UnauthorizedException('This key is not for that zone');
+            throw new UnauthorizedException('This key is not for that room');
         }
         $climate = self::climateValues($input);
         $hasOccupied = array_key_exists('occupied', $input);

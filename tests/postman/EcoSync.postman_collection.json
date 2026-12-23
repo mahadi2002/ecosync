@@ -2223,7 +2223,7 @@
                   "    const b = pm.response.json();",
                   "    pm.expect(b.ok).to.eql(false);",
                   "    pm.expect(b.error).to.be.a('string').and.not.empty;",
-                  "    pm.expect(b.error).to.include(\"Invalid zone type\");",
+                  "    pm.expect(b.error).to.include(\"Invalid room type\");",
                   "});"
                 ]
               }
