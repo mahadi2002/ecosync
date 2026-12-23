@@ -21,16 +21,27 @@ AlertService::assertMayAccess($user);
 $pdo = Database::connection();
 $service = new AlertService(new AlertRepository($pdo, SpaceScope::of($user, $pdo))); // CR-002: the user's own Spaces
 
+// GET                 the alerts, newest first: ?limit=50, ?unread=1
+// GET ?view=groups    grouped by kind and room: ?unread=1, ?type=, ?limit=20, ?offset=0
+// GET ?view=group     the alerts of one group: ?type=, ?zone_id= (left out: no room), ?before= an alert id
+// POST                marks read: {"ids": [1, 2]}, {"group": {"type", "zone_id", "latest_id"}} or {"all": true}
 if (Request::method() === 'GET') {
-    $limit = 50;
-    if (isset($_GET['limit'])) {
-        $limit = filter_var($_GET['limit'], FILTER_VALIDATE_INT);
-        if ($limit === false) {
-            throw new ValidationException('limit must be a whole number');
+    $number = static function (string $key, ?int $default): ?int {
+        if (!isset($_GET[$key])) {
+            return $default;
         }
-    }
+        $value = filter_var($_GET[$key], FILTER_VALIDATE_INT);
+        return $value !== false ? $value : throw new ValidationException("$key must be a whole number");
+    };
     $unreadOnly = ($_GET['unread'] ?? '') === '1';
-    Response::ok($service->list($limit, $unreadOnly, $user));
+    $view = $_GET['view'] ?? '';
+    if ($view === 'groups') {
+        Response::ok($service->groups($unreadOnly, $_GET['type'] ?? null, $number('limit', 20) ?? 20, $number('offset', 0) ?? 0));
+    }
+    $group = $view === 'group'
+        ? ['type' => $_GET['type'] ?? null, 'zone_id' => $number('zone_id', null), 'before' => $number('before', null)]
+        : null;
+    Response::ok($service->list($number('limit', 50) ?? 50, $unreadOnly, $user, $group));
 }
 
 // The demo account watches the building; it must not hide alerts from its owner (P50).
@@ -38,14 +49,17 @@ if (DemoAccountService::isDemo($user)) {
     throw new ForbiddenException('The demo account cannot mark alerts as read');
 }
 
-// POST marks alerts read: {"ids": [1, 2]} or {"all": true}.
 Guard::requireCsrf();
 $input = Request::json();
+if (is_array($input['group'] ?? null)) {
+    $group = $input['group'];
+    Response::ok(['marked' => $service->markGroupRead($group['type'] ?? null, $group['zone_id'] ?? null, $group['latest_id'] ?? null, $user)]);
+}
 if (($input['all'] ?? false) === true) {
     $ids = null;
 } elseif (isset($input['ids']) && is_array($input['ids']) && array_is_list($input['ids'])) {
     $ids = $input['ids'];
 } else {
-    throw new ValidationException('Send {"ids": [1, 2]} or {"all": true}');
+    throw new ValidationException('Send {"ids": [1, 2]}, {"group": {...}} or {"all": true}');
 }
 Response::ok(['marked' => $service->markRead($ids, $user)]);
