@@ -151,6 +151,40 @@ final class SavingsCalculatorTest extends DatabaseTestCase
         self::assertSame($split, $calculator->history()['latest']['by_rule'], 'stored and read back the same');
     }
 
+    /** CALC-13: the comparison says how many devices the day has readings for, counted, not a fixed text. */
+    public function testTheComparisonSaysHowManyDevicesItsDayCounts(): void
+    {
+        $pdo = $this->pdo();
+        $calculator = $this->calculator(new NoRules());
+        $total = (int) $pdo->query('SELECT COUNT(*) FROM devices d JOIN zones z ON z.id = d.zone_id WHERE z.site_id = 1')->fetchColumn();
+        $expected = [];
+        foreach ($calculator->scenarioDays() as $day) {
+            $named = [];
+            foreach (file(dirname(__DIR__, 2) . '/scenarios/' . $day['file'], FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+                $cells = explode(',', $line);
+                if ($cells[1] === 'reading') {
+                    $named[$cells[2]] = $pdo->quote($cells[2]);
+                }
+            }
+            $known = (int) $pdo->query('SELECT COUNT(*) FROM devices d JOIN zones z ON z.id = d.zone_id WHERE z.site_id = 1 AND d.name IN (' . implode(',', $named) . ')')->fetchColumn();
+            $expected[$day['name']] = ['devices' => $known, 'total' => $total];
+            self::assertSame($expected[$day['name']], $day['coverage'], $day['name']);
+        }
+        self::assertGreaterThan($expected['UIU holiday']['devices'], $expected['UIU weekday']['devices']);
+
+        self::assertSame($expected['UIU weekday'], $calculator->run()['coverage']);
+        self::assertSame($expected['UIU holiday'], $calculator->whatIf('uiu-holiday.csv')['coverage']);
+        $history = $calculator->history();
+        self::assertSame($expected['UIU weekday'], $history['latest']['coverage']);
+        self::assertSame(['name' => 'UIU weekday', 'coverage' => $expected['UIU weekday']], $history['day']);
+
+        $counted = $pdo->prepare('DELETE FROM devices WHERE name = ?');
+        $pdo->beginTransaction();
+        $counted->execute(['AC-301']);
+        self::assertSame($expected['UIU weekday']['devices'] - 1, $calculator->coverage('uiu-weekday.csv')['devices'], 'a removed device is not counted');
+        $pdo->rollBack();
+    }
+
     public function testARunStoredBeforeTheSplitHasNoSplit(): void
     {
         $pdo = $this->pdo();

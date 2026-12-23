@@ -110,6 +110,26 @@ class SimulationRepository
             $this->pdo->query('SELECT id, name, csv_path FROM scenarios ORDER BY id')->fetchAll());
     }
 
+    /**
+     * How many of the default site's devices have one of these names, and how many it has in all (CALC-13).
+     *
+     * @param list<string> $names
+     * @return array{devices: int, total: int}
+     */
+    public function devicesNamed(array $names): array
+    {
+        $total = (int) $this->pdo->query('SELECT COUNT(*) FROM devices d JOIN zones z ON z.id = d.zone_id WHERE z.site_id = ' . self::SITE)->fetchColumn();
+        if ($names === []) {
+            return ['devices' => 0, 'total' => $total];
+        }
+        $stmt = $this->pdo->prepare(
+            'SELECT COUNT(*) FROM devices d JOIN zones z ON z.id = d.zone_id
+             WHERE z.site_id = ' . self::SITE . ' AND d.name IN (' . implode(',', array_fill(0, count($names), '?')) . ')'
+        );
+        $stmt->execute($names);
+        return ['devices' => (int) $stmt->fetchColumn(), 'total' => $total];
+    }
+
     public function scenarioExists(int $id): bool
     {
         $stmt = $this->pdo->prepare('SELECT 1 FROM scenarios WHERE id = ?');

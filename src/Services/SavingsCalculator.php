@@ -11,6 +11,7 @@ use App\Repositories\SimulationRepository;
 use App\Simulation\EnergyIntegrator;
 use App\Simulation\NoRules;
 use App\Simulation\RuleRunner;
+use App\Simulation\ScenarioException;
 use App\Simulation\ScenarioLoader;
 use App\Simulation\ScenarioRow;
 use App\Simulation\SimulationEngine;
@@ -132,6 +133,7 @@ final class SavingsCalculator
                 'step_minutes' => self::STEP_MINUTES,
                 'automation_available' => $this->automationAvailable(),
                 'rule_decisions' => $this->automatedRunner->decisions(),
+                'coverage' => $this->coverage($this->simulation->scenarioAndTime()['csv_path'] ?? null),
                 'created_at' => $stored === null ? null : $stored['created_at'],
             ];
         } finally {
@@ -139,14 +141,61 @@ final class SavingsCalculator
         }
     }
 
-    /** @return array{automation_available: bool, latest: array<string, mixed>|null, runs: list<array<string, mixed>>} */
+    /**
+     * How many of the building's devices a scenario day has readings for (CALC-13): only those are counted in a
+     * comparison, the others draw nothing in it.
+     *
+     * @return array{devices: int, total: int}|null null without a scenario or when its file cannot be read
+     */
+    public function coverage(?string $file): ?array
+    {
+        if ($file === null) {
+            return null;
+        }
+        try {
+            $rows = $this->loader->load($file);
+        } catch (ScenarioException) {
+            return null;
+        }
+        $names = [];
+        foreach ($rows as $row) {
+            if ($row->type === ScenarioRow::READING) {
+                $names[$row->target] = $row->target;
+            }
+        }
+        return $this->simulation->devicesNamed(array_values($names));
+    }
+
+    /**
+     * The registered scenario days with their coverage, for the Planner.
+     *
+     * @return list<array{id: int, name: string, file: string, coverage: array{devices: int, total: int}|null}>
+     */
+    public function scenarioDays(): array
+    {
+        return array_map(fn (array $s): array => $s + ['coverage' => $this->coverage($s['file'])], $this->simulation->scenarios());
+    }
+
+    /**
+     * 'day' is the scenario the next run would replay.
+     *
+     * @return array{automation_available: bool, latest: array<string, mixed>|null, runs: list<array<string, mixed>>,
+     *               day: array{name: string, coverage: array{devices: int, total: int}|null}|null}
+     */
     public function history(int $limit = 10): array
     {
         $runs = array_map(self::runRow(...), $this->savings->recentRuns($limit));
+        $files = array_column($this->simulation->scenarios(), null, 'id');
+        if ($runs !== []) {
+            $runs[0]['coverage'] = $this->coverage($files[$runs[0]['scenario']['id']]['file'] ?? null);
+        }
+        $file = $this->simulation->scenarioAndTime()['csv_path'] ?? null;
+        $day = $file === null ? null : $this->simulation->scenarioByFile($file);
         return [
             'automation_available' => $this->automationAvailable(),
             'latest' => $runs[0] ?? null,
             'runs' => $runs,
+            'day' => $day === null ? null : ['name' => $day['name'], 'coverage' => $this->coverage($file)],
         ];
     }
 
@@ -292,7 +341,8 @@ final class SavingsCalculator
      * the real tables are not touched, as in run().
      *
      * @return array{baseline_kwh: float, automated_kwh: float, saved_kwh: float, kg: float, bdt: float,
-     *               by_rule: array<string, mixed>, scenario: array{id: int, name: string, file: string}}
+     *               by_rule: array<string, mixed>, scenario: array{id: int, name: string, file: string},
+     *               coverage: array{devices: int, total: int}|null}
      * @throws ValidationException 400 for a file that is not a registered scenario
      * @throws ConflictException 409 while the simulation plays or another run is going
      */
@@ -337,6 +387,7 @@ final class SavingsCalculator
                 $replays['automated_kg'],
             ),
             'scenario' => $scenario,
+            'coverage' => $this->coverage($scenario['file']),
         ];
     }
 
