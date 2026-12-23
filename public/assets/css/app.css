@@ -95,17 +95,17 @@ button.danger { background: transparent; border-color: var(--high); color: var(-
 button.danger:hover { background: var(--high-soft); border-color: var(--high); color: var(--high); }
 button:disabled { opacity: .55; cursor: default; }
 /* The button that saves or sends a form carries the brand's bolt; it turns once when pointed at. */
-button[type="submit"]:not(.secondary) { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding-left: 8px; }
-button[type="submit"]:not(.secondary)::before {
+button[type="submit"]:not(.secondary, .danger) { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding-left: 8px; }
+button[type="submit"]:not(.secondary, .danger)::before {
   content: ""; flex: none; width: 26px; height: 26px; margin-block: -2px; /* the bolt never makes the button taller */ border-radius: 50%; transition: transform .5s cubic-bezier(.23, 1, .32, 1);
   background: var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2318181B'%3E%3Cpath d='M13.500 2 5 13.500h5.500L9.500 22 19 9.500h-6z'/%3E%3C/svg%3E") center / 15px no-repeat;
 }
 /* ... and current runs along its edge while it is pointed at or in focus. */
-button[type="submit"]:not(.secondary) { position: relative; overflow: hidden; }
-button[type="submit"]:not(.secondary)::after { content: ""; position: absolute; left: 0; bottom: 0; width: 40%; height: 3px; border-radius: 3px; background: var(--primary); transform: translateX(-100%); }
-button[type="submit"]:not(.secondary):is(:hover, :focus-visible)::after { animation: button-run 1.2s linear infinite; }
+button[type="submit"]:not(.secondary, .danger) { position: relative; overflow: hidden; }
+button[type="submit"]:not(.secondary, .danger)::after { content: ""; position: absolute; left: 0; bottom: 0; width: 40%; height: 3px; border-radius: 3px; background: var(--primary); transform: translateX(-100%); }
+button[type="submit"]:not(.secondary, .danger):is(:hover, :focus-visible)::after { animation: button-run 1.2s linear infinite; }
 @keyframes button-run { to { transform: translateX(260%); } }
-@media (hover: hover) { button[type="submit"]:not(.secondary):hover::before { transform: rotate(360deg); } }
+@media (hover: hover) { button[type="submit"]:not(.secondary, .danger):hover::before { transform: rotate(360deg); } }
 
 /* Forms */
 label { display: block; margin: 16px 0 4px; font-weight: 600; }
@@ -1183,3 +1183,19 @@ a.who:hover { text-decoration: underline; text-decoration-color: var(--primary);
 .auth.auth-plain { --strip-h: 0px; }
 .auth-plain .auth-layout { grid-template-columns: minmax(0, 420px); justify-content: center; }
 .auth-plain #done h1:focus { outline: none; }
+
+/* Account panel: one account per row without sideways scrolling, one card per account on a phone. */
+.message.sticky { position: sticky; top: 76px; z-index: 5; }
+.nowrap { white-space: nowrap; }
+.account-who { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.account-who .muted { font-size: .875rem; }
+table.accounts th, table.accounts td { padding: 12px 10px; }
+@media (min-width: 901px) and (max-width: 1099px) { table.accounts .row-actions { flex-wrap: wrap; } }
+@media (max-width: 900px) {
+  table.accounts, table.accounts tbody, table.accounts tr { display: block; }
+  table.accounts thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.accounts tr { padding: 10px 4px; border-bottom: 1px solid var(--border); }
+  table.accounts td, table.accounts td:has(> .row-actions) { display: grid; grid-template-columns: 7rem minmax(0, 1fr); align-items: baseline; justify-items: start; width: auto; padding: 4px 10px; border: 0; white-space: normal; }
+  table.accounts td::before { content: attr(data-label); color: var(--text-2); font-size: .8125rem; }
+  table.accounts td:has(> .row-actions:empty) { display: none; }
+}
