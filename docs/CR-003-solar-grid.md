@@ -43,10 +43,11 @@ not decide anything minute by minute, and export, the battery's timing and the p
 | 2 | surplus charges the battery, up to its free room and 0.5C (a 15 kWh battery takes or gives 7.5 kW) |
 | 3 | surplus still left is exported if the place exports (default), else curtailed |
 | 4 | in the peak hours only, the battery covers what solar does not, down to its 10% reserve |
-| 5 | the grid supplies the rest |
+| 5 | in the 4 hours before the peak, the grid tops up what the sun has not filled, spread evenly so the battery is full when the peak starts; only where the peak price is higher |
+| 6 | the grid supplies the rest |
 
 Charging keeps 95% of what goes in (round-trip losses). The battery starts each day at its reserve.
-Every row satisfies solar = used + charged + exported + curtailed and load = solar used + battery + grid;
+Every row satisfies solar = used + stored + exported + curtailed and load + top-up = solar used + battery + grid;
 the unit and integration tests check both on every minute of a simulated day.
 
 ### Records (`site_energy_minutes`, migration 019)
@@ -97,11 +98,14 @@ Reported time-of-use rates (peak around BDT 12 to 14) vary by date and consumer 
 
 ## Limits, stated plainly
 
+- **The top-up saves money, not energy.** The battery loses 5% of what it takes in, so a bought kWh is worth it only
+  because the peak price is higher (BDT 12 against 8 in the default settings). It counts as grid power, never as
+  solar: "covered without the grid" leaves it out. The monthly report's battery stores solar only.
 - **The savings comparison (30.99 kWh on the weekday) does not include CR-003.** Its replays run
   without the energy view, so the two new rules never act there and the device-energy comparison is
   unchanged; the solar and grid results are reported by the Energy flow instead.
 - Solar is estimated from size and sunlight; inverter readings are not yet used in the minute flow.
-- One battery strategy ("save it for the peak"); no forecast-based charging from the grid.
+- One battery strategy ("full for the peak"); the top-up looks at the clock, not at a sun forecast.
 - Flexible loads are EV chargers only; water pumps and heaters could be added the same way.
 - A place's peak limit is a number set by its owner, not a demand charge from a tariff.
 
