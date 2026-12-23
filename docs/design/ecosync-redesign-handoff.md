@@ -17,10 +17,6 @@ Everything here comes from reading the live site and demo at https://ecosync.mah
 | `ecosync-roadmap-mockup.html` | Roadmap and project status page (old look). |
 | `ecosync-redesign-mockup.dc-source.html` | Design-canvas source of the old landing page, showing where screenshots go. |
 
-Online versions (open in a browser signed in to Masud's Claude account):
-- Mockup: https://claude.ai/artifact/BguiQixCF4Qnjou8QpTP35
-- Full research and ranked plan (Claude Doc): https://claude.ai/artifact/WUSUwipqftFs4oZuC4UxfG
-
 ## Ground rules for the update
 
 - Do not invent numbers. Every figure in the mockup comes from the demo's Reports page. Anything in `[square brackets]` is a placeholder the team must fill with a real value.
