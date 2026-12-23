@@ -297,7 +297,8 @@ final class AfterHoursService
             || array_diff($days, WorkingHours::DAYS) !== [] || count(array_filter($days, 'is_string')) !== count($days)) {
             throw new ValidationException('Choose at least one working day: MON, TUE, WED, THU, FRI, SAT or SUN.');
         }
-        $grace = $input['grace_minutes'] ?? WorkingHours::DEFAULT_GRACE_MINUTES;
+        // Left out means the usual wait; an empty box (null) is a mistake, not a choice.
+        $grace = array_key_exists('grace_minutes', $input) ? $input['grace_minutes'] : WorkingHours::DEFAULT_GRACE_MINUTES;
         if (!is_int($grace) || $grace < 0 || $grace > WorkingHours::MAX_GRACE_MINUTES) {
             throw new ValidationException('The wait must be a whole number of minutes from 0 to 1440 (0: never switch off).');
         }

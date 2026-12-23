@@ -296,6 +296,7 @@ final class AfterHoursServiceTest extends DatabaseTestCase
             [['work_start' => '08:00', 'work_end' => '17:00', 'work_days' => ['FUNDAY']], 'Choose at least one working day'],
             [['work_start' => '08:00', 'work_end' => '17:00', 'work_days' => ['MON'], 'grace_minutes' => 1441], 'from 0 to 1440'],
             [['work_start' => '08:00', 'work_end' => '17:00', 'work_days' => ['MON'], 'grace_minutes' => '30'], 'from 0 to 1440'],
+            [['work_start' => '08:00', 'work_end' => '17:00', 'work_days' => ['MON'], 'grace_minutes' => null], 'from 0 to 1440'],
         ] as [$body, $message]) {
             try {
                 $this->service()->saveSiteHours(1, $body, $this->superAdmin);
