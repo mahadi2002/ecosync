@@ -48,6 +48,13 @@ const Api = (() => {
     } catch {
       throw Object.assign(new Error('Cannot reach the server. Try again.'), { status: 0 });
     }
+    // One browser holds one sign-in for all its windows. If another account signed in in a second window, this
+    // answer is about that account: open the page again for it and never show its data under the old name.
+    const account = response.headers.get('X-Account');
+    if (signedInAs !== null && account !== null && Number(account) !== signedInAs) {
+      reopen();
+      return new Promise(() => {});
+    }
     if (!result.ok) {
       if (response.status === 401 && result.error === 'Please sign in') {
         csrfToken = null; // the next try asks for the new session's token
@@ -102,12 +109,35 @@ const Api = (() => {
   const isAccountManager = (user) => user.role === 'SUPER_ADMIN' || user.role === 'ADMIN';
   const onUsersPage = () => /(^|\/)(users|account)(\.html)?$/.test(window.location.pathname);
 
+  const CHANGED_KEY = 'ecosync-account-changed';
   let signedInAs = null;
+  let reopening = false;
+  function reopen() {
+    if (reopening) return;
+    reopening = true;
+    try { sessionStorage.setItem(CHANGED_KEY, '1'); } catch { /* storage blocked: no notice, still the right page */ }
+    window.location.reload();
+  }
+
+  // After reopen(): say why the page changed, and how to use two accounts at once.
+  function sayAccountChanged(user) {
+    try {
+      if (sessionStorage.getItem(CHANGED_KEY) === null) return;
+      sessionStorage.removeItem(CHANGED_KEY);
+    } catch { return; }
+    const note = document.createElement('p');
+    note.id = 'account-changed';
+    note.className = 'report-news';
+    note.setAttribute('role', 'status');
+    note.textContent = `This browser is now signed in as ${user.full_name} (${user.email}), from another window. To use two accounts at the same time, open the second one in a private window.`;
+    document.querySelector('main')?.prepend(note);
+  }
+
   async function checkSameUser() {
     if (document.visibilityState !== 'visible') return;
     try {
       const { user } = await session();
-      if (user && user.id !== signedInAs) window.location.reload();
+      if (user && user.id !== signedInAs) reopen();
     } catch { /* offline: the next call says so */ }
   }
 
@@ -131,6 +161,8 @@ const Api = (() => {
     if (signedInAs === null) {
       signedInAs = user.id;
       document.addEventListener('visibilitychange', checkSameUser);
+      window.addEventListener('pageshow', (event) => { if (event.persisted) checkSameUser(); }); // the Back button
+      sayAccountChanged(user);
     }
     const who = document.querySelector('.topbar .who');
     if (who) who.title = `My account: signed in as ${user.email}`;
