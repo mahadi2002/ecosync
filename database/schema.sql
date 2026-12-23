@@ -4,7 +4,7 @@
 --
 -- An existing database keeps its data with the files in migrations/ instead:
 -- 001 login_attempts, 002 external_cache.last_attempt_at, 003 Sprint 3 tables, 004 savings_runs.by_rule,
--- and so on up to 016 room temperature, CO2 and PM2.5 with comfort rules (SCRUM-123).
+-- and so on, one file per change. This file already includes all of them.
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
