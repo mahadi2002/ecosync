@@ -8,7 +8,7 @@
 
   function render() {
     rows.replaceChildren();
-    const schedules = Schedules.all();
+    const schedules = Schedules.all().filter((s) => Floors.includes(s.zone));
     if (schedules.length === 0) {
       const tr = el('tr');
       const td = cell('No schedules yet.');
@@ -50,5 +50,6 @@
     load();
   }
 
+  document.addEventListener('ecosync:floor', render);
   load();
 })();

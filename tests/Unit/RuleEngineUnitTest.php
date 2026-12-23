@@ -343,11 +343,10 @@ final class RuleEngineUnitTest extends TestCase
     public function testLightsGoOffOnlyInZonesEmptyForAtLeastTheGrace(): void
     {
         $this->rules->rules = [self::rule(3, 'ZONE_EMPTY', 'LIGHTS_OFF', 3, 30)];
-        $this->rules->zoneIds = [1, 2, 3];
         $this->rules->emptySince = [
             1 => '2026-12-21 09:30:00', // exactly 30 minutes: the grace is met
             2 => '2026-12-21 09:30:01', // 29 minutes 59 seconds: not yet
-            3 => null,                   // occupied, or no occupancy rows at all
+            // zone 3 is occupied, or has no occupancy rows at all: left out
         ];
         $this->rules->deviceRows = [
             self::device(1, 'LIGHTING', 'ON', 1),
@@ -367,7 +366,6 @@ final class RuleEngineUnitTest extends TestCase
     public function testEmptyZoneWithNoOccupancyRowsKeepsItsLights(): void
     {
         $this->rules->rules = [self::rule(3, 'ZONE_EMPTY', 'LIGHTS_OFF', 3, 30)];
-        $this->rules->zoneIds = [1, 2];
         $this->rules->emptySince = [];
         $this->rules->deviceRows = [self::device(1, 'LIGHTING', 'ON', 1), self::device(2, 'LIGHTING', 'ON', 2)];
 
@@ -378,7 +376,6 @@ final class RuleEngineUnitTest extends TestCase
     public function testZoneEmptyRuleReadsNoCarbonOrSolarData(): void
     {
         $this->rules->rules = [self::rule(3, 'ZONE_EMPTY', 'LIGHTS_OFF', 3, 0)];
-        $this->rules->zoneIds = [1];
         $this->rules->emptySince = [1 => self::NOW];
         $this->rules->deviceRows = [self::device(1, 'LIGHTING', 'ON', 1)];
 
@@ -610,8 +607,6 @@ final class FakeRules extends RuleEngineRepository
     public array $rules = [];
     /** @var list<array<string, mixed>> */
     public array $deviceRows = [];
-    /** @var list<int> */
-    public array $zoneIds = [];
     /** @var array<int, string> zone id => since when the zone has been empty; missing means occupied or no rows */
     public array $emptySince = [];
 
@@ -630,14 +625,9 @@ final class FakeRules extends RuleEngineRepository
         return $this->deviceRows;
     }
 
-    public function zoneIds(): array
+    public function emptySince(string $simTime): array
     {
-        return $this->zoneIds;
-    }
-
-    public function emptySince(int $zoneId, string $simTime): ?string
-    {
-        return $this->emptySince[$zoneId] ?? null;
+        return $this->emptySince;
     }
 
     public function lastSetpointSource(int $deviceId): ?string

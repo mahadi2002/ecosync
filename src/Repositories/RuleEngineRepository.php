@@ -55,6 +55,8 @@ class RuleEngineRepository
      * run by the UIU account, so they act on the UIU Space (the default site) only. Other Spaces are automated by
      * their own schedules, after-hours hours and comfort settings.
      *
+     * Only the categories a rule can act on (RuleEngine::intents): PAUSED and THROTTLED are EV charger states.
+     *
      * @return list<array<string, mixed>>
      */
     public function devices(): array
@@ -62,17 +64,10 @@ class RuleEngineRepository
         return $this->pdo->query(
             'SELECT d.id, d.zone_id, d.name, d.category, d.setpoint_c, d.safety_critical, d.state, d.override_until
              FROM devices d JOIN zones z ON z.id = d.zone_id
-             WHERE z.site_id = ' . SiteRepository::DEFAULT_SITE_SQL . '
-             ORDER BY d.id'
+             WHERE z.site_id = ' . SiteRepository::DEFAULT_SITE_SQL . "
+               AND d.category IN ('LIGHTING', 'HVAC', 'EV_CHARGER')
+             ORDER BY d.id"
         )->fetchAll();
-    }
-
-    /** @return list<int> the UIU Space's zones (CR-002, see devices()) */
-    public function zoneIds(): array
-    {
-        return array_map('intval', $this->pdo->query(
-            'SELECT id FROM zones WHERE site_id = ' . SiteRepository::DEFAULT_SITE_SQL . ' ORDER BY id'
-        )->fetchAll(PDO::FETCH_COLUMN));
     }
 
     /**
@@ -121,29 +116,33 @@ class RuleEngineRepository
     }
 
     /**
-     * Since when the zone has been empty at $simTime, or null when it is occupied or has no
-     * occupancy rows yet. The latest row at or before $simTime decides; the empty spell
-     * starts at the first "empty" row after the last "occupied" row.
+     * Since when each empty zone of the UIU Space has been empty at $simTime, by zone id. A zone that
+     * is occupied or has no occupancy rows yet is left out. The latest row at or before $simTime
+     * decides; the empty spell starts at the first "empty" row after the last "occupied" row.
+     * One query for the whole building: two per room took most of a tick at 120 rooms.
+     *
+     * @return array<int, string>
      */
-    public function emptySince(int $zoneId, string $simTime): ?string
+    public function emptySince(string $simTime): array
     {
-        $latest = $this->pdo->prepare(
-            'SELECT occupied FROM occupancy_log WHERE zone_id = ? AND sim_time <= ?
-             ORDER BY sim_time DESC, id DESC LIMIT 1'
+        $stmt = $this->pdo->prepare(
+            'SELECT z.id, (SELECT MIN(e.sim_time) FROM occupancy_log e
+                           WHERE e.zone_id = z.id AND e.occupied = 0 AND e.sim_time <= ?
+                             AND e.sim_time > COALESCE((SELECT MAX(b.sim_time) FROM occupancy_log b
+                                 WHERE b.zone_id = z.id AND b.occupied = 1 AND b.sim_time <= ?), \'1000-01-01\')) AS since
+             FROM zones z
+             WHERE (SELECT o.occupied FROM occupancy_log o WHERE o.zone_id = z.id AND o.sim_time <= ?
+                    ORDER BY o.sim_time DESC, o.id DESC LIMIT 1) = 0
+               AND z.site_id = ' . SiteRepository::DEFAULT_SITE_SQL . '
+             ORDER BY z.id'
         );
-        $latest->execute([$zoneId, $simTime]);
-        $row = $latest->fetch();
-        if ($row === false || (int) $row['occupied'] !== 0) {
-            return null;
+        $stmt->execute([$simTime, $simTime, $simTime]);
+        $since = [];
+        foreach ($stmt->fetchAll() as $row) {
+            if ($row['since'] !== null) {
+                $since[(int) $row['id']] = (string) $row['since'];
+            }
         }
-        $since = $this->pdo->prepare(
-            'SELECT MIN(sim_time) FROM occupancy_log
-             WHERE zone_id = ? AND occupied = 0 AND sim_time <= ?
-               AND sim_time > COALESCE((SELECT MAX(sim_time) FROM occupancy_log
-                                        WHERE zone_id = ? AND occupied = 1 AND sim_time <= ?), \'1000-01-01\')'
-        );
-        $since->execute([$zoneId, $simTime, $zoneId, $simTime]);
-        $value = $since->fetchColumn();
-        return $value === false || $value === null ? null : (string) $value;
+        return $since;
     }
 }

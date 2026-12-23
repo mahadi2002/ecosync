@@ -66,7 +66,9 @@
   (async () => {
     try {
       const data = await Api.get('api/comfort.php');
-      rows.replaceChildren(...data.zones.map(row));
+      const draw = () => rows.replaceChildren(...data.zones.filter((z) => Floors.includes(z.name)).map(row));
+      draw();
+      document.addEventListener('ecosync:floor', draw); // the floor picker (floors.js)
       section.hidden = false;
     } catch {
       // No comfort API (older server, recorded demo): leave the section hidden.

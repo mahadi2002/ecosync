@@ -183,7 +183,7 @@ CREATE TABLE zones (
     unit_id          INT UNSIGNED NULL DEFAULT NULL,
     name             VARCHAR(100) NOT NULL,
     floor            VARCHAR(20)  NOT NULL,
-    type             ENUM('CLASSROOM', 'LAB', 'OFFICE', 'HOME_ROOM', 'EV_BAY') NOT NULL,
+    type             ENUM('CLASSROOM', 'LAB', 'OFFICE', 'HOME_ROOM', 'EV_BAY', 'COMMON') NOT NULL,
     description      TEXT NULL,
     occupied         TINYINT(1) NOT NULL DEFAULT 0,
     last_occupied_at DATETIME NULL DEFAULT NULL,
@@ -371,8 +371,8 @@ CREATE TABLE energy_readings (
     watts     DECIMAL(8,2) NOT NULL,
     sim_time  DATETIME NOT NULL,
     PRIMARY KEY (id),
-    KEY idx_readings_device_time (device_id, sim_time),
-    KEY idx_readings_time (sim_time),
+    KEY idx_readings_device_time (device_id, sim_time, watts),
+    KEY idx_readings_time (sim_time, device_id, watts),
     CONSTRAINT fk_readings_device FOREIGN KEY (device_id) REFERENCES devices (id)
         ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT chk_readings_watts CHECK (watts >= 0 AND watts <= 30000)

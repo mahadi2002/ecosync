@@ -158,11 +158,7 @@ final class RuleEngine implements RuleRunner
                 return $zones === [] ? null : $zones;
             case 'ZONE_EMPTY':
                 $zones = [];
-                foreach ($this->rules->zoneIds() as $zoneId) {
-                    $since = $this->rules->emptySince($zoneId, $context['now']);
-                    if ($since === null) {
-                        continue;
-                    }
+                foreach ($this->rules->emptySince($context['now']) as $zoneId => $since) {
                     $minutes = (strtotime($context['now']) - strtotime($since)) / 60;
                     if ($minutes >= $rule['grace_minutes']) {
                         $zones[] = $zoneId;

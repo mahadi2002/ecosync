@@ -209,13 +209,12 @@ class SimulationRepository
 
         $latest = [];
         $before = $this->pdo->prepare(
-            'SELECT r.device_id, r.watts FROM energy_readings r
-             WHERE r.sim_time >= ? AND r.sim_time < ?
-               AND r.id = (SELECT MAX(r2.id) FROM energy_readings r2 WHERE r2.device_id = r.device_id
-                           AND r2.sim_time = (SELECT MAX(r3.sim_time) FROM energy_readings r3
-                                              WHERE r3.device_id = r.device_id AND r3.sim_time >= ? AND r3.sim_time < ?))'
+            "SELECT d.id AS device_id, (SELECT r.watts FROM energy_readings r
+                 WHERE r.device_id = d.id AND r.sim_time >= ? AND r.sim_time < ?
+                 ORDER BY r.sim_time DESC, r.id DESC LIMIT 1) AS watts
+             FROM devices d WHERE d.state = 'ON' HAVING watts IS NOT NULL"
         );
-        $before->execute(["$day 00:00:00", $windowStart, "$day 00:00:00", $windowStart]);
+        $before->execute(["$day 00:00:00", $windowStart]);
         foreach ($before->fetchAll() as $row) {
             $latest[(int) $row['device_id']] = (float) $row['watts'];
         }

@@ -223,7 +223,7 @@ let refocusDevice = null;
 function renderZones(zones) {
   const active = document.activeElement?.dataset?.deviceId ?? refocusDevice;
   const scheduleButton = document.activeElement?.dataset?.scheduleDevice; // SCRUM-121's button, same idea
-  drawZones(zones);
+  drawZones(Floors.filter($('floors'), zones, () => renderZones(zones)));
   if (active !== null && active !== undefined) {
     document.querySelector(`#zones input[data-device-id="${active}"]`)?.focus();
     refocusDevice = null;
