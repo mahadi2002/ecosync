@@ -128,7 +128,9 @@ $('logout').addEventListener('click', async () => {
 });
 
 // CR-001: the public demo account signs in with one button, where the server has one.
-Api.get('api/auth/demo.php')
+// After the session call, never beside it: on a first visit each would start a session of its own, and the first
+// Sign in could fail with "Your form expired".
+Api.session().then(() => Api.get('api/auth/demo.php'))
   .then(({ available }) => { $('demo-block').hidden = !available; })
   .catch(() => {}); // no demo account here: the button stays hidden
 
