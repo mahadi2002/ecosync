@@ -267,4 +267,32 @@ final class SimulationEngineTest extends DatabaseTestCase
         $this->expectException(ValidationException::class);
         $this->engine()->reset(999);
     }
+
+    /** A replay is the same day again: a schedule's switch-off acts in every replay, not only in the first. */
+    public function testAResetDayPlaysTheSameWithSchedules(): void
+    {
+        $pdo = $this->pdo();
+        $id = (int) $pdo->query("SELECT id FROM devices WHERE name = 'Projector-301'")->fetchColumn();
+        $pdo->exec("UPDATE devices SET state = 'OFF' WHERE id = $id");
+        $pdo->exec("INSERT INTO device_schedules (device_id, days, on_at, off_at, enabled)
+                    VALUES ($id, 'MON,TUE,WED,THU,FRI,SAT,SUN', '01:00', '02:00', 1)
+                    ON DUPLICATE KEY UPDATE days = VALUES(days), on_at = VALUES(on_at), off_at = VALUES(off_at), enabled = 1, handled_until = NULL");
+        $play = function () use ($pdo, $id): array {
+            $engine = \App\Simulation\SimulationEngineFactory::create($pdo, false);
+            $engine->reset();
+            for ($i = 0; $i < 12; $i++) {
+                $engine->step(15);
+            }
+            return [
+                $pdo->query("SELECT COUNT(*) FROM energy_readings WHERE device_id = $id")->fetchColumn(),
+                $pdo->query("SELECT state FROM devices WHERE id = $id")->fetchColumn(),
+            ];
+        };
+
+        $first = $play();
+        self::assertSame('OFF', $first[1]);
+        self::assertGreaterThan(0, $first[0]);
+        self::assertSame($first, $play(), 'the second replay');
+        self::assertGreaterThan(0, (int) $pdo->query("SELECT COUNT(*) FROM device_state_log WHERE device_id = $id AND source = 'SCHEDULE'")->fetchColumn(), 'the history stays');
+    }
 }
