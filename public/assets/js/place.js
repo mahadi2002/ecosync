@@ -187,7 +187,25 @@ function total() {
   const watts = list.reduce((sum, row) => sum + row.rooms * kit(row.kind).watts, 0);
   $('builder-total').textContent = `${plural(list.length, 'floor')}, ${plural(rooms, 'room')}, ${plural(devices, 'device')}, ${(watts / 1000).toFixed(0)} kW if every room ran at once.`;
   $('builder-save').disabled = list.length === 0;
+  draw();
   $('kind-hint').textContent = kit($('room-kind').value).contents ? `Each room gets: ${kit($('room-kind').value).contents}.` : 'Rooms start with no devices.';
+}
+
+// The list as a small building, top floor first. A floor that did not change keeps its node, so only new ones move.
+const drawn = new WeakMap(); // table row => its floor
+function draw() {
+  $('tower').replaceChildren(...[...$('floor-rows').rows].map((row) => {
+    const value = (key) => row.querySelector(`[data-key="${key}"]`).value;
+    const rooms = clamp(value('rooms'), 0, data.limits.rooms_per_floor);
+    const key = `${rooms} ${value('kind')}`;
+    const old = drawn.get(row);
+    if (old?.dataset.key === key) return old;
+    const floor = el('div', `tower-floor ${value('kind')}`);
+    floor.dataset.key = key;
+    floor.append(...Array.from({ length: rooms }, () => el('i')));
+    drawn.set(row, floor);
+    return floor;
+  }).reverse());
 }
 
 $('fill').addEventListener('click', suggest);

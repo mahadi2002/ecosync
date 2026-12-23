@@ -131,40 +131,75 @@ input, select {
    EcoSync manages drawn around it, never under it: the sun in a corner and a strip of buildings along the
    bottom, whose height the page keeps free. Decorative (aria-hidden), in the theme's colours, transform and
    opacity only; it pauses in a hidden tab (motion.js). */
-.auth { --strip-h: clamp(110px, 15vw, 200px); display: block; position: relative; isolation: isolate; min-height: 100vh; padding: 64px 20px calc(var(--strip-h) + 16px); }
-.auth-layout { display: grid; min-height: calc(100vh - 80px - var(--strip-h)); align-content: center; justify-items: center; gap: 24px; }
-.auth main { margin: 0; }
+/* The whole page fits one screen: the spacing (--g) and the strip follow the screen's height. The page may
+   still scroll when somebody zooms in or the screen is tiny, so nothing is ever cut off (WCAG 1.4.10). */
+.auth { --strip-h: clamp(64px, min(15vw, 21vh), 200px); --g: clamp(6px, 1.7vh, 16px); display: grid; grid-template-rows: auto minmax(0, 1fr); place-items: stretch; position: relative; isolation: isolate; min-height: 100vh; min-height: 100dvh; padding: 0 20px calc(var(--strip-h) + var(--g)); }
+.auth .brand { margin: 14px 0 0; line-height: 40px; }
+.auth-layout { display: grid; align-content: center; justify-items: center; gap: calc(var(--g) * 1.5); }
+.auth main { margin: 0; padding: calc(var(--g) * 1.6) 28px; }
+/* Both forms lie in one grid cell, so the card is always as tall as the taller one: switching moves nothing. */
+.auth-panels { display: grid; }
+.auth-panels > [role="tabpanel"] { grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; }
+.auth-panels > [role="tabpanel"][hidden] { display: flex !important; visibility: hidden; }
+.auth-panels > [role="tabpanel"][hidden] > * { animation: none; }
+.auth-panels form { display: flex; flex: 1; flex-direction: column; }
+.auth-panels form button[type="submit"] { margin-top: calc(var(--g) * 1.5); }
+#panel-signin { justify-content: center; } /* the shorter form sits in the middle of the card */
+#panel-signin form { flex: none; }
+.auth-panels label { margin: var(--g) 0 4px; }
+.auth-panels .switch { margin: var(--g) 0 0; }
+/* A message floats over the page instead of making the card taller. */
+.auth .message { position: fixed; z-index: 10; top: 16px; left: 50%; width: max-content; max-width: min(420px, calc(100vw - 32px)); margin: 0; border: 1px solid var(--border-strong); box-shadow: var(--shadow); transform: translateX(-50%); animation: none; }
+/* The toggle's pill slides to the chosen form. */
+.auth-tabs { position: relative; margin-bottom: var(--g); }
+.auth-tabs::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 6px); border-radius: 999px; background: var(--surface); box-shadow: 0 1px 2px rgba(24, 24, 27, .08), 0 0 0 1px var(--border); transition: transform .32s var(--ease-out, ease-out); }
+[data-theme="dark"] .auth-tabs::before { background: var(--surface-3); box-shadow: 0 0 0 1px var(--border-strong); }
+.auth[data-mode="signup"] .auth-tabs::before { transform: translateX(calc(100% + 4px)); }
+.auth-tabs [role="tab"] { position: relative; }
+.auth .auth-tabs [role="tab"], .auth .auth-tabs [role="tab"]:hover { background: transparent; box-shadow: none; }
+/* The charge line: it fills as the form is completed, and sends a pulse along when the form is ready. */
+.auth-charge { position: relative; height: 4px; margin-bottom: var(--g); overflow: hidden; border-radius: 999px; background: var(--surface-3); }
+.auth-charge span { display: block; height: 100%; border-radius: inherit; background: var(--primary); transform: scaleX(0); transform-origin: 0 50%; transition: transform .45s var(--ease-out, ease-out); }
+.auth-charge.full::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 22%; background: linear-gradient(90deg, transparent, #fff, transparent); opacity: .9; animation: charge-run 1.8s linear infinite; }
+@keyframes charge-run { from { transform: translateX(-100%); } to { transform: translateX(480%); } }
 .auth-intro { max-width: 480px; text-align: center; }
 .auth-intro > * { animation: rise-in var(--dur-enter, .52s) var(--ease-out, ease-out) both; }
 .auth-intro > :nth-child(2) { animation-delay: 60ms; } .auth-intro > :nth-child(3) { animation-delay: 120ms; } .auth-intro > :nth-child(4) { animation-delay: 180ms; }
-.auth-eyebrow { margin: 0 0 10px; color: var(--text-3); font-size: .8125rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.auth-headline { margin: 0; color: var(--text); font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-size: clamp(1.5rem, 2.6vw, 2.5rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.02em; }
-.auth-lead { margin: 14px 0 0; color: var(--text-2); line-height: 1.6; }
-.auth-points { display: grid; gap: 10px; margin: 20px 0 0; padding: 0; list-style: none; color: var(--text-2); }
+.auth-eyebrow { margin: 0 0 8px; color: var(--text-3); font-size: .8125rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.auth-headline { margin: 0; color: var(--text); font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-size: clamp(1.375rem, min(2.6vw, 5vh), 2.5rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.02em; }
+.auth-lead { margin: var(--g) 0 0; color: var(--text-2); line-height: 1.6; }
+.auth-points { display: grid; gap: 8px; margin: calc(var(--g) * 1.25) 0 0; padding: 0; list-style: none; color: var(--text-2); }
 .auth-points li { display: flex; align-items: baseline; gap: 12px; }
 .auth-points li::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--primary); transform: translateY(-1px); }
 @media (min-width: 1024px) {
   .auth-layout { grid-template-columns: minmax(0, 480px) minmax(0, 420px); justify-content: center; align-items: center; column-gap: 88px; }
   .auth-intro { justify-self: start; text-align: left; }
+  .auth > header { position: absolute; top: 0; left: 20px; }
+  .auth { grid-template-rows: minmax(0, 1fr); padding-top: var(--g); }
 }
-@media (max-width: 1023px) {
-  /* One column: only the eyebrow and the headline above the card, so the card and the strip both fit. */
-  .auth { padding-top: 60px; }
-  .auth-points, .auth-lead { display: none; }
-  .auth-layout { gap: 20px; }
-}
+@media (max-width: 1023px) { .auth-eyebrow, .auth-points, .auth-lead { display: none; } } /* one column: the headline and the card */
+@media (max-width: 1499px) { .as-sky { display: none; } }
 @media (max-width: 600px) {
-  .auth { padding-top: 72px; }
-  .auth-eyebrow { display: none; }
   .auth-tabs [role="tab"] { padding: 8px 6px; font-size: .9375rem; white-space: nowrap; }
-  .auth-headline { font-size: 1.375rem; }
-  .as-sky { display: none; }
 }
+/* Laptops and phones with a short window: the tabs already name the longer form, so its title and extra link go
+   (the title stays for screen readers). */
+@media (max-height: 860px) {
+  #panel-signup h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #panel-signup .switch { display: none; }
+  .auth-panels input { padding-block: 8px; }
+}
+@media (max-height: 700px) {
+  .auth { --strip-h: clamp(56px, min(15vw, 14vh), 200px); }
+  .auth-panels input { padding-block: 6px; }
+  .auth-panels form button[type="submit"] { margin-top: var(--g); padding-block: 7px; }
+}
+@media (max-width: 1023px) and (max-height: 700px) { .auth-headline { display: none; } }
 /* Anchored to the page, not the screen: on a tall page the strip sits below the card, never under it. */
 .auth-scene { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .auth-scene::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(var(--border-strong) 1px, transparent 1.6px); background-size: 28px 28px; opacity: .5;
   -webkit-mask-image: linear-gradient(to bottom, #000, transparent 45%, transparent 70%, #000); mask-image: linear-gradient(to bottom, #000, transparent 45%, transparent 70%, #000); }
-.as-sky { position: absolute; top: 20px; left: 20px; width: clamp(84px, 9vw, 140px); height: auto; }
+.as-sky { position: absolute; top: 14px; right: 84px; width: clamp(84px, 9vw, 140px); height: auto; }
 .as-strip { position: absolute; right: 0; bottom: 0; left: 0; width: 100%; height: var(--strip-h); }
 .as-line { fill: none; stroke: var(--border-strong); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .as-body { fill: var(--surface); stroke: var(--border-strong); stroke-width: 2; stroke-linejoin: round; }
@@ -357,7 +392,7 @@ label.check input { width: auto; }
 
 @media (max-width: 560px) {
   .sim-controls { margin-left: 0; }
-  .auth main { padding: 24px 20px; }
+  .auth main { padding-inline: 20px; }
   .topbar, .page { padding-left: 16px; padding-right: 16px; }
   .topbar button:not(.icon-btn) { padding: 5px 14px; font-size: .875rem; }
   .kpis { grid-template-columns: repeat(2, 1fr); }
@@ -1009,3 +1044,20 @@ label.level:has(input:disabled) { cursor: default; }
 .builder-table input, .builder-table select { margin: 0; min-width: 0; width: 100%; }
 .builder-table td { vertical-align: middle; }
 #builder .total { margin: 16px 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* The building builder draws the building: a floor drops in as its row is added, a window per room. */
+.tower { display: grid; justify-items: center; margin: 20px 0 0; padding: 16px 12px 0; overflow: hidden; border-bottom: 3px solid var(--border-strong); }
+.tower-floor { display: flex; gap: 3px; box-sizing: border-box; min-width: 76px; max-width: 100%; padding: 4px 6px; border: 1px solid var(--border-strong); border-bottom: 0; background: var(--surface-2); animation: floor-in .42s var(--ease-out) both; }
+.tower-floor:first-child { border-radius: 8px 8px 0 0; }
+.tower-floor i { flex: 0 1 10px; width: 10px; min-width: 2px; height: 9px; border-radius: 2px; background: var(--primary); animation: window-on .5s ease-out both; }
+.tower-floor i:nth-child(3n) { animation-delay: .12s; } .tower-floor i:nth-child(3n + 1) { animation-delay: .24s; }
+.tower-floor.EMPTY i { background: var(--border-strong); }
+@keyframes floor-in { from { opacity: 0; transform: translateY(-18px); } to { opacity: 1; transform: none; } }
+@keyframes window-on { from { opacity: .1; } to { opacity: 1; } }
+
+/* Smooth page changes: the browser cross-fades the page while the top bar stays put. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .topbar { view-transition-name: topbar; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
+}
