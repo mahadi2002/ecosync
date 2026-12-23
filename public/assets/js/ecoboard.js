@@ -253,7 +253,7 @@
     if (bar) dots.firstElementChild.style.setProperty('--w', String(d.zones_occupied / d.zones_total));
     [...dots.children].forEach((s, i) => s.classList.toggle('on', i < d.zones_occupied));
     renderGreenest(Array.isArray(d.leaderboard) ? d.leaderboard : []);
-    $('rooms-meta').textContent = `${d.mode === 'live' ? 'Room check-ins (QR) and sensors' : 'Simulated day and room check-ins (QR)'} · ${d.mode === 'live' ? `updated ${hhmm(d.generated_at)}` : `building clock ${hhmm(d.building_time)}`}`;
+    $('rooms-meta').textContent = `${d.mode === 'live' ? 'Room check-ins (QR) and sensors' : 'Counts only rooms the simulated day has people for, and QR check-ins'} · ${d.mode === 'live' ? `updated ${hhmm(d.generated_at)}` : `building clock ${hhmm(d.building_time)}`}`;
   }
 
   // SCRUM-86: the greenest rooms today, lowest kWh per occupied hour first. Hidden until there is a ranking.
