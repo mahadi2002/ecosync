@@ -39,8 +39,8 @@ const SimPanel = (() => {
     const [day, clock] = state.sim_time.split(' ');
     $('sim-clock').textContent = clock;
     $('sim-day').textContent = live
-      ? `Real time, ${day}. Rooms without a sensor follow ${state.scenario ? state.scenario.name : 'the scenario'}.`
-      : state.scenario ? `${state.scenario.name}, ${day}` : day;
+      ? `Real time, ${Format.date(day)}. Rooms without a sensor follow a simulated day${state.scenario ? ` (${state.scenario.name})` : ''}.`
+      : state.scenario ? `${state.scenario.name}, ${Format.date(day)}` : Format.date(day);
     // A User's place follows the building's clock; the heading says so without making the box taller.
     $('sim-title').textContent = live ? 'Live' : state.can_control === false ? 'Simulated day for your place' : 'Simulation';
     $('sim-controls').hidden = live || state.can_control === false;
@@ -64,7 +64,7 @@ const SimPanel = (() => {
         carbon: () => `grid carbon ${event.value} g/kWh`,
         solar: () => `sunshine ${event.value} W/m²`,
       }[event.type]?.() ?? `${event.target} drew ${event.value} W`;
-      $('sim-last').textContent = `Last scenario event: ${event.time} ${what}`;
+      $('sim-last').textContent = `Last event of the day: ${event.time} ${what}`;
     } else if (state.day_over) {
       $('sim-last').textContent = 'The simulated day is over. Reset to play it again.';
     }
@@ -133,7 +133,7 @@ const SimPanel = (() => {
     $('sim-play').addEventListener('click', () => call(last.running ? 'pause' : 'play'));
     $('sim-step').addEventListener('click', () => call('step', { minutes: 15 }));
     $('sim-reset').addEventListener('click', () => {
-      if (window.confirm('Reset the simulated day to 00:00? Its replayed readings and scenario occupancy are cleared.')) {
+      if (window.confirm('Reset the simulated day to 00:00? Its readings and the people it put in the rooms are cleared.')) {
         $('sim-last').textContent = '';
         call('reset');
       }
@@ -145,7 +145,7 @@ const SimPanel = (() => {
     $('sim-scenario').addEventListener('change', () => {
       const picked = scenarios.find((s) => String(s.id) === $('sim-scenario').value);
       const ask = picked ? `Switch to "${picked.name}"? The clock goes back to 00:00`
-        + `${last.running ? ' and pauses' : ''}, and the day's replayed readings are cleared.` : '';
+        + `${last.running ? ' and pauses' : ''}, and the day's readings are cleared.` : '';
       if (picked && window.confirm(ask)) {
         $('sim-last').textContent = '';
         call('reset', { scenario_id: picked.id });

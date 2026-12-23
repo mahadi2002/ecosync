@@ -6,7 +6,7 @@ const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin', USER: 'User' };
 const LEVEL_NAMES = { LOW: 'Low', MEDIUM: 'Moderate', HIGH: 'High', UNKNOWN: 'Unknown' };
 const STATUS_NAMES = { LIVE: 'live', STALE: 'last known value', NO_DATA: 'no data' };
 const CATEGORY_NAMES = {
-  HVAC: 'HVAC',
+  HVAC: 'Air conditioning',
   LIGHTING: 'Lighting',
   EV_CHARGER: 'EV charger',
   IT_LOAD: 'IT load',
@@ -22,7 +22,10 @@ const CATEGORY_NAMES = {
 
 let hasSavings = true; // CR-002: only the building operator's Space has a savings run
 
-function showMessage(text, isError) {
+let loadFailed = false; // the message on screen says that the last load failed: the next good one takes it away
+
+function showMessage(text, isError, fromLoad = false) {
+  loadFailed = fromLoad;
   $('message').textContent = text;
   $('message').classList.toggle('error', isError);
   $('message').hidden = text === '';
@@ -56,8 +59,8 @@ function renderBanner(banner, status, carbon) {
   $('banner').className = `banner level-${banner.level.toLowerCase()}${changed ? ' level-changed' : ''}`;
   $('banner-title').textContent = banner.g_per_kwh === null ? banner.title : `${banner.title} (${banner.g_per_kwh} g CO2/kWh)`;
   // A value the scenario sets is not an API reading, so it has no fetch time (SCRUM-89).
-  const stale = carbon.source === 'scenario' ? ' Set by the scenario.'
-    : (status.carbon.status === 'STALE' ? ` Last updated at ${time(status.carbon.fetched_at)}.` : '');
+  const stale = carbon.source === 'scenario' ? ' This is a simulated value.'
+    : (status.carbon.status === 'STALE' ? ` Last updated ${Format.dateTime(status.carbon.fetched_at)}.` : '');
   $('banner-message').textContent = banner.message + stale;
   $('banner').hidden = false; // back after a failed first load, once a Refresh works
 }
@@ -65,31 +68,30 @@ function renderBanner(banner, status, carbon) {
 function renderKpis({ grid_carbon: carbon, weather, active_load: load, today_carbon: today, carbon_saved: saved }, status) {
   $('kpi-carbon').textContent = orDash(carbon.g_per_kwh, ' g/kWh');
   $('kpi-carbon-sub').textContent = carbon.source === 'scenario'
-    ? `${LEVEL_NAMES[carbon.level]} (scenario)`
-    : `${LEVEL_NAMES[carbon.level]}${carbon.zone ? `, zone ${carbon.zone}` : ''}`
+    ? `${LEVEL_NAMES[carbon.level]} (simulated)`
+    : `${LEVEL_NAMES[carbon.level]}${carbon.zone ? `, ${carbon.zone === 'BD' ? 'Bangladesh' : carbon.zone} grid` : ''}`
       + (status.carbon.status === 'STALE' ? `, at ${time(status.carbon.fetched_at)}` : '');
 
   $('kpi-weather').textContent = orDash(weather.temperature_c, ' °C');
   $('kpi-weather-sub').textContent = weather.solar_w_m2 === null
     ? 'No weather data yet'
     : `Solar ${LEVEL_NAMES[weather.solar_level].toLowerCase()} (${weather.solar_w_m2} W/m²`
-      + `${weather.solar_source === 'scenario' ? ', scenario' : ''}), clouds ${orDash(weather.cloud_cover_pct, '%')}`;
+      + `${weather.solar_source === 'scenario' ? ', simulated' : ''}), clouds ${orDash(weather.cloud_cover_pct, '%')}`;
 
   // Counts up on the first load and moves from the old value on a change (motion.js; plain text without it).
   if (typeof EcoMotion !== 'undefined') EcoMotion.countTo($('kpi-load'), load.watts, (w) => watts(Math.round(w)));
   else $('kpi-load').textContent = watts(load.watts);
   $('kpi-load-sub').textContent = `${load.devices_on} of ${load.devices_total} devices on`;
 
-  const kgDigits = (String(today.kg).split('.')[1] || '').length;
   if (typeof EcoMotion !== 'undefined' && Number.isFinite(Number(today.kg))) {
-    EcoMotion.countTo($('kpi-today'), Number(today.kg), (n) => `${n.toFixed(kgDigits)} kg CO2`);
+    EcoMotion.countTo($('kpi-today'), Number(today.kg), (n) => `${Format.number(n, 2)} kg CO2`);
   } else {
-    $('kpi-today').textContent = `${today.kg} kg CO2`;
+    $('kpi-today').textContent = `${Format.number(today.kg, 2)} kg CO2`;
   }
-  $('kpi-today-sub').textContent = `${today.kwh} kWh used today`;
+  $('kpi-today-sub').textContent = `${Format.kwh(today.kwh)} used today`;
 
   // The empty text lives in the page (data-empty), so a copy of the page can word it for its own setting.
-  $('kpi-saved').textContent = saved.kg === null ? (hasSavings ? 'Not yet' : 'Not measured') : `${saved.kg} kg CO2`;
+  $('kpi-saved').textContent = saved.kg === null ? (hasSavings ? 'Not yet' : 'Not measured') : `${Format.number(saved.kg, 2)} kg CO2`;
   $('kpi-saved').classList.toggle('state', saved.kg === null); // a word, not a number: calmer size
   if (saved.kg === null) {
     $('kpi-saved-sub').textContent = hasSavings ? $('kpi-saved-sub').dataset.empty : 'Measured for the UIU building only';
@@ -157,7 +159,7 @@ function renderBestWindow(best) {
   $('kpi-window').textContent = best ? `${best.from}–${best.to}` : 'None left today';
   $('kpi-window').classList.toggle('state', !best);
   $('kpi-window-sub').textContent = best
-    ? `Most sun, about ${best.avg_w_m2} W/m²${best.source === 'scenario' ? ' (scenario)' : ''}`
+    ? `Most sun, about ${best.avg_w_m2} W/m²${best.source === 'scenario' ? ' (simulated)' : ''}`
     : 'No good solar window left today';
 }
 
@@ -355,7 +357,7 @@ async function toggle(device, input) {
   refresh().then(() => { switchedDevice = null; }).catch((error) => {
     switchedDevice = null;
     input.disabled = false;
-    showMessage(`${device.name} switched ${state}, but the page could not refresh: ${error.message}`, true);
+    showMessage(`${device.name} switched ${state}, but the page could not refresh: ${error.message}`, true, true);
   });
 }
 
@@ -400,7 +402,7 @@ async function refreshForSim() {
   refreshing = true;
   do {
     refreshAgain = false;
-    await refresh().catch((error) => showMessage(error.message, true));
+    await refresh().catch((error) => showMessage(error.message, true, true));
   } while (refreshAgain);
   refreshing = false;
 }
@@ -425,6 +427,7 @@ async function refresh() {
   renderBestWindow(data.best_window ?? null);
   renderZones(data.zones);
   simOccupancy = Object.fromEntries(data.zones.map((zone) => [zone.name, zone.occupied]));
+  if (loadFailed) showMessage('', false);
   $('updated').textContent = `Updated at ${time(data.generated_at)}`;
   askForAlerts(); // new alerts come with the clock
 }
@@ -464,5 +467,5 @@ $('logout').addEventListener('click', async () => {
 })().catch((error) => {
   // A panel still reserving never got its data: hide it, so no empty gap is left. A filled one stays.
   ['banner', 'simulation'].forEach((id) => { if ($(id).classList.contains('reserving')) $(id).hidden = true; });
-  showMessage(error.message, true);
+  showMessage(error.message, true, true);
 });

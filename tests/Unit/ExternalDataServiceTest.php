@@ -190,6 +190,57 @@ final class ExternalDataServiceTest extends TestCase
         }
     }
 
+    /** A-9: a provider that answers nonsense is refused, so the last good value stays. */
+    public function testImpossibleValuesAreRefused(): void
+    {
+        $weather = static fn (array $current): array => ExternalDataService::normalizeWeather(['current' => $current + ['temperature_2m' => 25]]);
+        foreach ([
+            static fn (): array => $weather(['temperature_2m' => 9999]),
+            static fn (): array => $weather(['temperature_2m' => -90]),
+            static fn (): array => $weather(['shortwave_radiation' => 99999]),
+            static fn (): array => $weather(['shortwave_radiation' => -500]),
+            static fn (): array => ExternalDataService::normalizeCarbon(['data' => ['value' => 999999]]),
+            static fn (): array => ExternalDataService::normalizeCarbon(['data' => ['value' => 1e999]]),
+            static fn (): array => ExternalDataService::normalizeAir(['current' => ['us_aqi' => 999999, 'pm2_5' => 50000]]),
+        ] as $i => $answer) {
+            try {
+                $out = $answer();
+                $this->fail("answer $i accepted: " . json_encode($out));
+            } catch (ExternalFetchException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+        $this->assertNull($weather(['cloud_cover' => 400])['current']['cloud_cover'], 'a side value is only left out');
+        $air = ExternalDataService::normalizeAir(['current' => ['us_aqi' => 999999, 'pm2_5' => 60, 'pm10' => 70000]]);
+        $this->assertSame([null, 60.0, null], [$air['us_aqi'], $air['pm2_5'], $air['pm10']]);
+        $hours = ['time' => ['2026-12-17T10:00', '2026-12-17T11:00'], 'shortwave_radiation' => [70000, 500], 'us_aqi' => [70000, 150]];
+        $this->assertSame([['hour' => '11:00', 'solar_w_m2' => 500.0]], ExternalDataService::normalizeWeather(['current' => ['temperature_2m' => 25], 'hourly' => $hours])['forecast']);
+        $this->assertSame([['hour' => '11:00', 'us_aqi' => 150]], ExternalDataService::normalizeAir(['current' => ['us_aqi' => 150], 'hourly' => $hours])['hourly']);
+    }
+
+    /** A-8: three providers that hang together hold one page load for 3 seconds at most, and the one left out is first next time. */
+    public function testHangingProvidersShareOneShortBudget(): void
+    {
+        $tried = static fn (string $time): array => ['fetched_at' => '2026-12-17 14:00:00', 'ok' => 0, 'last_attempt_at' => "2026-12-17 $time"];
+        $cache = $this->createMock(ExternalCacheRepository::class);
+        $cache->method('states')->willReturn(['WEATHER' => $tried('14:58:00'), 'CARBON' => $tried('14:57:00'), 'AIR' => $tried('14:56:00')]);
+        $cache->method('tryLock')->willReturn(true);
+        $cache->expects($this->once())->method('unlock');
+        $client = new class () implements JsonClient {
+            public function get(string $url, array $headers = [], int $timeoutSeconds = 5): array
+            {
+                usleep($timeoutSeconds * 1_000_000);
+                throw new ExternalFetchException('timed out');
+            }
+        };
+        $start = microtime(true);
+
+        $result = $this->service($cache, $client, 'key')->refreshIfDue(new DateTimeImmutable(self::NOW));
+
+        $this->assertLessThan(3.6, microtime(true) - $start);
+        $this->assertSame(['WEATHER' => 'SKIPPED', 'CARBON' => 'FAILED', 'AIR' => 'FAILED'], $result);
+    }
+
     public function testMissingKeyMakesNoCarbonCall(): void
     {
         $cache = $this->createMock(ExternalCacheRepository::class);
