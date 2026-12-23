@@ -3,32 +3,36 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use LogicException;
 use PDO;
 
 /**
- * SQL for the savings report (FR-16): saving and putting back what a replay touches,
+ * SQL for the savings report (FR-16): the private copy of the tables a replay runs on,
  * reading the replayed day, and the savings_runs table.
- * Transactions are left to the caller, which shares this PDO with SimulationRepository.
+ * The caller shares this PDO with SimulationRepository and the rules, so they use the copy too.
  */
 class SavingsRepository
 {
-    private const LOCK_NAME = 'ecosync_savings_run';
+    private const LOCK_NAME = 'ecosync_savings_run_';
+
+    /** True between beginPrivateCopy() and endPrivateCopy(). */
+    private bool $privateCopy = false;
 
     public function __construct(private readonly PDO $pdo)
     {
     }
 
-    /** False if another savings run holds the lock. One run at a time per database server. */
+    /** False if another savings run holds the lock. One run at a time per database: two would only slow each other. */
     public function acquireLock(): bool
     {
-        $stmt = $this->pdo->prepare('SELECT GET_LOCK(?, 0)');
+        $stmt = $this->pdo->prepare('SELECT GET_LOCK(CONCAT(?, MD5(DATABASE())), 0)');
         $stmt->execute([self::LOCK_NAME]);
         return (int) $stmt->fetchColumn() === 1;
     }
 
     public function releaseLock(): void
     {
-        $this->pdo->prepare('SELECT RELEASE_LOCK(?)')->execute([self::LOCK_NAME]);
+        $this->pdo->prepare('SELECT RELEASE_LOCK(CONCAT(?, MD5(DATABASE())))')->execute([self::LOCK_NAME]);
     }
 
     /** @return array<int, string> device id => state */
@@ -42,83 +46,49 @@ class SavingsRepository
     }
 
     /**
-     * Everything a replay changes, so it can be put back afterwards. The day's readings, which can be
-     * hundreds of thousands of rows in a large building, stay in the database, in a temporary table.
-     *
-     * @return array{devices: list<array<string, mixed>>,
-     *               occupancy: list<array<string, mixed>>, climate: list<array<string, mixed>>, last_state_log_id: int}
+     * Gives this connection its own copy of the tables a replay writes to (CALC-6, A-7). Each copy is a temporary
+     * table with the real table's name, so every query on this connection reads and writes the copy, while every
+     * other connection goes on seeing the real tables. The copies hold only what the replay needs: the
+     * scenario's own rows and the readings of the day are left out, because the replay writes them again.
+     * They end with endPrivateCopy(), or with the connection if the request dies.
      */
-    public function snapshot(string $dayStart, string $dayEnd): array
+    public function beginPrivateCopy(string $dayStart, string $dayEnd): void
     {
-        $devices = $this->pdo->query('SELECT id, state, override_until, setpoint_c FROM devices ORDER BY id')->fetchAll();
-
-        $this->pdo->exec('DROP TEMPORARY TABLE IF EXISTS replay_readings');
-        $this->pdo->exec('CREATE TEMPORARY TABLE replay_readings (id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
-                          device_id INT UNSIGNED NOT NULL, watts DECIMAL(8,2) NOT NULL, sim_time DATETIME NOT NULL) ENGINE=InnoDB');
-        $this->pdo->prepare('INSERT INTO replay_readings SELECT id, device_id, watts, sim_time FROM energy_readings WHERE sim_time BETWEEN ? AND ?')
-            ->execute([$dayStart, $dayEnd]);
-
-        $stmt = $this->pdo->prepare(
-            "SELECT zone_id, occupied, source, sim_time, created_at FROM occupancy_log
-             WHERE source = 'SCENARIO' AND sim_time BETWEEN ? AND ? ORDER BY id"
-        );
-        $stmt->execute([$dayStart, $dayEnd]);
-        $occupancy = $stmt->fetchAll();
-
-        $lastLogId = (int) $this->pdo->query('SELECT COALESCE(MAX(id), 0) FROM device_state_log')->fetchColumn();
-
-        // SCRUM-123: the scenario's room climate rows, put back after the replay like its occupancy.
-        $stmt = $this->pdo->prepare(
-            "SELECT zone_id, metric, value, source, sim_time FROM climate_readings
-             WHERE source = 'SCENARIO' AND sim_time BETWEEN ? AND ? ORDER BY id"
-        );
-        $stmt->execute([$dayStart, $dayEnd]);
-        $climate = $stmt->fetchAll();
-
-        return ['devices' => $devices, 'occupancy' => $occupancy, 'climate' => $climate, 'last_state_log_id' => $lastLogId];
+        $this->endPrivateCopy();
+        $rows = [
+            'sim_state' => ['1 = 1', []],
+            'devices' => ['1 = 1', []],
+            // The latest state change and the latest setpoint change of each device: the comfort rules ask who made them.
+            'device_state_log' => ['id IN (SELECT MAX(id) FROM device_state_log GROUP BY device_id, from_state = to_state)', []],
+            'occupancy_log' => ["sim_time <= ? AND NOT (source = 'SCENARIO' AND sim_time >= ?)", [$dayEnd, $dayStart]],
+            'climate_readings' => null,
+            'energy_readings' => null,
+        ];
+        foreach ($rows as $table => $filter) {
+            // Built under another name first: once the copy has the real name, the real table is out of reach.
+            $this->pdo->exec("DROP TEMPORARY TABLE IF EXISTS replay_$table");
+            $this->pdo->exec("CREATE TEMPORARY TABLE replay_$table LIKE $table");
+            if ($filter !== null) {
+                $this->pdo->prepare("INSERT INTO replay_$table SELECT * FROM $table WHERE $filter[0]")->execute($filter[1]);
+            }
+            $this->pdo->exec("ALTER TABLE replay_$table RENAME TO $table");
+        }
+        $this->privateCopy = true;
     }
 
-    /**
-     * Puts back what snapshot() saved: device states and overrides, the day's readings and
-     * scenario occupancy rows. Rule log rows written during the replay are removed, because
-     * those decisions never happened in the building.
-     *
-     * @param array{devices: list<array<string, mixed>>,
-     *              occupancy: list<array<string, mixed>>, climate?: list<array<string, mixed>>, last_state_log_id: int} $snapshot
-     */
-    public function restore(array $snapshot, string $dayStart, string $dayEnd): void
+    /** Drops the copies, so this connection sees the real tables again. Safe to call when there are none. */
+    public function endPrivateCopy(): void
     {
-        $device = $this->pdo->prepare('UPDATE devices SET state = ?, override_until = ?, setpoint_c = ? WHERE id = ?');
-        foreach ($snapshot['devices'] as $row) {
-            $device->execute([$row['state'], $row['override_until'], $row['setpoint_c'] ?? null, $row['id']]);
-        }
-
-        $this->pdo->prepare('DELETE FROM energy_readings WHERE sim_time BETWEEN ? AND ?')->execute([$dayStart, $dayEnd]);
-        $this->pdo->exec('INSERT INTO energy_readings (device_id, watts, sim_time) SELECT device_id, watts, sim_time FROM replay_readings ORDER BY id');
-
-        $this->pdo->prepare("DELETE FROM occupancy_log WHERE source = 'SCENARIO' AND sim_time BETWEEN ? AND ?")
-            ->execute([$dayStart, $dayEnd]);
-        $occupancy = $this->pdo->prepare(
-            'INSERT INTO occupancy_log (zone_id, occupied, source, sim_time, created_at) VALUES (?, ?, ?, ?, ?)'
-        );
-        foreach ($snapshot['occupancy'] as $row) {
-            $occupancy->execute([$row['zone_id'], $row['occupied'], $row['source'], $row['sim_time'], $row['created_at']]);
-        }
-
-        $this->pdo->prepare("DELETE FROM climate_readings WHERE source = 'SCENARIO' AND sim_time BETWEEN ? AND ?")
-            ->execute([$dayStart, $dayEnd]);
-        $climate = $this->pdo->prepare('INSERT INTO climate_readings (zone_id, metric, value, source, sim_time) VALUES (?, ?, ?, ?, ?)');
-        foreach ($snapshot['climate'] ?? [] as $row) {
-            $climate->execute([$row['zone_id'], $row['metric'], $row['value'], $row['source'], $row['sim_time']]);
-        }
-
-        $this->pdo->prepare("DELETE FROM device_state_log WHERE id > ? AND source = 'RULE'")
-            ->execute([$snapshot['last_state_log_id']]);
+        $this->privateCopy = false;
+        $this->pdo->exec('DROP TEMPORARY TABLE IF EXISTS sim_state, devices, device_state_log, occupancy_log, climate_readings, energy_readings');
     }
 
-    /** Start of a replay: every device ON with no manual override, so both replays start the same. */
+    /** Start of a replay: every device ON with no manual override, so both replays start the same. Only on the private copy. */
     public function switchAllOn(): void
     {
+        if (!$this->privateCopy) {
+            throw new LogicException('A replay may only run on its private copy.');
+        }
         $this->pdo->exec("UPDATE devices SET state = 'ON', override_until = NULL,
                           setpoint_c = IF(category = 'HVAC', 24.0, setpoint_c)");
     }

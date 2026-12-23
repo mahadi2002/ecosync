@@ -15,7 +15,6 @@ use App\Simulation\ScenarioLoader;
 use App\Simulation\ScenarioRow;
 use App\Simulation\SimulationEngine;
 use App\Simulation\StateTrackingRunner;
-use Throwable;
 
 /**
  * Savings report (FR-16, SCRUM-36): replays the scenario day twice, once with
@@ -23,11 +22,12 @@ use Throwable;
  * kWh, kg CO2 and BDT. Each run is stored in savings_runs.
  *
  * A run, while the simulation is paused:
- * 1. saves the device states and overrides, the day's readings and scenario occupancy,
- *    and the clock;
+ * 1. gives its own connection a private copy of the devices, the clock and the logs
+ *    (SavingsRepository::beginPrivateCopy), so nobody else sees the replays;
  * 2. for each replay: every device ON with no override, reset to 00:00, step through the
  *    day in 15-minute steps (the rules run after each step), then integrate the readings;
- * 3. puts everything from step 1 back, including the clock, even if a replay failed.
+ * 3. drops the copy, also when a replay failed. The real tables were never touched, so there
+ *    is nothing to put back, even after a crash.
  *
  * Both replays start with every device ON so that they start the same, whatever the last
  * demo or manual switch left behind. That is "nobody switches anything off", which is
@@ -275,9 +275,6 @@ final class SavingsCalculator
         $engine->reset(); // clears the day's readings and scenario occupancy, back to 00:00
         do {
             $step = $engine->step(self::STEP_MINUTES);
-            if ($step['running']) {
-                throw new ConflictException('The simulation was started during the savings run. Pause it and run the report again.');
-            }
         } while (!$step['day_over']);
 
         $readings ??= $this->savings->readingsOfDay($dayStart, $dayEnd);
@@ -292,7 +289,7 @@ final class SavingsCalculator
     /**
      * What-if (SCRUM-83): the same two replays on the scenario in $scenarioFile, with this calculator's
      * rules (SavingsCalculatorFactory::whatIf gives it only the chosen ones). Nothing is stored, and
-     * everything the replays touched is put back as in run().
+     * the real tables are not touched, as in run().
      *
      * @return array{baseline_kwh: float, automated_kwh: float, saved_kwh: float, kg: float, bdt: float,
      *               by_rule: array<string, mixed>, scenario: array{id: int, name: string, file: string}}
@@ -344,8 +341,8 @@ final class SavingsCalculator
     }
 
     /**
-     * Snapshot, both replays (on $scenarioId if given, else the clock's scenario), then put everything
-     * back, even if a replay failed.
+     * Both replays (on $scenarioId if given, else the clock's scenario) on a private copy of the tables,
+     * which is dropped afterwards, even if a replay failed.
      *
      * @param array<string, mixed> $state the engine state before the run
      * @param float $factor kg CO2 per kWh where the scenario sets no grid carbon
@@ -357,8 +354,8 @@ final class SavingsCalculator
     {
         $day = substr($state['sim_time'], 0, 10);
         [$dayStart, $dayEnd] = ["$day 00:00:00", "$day 23:59:59"];
-        $snapshot = $this->savings->snapshot($dayStart, $dayEnd);
         try {
+            $this->savings->beginPrivateCopy($dayStart, $dayEnd);
             if ($scenarioId !== null) {
                 $this->simulation->saveState($scenarioId, $state['sim_time'], $state['speed'], false, null);
             }
@@ -373,7 +370,7 @@ final class SavingsCalculator
                 $this->automatedEngine, $this->automatedRunner, $dayStart, $dayEnd, $carbonFrom, $factor, $readings
             );
         } finally {
-            $this->putBack($snapshot, $state, $dayStart, $dayEnd);
+            $this->savings->endPrivateCopy();
         }
         return [
             'baseline_kwh' => $baselineKwh,
@@ -408,23 +405,6 @@ final class SavingsCalculator
             }
         }
         return $steps;
-    }
-
-    /**
-     * @param array<string, mixed> $snapshot from SavingsRepository::snapshot()
-     * @param array<string, mixed> $state the engine state before the run
-     */
-    private function putBack(array $snapshot, array $state, string $dayStart, string $dayEnd): void
-    {
-        $this->simulation->begin();
-        try {
-            $this->savings->restore($snapshot, $dayStart, $dayEnd);
-            $this->simulation->saveState($state['scenario']['id'] ?? null, $state['sim_time'], $state['speed'], false, null);
-            $this->simulation->commit();
-        } catch (Throwable $e) {
-            $this->simulation->rollBack();
-            throw $e;
-        }
     }
 
     /** @return array{0: float, 1: float} carbon factor (kg/kWh) and tariff (BDT/kWh) */
