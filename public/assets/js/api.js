@@ -83,7 +83,10 @@ const Api = (() => {
 
   // CR-002: the rules and the what-if planner are the UIU building's, so only its operator gets their links.
   function hideOperatorPages() {
-    const hide = () => document.querySelectorAll('.nav a[href="rules.html"], .nav a[href="planner.html"]').forEach((a) => { a.hidden = true; });
+    const hide = () => {
+      document.querySelectorAll('.nav a[href="rules.html"], .nav a[href="planner.html"]').forEach((a) => { a.hidden = true; });
+      document.querySelector('.topbar')?.classList.add('short-nav'); // room to show whose account it is (app.css)
+    };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hide);
     else hide();
   }
@@ -91,6 +94,15 @@ const Api = (() => {
   // CR-002: the Super Admin and Admins manage accounts only: the Users page, and their own account (CR-006).
   const isAccountManager = (user) => user.role === 'SUPER_ADMIN' || user.role === 'ADMIN';
   const onUsersPage = () => /(^|\/)(users|account)(\.html)?$/.test(window.location.pathname);
+
+  let signedInAs = null;
+  async function checkSameUser() {
+    if (document.visibilityState !== 'visible') return;
+    try {
+      const { user } = await session();
+      if (user && user.id !== signedInAs) window.location.reload();
+    } catch { /* offline: the next call says so */ }
+  }
 
   // The logged-in user. Sends the browser to the login page if there is none, and an account manager
   // anywhere but the Users page to the Users page.
@@ -104,7 +116,12 @@ const Api = (() => {
       window.location.replace('users.html');
       return new Promise(() => {});
     }
-    // Two people sharing one browser share one sign-in: say whose account this is.
+    // Two people sharing one browser share one sign-in: say whose account this is, and when somebody else has
+    // signed in in another tab, load this one again, so it never mixes one name with the other's rooms.
+    if (signedInAs === null) {
+      signedInAs = user.id;
+      document.addEventListener('visibilitychange', checkSameUser);
+    }
     const who = document.querySelector('.topbar .who');
     if (who) who.title = `My account: signed in as ${user.email}`;
     if (user.operator === false) hideOperatorPages();

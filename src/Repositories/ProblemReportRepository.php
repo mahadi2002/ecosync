@@ -9,7 +9,7 @@ use PDO;
 class ProblemReportRepository
 {
     private const COLUMNS = 'r.id, r.user_id, u.full_name AS user_name, u.email AS user_email, u.role AS user_role,
-                             r.subject, r.message, r.status, r.reply, rb.full_name AS replied_by, r.created_at, r.updated_at';
+                             r.subject, r.message, r.status, r.reply, rb.full_name AS replied_by, r.owner_unread, r.created_at, r.updated_at';
     private const FROM = ' FROM problem_reports r JOIN users u ON u.id = r.user_id LEFT JOIN users rb ON rb.id = r.replied_by';
 
     public function __construct(private readonly PDO $pdo)
@@ -74,14 +74,27 @@ class ProblemReportRepository
     /** False when nothing changed (the same status again). */
     public function setStatus(int $id, string $status): bool
     {
-        $stmt = $this->pdo->prepare('UPDATE problem_reports SET status = ?, updated_at = NOW() WHERE id = ? AND status <> ?');
+        $stmt = $this->pdo->prepare('UPDATE problem_reports SET status = ?, owner_unread = 1, updated_at = NOW() WHERE id = ? AND status <> ?');
         $stmt->execute([$status, $id, $status]);
         return $stmt->rowCount() === 1;
     }
 
     public function setReply(int $id, string $reply, int $by): void
     {
-        $this->pdo->prepare('UPDATE problem_reports SET reply = ?, replied_by = ?, updated_at = NOW() WHERE id = ?')->execute([$reply, $by, $id]);
+        $this->pdo->prepare('UPDATE problem_reports SET reply = ?, replied_by = ?, owner_unread = 1, updated_at = NOW() WHERE id = ?')->execute([$reply, $by, $id]);
+    }
+
+    /** How many of the User's reports were answered since they last looked. */
+    public function countUnread(int $userId): int
+    {
+        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM problem_reports WHERE user_id = ? AND owner_unread = 1');
+        $stmt->execute([$userId]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function markRead(int $userId): void
+    {
+        $this->pdo->prepare('UPDATE problem_reports SET owner_unread = 0 WHERE user_id = ? AND owner_unread = 1')->execute([$userId]);
     }
 
     /**
@@ -101,6 +114,7 @@ class ProblemReportRepository
             'status' => (string) $r['status'],
             'reply' => $r['reply'] === null ? null : (string) $r['reply'],
             'replied_by' => $r['replied_by'] === null ? null : (string) $r['replied_by'],
+            'unread' => (bool) $r['owner_unread'],
             'created_at' => (string) $r['created_at'],
             'updated_at' => $r['updated_at'] === null ? null : (string) $r['updated_at'],
         ];

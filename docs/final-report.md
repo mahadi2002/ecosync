@@ -108,7 +108,7 @@ Two names changed during the project. Until 22 December 2026 an ordinary account
 | FR-24 | Rooftop solar per place (size in kW, optional battery in kWh), with the solar estimate on the dashboard and in the monthly report. | `api/solar.php`, `PATCH api/sites.php`, `SolarService`, migration `018` | Done (SCRUM-124) |
 | FR-25 | A yearly report: the twelve monthly reports of a year, energy and solar, with yearly totals that are the sum of the months. | `api/reports/yearly.php`, `YearlyReportService`, `yearly.html` | Done (SCRUM-124) |
 | FR-26 | Account roles and private Spaces: the Super Admin and Admins manage accounts and never read a Space; a User sees only their own Spaces; the owner of the UIU campus runs the building controls. | `SpaceScope`, `Guard`, `api/users.php`, `bin/assign-space-owner.php`, migrations `021`, `023` | Done (CR-002) |
-| FR-27 | Report a problem: a User writes to the account managers and reads their reply; at most 5 reports an hour. | `api/problems.php`, `ProblemReportService`, `problems.html`, migration `022` | Done (CR-002) |
+| FR-27 | Report a problem: a User writes to the account managers, is told when they answer, and reads the reply; at most 5 reports an hour. | `api/problems.php`, `ProblemReportService`, `problems.html`, migration `022` | Done (CR-002) |
 | FR-28 | Place plans: fill a building from a list of floors with ready room kits, and move between room, home, floor and building without losing rooms. | `api/plan.php`, `PlacePlanService`, `RoomKits`, `place.html`, migration `025` | Done (CR-005) |
 | FR-29 | Sign in with the email or a user name, confirm the email, and reset a forgotten password by a one-time link. | `api/auth/recover.php`, `api/account.php`, `AccountService`, `recover.html`, `account.html`, migration `026` | Done (CR-006) |
 
@@ -189,14 +189,14 @@ All diagrams are in `docs/diagrams/`. The `.mmd` Mermaid sources sit next to the
 |---|---|---|
 | Use case | `docs/diagrams/use-case.mmd` | FR-01 to FR-29 with the five kinds of user of §2.1 |
 | Class | `docs/diagrams/class-diagram.mmd` | The main classes and their public methods, with the energy flow, account roles, problem reports, place plans and account recovery |
-| ER | `docs/diagrams/er-diagram.mmd` | All 29 tables of `database/schema.sql` (migrations 001 to 026) with their main columns |
+| ER | `docs/diagrams/er-diagram.mmd` | All 29 tables of `database/schema.sql` (migrations 001 to 027) with their main columns |
 | Device state | `docs/diagrams/device-state.mmd` | Which source may make each change, as `DeviceStateMachine::TRANSITIONS` allows it |
 
 The sources were updated on 23 December 2026 (SCRUM-149) and the pictures rendered from them. A script compared the class names, methods and parameters with `src/`, and the tables and columns with `database/schema.sql`. The class and ER pictures are large: open the files to read them.
 
 Tables and columns that the later migrations added (`database/schema.sql` has them all; an existing database gets them from the migration):
 
-**Table 7.** Database migrations 014 to 026
+**Table 7.** Database migrations 014 to 027
 
 | Migration | Ticket | Adds |
 |---|---|---|
@@ -212,6 +212,7 @@ Tables and columns that the later migrations added (`database/schema.sql` has th
 | `024_building_scale.sql` | UIU building | room type `COMMON`; indexes for a building with a thousand devices |
 | `025_place_plan.sql` | CR-005 | `sites.parked_for`: rooms set aside when a place is made smaller |
 | `026_account_recovery.sql` | CR-006 | `users.username`, `users.email_verified_at`; table `account_tokens` (only the SHA-256 of each link) |
+| `027_report_reply_notice.sql` | CR-002 | `problem_reports.owner_unread`: the report was answered and the User has not looked yet |
 
 ![Use case](diagrams/use-case.png)
 

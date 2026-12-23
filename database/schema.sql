@@ -603,6 +603,7 @@ CREATE TABLE problem_reports (
     status     ENUM('OPEN', 'RESOLVED') NOT NULL DEFAULT 'OPEN',
     reply      VARCHAR(2000) NULL DEFAULT NULL COMMENT 'a note from the Super Admin or an Admin, shown to the User',
     replied_by INT UNSIGNED NULL DEFAULT NULL,
+    owner_unread TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 = answered since the User last looked',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NULL DEFAULT NULL,
     PRIMARY KEY (id),

@@ -8,6 +8,8 @@
 // The banner is one slim line ("N devices still on after working hours · Review"), so many alerts never push
 // the page down; Review opens the list with Turn off and Keep on. The list is open on the Alerts page, and the
 // choice to show or hide it is kept for the browser tab.
+// Report a problem: when the EcoSync team answers a report, its link shows a number and every other page a one-line
+// notice, until the User opens that page.
 const NavAlerts = (() => {
   const POLL_MS = 60 * 1000;
   const NOTIFIED_KEY = 'ecosync-after-hours-notified';
@@ -188,6 +190,51 @@ const NavAlerts = (() => {
     notify(items);
   }
 
+  const onProblemsPage = () => /(^|\/)problems(\.html)?$/.test(window.location.pathname);
+
+  function setReportNews(count) {
+    const link = document.getElementById('problems-link');
+    if (link) {
+      let badge = document.getElementById('report-news-count');
+      if (!badge) {
+        badge = node('span', 'badge count');
+        badge.id = 'report-news-count';
+        link.append(' ', badge);
+      }
+      badge.textContent = String(count);
+      badge.setAttribute('aria-label', `${count} answered`);
+      badge.hidden = count === 0;
+    }
+    const main = document.querySelector('main');
+    let bar = document.getElementById('report-news');
+    if (count === 0 || onProblemsPage() || !main) {
+      if (bar) bar.remove();
+      return;
+    }
+    if (!bar) {
+      bar = node('p', 'report-news');
+      bar.id = 'report-news';
+      bar.setAttribute('role', 'status');
+      main.prepend(bar);
+    }
+    const text = count === 1 ? 'The EcoSync team answered your problem report.' : `The EcoSync team answered ${count} of your problem reports.`;
+    if (bar.dataset.text === text) return; // do not announce the same thing on every poll
+    bar.dataset.text = text;
+    const open = node('a', '', 'Read the answer');
+    open.href = 'problems.html';
+    bar.replaceChildren(node('span', '', text), open);
+  }
+
+  async function refreshReportNews() {
+    // The page itself shows the answers; the recorded demo has no such page, so no link either.
+    if (onProblemsPage() || !document.getElementById('problems-link')) return;
+    try {
+      setReportNews((await Api.get('api/problems.php?view=news')).unread);
+    } catch {
+      setReportNews(0); // signed out or an older server
+    }
+  }
+
   async function refresh() {
     try {
       set((await Api.get('api/alerts.php?unread=1&limit=200')).length);
@@ -206,7 +253,9 @@ const NavAlerts = (() => {
 
   document.addEventListener('DOMContentLoaded', () => {
     refresh();
+    refreshReportNews();
     setInterval(refresh, POLL_MS);
+    setInterval(refreshReportNews, POLL_MS);
   });
-  return { set, refresh };
+  return { set, refresh, setReportNews };
 })();
