@@ -60,7 +60,7 @@
       label.textContent = g.label;
       const kw = document.createElement('span');
       kw.className = 'kw';
-      kw.textContent = `${fixed(1)(g.kw)} kW`;
+      kw.textContent = `${fixed(2)(g.kw)} kW`;
       item.append(sw, label, kw);
       legend.append(item);
     }
@@ -72,7 +72,7 @@
       note.textContent = `No room is in use, so this is what runs anyway: mostly ${top}. The rules switch off the lights in rooms empty for 30 minutes.`;
     }
 
-    renderSpark(Array.isArray(d.load_today) ? d.load_today : [], d.building_time);
+    renderSpark(Array.isArray(d.load_today) ? d.load_today : [], d.building_time, d.active_load_kw);
     const live = d.mode === 'live';
     if (!live) $('foot-source').textContent = 'a simulated day, not meters';
     $('power-meta').textContent = live
@@ -85,7 +85,7 @@
     return h * 60 + m;
   }
 
-  function renderSpark(rows, buildingTime) {
+  function renderSpark(rows, buildingTime, nowKw) {
     const empty = rows.length === 0;
     $('spark-empty').hidden = !empty;
     $('spark').classList.toggle('is-empty', empty);
@@ -99,7 +99,9 @@
       $('spark-desc').textContent = 'No readings yet today.';
       return;
     }
-    const peak = rows.reduce((a, r) => (r.kw > a.kw ? r : a), rows[0]);
+    // The curve holds averages of quarter hours: when more is drawn right now than in any of them, now is the peak.
+    const best = rows.reduce((a, r) => (r.kw > a.kw ? r : a), rows[0]);
+    const peak = nowKw > best.kw ? { kw: nowKw, t: hhmm(buildingTime) } : best;
     const max = Math.max(peak.kw * 1.15, 0.5);
     const x = (r) => ((minutesOf(r.t) + 7.5) / 1440) * 288; // middle of the quarter hour
     const y = (r) => 72 - (r.kw / max) * 68;
@@ -107,8 +109,8 @@
     $('spark-line').setAttribute('d', line);
     $('spark-area').setAttribute('d', `${line}L${x(rows[rows.length - 1]).toFixed(1)} 72L${x(rows[0]).toFixed(1)} 72Z`);
     $('spark').classList.add('draw'); // the curve is wiped in once, left to right (a no-op afterwards)
-    $('today-peak').textContent = `peak ${fixed(1)(peak.kw)} kW at ${peak.t}`;
-    $('spark-desc').textContent = `Today's load so far, per quarter hour: peak ${fixed(1)(peak.kw)} kW at ${peak.t}, now ${fixed(1)(rows[rows.length - 1].kw)} kW.`;
+    $('today-peak').textContent = `peak ${fixed(2)(peak.kw)} kW at ${peak.t}`;
+    $('spark-desc').textContent = `Today's load so far, per quarter hour: peak ${fixed(2)(peak.kw)} kW at ${peak.t}, now ${fixed(2)(nowKw)} kW.`;
   }
 
   // ---------- Air ----------
@@ -232,7 +234,7 @@
     }
     $('carbon-why').textContent = c.status === 'NO_DATA'
       ? 'Bangladesh grid carbon needs an Electricity Maps key; no sample value is shown.'
-      : `The last reading (${c.fetched_at ? c.fetched_at.slice(0, 16) : 'unknown'}) is too old to show, and no sample value is shown.`;
+      : `The last reading (${Format.dateTime(c.fetched_at, 'unknown')}) is too old to show, and no sample value is shown.`;
     if (d.mode !== 'live') $('carbon-then').textContent = 'The simulated day brings its own carbon figures, so the rules keep working.';
     $('carbon-meta').textContent = has ? `Electricity Maps · updated ${hhmm(c.fetched_at)}` : 'Electricity Maps · not available';
   }
@@ -286,7 +288,7 @@
     count('saved-bdt', d.saved_bdt, fixed(2));
     $('save-meta').textContent = d.saved_kwh === null
       ? 'EcoSync savings report'
-      : `Latest savings report${d.saved_at ? ` (${d.saved_at.slice(0, 10)})` : ''}: one weekday replayed with the rules off and on`;
+      : `Latest savings report${d.saved_at ? ` (${Format.date(d.saved_at)})` : ''}: one weekday replayed with the rules off and on`;
   }
 
   function render(d) {

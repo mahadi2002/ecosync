@@ -12,6 +12,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="assets/css/app.css?v=20261227">
   <script src="assets/js/api.js" defer></script>
+  <script src="assets/js/format.js" defer></script>
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
   <script src="assets/js/alerts.js" defer></script>
@@ -63,16 +64,23 @@
     <p class="muted" id="unread-count" aria-live="polite"></p>
     <p class="message" id="message" role="status" hidden></p>
 
+    <!-- The after-hours questions (nav-alerts.js). The list below comes with the first answer, so nothing moves. -->
+    <section class="after-hours-banner" id="after-hours-banner" aria-label="Devices on after working hours" hidden></section>
+
+    <div id="alerts-body" hidden>
     <div class="alert-tools">
       <div class="sim-speeds" id="filters" role="group" aria-label="Filter">
         <button type="button" class="secondary" data-filter="all" aria-pressed="true">All</button>
         <button type="button" class="secondary" data-filter="unread" aria-pressed="false">Unread</button>
       </div>
-      <button type="button" id="mark-all" disabled>Mark all read</button>
+      <label class="alert-kind" for="kind">Kind <select id="kind"><option value="">All kinds</option></select></label>
+      <button type="button" id="mark-all" disabled>Mark all as read</button>
     </div>
 
     <ul class="alert-list" id="alert-list" aria-label="Alerts"></ul>
+    <button type="button" class="secondary alert-more" id="more" hidden>Show more</button>
     <p class="muted empty" id="empty" hidden></p>
+    </div>
   </main>
 </body>
 </html>

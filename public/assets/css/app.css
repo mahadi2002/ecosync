@@ -1209,3 +1209,44 @@ table.accounts th, table.accounts td { padding: 12px 10px; }
 .leave-choice { display: grid; gap: 12px; margin: 0 0 16px; padding: 0; border: 0; }
 .leave-choice label { display: flex; align-items: flex-start; gap: 10px; margin: 0; font-weight: 400; line-height: 1.5; cursor: pointer; }
 .leave-choice input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 2px 0 0; }
+
+/* Notices (nav-alerts.js): devices left on and answered reports wait at the bottom of the window, over the page, so they
+   never push it down when they arrive. The page gets as much room below, so its last line and the focus stay visible. */
+/* The first notice sits lowest and the next one goes above it, so a second notice does not move the first. */
+.notices { position: fixed; z-index: 15; inset: 12px; display: flex; flex-direction: column-reverse; gap: 8px; max-width: 720px; margin: 0 auto; pointer-events: none; }
+.notices > * { flex: none; margin: 0; pointer-events: auto; box-shadow: var(--shadow); }
+.notices:has(> :not([hidden])) ~ main { padding-bottom: 150px; }
+html:has(.notices > :not([hidden])) { scroll-padding-bottom: 130px; }
+.notices .after-hours-banner.open { max-height: min(70vh, 640px); overflow-y: auto; }
+.notices .report-news { animation: none; }
+@media (max-width: 480px) { .notices:has(> :not([hidden])) ~ main { padding-bottom: 200px; } }
+@media print { .notices { display: none; } }
+
+/* After-hours questions by floor and room. */
+.after-hours-list:has(> .after-hours-floor) { gap: 6px; }
+.after-hours-floor { padding: 4px 14px; }
+.after-hours-result { margin: 8px 10px 0 0; font-weight: 600; font-size: .9375rem; }
+.after-hours-result:empty { display: none; }
+.after-hours-part > summary { padding: 6px 0; cursor: pointer; }
+.after-hours-part > .after-hours-actions { margin: 6px 0 10px; }
+.after-hours-part .after-hours-part { padding: 4px 0 4px 14px; border-top: 1px solid var(--border); }
+.after-hours-part .after-hours-list { margin: 4px 0 8px; }
+.after-hours-part .after-hours-list .after-hours-item { background: var(--surface-2); }
+
+/* The dashboard keeps the room its figures need while they load, so nothing below jumps when they come. */
+#simulation .sim-last { min-height: 1.5em; }
+#banner ~ .kpis .sub { min-height: 1.5em; }
+@media (max-width: 1100px) { #banner ~ .kpis .sub { min-height: 3em; } }
+@media (max-width: 480px) { #banner { min-height: 144px; } .updated-line:has(#updated) { min-height: 53px; } #banner ~ .kpis #kpi-weather-sub { min-height: 4.5em; } }
+
+/* Energy flow: with less motion the pulses that travel along the wires are not drawn at all. */
+@media (prefers-reduced-motion: reduce) { .energy-map .ep { display: none; } }
+
+/* Alerts in groups. */
+.alert-kind { display: flex; align-items: center; gap: 8px; margin: 0 auto 0 0; font-size: .875rem; }
+.alert-kind select { width: auto; margin: 0; }
+.alert-items { margin: 8px 0 0; padding: 0; list-style: none; }
+.alert-items li { padding: 8px 0; border-top: 1px solid var(--border); }
+.alert-items .read .alert-message { font-weight: 400; }
+.alert-body .link-button { margin-top: 4px; padding: 4px 0; border: 0; background: none; color: var(--text); font-size: .875rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.alert-more { margin-top: 12px; }
