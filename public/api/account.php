@@ -7,10 +7,13 @@ declare(strict_types=1);
 //   {action: "password", current_password, new_password}: signs every other device out
 //   {action: "email", email, current_password}: sends a link to the new address; it changes when the link is opened
 //   {action: "budget", monthly_budget_bdt: 1 to 10000000, or null for none}: Users only, for the monthly report
+//   {action: "close", current_password}: stops the sign-in and keeps everything; the team can reopen it
+//   {action: "delete", current_password, confirm: the email}: deletes the account and its places for good
 //   {action: "resend"}: sends the link that confirms the current address again
 require __DIR__ . '/../../src/bootstrap.php';
 
 use App\Database;
+use App\Exceptions\ForbiddenException;
 use App\Exceptions\ValidationException;
 use App\Http\Guard;
 use App\Http\Request;
@@ -18,6 +21,7 @@ use App\Http\Response;
 use App\Http\Session;
 use App\Repositories\LoginAttemptRepository;
 use App\Services\AccountService;
+use App\Services\DemoAccountService;
 use App\Services\LoginThrottle;
 
 Guard::method('GET', 'PATCH');
@@ -51,7 +55,15 @@ switch ($input['action'] ?? null) {
         Response::ok(['sent' => $guarded(static fn () => $service->requestEmailChange($user, $input['email'] ?? null, $input['current_password'] ?? null))]);
     case 'budget':
         Response::ok(['monthly_budget_bdt' => $service->setBudget($user, $input['monthly_budget_bdt'] ?? null)]);
+    case 'close':
+    case 'delete':
+        $guarded(static fn () => $service->leave($user, $input['action'] === 'delete', $input['current_password'] ?? null, $input['confirm'] ?? null));
+        Session::logOut();
+        Response::ok(['left' => $input['action']]);
     case 'resend':
+        if (DemoAccountService::isDemo($user)) {
+            throw new ForbiddenException('The demo account is shared, so it cannot be changed');
+        }
         Response::ok(['sent' => $service->sendVerification($user)]);
 }
-throw new ValidationException('Action must be username, password, email, budget or resend');
+throw new ValidationException('Action must be username, password, email, budget, resend, close or delete');

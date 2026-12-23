@@ -8,13 +8,14 @@ use PDO;
 /** The audit trail of account managers' actions (CR-002, migration 023): who did what to whom, and when. */
 class AccountEventRepository
 {
-    public const ACTIONS = ['APPROVE', 'DEACTIVATE', 'REACTIVATE', 'PROMOTE_ADMIN', 'DEMOTE_ADMIN', 'REPORT_RESOLVE', 'REPORT_REOPEN', 'REPORT_REPLY', 'RESET_LINK', 'DELETE'];
+    public const ACTIONS = ['APPROVE', 'DEACTIVATE', 'REACTIVATE', 'PROMOTE_ADMIN', 'DEMOTE_ADMIN', 'REPORT_RESOLVE', 'REPORT_REOPEN', 'REPORT_REPLY', 'RESET_LINK', 'DELETE',
+        'REJECT', 'ANNOUNCE', 'ANNOUNCE_REMOVE', 'SELF_CLOSE', 'SELF_DELETE'];
 
     public function __construct(private readonly PDO $pdo)
     {
     }
 
-    public function record(int $actorId, ?int $targetId, string $action, ?int $reportId = null, ?string $targetName = null): void
+    public function record(?int $actorId, ?int $targetId, string $action, ?int $reportId = null, ?string $targetName = null): void
     {
         $this->pdo->prepare('INSERT INTO account_events (actor_user_id, target_user_id, target_name, action, report_id) VALUES (?, ?, ?, ?, ?)')
             ->execute([$actorId, $targetId, $targetName, $action, $reportId]);

@@ -102,6 +102,13 @@ final class DeviceRepository
         ];
     }
 
+    public function countOwnedBy(int $userId): int
+    {
+        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM devices d JOIN zones z ON z.id = d.zone_id JOIN sites s ON s.id = z.site_id WHERE s.created_by = ?');
+        $stmt->execute([$userId]);
+        return (int) $stmt->fetchColumn();
+    }
+
     public function create(
         int $zoneId,
         string $name,

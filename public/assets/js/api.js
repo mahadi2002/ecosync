@@ -58,8 +58,10 @@ const Api = (() => {
     if (!result.ok) {
       if (response.status === 401 && result.error === 'Please sign in') {
         csrfToken = null; // the next try asks for the new session's token
-        if (method !== 'GET') result.error = 'Your sign-in ended after a long break. Sign in again in a new tab, then come back and press the button again. What you entered here is still on this page.';
+        if (method !== 'GET') result.error = 'You are signed out: after a long break, a new password, or because the account was closed. Sign in again in a new tab, then come back and press the button again. What you entered here is still on this page.';
+        if (signedInAs !== null) saySignedOut();
       }
+      if (response.status === 403 && signedInAs !== null) checkSameUser(); // a changed role: open the page that fits it
       throw Object.assign(new Error(result.error), { status: response.status });
     }
     if (result.data && result.data.csrf_token) csrfToken = result.data.csrf_token;
@@ -111,25 +113,42 @@ const Api = (() => {
 
   const CHANGED_KEY = 'ecosync-account-changed';
   let signedInAs = null;
+  let signedInRole = null;
   let reopening = false;
-  function reopen() {
+  function reopen(why = 'account') {
     if (reopening) return;
     reopening = true;
-    try { sessionStorage.setItem(CHANGED_KEY, '1'); } catch { /* storage blocked: no notice, still the right page */ }
+    try { sessionStorage.setItem(CHANGED_KEY, why); } catch { /* storage blocked: no notice, still the right page */ }
     window.location.reload();
   }
 
   // After reopen(): say why the page changed, and how to use two accounts at once.
   function sayAccountChanged(user) {
+    let why;
     try {
-      if (sessionStorage.getItem(CHANGED_KEY) === null) return;
+      why = sessionStorage.getItem(CHANGED_KEY);
+      if (why === null) return;
       sessionStorage.removeItem(CHANGED_KEY);
     } catch { return; }
     const note = document.createElement('p');
     note.id = 'account-changed';
     note.className = 'report-news';
     note.setAttribute('role', 'status');
-    note.textContent = `This browser is now signed in as ${user.full_name} (${user.email}), from another window. To use two accounts at the same time, open the second one in a private window.`;
+    note.textContent = why === 'role' ? 'What your account may do has changed, so the page opened again.' : `This browser is now signed in as ${user.full_name} (${user.email}), from another window. To use two accounts at the same time, open the second one in a private window.`;
+    document.querySelector('main')?.prepend(note);
+  }
+
+  // Signed out while the page was open: the message alone leaves nowhere to go, so give the link.
+  function saySignedOut() {
+    if (document.getElementById('signed-out')) return;
+    const note = document.createElement('p');
+    note.id = 'signed-out';
+    note.className = 'report-news';
+    note.setAttribute('role', 'status');
+    const link = document.createElement('a');
+    link.href = 'login.html';
+    link.textContent = 'Sign in';
+    note.append('You are signed out. ', link, ' to go on.');
     document.querySelector('main')?.prepend(note);
   }
 
@@ -137,7 +156,7 @@ const Api = (() => {
     if (document.visibilityState !== 'visible') return;
     try {
       const { user } = await session();
-      if (user && user.id !== signedInAs) reopen();
+      if (user && (user.id !== signedInAs || user.role !== signedInRole)) reopen(user.id === signedInAs ? 'role' : 'account');
     } catch { /* offline: the next call says so */ }
   }
 
@@ -160,6 +179,7 @@ const Api = (() => {
     // signed in in another tab, load this one again, so it never mixes one name with the other's rooms.
     if (signedInAs === null) {
       signedInAs = user.id;
+      signedInRole = user.role;
       document.addEventListener('visibilitychange', checkSameUser);
       window.addEventListener('pageshow', (event) => { if (event.persisted) checkSameUser(); }); // the Back button
       sayAccountChanged(user);

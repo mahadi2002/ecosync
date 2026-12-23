@@ -29,6 +29,9 @@ final class DeviceService
     private DeviceRepository $devices;
     private ?ApplianceCatalogue $catalogue;
 
+    /** The UIU building, with 173 rooms, has about 1,300. */
+    public const MAX_PER_ACCOUNT = 2000;
+
     public function __construct(?DeviceRepository $devices = null, ?ApplianceCatalogue $catalogue = null)
     {
         $this->devices = $devices ?? new DeviceRepository();
@@ -70,6 +73,11 @@ final class DeviceService
 
         // CR-002: only the owner of the Space adds a device, and the owner decides whether it is safety-critical.
         $this->requireZoneAccess($zoneId, $actor, false);
+
+        // Every device costs the shared clock a little on each step, so one account cannot add them without end.
+        if ($this->devices->countOwnedBy($actor->id) >= self::MAX_PER_ACCOUNT) {
+            throw new ConflictException('An account can have ' . number_format(self::MAX_PER_ACCOUNT) . ' devices. Remove some first, or ask the EcoSync team');
+        }
 
         $safetyCritical = array_key_exists('safety_critical', $input)
             ? (int) (bool) $input['safety_critical']

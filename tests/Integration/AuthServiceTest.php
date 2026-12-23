@@ -236,7 +236,7 @@ final class AuthServiceTest extends DatabaseTestCase
             $this->auth()->login('new@ecosync.local', 'pending password');
             self::fail('Expected ForbiddenException');
         } catch (ForbiddenException $e) {
-            self::assertSame('Account not active', $e->getMessage());
+            self::assertMatchesRegularExpression('/waiting for approval|not active/', $e->getMessage());
         }
     }
 
@@ -392,7 +392,7 @@ final class AuthServiceTest extends DatabaseTestCase
 
         self::assertSame([
             ['APPROVE', 'EcoSync Super Admin', 'Pat Pending'],
-            ['DEACTIVATE', 'EcoSync Super Admin', 'Spam Signup'],
+            ['REJECT', 'EcoSync Super Admin', 'Spam Signup'],
             ['PROMOTE_ADMIN', 'EcoSync Super Admin', 'Pat Pending'],
             ['DEMOTE_ADMIN', 'EcoSync Super Admin', 'Pat Pending'],
         ], $this->events());

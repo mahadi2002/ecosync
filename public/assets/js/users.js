@@ -20,7 +20,13 @@ const EVENT_WORDS = {
   REPORT_REPLY: 'replied to a report from',
   RESET_LINK: 'sent a password reset link to',
   DELETE: 'deleted the account of',
+  REJECT: 'rejected the sign-up of',
+  ANNOUNCE: 'posted an announcement',
+  ANNOUNCE_REMOVE: 'removed an announcement',
+  SELF_CLOSE: 'closed their own account',
+  SELF_DELETE: 'deleted their own account',
 };
+const ALONE_EVENTS = ['ANNOUNCE', 'ANNOUNCE_REMOVE', 'SELF_CLOSE', 'SELF_DELETE'];
 // The one status action that fits each status in the accounts list.
 const ACTIONS = {
   PENDING: { action: 'approve', label: 'Approve', done: 'approved' },
@@ -296,7 +302,9 @@ async function loadEvents() {
   const events = await Api.get('api/users.php?view=events');
   $('event-list').replaceChildren(...events.map((e) => {
     const target = e.target ? `${e.target}${e.target_email ? ` (${e.target_email})` : ''}` : 'a removed account';
-    return el('li', 'feed-item', `${e.created_at.slice(0, 16)}: ${e.actor ?? 'A removed account'} ${EVENT_WORDS[e.action] ?? e.action} ${target}`);
+    const alone = ALONE_EVENTS.includes(e.action); // somebody did it to their own account, or to nobody's
+    const who = e.actor ?? (alone && e.target ? e.target : 'A removed account');
+    return el('li', 'feed-item', `${e.created_at.slice(0, 16)}: ${who} ${EVENT_WORDS[e.action] ?? e.action}${alone ? '' : ` ${target}`}`);
   }));
   $('events-note').textContent = events.length === 0 ? 'No account actions yet.' : '';
 }

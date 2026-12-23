@@ -6,6 +6,7 @@ use App\Http\Guard;
 use App\Http\Request;
 use App\Http\Response;
 use App\Models\User;
+use App\Repositories\AccountEventRepository;
 use App\Repositories\AnnouncementRepository;
 use App\Services\AnnouncementService;
 
@@ -16,7 +17,7 @@ require __DIR__ . '/../../src/bootstrap.php';
 Guard::method('GET', 'POST', 'DELETE');
 $manager = Guard::requireLogin();
 Guard::requireRole($manager, User::SUPER_ADMIN, User::ADMIN);
-$service = new AnnouncementService(new AnnouncementRepository(Database::connection()));
+$service = new AnnouncementService(new AnnouncementRepository(Database::connection()), new AccountEventRepository(Database::connection()));
 
 if (Request::method() === 'GET') {
     Response::ok($service->list($manager));
