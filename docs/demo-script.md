@@ -76,7 +76,7 @@ Window 1, tab 2 (Rooms and devices).
    Click **Save device**. Audience sees "AC-303 was saved."
 3. Click **Delete** on Lab 4 and OK on the confirm box. Nothing is deleted: the page says
    "Cannot delete room because it still has 4 device(s)." Say: "A room with devices cannot be deleted."
-4. Point at the **Check-in page** link on each room row: "This link is printed as the room's QR code."
+4. Press **QR code** on a room row, then **Close**: "This code is printed for the room's door. New QR code makes the old one useless."
 
 Fallback: "A room named Room 303 already exists": the cleanup was skipped. Use `Room 304` / `AC-304`.
 
@@ -106,8 +106,8 @@ Window 1, tab 1 (Dashboard). Press F5 once so Room 303 shows.
    (the Faculty Office lights came back on at 09:00).
 
 Fallbacks:
-- Phone cannot reach the laptop ("Cannot reach the server"): open the Check-in page from the Rooms tab
-  on the laptop instead (Room 302 row, **Check-in page** opens a new tab) and tap the same button.
+- Phone cannot reach the laptop ("Cannot reach the server"): open the check-in page from the Rooms tab
+  on the laptop instead (Room 302 row, **QR code**, **Open the check-in page** opens a new tab) and tap the same button.
 - The room badge did not change after a check-in while **paused**: press F5.
 - The panel shows a red message or the clock is wrong: click **Reset** (OK on the confirm),
   then park at 08:15 again with the console line in the checklist.
