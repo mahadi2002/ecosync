@@ -36,7 +36,8 @@ async function submit(form, work) {
 }
 
 const [kind, token] = window.location.hash.slice(1).split('=');
-window.history.replaceState(null, '', window.location.pathname);
+const opened = window.history.state?.reset === true; // refreshed after opening a reset link: the token is gone (U-21)
+window.history.replaceState(kind === 'reset' && token ? { reset: true } : null, '', window.location.pathname);
 
 $('ask-form').addEventListener('submit', (event) => {
   event.preventDefault();
@@ -50,6 +51,7 @@ $('choose-form').addEventListener('submit', (event) => {
   event.preventDefault();
   submit(event.target, async () => {
     await Api.post('api/auth/recover.php', { action: 'reset', token, password: $('password').value });
+    window.history.replaceState(null, '', window.location.pathname);
     done('Password changed', 'Sign in with your new password.');
   });
 });
@@ -60,4 +62,5 @@ if (kind === 'verify' && token) {
     .catch((error) => { show('ask'); showMessage(error.message, true); });
 } else {
   show(kind === 'reset' && token ? 'choose' : 'ask');
+  if (opened && kind !== 'reset') showMessage('This page was refreshed, so the link has to be opened again: go back to the email and press it once more. It still works until its 60 minutes are over. Or ask for a new one here.', true);
 }

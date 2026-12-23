@@ -80,6 +80,7 @@ final class SiteBuilder
      */
     private const DEMO_LIBS = [
         'assets/vendor/chartjs/chart.umd.js' => ['assets/lib/chart.umd.js', 'assets/vendor/chartjs/LICENSE.md', 'assets/lib/chart.LICENSE.md'],
+        'assets/vendor/qrcode/qrcode.js' => ['assets/lib/qrcode.js', 'assets/vendor/qrcode/LICENSE.md', 'assets/lib/qrcode.LICENSE.md'],
     ];
     /** One line on a phone (SCRUM-105): the note about local changes only shows on wider screens (demo.css). */
     private const DEMO_BANNER = '<div class="demo-banner" role="region" aria-label="Demo notice"><strong>Demo:</strong> your data stays in this browser only. Sensor data is recorded.'

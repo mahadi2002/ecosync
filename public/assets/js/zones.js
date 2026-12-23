@@ -1,7 +1,7 @@
 'use strict';
 
 // Rooms and devices page (FR-04, FR-05). Uses the P2 APIs: api/zones.php and api/devices.php.
-// SCRUM-129: users see "rooms"; the code keeps the name zone.
+// SCRUM-129: users see "rooms" and "places"; the code keeps the names zone and site.
 // Every check here is for convenience; the server validates again (rated_watt 1-20000, enums, roles).
 const $ = (id) => document.getElementById(id);
 const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin', USER: 'User' };
@@ -129,13 +129,7 @@ function renderZones() {
       $('devices-title').scrollIntoView({ behavior: 'smooth' });
     }));
     if (zone.can_manage === true && zone.qr_token) { // CR-002: only the owner of the Space gets the token
-      // The link to print as the room's QR code (FR-13). It opens the check-in page with no login.
-      const link = el('a', 'button secondary', 'Check-in page');
-      link.href = `checkin.html?token=${encodeURIComponent(zone.qr_token)}`;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.setAttribute('aria-label', `Check-in page for ${zone.name} (link for its QR code)`);
-      actions.append(link);
+      actions.append(button('QR code', 'secondary', `QR code of ${zone.name}`, () => RoomCodes.open(zone))); // FR-13, U-04
     }
     if (zone.can_manage === true) { // CR-002: the owner of the Space
       actions.append(button('Delete', 'danger', `Delete ${zone.name}`, async (event) => {
@@ -147,7 +141,7 @@ function renderZones() {
     const row = el('tr');
     row.append(
       cell(zone.name),
-      cell(zone.floor, 'Floor'),
+      cell(Floors.label(zone), 'Floor'),
       cell(TYPE_NAMES[zone.type] ?? zone.type, 'Type'),
       cell(String(zone.device_count ?? 0), 'Devices'),
       cell(zone.description),
@@ -169,6 +163,7 @@ function renderZones() {
   all.value = '';
   $('zone-filter').replaceChildren(all, ...zoneOptions(floorZones));
   $('zone-filter').value = floorZones.some((zone) => String(zone.id) === filtered) ? filtered : '';
+  RoomCodes.refresh();
 }
 
 function zoneOptions(list) {
@@ -201,6 +196,7 @@ const reload = () => loadZones().catch((error) => showMessage(error.message, tru
 async function loadZones() {
   zones = await Api.get('api/zones.php');
   showFloor();
+  document.dispatchEvent(new CustomEvent('ecosync:rooms')); // sensor-keys.js fills its room list
   await loadDevices();
 }
 
@@ -215,8 +211,12 @@ $('zone-form').addEventListener('submit', async (event) => {
     type: $('zone-type').value,
     description: $('zone-description').value.trim(),
   };
-  if (body.name === '' || body.floor === '') {
-    showMessage('Enter a name and a floor.', true);
+  if (body.name === '') {
+    Fields.fail($('zone-name'), 'Enter a name for the room.');
+    return;
+  }
+  if (body.floor === '') {
+    Fields.fail($('zone-floor'), 'Enter the floor, for example 0 or 3.');
     return;
   }
   if (!$('zone-site-field').hidden) body.site_id = Number($('zone-site').value);
@@ -360,11 +360,11 @@ $('device-form').addEventListener('submit', async (event) => {
   // CR-002: the owner of the Space sets it; the server checks the owner.
   if (!$('safety-field').hidden) body.safety_critical = $('device-safety').checked;
   if (body.name === '') {
-    showMessage('Enter a device name.', true);
+    Fields.fail($('device-name'), 'Enter a name for the device.');
     return;
   }
   if (!Number.isInteger(watt) || watt < 1 || watt > 20000) {
-    showMessage('Rated watts must be a whole number from 1 to 20000.', true);
+    Fields.fail($('device-watt'), 'Rated watts must be a whole number from 1 to 20000.');
     return;
   }
   const id = editingDeviceId;

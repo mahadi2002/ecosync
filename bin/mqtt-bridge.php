@@ -2,7 +2,8 @@
 declare(strict_types=1);
 
 // MQTT bridge (CR-001, SCRUM-100): stores the readings real sensors publish to the broker.
-// Topics: ecosync/<device>/watts and ecosync/<zone>/occupied (src/Devices/MqttReading.php).
+// Topics: ecosync/place-<id>/<device>/watts and ecosync/place-<id>/<room>/occupied (src/Devices/MqttReading.php);
+// without place-<id>, the UIU building.
 // It runs mosquitto_sub (mosquitto-clients) with an argument array, no shell, and reads its lines.
 // The broker authenticates each sensor and its ACL lets it publish only to its own topics.
 // On the server it runs under systemd (deploy/systemd/ecosync-mqtt-bridge.service), which restarts it.
@@ -62,7 +63,7 @@ while (($line = fgets($pipes[1])) !== false) {
         fwrite(STDERR, date('c') . ' dropped: ' . substr(trim($line), 0, 120) . "\n");
     } else {
         try {
-            $stored = $service->recordFromBroker($reading['kind'], $reading['name'], $reading['value'], new DateTimeImmutable());
+            $stored = $service->recordFromBroker($reading['kind'], $reading['name'], $reading['value'], new DateTimeImmutable(), $reading['site_id']);
             echo date('c'), " stored {$stored['target']} at {$stored['stored_at']}\n";
         } catch (Throwable $e) {
             fwrite(STDERR, date('c') . ' refused ' . $reading['name'] . ': ' . $e->getMessage() . "\n");

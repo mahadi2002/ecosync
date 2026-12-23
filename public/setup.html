@@ -6,7 +6,8 @@
   <script src="assets/js/theme.js"></script>
   <script src="assets/js/motion.js"></script>
   <title>Set up a place - EcoSync</title>
-  <meta name="description" content="EcoSync is a building energy management system for electricity: it shows where power goes in each room, switches off what empty rooms do not need, and shows the saving in kWh, CO2 and taka.">
+  <meta name="description" content="Set up your home, office or building on EcoSync: floors, rooms, appliances and a first estimate of the bill.">
+  <meta name="robots" content="noindex">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -14,10 +15,13 @@
   <script src="assets/js/api.js" defer></script>
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
+  <script src="assets/js/format.js" defer></script>
   <script src="assets/js/estimate.js" defer></script>
+  <script src="assets/js/fields.js" defer></script>
   <script src="assets/js/setup.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
     <a class="brand" href="./">EcoSync</a>
     <div class="topbar-menu" id="topbar-menu">
@@ -59,7 +63,7 @@
     </button>
   </header>
 
-  <main class="page setup">
+  <main id="main" class="page setup" tabindex="-1">
     <h1>Set up a place</h1>
     <p class="muted">Tell EcoSync about your home, office or building and the appliances in it. It takes a few minutes, and nothing is saved until the last step.</p>
 
@@ -172,7 +176,7 @@
     <section class="panel done" id="done" aria-labelledby="done-title" hidden>
       <h2 id="done-title" tabindex="-1">Your place is saved</h2>
       <p id="done-line"></p>
-      <p class="muted" id="done-sensor-note" hidden>Your devices follow the simulated day. Real sensors can be connected in the UIU building only.</p>
+      <p class="muted">Your devices follow the simulated day that every place shares. You can connect real sensors on the Rooms page.</p>
       <div class="actions">
         <a class="button secondary" id="connect" href="zones.html#sensor-keys">Connect sensors</a>
         <a class="button" id="finish" href="dashboard.html">Finish</a>

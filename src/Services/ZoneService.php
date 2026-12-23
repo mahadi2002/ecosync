@@ -93,7 +93,7 @@ final class ZoneService
     {
         $existing = $this->zones->findById($id);
         if ($existing === null) {
-            throw new NotFoundException('Zone not found.');
+            throw new NotFoundException('Room not found.');
         }
         $this->requireSiteAccess((int) $existing['site_id'], $actor, false);
 
@@ -110,11 +110,28 @@ final class ZoneService
         return $this->zones->findById($id) ?? [];
     }
 
+    /**
+     * SEC-02: a new QR code for a room, for example after a photo of the old one went round. Only the owner of the
+     * place; the printed code stops working at once.
+     *
+     * @return array{id: int, name: string, qr_token: string}
+     */
+    public function newQrCode(int $id, User $actor): array
+    {
+        $zone = $this->zones->findById($id) ?? throw new NotFoundException('Room not found.');
+        $this->requireSiteAccess((int) $zone['site_id'], $actor, false);
+        $token = bin2hex(random_bytes(16));
+        if (!$this->zones->replaceQrToken($id, (int) $zone['site_id'], $token)) {
+            throw new ConflictException('The room changed a moment ago. Refresh the page and try again.');
+        }
+        return ['id' => $id, 'name' => (string) $zone['name'], 'qr_token' => $token];
+    }
+
     public function delete(int $id, ?User $actor = null): void
     {
         $existing = $this->zones->findById($id);
         if ($existing === null) {
-            throw new NotFoundException('Zone not found.');
+            throw new NotFoundException('Room not found.');
         }
         $this->requireSiteAccess((int) $existing['site_id'], $actor, true);
 
@@ -223,8 +240,8 @@ final class ZoneService
         }
         if (!SiteService::canManage($actor, $createdBy)) {
             throw new ForbiddenException($deleting
-                ? 'Only the owner of this Space can delete its rooms.'
-                : 'Only the owner of this Space can change its rooms.');
+                ? 'Only the owner of this place can delete its rooms.'
+                : 'Only the owner of this place can change its rooms.');
         }
     }
 
@@ -255,7 +272,7 @@ final class ZoneService
         $type = strtoupper(trim(TextInput::get($input, 'type')));
         if (!in_array($type, self::ALLOWED_TYPES, true)) {
             throw new ValidationException(
-                'Invalid zone type. Allowed: ' . implode(', ', self::ALLOWED_TYPES) . '.'
+                'Invalid room type. Allowed: ' . implode(', ', self::ALLOWED_TYPES) . '.'
             );
         }
 

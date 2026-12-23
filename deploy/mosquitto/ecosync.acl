@@ -1,9 +1,10 @@
 # EcoSync MQTT access for sensors on port 8883 (CR-001). One block per sensor login.
 # Create a login:  mosquitto_passwd /etc/mosquitto/ecosync.passwd plug-ac-301
+# The topic names the place (place-1 is the UIU building): the Rooms page shows it with each new key.
 # then add its block and run: systemctl reload mosquitto
 #
 # user plug-ac-301
-# topic write ecosync/AC-301/watts
+# topic write ecosync/place-1/AC-301/watts
 #
 # user sensor-room-301
-# topic write ecosync/Room 301/occupied
+# topic write ecosync/place-1/Room 301/occupied

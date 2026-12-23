@@ -180,13 +180,14 @@ function goTo(step, focus = true) {
   if (focus) $(`step-${step}-title`).focus();
 }
 
+// An error of one field sits under that field and the keyboard goes there (fields.js, D-27).
 function fail(text, field) {
-  showMessage(text, true);
-  if (field) {
-    field.setAttribute('aria-invalid', 'true');
-    field.focus();
-    field.addEventListener('input', () => field.removeAttribute('aria-invalid'), { once: true });
+  if (field?.matches('input, select, textarea')) {
+    showMessage('', false);
+    return Fields.fail(field, text);
   }
+  showMessage(text, true);
+  field?.focus();
   return false;
 }
 
@@ -650,7 +651,7 @@ function renderSummary() {
   $('sum-daily').textContent = fmt(daily, 2);
   $('sum-monthly').textContent = fmt(monthly, 1);
   $('sum-monthly-sub').textContent = `kWh over ${Estimate.DAYS_PER_MONTH} days`;
-  $('sum-bill').textContent = `${Math.round(monthly * tariff).toLocaleString('en-US')} BDT`;
+  $('sum-bill').textContent = `${Format.number(Math.round(monthly * tariff))} BDT`;
   $('sum-tariff').textContent = `at ${tariff} BDT per kWh`;
   $('save-note').hidden = options.can_save;
   $('save-note').textContent = options.can_save ? '' : 'The demo account cannot save places. Create your own account to save yours.';
@@ -703,10 +704,8 @@ async function save() {
     $('steps').hidden = true;
     showMessage('', false);
     $('done-line').textContent = `${result.site.name} is saved with ${result.rooms} room${result.rooms === 1 ? '' : 's'} and ${result.devices} appliance${result.devices === 1 ? '' : 's'}. `
-      + `Estimate: ${e.daily_kwh} kWh a day, ${e.monthly_kwh} kWh a month, about ${Number(e.monthly_bdt).toLocaleString('en-US')} BDT a month.`;
+      + `Estimate: ${e.daily_kwh} kWh a day, ${e.monthly_kwh} kWh a month, about ${Format.number(e.monthly_bdt)} BDT a month.`;
     saved = true;
-    $('done-sensor-note').hidden = me.operator === true;
-    $('connect').hidden = me.operator !== true;
     $('done').hidden = false;
     $('done-title').focus();
   } catch (error) {
