@@ -645,6 +645,7 @@ final class FakeStates extends DeviceStateRepository
         float $maxC,
         int $ruleId,
         string $simTime,
+        ?string $reason = null,
     ): bool {
         if ($this->refuseRaise) {
             return false;
@@ -656,7 +657,7 @@ final class FakeStates extends DeviceStateRepository
     /** true: the row changed since the rules read it (switched off, or raised by another run) */
     public bool $refuseRaise = false;
 
-    public function restoreSetpoint(int $deviceId, float $normalC, int $ruleId, string $simTime): bool
+    public function restoreSetpoint(int $deviceId, float $normalC, int $ruleId, string $simTime, ?string $reason = null): bool
     {
         if ($this->refuseRestore) {
             return false;

@@ -1,6 +1,6 @@
 -- EcoSync demo data (SCRUM-7). Run after schema.sql, on an empty database.
 -- Contents: 1 Super Admin, the local UIU account (owner of the UIU campus Space), the UIU campus site with 3 floors and their units, 4 UIU zones and
--- an EV bay, 13 devices, 15 settings, 10 rules, 3 scenarios and the simulation clock.
+-- an EV bay, 13 devices, 15 settings, 12 rules, 3 scenarios and the simulation clock.
 
 SET NAMES utf8mb4;
 START TRANSACTION;
@@ -76,7 +76,7 @@ INSERT INTO settings (setting_key, setting_value, description) VALUES
 ('peak_tariff_bdt_per_kwh',  '12',    'Electricity price in BDT per kWh in the peak hours (set it from your bill)'),
 ('export_rate_bdt_per_kwh',  '6',     'What the distributor pays or credits per kWh of solar sent to the grid (set it from your agreement)');
 
--- The rules of FR-10, plus rule 5 (SCRUM-77), comfort rules 6 to 8 (SCRUM-90) and the solar and grid rules 9 and 10 (CR-003). created_by is the Super Admin from this seed.
+-- The rules of FR-10, plus rule 5 (SCRUM-77), comfort rules 6 to 8 (SCRUM-90) and the solar and grid rules 9 and 10 (CR-003) and the AC rules for empty rooms. created_by is the Super Admin from this seed.
 INSERT INTO rules (name, condition_key, action_key, priority, grace_minutes, enabled, created_by)
 SELECT r.name, r.condition_key, r.action_key, r.priority, r.grace_minutes, 1,
        (SELECT id FROM users WHERE super_admin_flag = 1)
@@ -92,6 +92,8 @@ FROM (
     UNION ALL SELECT 'AC on when an occupied room is hot', 'ZONE_OCCUPIED_AND_HOT', 'AC_ON_OCCUPIED', 8, 0
     UNION ALL SELECT 'Keep peak grid use under the limit', 'PEAK_OVER_LIMIT', 'PAUSE_EV_AT_PEAK', 2, 0
     UNION ALL SELECT 'Run EV chargers on surplus solar', 'SOLAR_SURPLUS', 'RUN_ON_SURPLUS_SOLAR', 9, 0
+    UNION ALL SELECT 'AC off in empty zones', 'ZONE_EMPTY', 'AC_OFF_EMPTY', 10, 30
+    UNION ALL SELECT 'AC back on when a zone fills', 'ZONE_OCCUPIED', 'AC_ON_RETURN', 11, 0
 ) AS r;
 
 -- UIU weekday comes first so it keeps id 1. Exam week and holiday: SCRUM-82, picked with
