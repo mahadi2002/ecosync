@@ -180,4 +180,20 @@ final class WhatIfTest extends DatabaseTestCase
         self::assertGreaterThan(0.0, $saved['uiu-exam-week.csv']);
         self::assertLessThan($saved['uiu-exam-week.csv'], $saved['uiu-holiday.csv']);
     }
+
+    /** The planner always sends every enabled rule for "the rules on now", so an 11th rule must not break it. */
+    public function testAnElevenRuleListIsCompared(): void
+    {
+        $pdo = $this->pdo();
+        $pdo->exec("INSERT INTO rules (name, condition_key, action_key, priority, grace_minutes, enabled)
+                    SELECT 'QA eleventh', condition_key, action_key, 99, grace_minutes, 1 FROM rules ORDER BY id LIMIT 1");
+        $id = (int) $pdo->lastInsertId();
+        try {
+            $ids = array_map('intval', $pdo->query('SELECT id FROM rules')->fetchAll(\PDO::FETCH_COLUMN));
+            self::assertGreaterThan(10, count($ids));
+            self::assertGreaterThan(0, $this->whatIf($ids)['saved_kwh']);
+        } finally {
+            $pdo->exec("DELETE FROM rules WHERE id = $id");
+        }
+    }
 }
