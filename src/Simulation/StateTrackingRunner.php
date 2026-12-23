@@ -19,7 +19,7 @@ final class StateTrackingRunner implements RuleRunner
 {
     /** @var array<int, string> */
     private array $last = [];
-    /** @var list<array{device_id: int, second: int, state: string, category?: string, setpoint_c?: float}> */
+    /** @var list<array{device_id: int, second: int, state: string, category?: string, setpoint_c?: float, rule_id?: int}> */
     private array $changes = [];
     private int $decisions = 0;
     /** @var array<int, array<int, true>> device id => ids of the rules that changed it (SCRUM-78) */
@@ -73,10 +73,17 @@ final class StateTrackingRunner implements RuleRunner
         if ($decisions === []) {
             return []; // no rule acted, and in a replay nothing else changes a device
         }
+        $switchedBy = []; // device id => the rule that changed its state in this run
+        foreach ($decisions as $d) {
+            if (($d['outcome'] ?? null) === 'APPLIED' && isset($d['rule_id'], $d['device_id']) && !isset($d['setpoint_to'])) {
+                $switchedBy[(int) $d['device_id']] = (int) $d['rule_id'];
+            }
+        }
         $now = ($this->deviceStates)();
         foreach ($now as $deviceId => $state) {
             if (($this->last[$deviceId] ?? null) !== $state) {
-                $this->changes[] = ['device_id' => $deviceId, 'second' => $second, 'state' => $state];
+                $this->changes[] = ['device_id' => $deviceId, 'second' => $second, 'state' => $state]
+                    + (isset($switchedBy[$deviceId]) ? ['rule_id' => $switchedBy[$deviceId]] : []);
             }
         }
         foreach ($decisions as $d) {
@@ -89,14 +96,14 @@ final class StateTrackingRunner implements RuleRunner
                     'state' => $now[$deviceId] ?? 'ON',
                     'category' => 'HVAC',
                     'setpoint_c' => (float) $d['setpoint_to'],
-                ];
+                ] + (isset($d['rule_id']) ? ['rule_id' => (int) $d['rule_id']] : []);
             }
         }
         $this->last = $now;
         return $decisions;
     }
 
-    /** @return list<array{device_id: int, second: int, state: string, category?: string, setpoint_c?: float}> */
+    /** @return list<array{device_id: int, second: int, state: string, category?: string, setpoint_c?: float, rule_id?: int}> */
     public function changes(): array
     {
         return $this->changes;

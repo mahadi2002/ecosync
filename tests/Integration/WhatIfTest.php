@@ -60,13 +60,16 @@ final class WhatIfTest extends DatabaseTestCase
         $share = array_column($full['by_rule']['rules'], 'kwh', 'rule_id');
 
         // a saving rule with the comfort rule that undoes it (SCRUM-90) saves its share of the full run
-        foreach (['PAUSE_EV_CHARGERS' => 'RESUME_EV_CHARGERS', 'RAISE_AC_SETPOINT_2C' => 'RESTORE_AC_SETPOINT'] as $action => $comfort) {
+        foreach (['PAUSE_EV_CHARGERS' => 'RESUME_EV_CHARGERS', 'AC_OFF_EMPTY' => 'AC_ON_RETURN'] as $action => $comfort) {
             $id = $this->ruleId($action);
             $pair = $this->whatIf([$id, $this->ruleId($comfort)]);
             self::assertEqualsWithDelta($share[$id], $pair['saved_kwh'], 0.05, $action);
             self::assertSame($full['baseline_kwh'], $pair['baseline_kwh'], 'the same baseline');
             self::assertSame([$id, $this->ruleId($comfort)], array_column($pair['by_rule']['rules'], 'rule_id'), 'only the chosen rules ran');
         }
+        // on its own the raise also reaches the ACs of empty rooms, which the full run has off already
+        self::assertSame(2.191, $this->whatIf([$this->ruleId('RAISE_AC_SETPOINT_2C'), $this->ruleId('RESTORE_AC_SETPOINT')])['saved_kwh']);
+        self::assertSame(0.39, $share[$this->ruleId('RAISE_AC_SETPOINT_2C')]);
         self::assertGreaterThan($share[$this->ruleId('PAUSE_EV_CHARGERS')], $this->whatIf([$this->ruleId('PAUSE_EV_CHARGERS')])['saved_kwh'],
             'without the resume the charger stays paused all evening');
     }
@@ -123,7 +126,7 @@ final class WhatIfTest extends DatabaseTestCase
 
     public function testRuleIdsMustBeAShortListOfExistingRules(): void
     {
-        foreach ([null, 'all', [0], [-1], ['1'], [1.5], [999999], ['a' => 1], range(1, 11)] as $bad) {
+        foreach ([null, 'all', [0], [-1], ['1'], [1.5], [999999], ['a' => 1], array_fill(0, 101, 1)] as $bad) {
             try {
                 SavingsCalculatorFactory::whatIf($this->pdo(), $bad);
                 self::fail(json_encode($bad) . ' was accepted');

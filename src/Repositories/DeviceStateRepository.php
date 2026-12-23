@@ -135,7 +135,7 @@ class DeviceStateRepository
      * Puts a raised setpoint back to $normalC (SCRUM-90, rule 7) and logs it as a RULE row with the
      * device's state on both sides. False when the setpoint is not above $normalC any more.
      */
-    public function restoreSetpoint(int $deviceId, float $normalC, int $ruleId, string $simTime): bool
+    public function restoreSetpoint(int $deviceId, float $normalC, int $ruleId, string $simTime, ?string $reason = null): bool
     {
         $this->pdo->beginTransaction();
         try {
@@ -149,9 +149,9 @@ class DeviceStateRepository
                 return false;
             }
             $this->pdo->prepare(
-                "INSERT INTO device_state_log (device_id, from_state, to_state, source, user_id, rule_id, sim_time)
-                 SELECT id, state, state, 'RULE', NULL, ?, ? FROM devices WHERE id = ?"
-            )->execute([$ruleId, $simTime, $deviceId]);
+                "INSERT INTO device_state_log (device_id, from_state, to_state, source, user_id, rule_id, sim_time, reason)
+                 SELECT id, state, state, 'RULE', NULL, ?, ?, ? FROM devices WHERE id = ?"
+            )->execute([$ruleId, $simTime, $reason, $deviceId]);
             $this->pdo->commit();
         } catch (Throwable $e) {
             $this->pdo->rollBack();
@@ -170,6 +170,7 @@ class DeviceStateRepository
         float $maxC,
         int $ruleId,
         string $simTime,
+        ?string $reason = null,
     ): bool {
         $this->pdo->beginTransaction();
         try {
@@ -188,9 +189,9 @@ class DeviceStateRepository
                 return false;
             }
             $this->pdo->prepare(
-                'INSERT INTO device_state_log (device_id, from_state, to_state, source, user_id, rule_id, sim_time)
-                 VALUES (?, \'ON\', \'ON\', \'RULE\', NULL, ?, ?)'
-            )->execute([$deviceId, $ruleId, $simTime]);
+                'INSERT INTO device_state_log (device_id, from_state, to_state, source, user_id, rule_id, sim_time, reason)
+                 VALUES (?, \'ON\', \'ON\', \'RULE\', NULL, ?, ?, ?)'
+            )->execute([$deviceId, $ruleId, $simTime, $reason]);
             $this->pdo->commit();
         } catch (Throwable $e) {
             $this->pdo->rollBack();

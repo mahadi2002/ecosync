@@ -18,7 +18,7 @@ use App\Repositories\ActivityRepository;
  * older ones in the gap are not delivered (next_since still jumps to the newest).
  *
  * Sources: device_state_log (toggles, rule decisions = source RULE with the
- * rule name, device schedules = source SCHEDULE, SCRUM-121, switch-offs when nobody answered an
+ * rule name and its reason, device schedules = source SCHEDULE, SCRUM-121, switch-offs when nobody answered an
  * after-hours alert = source AFTER_HOURS, SCRUM-122, and comfort rules = source COMFORT with the
  * reason, SCRUM-123). There is no separate rule-decision table in the schema.
  * energy_readings is left out on purpose: it has no real-time column to order or
@@ -79,6 +79,19 @@ final class ActivityService
         return min((int) $limit, self::MAX_LIMIT);
     }
 
+    /** What a rule did, up to its reason. A setpoint change keeps the state, and its reason says the rest. */
+    private static function ruleDid(string $from, string $to): string
+    {
+        return match (true) {
+            $from === $to => ' ',
+            $to === 'OFF' => ' went off: ',
+            $to === 'PAUSED' => ' was paused: ',
+            $from === 'PAUSED' || $from === 'THROTTLED' => ' started again: ',
+            $to === 'ON' => ' came on: ',
+            default => ' was slowed down: ',
+        };
+    }
+
     /**
      * @param array<string, mixed> $row
      * @return array<string, mixed>
@@ -92,7 +105,10 @@ final class ActivityService
         if ($source === 'RULE') {
             $kind = 'rule';
             $rule = $row['rule_name'] !== null ? (string) $row['rule_name'] : 'a rule';
-            $text = "Rule \"$rule\" changed $device: $change";
+            // The reason is what the rule itself read when it acted; rows from before it was kept have none.
+            $text = $row['reason'] !== null
+                ? $device . self::ruleDid((string) $row['from_state'], (string) $row['to_state']) . "{$row['reason']} (rule: $rule)"
+                : "Rule \"$rule\" changed $device: $change";
         } elseif ($source === 'SCHEDULE') {
             $kind = 'schedule';
             $text = "Schedule changed $device: $change";

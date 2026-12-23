@@ -23,6 +23,8 @@ const ACTIONS = {
   AC_ON_OCCUPIED: 'switch on the room\'s ACs',
   RUN_ON_SURPLUS_SOLAR: 'run the EV chargers a rule paused on the surplus solar',
   PAUSE_EV_AT_PEAK: 'pause the EV chargers until the peak is over',
+  AC_OFF_EMPTY: 'switch the room\'s ACs off',
+  AC_ON_RETURN: 'switch back on the ACs a rule switched off',
 };
 
 const ruleWords = (labels, key) => labels[key] ?? 'an unknown setting (contact the developers)';
