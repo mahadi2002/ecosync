@@ -75,7 +75,7 @@ function renderDays(report) {
   });
   $('day-rows').replaceChildren(...report.days.map((d) => {
     const row = el('tr', d.kwh === 0 ? 'idle' : ''); // a day with no use is muted
-    row.append(cell('', `${d.weekday} ${longDate(d.date)}`), cell('num', fmt(d.kwh, 3), 'kWh'));
+    row.append(cell('', `${d.weekday} ${longDate(d.date)}`), cell('num', fmt(d.kwh, 3), 'kWh'), netCell(d));
     return row;
   }));
   $('busiest').textContent = report.busiest_day
@@ -150,6 +150,7 @@ function renderAlerts(alerts) {
 function render(report) {
   lastReport = report;
   $('report').hidden = false;
+  renderNet(report, 'week');
   $('range').textContent = `${longDate(report.start)} to ${longDate(report.end)} (${report.week})`;
   $('week').value = report.week;
   $('empty').hidden = report.has_data;
@@ -163,6 +164,7 @@ function render(report) {
     $('kpi-bdt-sub').textContent = `At BDT ${fmt(report.tariff_bdt_per_kwh, 2)} per kWh for all energy used, before solar`;
     renderDays(report);
     renderDevices(report);
+    renderPrintSummary(report, 'The weekly report on screen');
   } else if (chart) {
     chart.destroy();
     chart = null;
@@ -173,12 +175,15 @@ function render(report) {
 
 async function load(week) {
   const query = week ? `?week=${encodeURIComponent(week)}` : '';
+  setBusy(true);
   try {
     render(await Api.get(`api/reports/weekly.php${query}`));
     showMessage('', false);
   } catch (error) {
     showMessage(error.message, true);
+    if (!lastReport) $('report').hidden = true;
   }
+  setBusy(false);
 }
 
 // Redraw the chart with the other theme's colours (theme.js dispatches 'themechange').
@@ -225,6 +230,9 @@ $('logout').addEventListener('click', async () => {
     showMessage(error.message, true);
   }
 });
+
+placeholderRows('day-rows', 7, 3);
+placeholderRows('device-rows', 8, 3);
 
 (async () => {
   const me = await Api.me();

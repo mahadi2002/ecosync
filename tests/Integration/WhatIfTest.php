@@ -79,7 +79,7 @@ final class WhatIfTest extends DatabaseTestCase
         $full = SavingsCalculatorFactory::create($this->pdo())->run();
         $all = $this->whatIf(array_map('intval', $this->pdo()->query('SELECT id FROM rules')->fetchAll(\PDO::FETCH_COLUMN)));
 
-        self::assertSame(['baseline_kwh', 'automated_kwh', 'saved_kwh', 'kg', 'bdt', 'by_rule', 'scenario'], array_keys($all));
+        self::assertSame(['baseline_kwh', 'automated_kwh', 'saved_kwh', 'kg', 'bdt', 'by_rule', 'scenario', 'coverage'], array_keys($all));
         self::assertSame($full['saved_kwh'], $all['saved_kwh']);
         self::assertSame($full['co2_saved_kg'], $all['kg']);
         self::assertSame($full['bdt_saved'], $all['bdt']);

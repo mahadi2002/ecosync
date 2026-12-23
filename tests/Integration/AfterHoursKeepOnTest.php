@@ -123,7 +123,7 @@ final class AfterHoursKeepOnTest extends DatabaseTestCase
     public function testATickWaitingForTheLockDoesNothing(): void
     {
         $other = $this->pdo(); // the test connection holds the lock, as another dashboard's tick would
-        self::assertSame(1, (int) $other->query("SELECT GET_LOCK('ecosync_after_hours', 0)")->fetchColumn());
+        self::assertSame(1, (int) $other->query("SELECT GET_LOCK(CONCAT('ecosync_after_hours_', MD5(DATABASE())), 0)")->fetchColumn());
         try {
             $second = new PDO(
                 sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', getenv('TEST_DB_HOST') ?: '127.0.0.1', getenv('TEST_DB_PORT') ?: '3306', getenv('TEST_DB_NAME') ?: 'ecosync_test'),
@@ -135,7 +135,7 @@ final class AfterHoursKeepOnTest extends DatabaseTestCase
             self::assertSame(['raised' => 0, 'switched_off' => 0, 'resolved' => 0], $result);
             self::assertSame([], $this->statuses(), 'no alert raised while the other pass runs');
         } finally {
-            $other->query("SELECT RELEASE_LOCK('ecosync_after_hours')");
+            $other->query("SELECT RELEASE_LOCK(CONCAT('ecosync_after_hours_', MD5(DATABASE())))");
         }
 
         self::assertSame(1, $this->service()->tick($this->time('18:30:00'))['raised'], 'once the lock is free, the pass runs');

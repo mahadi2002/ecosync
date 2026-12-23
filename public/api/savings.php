@@ -17,6 +17,6 @@ $pdo = Database::connection();
 
 $history = SavingsCalculatorFactory::create($pdo)->history();
 if (!SpaceScope::of($user, $pdo)->isOperator()) {
-    $history = ['automation_available' => $history['automation_available'], 'latest' => null, 'runs' => []];
+    $history = ['automation_available' => $history['automation_available'], 'latest' => null, 'runs' => [], 'day' => null];
 }
 Response::ok($history);

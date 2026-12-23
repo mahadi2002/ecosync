@@ -48,6 +48,7 @@ final class MonthlyReportServiceTest extends DatabaseTestCase
     {
         $this->pdo()->prepare('INSERT INTO energy_readings (device_id, watts, sim_time) VALUES (?, ?, ?)')
             ->execute([$device, $watts, $simTime]);
+        $this->rollUpReadings();
     }
 
     /**

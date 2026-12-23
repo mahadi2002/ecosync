@@ -40,6 +40,10 @@ const fmt = (n, digits) => Number(n).toLocaleString('en-US', { minimumFractionDi
 
 let justRan = false; // set by the Run button: the new figures count up once (motion tied to a finished run)
 
+// CALC-13: a comparison counts only the devices its day has readings for.
+const count = (n) => Number(n).toLocaleString('en-US');
+const coverageText = (name, c) => (c ? `"${name}" has readings for ${count(c.devices)} of the building's ${count(c.total)} devices; only those are counted.` : '');
+
 function renderKpis(run) {
   const put = (id, value, format) => {
     if (justRan && typeof EcoMotion !== 'undefined') EcoMotion.countTo($(id), value, format, 900);
@@ -199,6 +203,7 @@ async function refresh() {
   if (!data.automation_available) {
     note.textContent = 'Automation is not available right now, so new savings runs cannot be made. Earlier runs are shown below.';
   }
+  $('day-coverage').textContent = data.day ? coverageText(data.day.name, data.day.coverage) : '';
   const hasRuns = data.runs.length > 0;
   $('empty').hidden = hasRuns;
   $('content').hidden = !hasRuns;
@@ -206,6 +211,7 @@ async function refresh() {
     lastRuns = data.runs;
     lastLatest = data.latest;
     renderKpis(data.latest);
+    $('run-coverage').textContent = data.latest.scenario ? coverageText(data.latest.scenario.name, data.latest.coverage) : '';
     renderSplit(data.latest);
     renderChart(data.runs);
     renderTable(data.runs);

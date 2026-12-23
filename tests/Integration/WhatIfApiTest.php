@@ -79,7 +79,7 @@ final class WhatIfApiTest extends HttpApiTestCase
         $seconds = microtime(true) - $start;
 
         self::assertSame(200, $status);
-        self::assertSame(['baseline_kwh', 'automated_kwh', 'saved_kwh', 'kg', 'bdt', 'by_rule', 'scenario'], array_keys($body['data']));
+        self::assertSame(['baseline_kwh', 'automated_kwh', 'saved_kwh', 'kg', 'bdt', 'by_rule', 'scenario', 'coverage'], array_keys($body['data']));
         self::assertGreaterThan(30.0, $body['data']['saved_kwh'], 'EV pause and AC setpoint');
         self::assertSame(0, (int) $this->pdo()->query('SELECT COUNT(*) FROM savings_runs')->fetchColumn(), 'nothing stored');
         self::assertLessThan(5.0, $seconds);

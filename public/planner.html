@@ -79,11 +79,12 @@
       </fieldset>
       <div class="planner-run">
         <label for="scenario">Kind of day</label>
-        <select id="scenario" name="scenario" required></select>
+        <select id="scenario" name="scenario" aria-describedby="coverage" required></select>
+        <p class="hint" id="coverage" hidden></p>
         <div class="actions">
           <button type="submit" id="compare">Compare</button>
         </div>
-        <p class="muted planner-wait" id="wait" role="status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span> Comparing. This can take up to a minute.</p>
+        <p class="muted planner-wait" id="wait" role="status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span> Comparing. This takes a few seconds.</p>
       </div>
     </form>
 
