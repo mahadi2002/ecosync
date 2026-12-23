@@ -10,13 +10,14 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261224">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261225">
   <script src="assets/js/api.js" defer></script>
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
   <script src="assets/js/simulation.js" defer></script>
   <script src="assets/js/activity-feed.js" defer></script>
   <script src="assets/js/schedules.js" defer></script>
+  <script src="assets/js/floors.js" defer></script>
   <script src="assets/js/dashboard.js" defer></script>
   <script src="assets/js/solar.js" defer></script>
   <script src="assets/js/energy-flow.js" defer></script>
@@ -186,6 +187,7 @@
       <h2 class="section-title">Rooms and devices</h2>
       <a class="button secondary" id="setup-link" href="setup.html" hidden>Set up a place</a>
     </div>
+    <div class="floors" id="floors" role="group" aria-label="Floor" hidden></div>
     <section class="zone-groups" id="zones" aria-label="Rooms"></section>
   </main>
 </body>

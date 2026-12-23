@@ -60,7 +60,15 @@ const Api = (() => {
     main.prepend(note);
   }
 
-  async function session() {
+  // Callers at the same moment share one request. A browser with no cookie yet would otherwise get two
+  // sessions and could keep the token of the wrong one: the first Sign in then failed with 403.
+  let pending = null;
+  function session() {
+    pending ??= loadSession().finally(() => { pending = null; });
+    return pending;
+  }
+
+  async function loadSession() {
     const data = await send('GET', 'api/auth/me.php');
     if (data && data.is_demo) {
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showDemoBanner);

@@ -70,6 +70,9 @@ final class StateTrackingRunner implements RuleRunner
             $this->rules[$ruleId]['decisions']++;
         }
         $second = SimulationEngine::secondOfDay($simTime->format('Y-m-d H:i:s'));
+        if ($decisions === []) {
+            return []; // no rule acted, and in a replay nothing else changes a device
+        }
         $now = ($this->deviceStates)();
         foreach ($now as $deviceId => $state) {
             if (($this->last[$deviceId] ?? null) !== $state) {

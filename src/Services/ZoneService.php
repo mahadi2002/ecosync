@@ -21,7 +21,7 @@ use App\Repositories\ZoneRepository;
 final class ZoneService
 {
     /** Room types; the set-up wizard offers them too (SCRUM-112). */
-    public const ALLOWED_TYPES = ['CLASSROOM', 'LAB', 'OFFICE', 'HOME_ROOM', 'EV_BAY'];
+    public const ALLOWED_TYPES = ['CLASSROOM', 'LAB', 'OFFICE', 'HOME_ROOM', 'EV_BAY', 'COMMON'];
     private const MAX_DESCRIPTION_LENGTH = 1000;
 
     private ZoneRepository $zones;
