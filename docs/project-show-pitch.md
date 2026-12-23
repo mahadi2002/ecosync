@@ -45,7 +45,7 @@ The same owners as the demo video, except Rohana takes the close here so that ev
   **UIU weekday**, not UIU building: the numbers below are the weekday's.
 - **The floor:** the UIU Space is the whole building, 173 rooms, shown one floor at a time. Pick **Floor 4** before the
   pitch: Lab 4 and its Server Rack are there. The choice stays until the tab closes.
-- **Reports:** click **Run savings comparison** once in the UIU window (about four seconds), so the numbers are there.
+- **Reports:** click **Run savings comparison** once in the UIU window right after the Reset, so the numbers are there (it can take up to a minute once the day has played).
 
 ## The script
 
@@ -66,7 +66,7 @@ calculate the savings on five zones with thirteen devices. Let me show you."
 ### 3. On the live site: sign up and the wizard (Mahadi, browser)
 
 **Do:** in the Visitor window, fill in **Create account** as Demo Visitor. The page says "Account created. You can sign
-in after a Super Admin approves it." In the Admin window (the Account panel), **Approve** on Demo Visitor under Pending approvals. Back in the Visitor window,
+in after the EcoSync team approves it." In the Admin window (the Account panel), **Approve** on Demo Visitor under Pending approvals. Back in the Visitor window,
 choose **Sign in** on the same card, with the same email and password; the wizard opens. Then **Home**, **One room**, **Next**, `My bedroom`,
 **Next**. **Add an appliance to My bedroom**, type `fan` in Find an appliance, pick **Ceiling fan**; add another
 and pick **LED bulb**. **Next** to the Summary (0.66 kWh a day, about 158 BDT a month), **Save my place**, **Finish**.
@@ -81,10 +81,10 @@ bill."
 **Do:** in the UIU window (only the UIU account can play the clock), the Dashboard on **Floor 4**.
 (The visitor's **My bedroom** is on the visitor's own dashboard only: each Space is private.) **Play** at 60x from 11:30; about 30 seconds later Live activity shows "Lights off
 in empty zones" switching Lights-Lab4 off. **Pause**. Point at the Server Rack. Then **Reports**, **Run savings
-comparison**: it replays the day in about four seconds and shows the saving split by rule.
+comparison** only if there is time (up to a minute); otherwise point at the result already on the page, split by rule.
 
 "This is the UIU account, which runs the whole UIU building. My visitor's bedroom is private to that visitor, and
-even our Super Admin cannot open it. I play the recorded weekday. When a room has been empty for thirty minutes, a rule switches its lights off, and when people come back,
+even our Super Admin cannot open it. I play the simulated weekday. When a room has been empty for thirty minutes, a rule switches its lights off, and when people come back,
 another rule switches them on again. The server rack never goes off, because no rule can touch a safety-critical
 device. Then the savings comparison: EcoSync replays the same day twice, rules off and rules on, and gives each
 saving to the rule that made it."
