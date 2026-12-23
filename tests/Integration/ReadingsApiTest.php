@@ -152,6 +152,30 @@ final class ReadingsApiTest extends HttpApiTestCase
         self::assertSame(401, $this->post(['device' => 'AC-301', 'watts' => 900], $made['data']['key'])[0]);
     }
 
+    /** L3: the key of a room that is set aside still works, so its owner must see it and be able to stop it. */
+    public function testTheOwnerSeesAndRevokesTheKeysOfRoomsSetAside(): void
+    {
+        $pdo = $this->pdo();
+        $pdo->exec("DELETE FROM users WHERE email = 'keys-aside@test.local'");
+        $this->addUser('keys-aside@test.local', 'Keys#Pass1');
+        $pdo->exec("INSERT INTO sites (name, type, created_by) SELECT 'Aside home', 'HOME', id FROM users WHERE email = 'keys-aside@test.local'");
+        $site = (int) $pdo->lastInsertId();
+        $pdo->exec("INSERT INTO sites (name, type, created_by, parked_for) SELECT name, type, created_by, id FROM sites WHERE id = $site");
+        $aside = (int) $pdo->lastInsertId();
+        $pdo->exec("INSERT INTO zones (site_id, name, floor, type, qr_token) VALUES ($site, 'Attic', '1', 'HOME_ROOM', MD5(RAND()))");
+        $zone = (int) $pdo->lastInsertId();
+        $csrf = $this->logIn('keys-aside@test.local', 'Keys#Pass1');
+        $made = $this->call('POST', 'api/sensor-keys.php', ['zone_id' => $zone], $csrf)[2]['data'];
+        $pdo->exec("UPDATE zones SET site_id = $aside WHERE id = $zone");
+
+        $list = $this->call('GET', 'api/sensor-keys.php')[2]['data'];
+        self::assertSame([[$made['id'], true]], array_map(static fn (array $k): array => [$k['id'], $k['set_aside']], $list));
+        self::assertSame(400, $this->call('POST', 'api/sensor-keys.php', ['zone_id' => $zone], $csrf)[0], 'no new key for it');
+        self::assertSame(200, $this->call('DELETE', "api/sensor-keys.php?id={$made['id']}", null, $csrf)[0]);
+        $this->cookie = '';
+        self::assertSame(401, $this->post(['zone' => 'Attic', 'occupied' => true], $made['key'])[0]);
+    }
+
     public function testManagersAndGuestsGetNoKeys(): void
     {
         $this->addUser('keys-admin@test.local', 'Keys#Pass1');
