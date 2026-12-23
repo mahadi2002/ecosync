@@ -59,6 +59,18 @@ Found before the formal test runs, by code review, the automated checks or the s
 | 19 Dec 2026 | Rules | A charger paused at high carbon was never restarted, and a raised setpoint was never put back | Report review | Minor | Comfort rules 6 to 8 (SCRUM-90) |
 | 20 Dec 2026 | Zones, dashboard (places) | An Operator could move a UIU campus room or device into their own place, and switch devices in a place someone else created | Manual test TC-48 (SCRUM-60) | Major | SCRUM-125: moves into or out of UIU campus are Super Admin only, and manual switching follows the place's edit rule; test `PlaceMovesTest` |
 | 20 Dec 2026 | Reports | The "Saved by rule" chart showed only 3 of 8 rule names, so a bar could be read as the wrong rule | Device run (SCRUM-71), live demo at 1280, 1920 and 500 px | Minor | SCRUM-126: the chart shows only the rules that saved something, with short names and no skipped labels; every rule stays in the table |
+| 21 Dec 2026 | Dashboard, Reports | Which rule saved the most could not be found | User trial (SCRUM-43) | Major | SCRUM-133: "Carbon saved today" links to the saving per rule |
+| 21 Dec 2026 | Dashboard | Nobody could say why the Server Rack stays on | User trial (SCRUM-43) | Minor | SCRUM-134: the device says "Rules never switch this off", and switching it off by hand asks first and explains why |
+| 23 Dec 2026 | Every page, live site | People were signed out suddenly, and the set-up wizard said "Please sign in" at the last step | Masud and Rohana, using the live site | Major | PR #129: sessions last 12 idle hours in the app's own folder, an old tab no longer replaces a new sign-in, and the form keeps what was typed. Test `SessionLifetimeTest` |
+| 23 Dec 2026 | Reports | An ordinary User saw an error, because the savings run belongs to the building operator | Demo dry run | Minor | PR #129: the page shows the weekly, monthly and yearly summaries only; Selenium `test_rules_and_reports.py` |
+| 23 Dec 2026 | `database/schema.sql` | It could not be imported a second time after migration 026 | Demo dry run | Minor | PR #129; test `SchemaDropsTest` |
+
+## Not faults
+
+| Found | Report | What was found |
+|---|---|---|
+| 21 Dec 2026 | SCRUM-132: creating a rule fails (user trial) | Could not be repeated on 23 December: the building operator saves the same rule at the first try. At the time of the trial only the Super Admin could add rules. The Priority box is now filled in |
+| 23 Dec 2026 | "I signed in, but it shows Rohana's account" (live site) | That browser was signed in to Rohana's account. The database had no sign-in for the reporter's own account. One browser holds one sign-in for all its tabs |
 
 ## Accepted (known limitations)
 
