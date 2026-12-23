@@ -178,5 +178,7 @@ const Api = (() => {
     post: (url, body) => send('POST', url, body),
     put: (url, body) => send('PUT', url, body),
     patch: (url, body) => send('PATCH', url, body),
-    delete: (url) => send('DELETE', url), activity };
+    delete: (url, body) => send('DELETE', url, body),
+    activity,
+  };
 })();

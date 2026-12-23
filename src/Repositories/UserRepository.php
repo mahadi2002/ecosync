@@ -164,4 +164,39 @@ class UserRepository
     {
         $this->pdo->prepare('UPDATE users SET monthly_budget_bdt = ? WHERE id = ?')->execute([$bdt, $id]);
     }
+
+    /** The owner of the default site (the UIU campus), which the scenarios need. */
+    public function defaultSiteOwner(): ?int
+    {
+        $owner = $this->pdo->query('SELECT created_by FROM sites WHERE id = ' . SiteRepository::DEFAULT_SITE_SQL)->fetchColumn();
+        return is_numeric($owner) ? (int) $owner : null;
+    }
+
+    /**
+     * Deletes the account with its places: rooms, devices, readings, alerts, schedules, reports and links. The
+     * foreign keys keep a place from vanishing by accident (RESTRICT), so its parts go in order. What the person did
+     * elsewhere (a rule, an announcement, the audit trail) stays without their name. All or nothing.
+     */
+    public function deleteWithPlaces(int $id): void
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $stmt = $this->pdo->prepare('SELECT s.id FROM sites s LEFT JOIN sites p ON p.id = s.parked_for WHERE s.created_by = ? OR p.created_by = ? FOR UPDATE');
+            $stmt->execute([$id, $id]);
+            $sites = implode(', ', array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN)));
+            if ($sites !== '') {
+                $this->pdo->exec("DELETE d FROM devices d JOIN zones z ON z.id = d.zone_id WHERE z.site_id IN ($sites)");
+                foreach (['zones', 'units', 'floors'] as $table) {
+                    $this->pdo->exec("DELETE FROM $table WHERE site_id IN ($sites)");
+                }
+                $this->pdo->exec("DELETE FROM sites WHERE id IN ($sites) AND parked_for IS NOT NULL"); // rooms set aside (CR-005)
+                $this->pdo->exec("DELETE FROM sites WHERE id IN ($sites)");
+            }
+            $this->pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$id]);
+            $this->pdo->commit();
+        } catch (\Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
+    }
 }

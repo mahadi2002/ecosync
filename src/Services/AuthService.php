@@ -170,10 +170,12 @@ final class AuthService
     public function listUsers(User $viewer): array
     {
         $counts = $this->users->spaceCounts();
+        $operator = $this->users->defaultSiteOwner();
         $rows = [];
         foreach ($this->users->all() as $user) {
             if ($viewer->isSuperAdmin() || $user->role === User::USER) {
-                $rows[] = $user->toArray() + ($counts[$user->id] ?? ['spaces' => 0, 'rooms' => 0]);
+                $rows[] = $user->toArray() + ($counts[$user->id] ?? ['spaces' => 0, 'rooms' => 0])
+                    + ['deletable' => $viewer->isSuperAdmin() && !$user->isSuperAdmin() && $user->id !== $operator];
             }
         }
         return $rows;
@@ -247,6 +249,26 @@ final class AuthService
         }
         $this->events?->record($actor->id, $userId, self::EVENTS[$action]);
         return $this->users->findById($userId);
+    }
+
+    /**
+     * Deletes an account and its places for good. The Super Admin only; an Admin can deactivate instead. $confirm is
+     * the account's email, typed by the Super Admin, so a wrong row or a double click deletes nothing.
+     */
+    public function deleteAccount(int $userId, mixed $confirm, User $actor): void
+    {
+        if (!$actor->isSuperAdmin()) {
+            throw new ForbiddenException('Only the Super Admin can delete an account');
+        }
+        $user = $this->manageable($userId, $actor);
+        if (!is_string($confirm) || strtolower(trim($confirm)) !== strtolower($user->email)) {
+            throw new ValidationException('Type the email of the account to delete it');
+        }
+        if ($this->users->defaultSiteOwner() === $user->id) {
+            throw new ConflictException('This account runs the UIU building and the simulation, so it cannot be deleted');
+        }
+        $this->users->deleteWithPlaces($user->id);
+        $this->events?->record($actor->id, null, 'DELETE', null, $user->fullName);
     }
 
     private function changeRole(User $user, string $action, User $actor): User

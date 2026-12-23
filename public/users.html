@@ -55,16 +55,22 @@
   <main class="page">
     <h1>Account panel</h1>
     <p class="muted" id="scope-note"></p>
-    <p class="message" id="message" role="status" hidden></p>
+    <p class="message sticky" id="message" role="status" hidden></p>
 
-    <!-- CR-002: confirm step for adding or removing an Admin (an in-page panel, so it follows the page's theme). -->
-    <div class="card-form" id="confirm-panel" role="alertdialog" aria-labelledby="confirm-text" hidden>
-      <p id="confirm-text"></p>
-      <div class="row-actions">
-        <button type="button" id="confirm-yes">Confirm</button>
-        <button type="button" class="secondary" id="confirm-no">Cancel</button>
-      </div>
-    </div>
+    <!-- Confirm step for adding, removing or deleting. Deleting an account also asks for its email. -->
+    <dialog class="schedule-dialog" id="confirm-panel" aria-labelledby="confirm-text">
+      <form class="card-form" id="confirm-form" method="dialog" novalidate>
+        <p id="confirm-text"></p>
+        <div id="confirm-typed" hidden>
+          <label for="confirm-email">Type the account's email to confirm</label>
+          <input id="confirm-email" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="190">
+        </div>
+        <div class="row-actions">
+          <button type="submit" id="confirm-yes">Confirm</button>
+          <button type="button" class="secondary" id="confirm-no">Cancel</button>
+        </div>
+      </form>
+    </dialog>
 
     <section class="kpis account-totals" aria-label="Accounts at a glance">
       <article class="kpi"><h2>Accounts</h2><p class="value" id="total-all">-</p></article>
@@ -90,7 +96,7 @@
       <h2 id="pending-title">Pending approvals <span class="badge count" id="pending-count" hidden></span></h2>
       <p class="muted" id="pending-empty" hidden>No accounts are waiting for approval.</p>
       <div class="table-wrap" id="pending-table" tabindex="0" role="region" aria-label="Pending accounts table" hidden>
-        <table>
+        <table class="accounts">
           <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Signed up</th><th scope="col">Action</th></tr></thead>
           <tbody id="pending-rows"></tbody>
         </table>
@@ -106,7 +112,7 @@
         <div class="row-actions"><button type="submit">Add admin</button></div>
       </form>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Admins table">
-        <table>
+        <table class="accounts">
           <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Status</th><th scope="col">Since</th><th scope="col">Action</th></tr></thead>
           <tbody id="admin-rows"></tbody>
         </table>
@@ -140,9 +146,9 @@
       <p class="muted" id="accounts-shown" role="status"></p>
       <!-- A table wider than a phone scrolls sideways; the region can take focus so a keyboard can scroll it (axe scrollable-region-focusable). -->
       <div class="table-wrap" id="table" tabindex="0" role="region" aria-label="Accounts table" hidden>
-        <table>
+        <table class="accounts">
           <thead>
-            <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Signed up</th><th scope="col">Last sign-in</th><th scope="col">Spaces</th><th scope="col">Rooms</th><th scope="col">Action</th></tr>
+            <tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Last sign-in</th><th scope="col">Rooms</th><th scope="col">Action</th></tr>
           </thead>
           <tbody id="rows"></tbody>
         </table>

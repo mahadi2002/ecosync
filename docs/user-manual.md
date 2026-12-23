@@ -99,6 +99,9 @@ The **Users** link in the menu shows a red count: sign-ups waiting plus reported
 - **Reported problems.** Choose Open, Resolved or All. Each report shows who sent it, when, and the message. Write a
   reply (optional) and click **Mark resolved** or **Send reply**; **Reopen** brings a report back. The User reads the
   reply on their **Report a problem** page. Admins see reports from Users only.
+- **Delete** (Super Admin only, under **All accounts**) removes an account for good, with its places, rooms, devices and
+  history. Type the account's email to confirm. **Deactivate** blocks an account and keeps everything, so use that when in
+  doubt. The Super Admin and the UIU account cannot be deleted. The recent actions keep the deleted person's name.
 - **Announcements.** Write a short message (up to 300 characters), choose how many days to show it, and click **Send to
   all users**. Every User sees it in the bell. An Admin removes their own; the Super Admin removes any.
 - **All accounts.** The totals at the top count accounts, sign-ups waiting, people who signed in during the last 7 days,

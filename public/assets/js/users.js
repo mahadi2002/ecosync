@@ -19,6 +19,7 @@ const EVENT_WORDS = {
   REPORT_REOPEN: 'reopened a report from',
   REPORT_REPLY: 'replied to a report from',
   RESET_LINK: 'sent a password reset link to',
+  DELETE: 'deleted the account of',
 };
 // The one status action that fits each status in the accounts list.
 const ACTIONS = {
@@ -80,21 +81,23 @@ function actionButton(label, className, ariaLabel, request, done) {
 
 const patchUser = (user, action) => () => Api.patch(`api/users.php?id=${user.id}`, { action });
 
-// The in-page confirm step before an Admin is added or removed.
-function confirmThen(text, run) {
+// The confirm step. With `email`, it must be typed first (deleting an account cannot be undone).
+function confirmThen(text, run, email = null) {
   $('confirm-text').textContent = text;
-  $('confirm-panel').hidden = false;
-  $('confirm-yes').focus();
-  const close = () => {
-    $('confirm-panel').hidden = true;
-    $('confirm-yes').onclick = null;
-    $('confirm-no').onclick = null;
+  $('confirm-typed').hidden = email === null;
+  $('confirm-email').value = '';
+  $('confirm-yes').textContent = email === null ? 'Confirm' : 'Delete account';
+  $('confirm-yes').className = email === null ? '' : 'danger';
+  const matches = () => email === null || $('confirm-email').value.trim().toLowerCase() === email.toLowerCase();
+  $('confirm-email').oninput = () => { $('confirm-yes').disabled = !matches(); };
+  $('confirm-yes').disabled = !matches();
+  $('confirm-form').onsubmit = (event) => {
+    if (!matches()) event.preventDefault();
+    else run();
   };
-  $('confirm-yes').onclick = async () => {
-    close();
-    await run();
-  };
-  $('confirm-no').onclick = close;
+  $('confirm-no').onclick = () => $('confirm-panel').close();
+  $('confirm-panel').showModal();
+  (email === null ? $('confirm-yes') : $('confirm-email')).focus();
 }
 
 function renderAdmins() {
@@ -102,7 +105,7 @@ function renderAdmins() {
   $('admin-rows').replaceChildren(...admins.map((user) => {
     const remove = el('button', 'danger', 'Remove admin');
     remove.type = 'button';
-    remove.setAttribute('aria-label', `Remove ${user.full_name} as Admin`);
+    remove.setAttribute('aria-label', `Remove admin: ${user.full_name}`);
     remove.addEventListener('click', () => confirmThen(
       `Remove ${user.full_name} (${user.email}) as Admin? They become a User again.`,
       async () => {
@@ -170,34 +173,59 @@ function renderNews(items) {
   }));
 }
 
+// On a phone each row is a card, with the column's name beside each value.
+function labelCells() {
+  document.querySelectorAll('table.accounts').forEach((table) => {
+    const names = [...table.querySelectorAll('thead th')].map((th) => th.textContent);
+    table.querySelectorAll('tbody tr').forEach((row) => [...row.cells].forEach((td, i) => { td.dataset.label = names[i]; }));
+  });
+}
+
+function deleteButton(user) {
+  const button = el('button', 'danger', 'Delete');
+  button.type = 'button';
+  button.setAttribute('aria-label', `Delete ${user.full_name}`);
+  const rooms = user.rooms === 1 ? '1 room' : `${user.rooms} rooms`;
+  button.addEventListener('click', () => confirmThen(
+    `Delete the account of ${user.full_name} (${user.email}) for good? ${user.spaces > 0 ? `Its places with ${rooms}, all their devices and history go too. ` : ''}This cannot be undone. To block it for now, use Deactivate instead.`,
+    async () => {
+      try {
+        await Api.delete(`api/users.php?id=${user.id}`, { confirm: $('confirm-email').value });
+        await loadAll();
+        showMessage(`The account of ${user.full_name} was deleted.`, false);
+      } catch (error) {
+        showMessage(error.message, true);
+      }
+    },
+    user.email,
+  ));
+  return button;
+}
+
 function renderAccounts() {
   const query = $('account-search').value.trim().toLowerCase();
   const shown = accounts.filter(matchesFilters).filter((u) => query === '' || u.full_name.toLowerCase().includes(query) || u.email.toLowerCase().includes(query) || (u.username ?? '').includes(query));
   $('rows').replaceChildren(...shown.map((user) => {
-    let action = '';
+    const action = el('div', 'row-actions');
     if (user.role !== 'SUPER_ADMIN' && user.id !== me.id) {
       const { action: name, label, done } = ACTIONS[user.status];
-      action = el('div', 'row-actions');
       action.append(actionButton(label, name === 'deactivate' ? 'danger' : '', `${label} ${user.full_name}`, patchUser(user, name), `${user.full_name} was ${done}.`));
       if (user.status === 'ACTIVE' && !user.email.endsWith('.local')) {
         action.append(actionButton('Send reset link', 'secondary', `Send reset link to ${user.full_name}`, patchUser(user, 'send_reset'), `A link to choose a new password was sent to ${user.email}. It works for 60 minutes.`));
       }
+      if (user.deletable) action.append(deleteButton(user));
     }
     const row = el('tr');
-    row.append(
-      cell(user.username ? `${user.full_name} (${user.username})` : user.full_name),
-      cell(user.email_verified ? `${user.email} (confirmed)` : user.email),
-      cell(ROLE_NAMES[user.role] ?? user.role),
-      cell(badge(user.status)),
-      cell(user.created_at.slice(0, 10)),
-      cell(user.last_login_at ? user.last_login_at.slice(0, 16) : 'Never'),
-      cell(String(user.spaces ?? 0)),
-      cell(String(user.rooms ?? 0)),
-      cell(action),
-    );
+    const who = el('div', 'account-who');
+    who.append(el('strong', '', user.full_name), el('span', 'muted', user.username ? `${user.email} · ${user.username}` : user.email));
+    const seen = el('span', 'nowrap', user.last_login_at ? user.last_login_at.slice(0, 16) : 'Never');
+    seen.title = `Signed up ${user.created_at.slice(0, 10)}`;
+    row.append(cell(who), cell(ROLE_NAMES[user.role] ?? user.role), cell(badge(user.status)), cell(seen),
+      cell(user.spaces > 0 ? `${user.rooms} in ${user.spaces} ${user.spaces === 1 ? 'place' : 'places'}` : 'None'), cell(action));
     return row;
   }));
   $('table').hidden = false;
+  labelCells();
   $('accounts-shown').textContent = shown.length === accounts.length ? '' : `Showing ${shown.length} of ${accounts.length} accounts.`;
 }
 
@@ -341,7 +369,7 @@ $('logout').addEventListener('click', async () => {
   const superAdmin = me.role === 'SUPER_ADMIN';
   $('admins-section').hidden = !superAdmin;
   $('scope-note').textContent = superAdmin
-    ? 'You manage every account: add and remove Admins, approve or reject sign-ups, deactivate or reactivate accounts, and answer reported problems. You never see what is inside a Space.'
+    ? 'You manage every account: add and remove Admins, approve or reject sign-ups, deactivate, reactivate or delete accounts, and answer reported problems. You never see what is inside a Space.'
     : 'You manage User accounts: approve or reject sign-ups, deactivate or reactivate Users, and answer the problems they report. You never see what is inside a Space.';
   $('events-title').textContent = superAdmin ? 'Recent account actions' : 'Your recent account actions';
   mayManage = true;
