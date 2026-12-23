@@ -182,6 +182,64 @@ final class SensorServiceTest extends DatabaseTestCase
         $mine->createKey(['device_id' => $home['device']]);
     }
 
+    /** M2: the bridge refuses a name that is used twice in a place, so no topic is offered for one. */
+    public function testATopicIsGivenOnlyWhenTheNameIsUniqueInThePlace(): void
+    {
+        $home = $this->home('Home a');
+        $this->home('Home b'); // the same names in another place change nothing
+        $made = $this->service->createKey(['device_id' => $home['device']]);
+        self::assertSame(["ecosync/place-{$home['site']}/AC/watts", null], [$made['topic'], $made['topic_note']]);
+        $this->pdo()->exec("INSERT INTO devices (zone_id, name, category, rated_watt) VALUES ({$home['zone']}, 'AC', 'HVAC', 900)");
+        $made = $this->service->createKey(['device_id' => $home['device']]);
+        self::assertSame([null, 'this place has more than one device with this name'], [$made['topic'], $made['topic_note']]);
+        self::assertSame('AC', $this->service->record("Bearer {$made['key']}", ['device' => 'AC', 'watts' => 5], $this->now)['target'], 'the key works either way');
+    }
+
+    /** L2: over HTTP and over MQTT. A place without an owner keeps working. */
+    public function testSensorsOfAnOwnerWhoIsNotActiveAreRefused(): void
+    {
+        $pdo = $this->pdo();
+        $home = $this->home('Home a');
+        $key = 'Bearer ' . $this->service->createKey(['device_id' => $home['device']])['key'];
+        $pdo->exec("DELETE FROM users WHERE email = 'keys-off@test.local'");
+        $pdo->exec("INSERT INTO users (full_name, email, password_hash, role, status) VALUES ('Off', 'keys-off@test.local', 'x', 'USER', 'ACTIVE')");
+        $owner = (int) $pdo->lastInsertId();
+        $http = fn () => $this->service->record($key, ['device' => 'AC', 'watts' => 5], $this->now);
+        $mqtt = fn () => $this->service->recordFromBroker('device', 'AC', 5.0, $this->now, $home['site']);
+        foreach (['no owner' => 'NULL', 'an active one' => (string) $owner] as $owned) {
+            $pdo->exec("UPDATE sites SET created_by = $owned WHERE id = {$home['site']}");
+            self::assertSame(['AC', 'AC'], [$http()['target'], $mqtt()['target']]);
+        }
+        $pdo->exec("UPDATE users SET status = 'INACTIVE' WHERE id = $owner");
+        foreach (['HTTP' => $http, 'MQTT' => $mqtt] as $way => $send) {
+            try {
+                $send();
+                self::fail("$way: accepted");
+            } catch (UnauthorizedException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    /** L4: a sensor that repeats itself writes one row, and is still "heard from" at its last reading. */
+    public function testOccupancyIsLoggedOnlyWhenItChanges(): void
+    {
+        $home = $this->home('Home a');
+        $key = 'Bearer ' . $this->service->createKey(['zone_id' => $home['zone']])['key'];
+        foreach ([true, true, true, false, false, true] as $minute => $occupied) {
+            $now = $this->now->modify("+$minute minutes");
+            $this->service->record($key, ['zone' => 'Bedroom', 'occupied' => $occupied], $now);
+        }
+        $rows = $this->pdo()->query("SELECT CONCAT(TIME_FORMAT(sim_time, '%H:%i'), ' ', occupied) FROM occupancy_log WHERE zone_id = {$home['zone']} ORDER BY id")->fetchAll(\PDO::FETCH_COLUMN);
+        self::assertSame(['09:30 1', '09:33 0', '09:35 1'], $rows);
+        $this->service->record($key, ['zone' => 'Bedroom', 'occupied' => true], $this->now->modify('+20 minutes'));
+        self::assertSame('2027-01-05 09:50:40', $this->pdo()->query("SELECT sensor_seen_at FROM zones WHERE id = {$home['zone']}")->fetchColumn(), 'not silent');
+        // Another source in between: the sensor's next word counts again.
+        $this->pdo()->exec("INSERT INTO occupancy_log (zone_id, occupied, source, sim_time) VALUES ({$home['zone']}, 0, 'QR', '2027-01-05 09:51:00')");
+        $this->service->record($key, ['zone' => 'Bedroom', 'occupied' => true], $this->now->modify('+22 minutes'));
+        self::assertSame(5, (int) $this->pdo()->query("SELECT COUNT(*) FROM occupancy_log WHERE zone_id = {$home['zone']}")->fetchColumn());
+    }
+
     /** @return array{site: int, zone: int, device: int} a place with a Bedroom and its AC */
     private function home(string $name): array
     {
