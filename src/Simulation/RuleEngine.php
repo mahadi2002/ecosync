@@ -21,7 +21,8 @@ use DateTimeImmutable;
  *     attempt is skipped and $onSafetyBlocked(deviceId, ruleName, simTime) is called.
  *  2. Priority: rules run in rules.priority order, LOWER NUMBER FIRST (1 beats 4). The
  *     first rule that wants a device owns it for this run, even if the device is already
- *     in the wanted state, so a lower-priority rule cannot undo it.
+ *     in the wanted state, so a lower-priority rule cannot undo it now or on the next tick. A setpoint
+ *     and an on/off state are owned apart: raising an AC's setpoint does not keep that AC on.
  *  3. A device with override_until later than the simulated time is left alone.
  *  4. A device a schedule keeps ON at this moment ($keptOn, SCRUM-121) is never switched OFF by a
  *     rule. Other actions still apply to it: an EV charger is still paused at high carbon.
@@ -41,6 +42,15 @@ use DateTimeImmutable;
  * rule 8 switches on the ACs of an occupied room when it is 28 C or more outside (the outdoor
  * temperature stands in for a room sensor).
  *
+ * Empty rooms: AC_OFF_EMPTY switches off the ACs of a room that was empty for the rule's grace minutes, and
+ * AC_ON_RETURN switches back on, when people are there again, only the ACs a rule switched off. An AC a person, a
+ * schedule or a comfort setting left off stays off. The two act on empty and on occupied rooms, never on the
+ * same room at once, and the grace minutes stand between them, so an AC does not flap.
+ *
+ * Places: the UIU building, and in the live tick also the places whose owner switched the rules on
+ * (RuleEngineRepository, $allPlaces). The solar and peak conditions of CR-003 use each place's own flow, and high
+ * solar starts delayed loads only in a place that has solar panels.
+ *
  * Solar and grid (CR-003), per place, from the energy flow of the minute just recorded ($energy):
  *  - SOLAR_SURPLUS holds in the rooms of a place whose sun alone would run its EV chargers;
  *    RUN_ON_SURPLUS_SOLAR restarts the chargers a rule paused there, and the high-carbon pause leaves
@@ -57,10 +67,12 @@ final class RuleEngine implements RuleRunner
     /** Rule 8 (SCRUM-90): an occupied room's ACs come on from this outdoor temperature. */
     public const HOT_C = 28.0;
     /**
-     * Actions that give back comfort rather than save (rules 5 to 8). In the savings split their
+     * Actions that give back comfort rather than save (rules 5 to 8, and the AC that comes back on). In the savings split their
      * effect is netted into the saving rule that changed the same device (SCRUM-90).
      */
-    public const COMFORT_ACTIONS = ['LIGHTS_ON_OCCUPIED', 'RESUME_EV_CHARGERS', 'RESTORE_AC_SETPOINT', 'AC_ON_OCCUPIED'];
+    public const COMFORT_ACTIONS = ['LIGHTS_ON_OCCUPIED', 'RESUME_EV_CHARGERS', 'RESTORE_AC_SETPOINT', 'AC_ON_OCCUPIED', 'AC_ON_RETURN'];
+    /** Actions on an AC's setpoint; every other action is on the device's state. */
+    private const SETPOINT_ACTIONS = ['RAISE_AC_SETPOINT_2C', 'RESTORE_AC_SETPOINT'];
 
     private readonly DeviceStateMachine $machine;
 
@@ -98,9 +110,9 @@ final class RuleEngine implements RuleRunner
         foreach ($deviceRows as $d) {
             $byId[(int) $d['id']] = $d;
         }
-        $context = ['now' => $now, 'devices' => $deviceRows, 'levels' => null, 'energy' => null];
+        $context = ['now' => $now, 'devices' => $deviceRows, 'levels' => null, 'energy' => null, 'empty_minutes' => []];
 
-        $owned = [];
+        $owned = ['state' => [], 'setpoint' => []];
         $keptOn = $this->keptOn === null ? [] : array_fill_keys(($this->keptOn)($now), true);
         $decisions = [];
         foreach ($rules as $rule) {
@@ -110,21 +122,28 @@ final class RuleEngine implements RuleRunner
             }
             // CR-003: a charger running on the place's own surplus solar is not on the grid's carbon.
             $onSolar = $rule['action_key'] === 'PAUSE_EV_CHARGERS' ? array_flip($this->energyZones($context, 'surplus_covers_chargers')) : [];
+            $what = in_array($rule['action_key'], self::SETPOINT_ACTIONS, true) ? 'setpoint' : 'state';
             foreach ($this->intents($rule['action_key'], $deviceRows, $zones) as [$id, $to]) {
                 if (isset($onSolar[(int) $byId[$id]['zone_id']])) {
                     continue;
                 }
-                if (isset($owned[$id])) {
+                if ($rule['condition_key'] === 'SOLAR_HIGH' && (int) ($byId[$id]['own_solar'] ?? 1) === 0) {
+                    continue; // high solar says nothing about a place without solar panels
+                }
+                if (isset($owned[$what][$id])) {
                     continue; // a rule with a better priority number already decided this device
                 }
                 if ($to === 'OFF' && isset($keptOn[$id])) {
                     continue; // its schedule keeps it on now
                 }
-                $owned[$id] = true;
-                $d = $this->decide($rule, $byId[$id], $to, $simTime, $now);
+                $owned[$what][$id] = true;
+                if ($to === 'HOLD') {
+                    continue; // already as the rule wants it: nothing to do, but no lower rule may undo it
+                }
+                $d = $this->decide($rule, $byId[$id], $to, $simTime, $now, $context);
                 if ($d !== null) {
                     $decisions[] = $d;
-                    $byId[$id]['state'] = $d['outcome'] === 'APPLIED' ? $to : $byId[$id]['state'];
+                    $byId[$id]['state'] = $d['outcome'] === 'APPLIED' ? $d['to'] : $byId[$id]['state']; // a setpoint change keeps the state
                 }
             }
         }
@@ -136,7 +155,7 @@ final class RuleEngine implements RuleRunner
      * for (null entry list means "everywhere" for the global conditions).
      *
      * @param array<string, mixed> $rule
-     * @param array{now: string, devices: list<array<string, mixed>>, levels: array{carbon: string, solar: string, temperature_c: float|null}|null, energy: array<int, array{zones: list<int>, surplus_covers_chargers: bool, peak_over_limit: bool}>|null} $context
+     * @param array{now: string, devices: list<array<string, mixed>>, levels: array{carbon: string, solar: string, temperature_c: float|null, carbon_g: int|null, solar_w: float|null}|null, energy: array<int, array{zones: list<int>, surplus_covers_chargers: bool, peak_over_limit: bool}>|null, empty_minutes: array<int, int>} $context
      * @return list<int>|true|null
      */
     private function condition(array $rule, array &$context): array|bool|null
@@ -162,6 +181,7 @@ final class RuleEngine implements RuleRunner
                     $minutes = (strtotime($context['now']) - strtotime($since)) / 60;
                     if ($minutes >= $rule['grace_minutes']) {
                         $zones[] = $zoneId;
+                        $context['empty_minutes'][$zoneId] = (int) $minutes;
                     }
                 }
                 return $zones === [] ? null : $zones;
@@ -182,7 +202,7 @@ final class RuleEngine implements RuleRunner
     /**
      * The rooms of the places where $flag holds now (CR-003), read once per run.
      *
-     * @param array{now: string, devices: list<array<string, mixed>>, levels: array{carbon: string, solar: string, temperature_c: float|null}|null, energy: array<int, array{zones: list<int>, surplus_covers_chargers: bool, peak_over_limit: bool}>|null} $context
+     * @param array{now: string, devices: list<array<string, mixed>>, levels: array{carbon: string, solar: string, temperature_c: float|null, carbon_g: int|null, solar_w: float|null}|null, energy: array<int, array{zones: list<int>, surplus_covers_chargers: bool, peak_over_limit: bool}>|null, empty_minutes: array<int, int>} $context
      * @return list<int>
      */
     private function energyZones(array &$context, string $flag): array
@@ -201,8 +221,8 @@ final class RuleEngine implements RuleRunner
     }
 
     /**
-     * @param array{now: string, devices: list<array<string, mixed>>, levels: array{carbon: string, solar: string, temperature_c: float|null}|null, energy: array<int, array{zones: list<int>, surplus_covers_chargers: bool, peak_over_limit: bool}>|null} $context
-     * @return array{carbon: string, solar: string, temperature_c: float|null} read once per run, with the dashboard's thresholds.
+     * @param array{now: string, devices: list<array<string, mixed>>, levels: array{carbon: string, solar: string, temperature_c: float|null, carbon_g: int|null, solar_w: float|null}|null, energy: array<int, array{zones: list<int>, surplus_covers_chargers: bool, peak_over_limit: bool}>|null, empty_minutes: array<int, int>} $context
+     * @return array{carbon: string, solar: string, temperature_c: float|null, carbon_g: int|null, solar_w: float|null} read once per run, with the dashboard's thresholds.
      * A value the scenario sets at this simulated time wins over the live cache (SCRUM-89).
      */
     private function levels(array &$context): array
@@ -210,23 +230,24 @@ final class RuleEngine implements RuleRunner
         if ($context['levels'] === null) {
             $cache = $this->dashboard->externalCache();
             $scenario = $this->scenarioLevels === null ? ['carbon' => null, 'solar' => null] : ($this->scenarioLevels)($context['now']);
-            $carbon = DashboardService::carbonLevel(
-                $scenario['carbon'] ?? DashboardService::carbonIntensity($cache['CARBON']['payload'] ?? null)
-            );
-            $solar = DashboardService::solarLevel(
-                $scenario['solar'] ?? DashboardService::weather($cache['WEATHER']['payload'] ?? null)['solar_w_m2']
-            );
+            $weather = DashboardService::weather($cache['WEATHER']['payload'] ?? null);
+            $carbon = $scenario['carbon'] ?? DashboardService::carbonIntensity($cache['CARBON']['payload'] ?? null);
+            $solar = $scenario['solar'] ?? $weather['solar_w_m2'];
             $context['levels'] = [
-                'carbon' => $carbon,
-                'solar' => $solar,
-                'temperature_c' => DashboardService::weather($cache['WEATHER']['payload'] ?? null)['temperature_c'],
+                'carbon' => DashboardService::carbonLevel($carbon),
+                'solar' => DashboardService::solarLevel($solar),
+                'temperature_c' => $weather['temperature_c'],
+                'carbon_g' => $carbon,
+                'solar_w' => $solar,
             ];
         }
         return $context['levels'];
     }
 
     /**
-     * What the action wants: device id and the state it should be in.
+     * What the action wants: device id and the state it should be in. A device that is already so is listed too
+     * (HOLD, or its own state), because the rule owns it. A device the action would not touch (a light a person
+     * switched off, a setpoint a person raised) is left out.
      *
      * @param list<array<string, mixed>> $devices
      * @param list<int>|true $zones
@@ -235,33 +256,43 @@ final class RuleEngine implements RuleRunner
     private function intents(string $action, array $devices, array|bool $zones): array
     {
         $out = [];
+        $inZones = is_array($zones) ? array_flip($zones) : [];
         foreach ($devices as $d) {
             $id = (int) $d['id'];
+            $here = isset($inZones[(int) $d['zone_id']]);
+            $isLight = $d['category'] === 'LIGHTING';
+            $isAc = $d['category'] === 'HVAC';
+            $isCharger = $d['category'] === 'EV_CHARGER';
+            $isDelayed = in_array($d['state'], ['PAUSED', 'THROTTLED'], true);
             $want = match ($action) {
-                'PAUSE_EV_CHARGERS' => $d['category'] === 'EV_CHARGER' ? 'PAUSED' : null,
-                'LIGHTS_OFF' => $d['category'] === 'LIGHTING' && is_array($zones) && in_array((int) $d['zone_id'], $zones, true) ? 'OFF' : null,
+                // A charger that is OFF draws nothing, which is all a pause wants (audit A-12)
+                'PAUSE_EV_CHARGERS' => $isCharger ? ($d['state'] === 'OFF' ? 'HOLD' : 'PAUSED') : null,
+                'LIGHTS_OFF' => $isLight && $here ? 'OFF' : null,
                 // SCRUM-77: only lights a rule switched off; a person's OFF is never undone
                 // A light that automation switched off (a rule, or a schedule at its off time, SCRUM-121)
                 // comes back on; one a person switched off stays off.
-                'LIGHTS_ON_OCCUPIED' => $d['category'] === 'LIGHTING' && $d['state'] === 'OFF'
-                    && is_array($zones) && in_array((int) $d['zone_id'], $zones, true)
-                    && in_array($this->rules->lastChangeSource($id), ['RULE', 'SCHEDULE'], true) ? 'ON' : null,
-                'START_DEFERRED_LOADS' => in_array($d['state'], ['PAUSED', 'THROTTLED'], true) ? 'ON' : null,
-                'RAISE_AC_SETPOINT_2C' => $d['category'] === 'HVAC' && $d['state'] === 'ON' ? 'SETPOINT' : null,
+                'LIGHTS_ON_OCCUPIED' => $isLight && $here && ($d['state'] === 'ON'
+                    || in_array($this->rules->lastChangeSource($id), ['RULE', 'SCHEDULE'], true)) ? 'ON' : null,
+                'START_DEFERRED_LOADS' => $isDelayed || ($isCharger && $d['state'] === 'ON') ? 'ON' : null,
+                'RAISE_AC_SETPOINT_2C' => $isAc && $d['state'] === 'ON' ? 'SETPOINT' : null,
                 // SCRUM-90 comfort rules: only what a rule did is undone
-                'RESUME_EV_CHARGERS' => $d['category'] === 'EV_CHARGER' && in_array($d['state'], ['PAUSED', 'THROTTLED'], true)
-                    && $this->rules->lastChangeSource($id) === 'RULE' ? 'ON' : null,
-                'RESTORE_AC_SETPOINT' => $d['category'] === 'HVAC'
-                    && (float) ($d['setpoint_c'] ?? self::SETPOINT_NORMAL_C) > self::SETPOINT_NORMAL_C
-                    && $this->rules->lastSetpointSource($id) === 'RULE' ? 'SETPOINT_RESTORE' : null,
-                'AC_ON_OCCUPIED' => $d['category'] === 'HVAC' && $d['state'] === 'OFF'
-                    && is_array($zones) && in_array((int) $d['zone_id'], $zones, true) ? 'ON' : null,
+                'RESUME_EV_CHARGERS' => $isCharger && ($d['state'] === 'ON'
+                    || ($isDelayed && $this->rules->lastChangeSource($id) === 'RULE')) ? 'ON' : null,
+                'RESTORE_AC_SETPOINT' => match (true) {
+                    !$isAc => null,
+                    (float) ($d['setpoint_c'] ?? self::SETPOINT_NORMAL_C) <= self::SETPOINT_NORMAL_C => 'HOLD',
+                    $this->rules->lastSetpointSource($id) === 'RULE' => 'SETPOINT_RESTORE',
+                    default => null,
+                },
+                'AC_ON_OCCUPIED' => $isAc && $here ? 'ON' : null,
+                'AC_OFF_EMPTY' => $isAc && $here ? 'OFF' : null,
+                // Only an AC a rule switched off (the empty-room rule is the only one that does)
+                'AC_ON_RETURN' => $isAc && $here
+                    && ($d['state'] === 'ON' || $this->rules->lastChangeSource($id) === 'RULE') ? 'ON' : null,
                 // CR-003: only chargers a rule paused run on surplus solar; a person's pause stands.
-                'RUN_ON_SURPLUS_SOLAR' => $d['category'] === 'EV_CHARGER' && in_array($d['state'], ['PAUSED', 'THROTTLED'], true)
-                    && is_array($zones) && in_array((int) $d['zone_id'], $zones, true)
-                    && $this->rules->lastChangeSource($id) === 'RULE' ? 'ON' : null,
-                'PAUSE_EV_AT_PEAK' => $d['category'] === 'EV_CHARGER'
-                    && is_array($zones) && in_array((int) $d['zone_id'], $zones, true) ? 'PAUSED' : null,
+                'RUN_ON_SURPLUS_SOLAR' => $isCharger && $here && ($d['state'] === 'ON'
+                    || ($isDelayed && $this->rules->lastChangeSource($id) === 'RULE')) ? 'ON' : null,
+                'PAUSE_EV_AT_PEAK' => $isCharger && $here ? ($d['state'] === 'OFF' ? 'HOLD' : 'PAUSED') : null,
                 default => null,
             };
             if ($want !== null) {
@@ -274,9 +305,10 @@ final class RuleEngine implements RuleRunner
     /**
      * @param array<string, mixed> $rule
      * @param array<string, mixed> $device
+     * @param array<string, mixed> $context
      * @return array<string, mixed>|null a decision worth reporting, or null for "nothing to do"
      */
-    private function decide(array $rule, array $device, string $to, DateTimeImmutable $simTime, string $now): ?array
+    private function decide(array $rule, array $device, string $to, DateTimeImmutable $simTime, string $now, array $context): ?array
     {
         $id = (int) $device['id'];
         $base = [
@@ -284,13 +316,14 @@ final class RuleEngine implements RuleRunner
             'comfort' => in_array($rule['action_key'], self::COMFORT_ACTIONS, true),
         ];
 
+        $why = self::why($rule['condition_key'], $device, $context);
         if ($to === 'SETPOINT_RESTORE') {
             if ((bool) $device['safety_critical']
                 || ($device['override_until'] !== null && (string) $device['override_until'] > $now)) {
                 return null;
             }
             $current = (float) $device['setpoint_c'];
-            if (!$this->devices->restoreSetpoint($id, self::SETPOINT_NORMAL_C, (int) $rule['id'], $now)) {
+            if (!$this->devices->restoreSetpoint($id, self::SETPOINT_NORMAL_C, (int) $rule['id'], $now, self::setpointReason(self::SETPOINT_NORMAL_C, $why))) {
                 return null;
             }
             return $base + [
@@ -316,7 +349,7 @@ final class RuleEngine implements RuleRunner
             if ($device['state'] !== 'ON' || $current >= $next) {
                 return null;
             }
-            if (!$this->devices->raiseSetpoint($id, self::SETPOINT_RAISE_C, $next, (int) $rule['id'], $now)) {
+            if (!$this->devices->raiseSetpoint($id, self::SETPOINT_RAISE_C, $next, (int) $rule['id'], $now, self::setpointReason(min($next, $current + self::SETPOINT_RAISE_C), $why))) {
                 return null;
             }
             return $base + [
@@ -345,9 +378,48 @@ final class RuleEngine implements RuleRunner
         } catch (ConflictException) {
             return null; // refused and logged by the state machine
         }
-        if (!$this->devices->changeState($id, $from, $to, 'RULE', null, null, false, $rule['id'], $now)) {
+        if (!$this->devices->changeState($id, $from, $to, 'RULE', null, null, false, $rule['id'], $now, $why)) {
             return null; // the device changed under us
         }
         return $base + ['from' => $from, 'to' => $to, 'outcome' => 'APPLIED'];
+    }
+
+    /**
+     * Why the rule acts on this device, for the activity feed (audit J-6). Only values the rule itself read; null for a
+     * condition without words here.
+     *
+     * @param array<string, mixed> $device
+     * @param array<string, mixed> $context
+     */
+    private static function why(string $condition, array $device, array $context): ?string
+    {
+        $room = (string) ($device['zone'] ?? 'the room');
+        $levels = $context['levels'] ?? [];
+        $carbon = isset($levels['carbon_g']) ? " at {$levels['carbon_g']} g/kWh" : '';
+        return match ($condition) {
+            'CARBON_HIGH' => "grid carbon was high$carbon",
+            'CARBON_NOT_HIGH' => "grid carbon was not high$carbon",
+            'SOLAR_HIGH' => sprintf('solar was high at %.0f W/m²', (float) ($levels['solar_w'] ?? 0.0)),
+            'ZONE_EMPTY' => "$room was empty for " . self::duration($context['empty_minutes'][(int) $device['zone_id']] ?? 0),
+            'ZONE_OCCUPIED' => "$room was in use",
+            'ZONE_OCCUPIED_AND_HOT' => sprintf('%s was in use and it was %.1f °C outside', $room, (float) ($levels['temperature_c'] ?? 0.0)),
+            'SOLAR_SURPLUS' => 'the solar panels gave enough to run the EV chargers',
+            'PEAK_OVER_LIMIT' => 'in the peak hours the place would have taken more from the grid than its limit',
+            default => null,
+        };
+    }
+
+    private static function setpointReason(float $celsius, ?string $why): string
+    {
+        return sprintf('was set to %.0f °C', $celsius) . ($why === null ? '' : " because $why");
+    }
+
+    private static function duration(int $minutes): string
+    {
+        $count = static fn (int $n, string $unit): string => "$n $unit" . ($n === 1 ? '' : 's');
+        if ($minutes < 120) {
+            return $count($minutes, 'minute');
+        }
+        return $minutes < 2880 ? $count(intdiv($minutes, 60), 'hour') : $count(intdiv($minutes, 1440), 'day');
     }
 }

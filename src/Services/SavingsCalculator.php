@@ -49,6 +49,8 @@ final class SavingsCalculator
     private readonly SimulationEngine $automatedEngine;
     private readonly StateTrackingRunner $baselineRunner;
     private readonly StateTrackingRunner $automatedRunner;
+    /** @var array<int, array<int, array{kwh: float, kg: float}>> device id => rule id => saving in the automated replay */
+    private array $savedByRule = [];
 
     public function __construct(
         private readonly SimulationRepository $simulation,
@@ -109,6 +111,7 @@ final class SavingsCalculator
                 $tariff,
                 $replays['baseline_kg'],
                 $replays['automated_kg'],
+                $this->savedByRule,
             );
             $id = $this->savings->insertRun(
                 (int) $state['scenario']['id'],
@@ -176,6 +179,8 @@ final class SavingsCalculator
      * whole saving is that rule's. Otherwise (two rules touched it, or it changed with no rule)
      * the saving goes to "combined", shown as its own row rather than guessed, so the rules
      * plus combined always add up to the total saving.
+     * With $savedByRule (EnergyIntegrator::savedByRule) a device two rules touched is split exactly: each rule gets what
+     * was saved while its own change held. An AC can be off in an empty room and run at 26 C later the same day.
      * With $baselineKgByDevice and $automatedKgByDevice (CO2 counted by time of day), a rule's kg
      * is its devices' kg saved the same way; without them, its kWh times the flat factor.
      *
@@ -185,6 +190,7 @@ final class SavingsCalculator
      * @param array<int, array{name: string, decisions: int}> $rules rule id => name and applied decisions
      * @param array<int, float>|null $baselineKgByDevice device id => kg CO2 with automation off
      * @param array<int, float>|null $automatedKgByDevice device id => kg CO2 with the rules on
+     * @param array<int, array<int, array{kwh: float, kg: float}>> $savedByRule device id => rule id => saving
      * @return array{rules: list<array{rule_id: int, name: string, decisions: int, kwh: float, kg: float, bdt: float}>,
      *               combined: array{kwh: float, kg: float, bdt: float}|null}
      */
@@ -197,6 +203,7 @@ final class SavingsCalculator
         float $tariff,
         ?array $baselineKgByDevice = null,
         ?array $automatedKgByDevice = null,
+        array $savedByRule = [],
     ): array {
         $byTime = $baselineKgByDevice !== null && $automatedKgByDevice !== null;
         $kwh = array_fill_keys(array_keys($rules), 0.0);
@@ -212,6 +219,11 @@ final class SavingsCalculator
             if (count($by) === 1 && isset($kwh[$by[0]])) {
                 $kwh[$by[0]] += $saved;
                 $kg[$by[0]] += $savedKg;
+            } elseif (count($by) > 1 && isset($savedByRule[$deviceId]) && array_diff_key($savedByRule[$deviceId], $kwh) === []) {
+                foreach ($savedByRule[$deviceId] as $ruleId => $part) {
+                    $kwh[$ruleId] += $part['kwh'];
+                    $kg[$ruleId] += $part['kg'];
+                }
             } else {
                 $combined += $saved;
                 $combinedKg += $savedKg;
@@ -282,6 +294,7 @@ final class SavingsCalculator
 
         $readings ??= $this->savings->readingsOfDay($dayStart, $dayEnd);
         $changes = $runner->changes();
+        $this->savedByRule = EnergyIntegrator::savedByRule($readings, $changes, $carbonFrom, $factor); // the last replay is the automated one
         return [
             EnergyIntegrator::kwhByDevice($readings, $changes, $initial),
             $readings,
@@ -338,6 +351,7 @@ final class SavingsCalculator
                 $tariff,
                 $replays['baseline_kg'],
                 $replays['automated_kg'],
+                $this->savedByRule,
             ),
             'scenario' => $scenario,
         ];

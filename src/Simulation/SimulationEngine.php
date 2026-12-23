@@ -18,7 +18,9 @@ use Throwable;
  *
  * PHP on XAMPP has no background process, so the dashboard calls tick() every second.
  * Each tick moves the clock by (real seconds since the last tick) x speed, applies the
- * scenario rows that fall inside that window, then runs the rules once.
+ * scenario rows that fall inside that window, then runs the rules once. A longer move (a big step, a late
+ * cron run) is made in passes that end on the quarter hours, with the rules after each one, so the day comes
+ * out the same whatever the size of the step.
  * A scenario row at 08:30 is applied when the clock reaches 08:30:00, and never twice.
  * Reset goes back to 00:00:00 and the first tick or step then applies the 00:00 rows.
  *
@@ -42,6 +44,10 @@ final class SimulationEngine
     public const MAX_REAL_SECONDS_PER_CRON_TICK = 120.0;
     public const DEFAULT_STEP_MINUTES = 15;
     private const DAY_SECONDS = 86_399;
+    /** The most simulated time between two runs of the rules: the savings replay's step (audit CALC-11). */
+    private const PASS_SECONDS = 900;
+    /** Simulated seconds the current move still has to make after this pass. */
+    private int $left = 0;
 
     /** @var Closure(): DateTimeImmutable */
     private readonly Closure $clock;
@@ -85,7 +91,7 @@ final class SimulationEngine
             return $this->liveTick();
         }
         $now = ($this->clock)();
-        return $this->inTransaction(function (array $s) use ($now, $maxRealSeconds): array {
+        return $this->inPasses(function (array $s) use ($now, $maxRealSeconds): array {
             if (!$s['running']) {
                 return [$s, [], false];
             }
@@ -109,7 +115,8 @@ final class SimulationEngine
     {
         $now = ($this->clock)();
         $silentSince = $now->modify('-' . AppMode::SENSOR_SILENT_MINUTES . ' minutes')->format('Y-m-d H:i:s');
-        $result = $this->inTransaction(function (array $s) use ($now, $silentSince): array {
+        $sensored = $this->repo->sensored($silentSince);
+        $result = $this->inPasses(function (array $s) use ($now, $sensored): array {
             $day = $now->format('Y-m-d');
             if (substr($s['sim_time'], 0, 10) !== $day) {
                 $s['sim_time'] = "$day 00:00:00"; // a new real day; yesterday's data stays
@@ -130,8 +137,8 @@ final class SimulationEngine
             if ($target <= $from) { // already at this minute; 00:00's rows are applied at 00:01
                 return [$s, [], false];
             }
-            return $this->advance($s, $target - $from, $this->repo->sensored($silentSince));
-        });
+            return $this->advance($s, $target - $from, $sensored);
+        }, $sensored);
         if ($result['moved']) {
             $this->alerts?->sensorsSilent($silentSince, $result['sim_time']);
         }
@@ -199,7 +206,7 @@ final class SimulationEngine
             throw new ValidationException('minutes must be a whole number from 1 to 240');
         }
         $this->refuseInLiveMode();
-        return $this->inTransaction(fn (array $s): array => $this->advance($s, $minutes * 60));
+        return $this->inPasses(fn (array $s): array => $this->advance($s, $minutes * 60));
     }
 
     /**
@@ -242,6 +249,37 @@ final class SimulationEngine
     }
 
     /**
+     * inTransaction() for a change that calls advance(), repeated until the whole move is made. Each pass is
+     * saved on its own, so if another request resets or pauses the clock in between, the move ends there.
+     *
+     * @param callable(array<string, mixed>): array{0: array<string, mixed>, 1: list<array<string, mixed>>, 2: bool} $change
+     * @param array{devices: array<string, true>, zones: array<string, true>} $sensored
+     * @return array<string, mixed>
+     */
+    private function inPasses(callable $change, array $sensored = ['devices' => [], 'zones' => []]): array
+    {
+        $this->left = 0;
+        $result = $this->inTransaction($change);
+        while ($this->left > 0) {
+            $before = $result;
+            $result = $this->inTransaction(function (array $s) use ($before, $sensored): array {
+                if ($s['sim_time'] !== $before['sim_time'] || $s['running'] !== $before['running']
+                    || $s['scenario_id'] !== ($before['scenario']['id'] ?? null)) {
+                    $this->left = 0;
+                    return [$s, [], false];
+                }
+                return $this->advance($s, $this->left, $sensored);
+            });
+            $result['moved'] = true; // the first pass did
+            $result['events'] = array_merge($before['events'], $result['events']);
+            $result['rule_decisions'] = array_merge($before['rule_decisions'], $result['rule_decisions']);
+        }
+        return $result;
+    }
+
+    /**
+     * One pass of a move of $simSeconds; what is left of it goes to $left (see inPasses).
+     *
      * @param array<string, mixed> $s
      * @param array{devices: array<string, true>, zones: array<string, true>} $sensored names whose sensor stands in for the scenario
      * @return array{0: array<string, mixed>, 1: list<array<string, mixed>>, 2: bool}
@@ -249,7 +287,9 @@ final class SimulationEngine
     private function advance(array $s, int $simSeconds, array $sensored = ['devices' => [], 'zones' => []]): array
     {
         $from = self::secondOfDay($s['sim_time']);
-        $to = min($from + max($simSeconds, 0), self::DAY_SECONDS);
+        $pass = $simSeconds > self::PASS_SECONDS ? self::PASS_SECONDS - $from % self::PASS_SECONDS : $simSeconds;
+        $to = min($from + max($pass, 0), self::DAY_SECONDS);
+        $this->left = $to >= self::DAY_SECONDS ? 0 : $simSeconds - $pass;
         if ($to === $from) {
             if ($from >= self::DAY_SECONDS) {
                 $s['running'] = false;
