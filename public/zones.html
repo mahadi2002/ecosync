@@ -38,7 +38,15 @@
         <a href="users.html" id="users-link" hidden>Users</a>
       </nav>
       <div class="top-actions">
-        <a class="who" href="account.html" title="My account"><span id="who"></span> <span class="badge role" id="role"></span></a>
+        <div class="profile">
+          <button class="profile-btn" type="button" id="profile" aria-expanded="false" aria-controls="profile-card"><span class="avatar" id="avatar" aria-hidden="true"></span><span class="sr-only">Profile</span> <span id="who"></span></button>
+          <div class="profile-card" id="profile-card" hidden>
+            <strong id="profile-name"></strong>
+            <span class="muted" id="profile-email"></span>
+            <span class="badge role" id="role"></span>
+            <a class="profile-link" href="account.html">My account</a>
+          </div>
+        </div>
         <button class="secondary" type="button" id="refresh">Refresh</button>
         <button class="secondary" type="button" id="logout">Sign out</button>
       </div>
@@ -78,7 +86,7 @@
             <input id="zone-name" name="name" maxlength="100" required>
           </div>
           <div>
-            <label for="zone-floor">Floor</label>
+            <label for="zone-floor">Floor <span class="muted">(0 is the ground floor)</span></label>
             <input id="zone-floor" name="floor" maxlength="20" required>
           </div>
           <div>
@@ -91,6 +99,10 @@
               <option value="COMMON">Common area</option>
               <option value="EV_BAY">EV bay</option>
             </select>
+          </div>
+          <div id="zone-site-field" hidden>
+            <label for="zone-site">Place</label>
+            <select id="zone-site" name="site_id"></select>
           </div>
           <div class="wide">
             <label for="zone-description">Description <span class="muted">(optional)</span></label>

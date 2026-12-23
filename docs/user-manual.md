@@ -117,6 +117,9 @@ is attached. Replies show under **Your reports**. When the team answers, **Repor
 **The bell (Users).** The bell at the top of every page counts what is new and lists it: announcements from the EcoSync
 team, answered reports, and the newest unread alerts. Click an item to open its page.
 
+**The bell (Super Admin and Admins).** It lists the open problem reports and the accounts waiting for approval, and counts
+them. A new one appears within about 20 seconds, in the bell and on the account panel, without pressing Refresh.
+
 ### 3.1 A new user signs up
 
 New staff create their own account at **Sign up** (`signup.html`). They type their name, email and a password of 8
@@ -149,7 +152,8 @@ You can sign in with your **email or your user name**. The user name is made fro
 
 ### 3.2b My account
 
-Click your name or role at the top right. It works for every role.
+Click your name at the top right, then **My account**. The card shows your name, your email and your role, so you can see
+which account you are in. It works for every role.
 
 - **Email.** Shows whether your address is confirmed. To change it, type the new address and your current password,
   then open the link we send there. The old address stays until you do, and gets a notice afterwards.
@@ -254,7 +258,7 @@ A room is any room or area with its own devices: a classroom, a lab, an office o
 
 ![Rooms, with Add room boxed](user-manual/12-zones.png)
 
-3. Type the **Name** (for example "Room 303") and the **Floor**, choose the **Type**, and add a short
+3. Type the **Name** (for example "Room 303") and the **Floor** (0 is the ground floor; a new floor is made for you), choose the **Type**, and add a short
    **Description** if you like.
 4. Click **Save room**. **Cancel** closes the form without saving.
 
@@ -591,7 +595,9 @@ power comes from and goes to:
 5. The grid supplies only what is left.
 
 The dashboard's **Energy flow** card shows it live: lines carrying power move from the source to where it is used
-(yellow for solar and the battery, green for solar sold, grey for power bought), with the kW on each. Beside it:
+(yellow for solar and the battery, green for solar sold, grey for power bought), with the kW on each. More power makes a
+line thicker and its beads quicker. The card updates about every 2 seconds while the clock plays. While the clock is
+paused the beads stand still, and a device you switch changes the kW at once. Beside it:
 **Solar today**, **Covered without the grid**, **Sold to the grid** and **Bought from the grid** in kWh and BDT, the
 **Peak grid draw** against the place's limit, and the **Net grid bill today**.
 

@@ -6,7 +6,7 @@
 // Shows the first place with solar or a battery. Reloads with the dashboard, like the Solar panel.
 (() => {
   const $ = (id) => document.getElementById(id);
-  const MIN_GAP_MS = 5000;
+  const MIN_GAP_MS = 2000;
   const ON_KW = 0.05; // below this a line is idle
   let loading = false;
   let lastLoad = 0;
@@ -18,20 +18,17 @@
   const bdt = (n) => `BDT ${fmt(n)}`;
   const pct = (n) => (n === null ? '-' : `${Math.round(n * 100)}%`);
 
-  // A line carrying power turns its colour and its pulses travel from source to use. Three speeds by kW, so
-  // a refresh only changes the pace when the power moves to another band (no jump on every reload).
-  function line(id, value) {
+  // A line carrying power turns its colour and its pulses travel from source to use. More power makes the line
+  // thicker and the pulses quicker, measured against the place's own size (scale, kW), so 17 kW and 60 kW look
+  // different in a campus and 0.5 kW and 2 kW in a home. updatePlaybackRate keeps each pulse where it is.
+  function line(id, value, scale) {
     const on = value > ON_KW;
+    const share = Math.min(1, Math.sqrt(Math.max(0, value) / scale));
     $(id).classList.toggle('on', on);
+    $(id).style.strokeWidth = String((2.5 + 4 * share).toFixed(2));
     const pulses = $(id.replace('ef-', 'ep-'));
     pulses.classList.toggle('on', on);
-    const band = value > 6 ? 'fast' : value > 2 ? 'mid' : 'slow';
-    if (pulses.dataset.band !== band) {
-      pulses.dataset.band = band;
-      pulses.classList.remove('fast', 'mid', 'slow');
-      pulses.classList.add(band);
-    }
-    return on;
+    pulses.querySelectorAll('.ep').forEach((dot) => dot.getAnimations().forEach((a) => a.updatePlaybackRate(0.5 + 1.7 * share)));
   }
 
   // The real state behind the "power dip": grid import above the place's limit in the peak hours. The grid
@@ -81,7 +78,9 @@
 
     $('energy-sub').textContent = `${site.name}: ${fmt(site.solar_kw, 0)} kW solar`
       + `${site.battery_kwh > 0 ? `, ${fmt(site.battery_kwh, 0)} kWh battery` : ''}`
-      + `${site.exports ? ', sells surplus to the grid' : ''}. Solar first, then the battery, then the grid.`;
+      + `${site.exports ? ', sells surplus to the grid' : ''}. Solar first, then the battery, then the grid.${data.running ? '' : ' The clock is paused.'}`;
+    $('energy').querySelector('.energy-map').classList.toggle('still', !data.running);
+    const scale = Math.max(site.solar_kw, site.peak_limit_kw ?? 0, n.load_kw, 1);
     const limit = site.peak_limit_kw;
     const over = n.peak && limit !== null && n.import_kw > limit;
     const peak = $('energy-peak');
@@ -94,11 +93,11 @@
     // Selling to the grid is a setting of the place: when it is off, the export breaker is drawn open.
     $('ef-breaker').classList.toggle('open', !site.exports);
 
-    line('ef-sun-home', n.solar_used_kw);
-    line('ef-sun-batt', n.battery_charge_kw);
-    line('ef-sun-grid', n.export_kw);
-    line('ef-grid-home', n.import_kw);
-    line('ef-batt-home', n.battery_discharge_kw);
+    line('ef-sun-home', n.solar_used_kw, scale);
+    line('ef-sun-batt', n.battery_charge_kw, scale);
+    line('ef-sun-grid', n.export_kw, scale);
+    line('ef-grid-home', n.import_kw, scale);
+    line('ef-batt-home', n.battery_discharge_kw, scale);
     // Tell motion.js when what flows changes (a line starts or stops, or the place goes over its peak limit).
     const flows = ['ef-sun-home', 'ef-sun-batt', 'ef-sun-grid', 'ef-grid-home', 'ef-batt-home']
       .map((id) => ($(id).classList.contains('on') ? '1' : '0')).join('') + (over ? 'x' : '');
