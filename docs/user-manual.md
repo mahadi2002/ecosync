@@ -118,7 +118,7 @@ characters) and what happened (up to 2,000), then **Send report**. At most 5 rep
 is attached. Replies show under **Your reports**. When the team answers, **Report a problem** in the menu shows a number and the other pages show a one-line notice with **Read the answer**.
 
 **The bell (Users).** The bell at the top of every page counts what is new and lists it: announcements from the EcoSync
-team, answered reports, and the newest unread alerts. Click an item to open its page.
+team, answered reports, devices still on after hours, and the newest groups of unread alerts. Click an item to open its page.
 
 **The bell (Super Admin and Admins).** It lists the open problem reports and the accounts waiting for approval, and counts
 them. A new one appears within about 20 seconds, in the bell and on the account panel, without pressing Refresh.
@@ -467,8 +467,9 @@ The Rooms page also has **Device schedules** (section 4.4), **After hours** (sec
 
 ### 4.6 Alerts
 
-**Alerts** (the number in the menu is the unread count) lists what needs a look, each with its severity (INFO,
-WARNING, CRITICAL). For example:
+**Alerts** lists what needs a look, each with its severity (INFO, WARNING, CRITICAL). Alerts of the same kind in the same
+room are one group, for example "Unusual use: 14 devices in Lab 4"; **Show all** opens it. The number in the menu counts
+the unread groups, and one more while after-hours questions wait. For example:
 - a rule tried to switch off a safety-critical device and was stopped;
 - a device drew more than its rated watts, or ran far longer than usual;
 - devices were left on in an empty room or after hours (**Unusual use**, such as lights on overnight);
@@ -477,17 +478,20 @@ WARNING, CRITICAL). For example:
 
 ![Alerts, with the All/Unread filter and Mark all read boxed](user-manual/25-alerts.png)
 
-**All** and **Unread** filter the list. **Mark read** clears one alert, and **Mark all read** clears them all. Unread
-alerts have a bold message and say "Unread".
+**All**, **Unread** and **Kind** filter the list. **Mark this group as read** clears one group, and **Mark all as read**
+clears them all. Unread groups have a bold message. **Show more** adds older groups. A device its schedule keeps on, or
+one switched on less than an hour ago, is not reported as waste.
 
 A device left on after working hours gets its own alert, which you answer with one click (section 4.7).
 
 ### 4.7 After-hours alerts: Keep on or Turn off
 
-Outside working hours, EcoSync asks about every device that is still on. A one-line banner at the top of every page
-says how many, for example "3 devices are still on after working hours". It checks again every minute.
+Outside working hours, EcoSync asks about every device that is still on. A one-line notice at the bottom of every page
+(at the top of the Alerts page) says how many, for example "3 devices are still on after working hours". It checks again every minute.
 
-1. Click **Show them** (**Show it** when there is one). The list opens. **Hide** closes it again.
+1. Click **Review**. The list opens. **Hide** closes it again. More than five devices are listed by floor and room: open
+   a floor, then **Turn off all on this floor**, or **Turn off all in this room**, or **Keep all on** (until working
+   hours start again) answers them together. Safety-critical devices stay on, and are named.
 2. For each device, choose one:
    - **Turn off** switches it off now. As with any switch you change, the rules leave it alone for 60 minutes.
    - **Keep on**: type a time in **Keep on until**, then click **Keep on**. A time already past today means tomorrow.
