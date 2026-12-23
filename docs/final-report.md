@@ -112,7 +112,7 @@ Two names changed during the project. Until 22 December 2026 an ordinary account
 | FR-28 | Place plans: fill a building from a list of floors with ready room kits, and move between room, home, floor and building without losing rooms. | `api/plan.php`, `PlacePlanService`, `RoomKits`, `place.html`, migration `025` | Done (CR-005) |
 | FR-29 | Sign in with the email or a user name, confirm the email, and reset a forgotten password by a one-time link. | `api/auth/recover.php`, `api/account.php`, `AccountService`, `recover.html`, `account.html`, migration `026` | Done (CR-006) |
 
-**TO FILL:** if the course SRS numbered the requirements differently, map them here. These IDs are the ones the code comments use.
+**TO FILL:** if the course SRS numbered the requirements differently, map them here. The code comments use FR-01 to FR-17; for FR-18 to FR-29 the table above is the link to the code.
 
 ### 2.3 Non-functional requirements
 
@@ -735,6 +735,9 @@ In total, 28 of the 29 functional requirements are met and 1 is partly met (FR-0
 ## 10. Limitations and future work
 
 - The savings comparison (§6) does not include CR-003: its replays run without the energy view, so the solar and peak rules never act there and the 30.99 kWh weekday result is unchanged; the Energy flow reports their effect. Solar in the minute flow is estimated from size and sunlight, the export rate and peak prices are settings (Bangladesh's net-metering credit terms were not confirmed from an official source), and only EV chargers are flexible loads.
+- **No rule switches an air conditioner off.** On the UIU weekday the ACs use 56.90 kWh in empty rooms, 28% of the baseline, and the rules only raise their setpoint at high carbon. An "AC off in an empty room" rule is the clearest next step. After-hours switch-off can turn off a device its owner has ticked, but it is not part of the comparison.
+- Without the EV charger's part (20.40 kWh, charging held back) the weekday saves 10.59 kWh, 5.2% of the baseline. The baseline assumes that nobody switches anything off by hand, which favours the system.
+- The ten automatic rules act on the UIU pilot building only, and only its account can make sensor keys. Other places get schedules, after-hours switch-off, comfort settings and reports.
 - Real devices are supported but not yet installed: sensors can report over HTTPS or MQTT and plugs can be switched over MQTT, tested with a local broker only. The hosted app (ADR-6) accepts sensor readings over HTTPS, but shared hosting allows no long-running process, so the MQTT bridge, and with it switching real plugs, needs a VPS (the kit is in `deploy/` and `site/SERVER.md`). On the host the simulated clock moves in one-minute cron steps between page loads.
 - Rule 2's saving is estimated from the setpoint (6% per °C), not measured. Rule 1's saving is mostly charging moved out of the evening: the car leaves with less charge.
 - Rooms are sensed for occupancy, temperature, CO2 and PM2.5, and devices for power; humidity and light level are not read (§3.5). No real room sensor has been tried: the pilot day's climate comes from the scenario file (SCRUM-123).
