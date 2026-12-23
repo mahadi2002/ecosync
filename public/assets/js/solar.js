@@ -52,7 +52,7 @@
     if (sites.length === 0) return;
     const radiation = data.radiation_w_m2 === null
       ? 'Sunlight unknown right now'
-      : `Sunlight ${Math.round(data.radiation_w_m2)} W/m² (${data.radiation_source === 'scenario' ? 'scenario' : 'weather API'})`;
+      : `Sunlight ${Math.round(data.radiation_w_m2)} W/m² (${data.radiation_source === 'scenario' ? 'simulated' : 'weather service'})`;
     $('solar-sub').textContent = radiation;
     $('solar-sites').replaceChildren(...sites.map((s) => {
       const box = el('section', 'solar-site');

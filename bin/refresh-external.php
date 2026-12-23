@@ -6,9 +6,10 @@ declare(strict_types=1);
 require __DIR__ . '/../src/bootstrap.php';
 
 use App\Database;
+use App\Services\ExternalDataService;
 use App\Services\ExternalDataServiceFactory;
 
-$result = ExternalDataServiceFactory::create(Database::connection())->refreshIfDue(new DateTimeImmutable());
+$result = ExternalDataServiceFactory::create(Database::connection())->refreshIfDue(new DateTimeImmutable(), ExternalDataService::PATIENT_SECONDS);
 foreach ($result as $source => $status) {
     echo $source, ': ', $status, PHP_EOL;
 }

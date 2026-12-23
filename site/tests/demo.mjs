@@ -79,7 +79,7 @@ try {
   await dash.waitForFunction(() => document.getElementById('sim-status').textContent === 'Paused');
   await dash.locator('#sim-step').click();
   await dash.waitForFunction(() => /^00:(1[5-9]|[2-9])/.test(document.getElementById('sim-clock').textContent));
-  check(/Last scenario event: 00:00/.test(await dash.locator('#sim-last').textContent()), 'scenario events show as "Last scenario event"');
+  check(/Last event of the day: 00:00/.test(await dash.locator('#sim-last').textContent()), 'events show as "Last event of the day"');
   check(await dash.locator('#api-status').isHidden(), 'the demo shows no API status (it never calls the APIs)');
   const clockNow = (await dash.locator('#sim-clock').textContent()).slice(0, 5);
   await dash.waitForFunction((c) => document.getElementById('updated').textContent === `Updated at ${c}`, clockNow);
@@ -223,14 +223,17 @@ try {
     && !(safety.has(a.device_id) && ['EMPTY_ZONE', 'AFTER_HOURS'].includes(a.type))).length;
   await alerts.evaluate(() => window.localStorage.setItem('ecosync-demo-clock', String(23 * 60 + 59)));
   await alerts.reload({ waitUntil: 'networkidle' });
-  const alertRows = await alerts.locator('#alert-list li').count();
-  check(alertRows === expected, `alerts page lists the ${expected} alerts of the whole day (saw ${alertRows})`);
+  while (await alerts.locator('#more').isVisible()) { await alerts.click('#more'); await alerts.waitForTimeout(100); }
+  for (const button of await alerts.locator('.alert-open').all()) await button.click();
+  const single = await alerts.locator('#alert-list > li:not(:has(.alert-open))').count();
+  const alertRows = single + await alerts.locator('.alert-items > li').count();
+  check(alertRows === expected, `alerts page lists the ${expected} alerts of the whole day in groups (saw ${alertRows})`);
   check(!(await alerts.locator('#alert-list').textContent()).includes('API is not responding'), 'no API warning in the demo');
-  const unread = () => alerts.locator('#alert-list li:not(.read)').count();
+  const unread = () => alerts.locator('#alert-list > li:not(.read)').count();
   const unreadBefore = await unread();
-  await alerts.locator('#alert-list li button').first().click();
+  await alerts.locator('#alert-list > li > button').first().click();
   await alerts.waitForTimeout(300);
-  check((await unread()) === unreadBefore - 1, 'mark read works in memory');
+  check((await unread()) === unreadBefore - 1, 'marking a group read works in memory');
   await shot(alerts, 'alerts-1280');
 
 
@@ -311,6 +314,8 @@ try {
   if (await me.locator('#after-hours-list').isHidden()) await banner.locator('.after-hours-toggle').click();
   check((await me.locator('#after-hours-list li').count()) >= 2, 'the banner lists the devices left on');
   check(!(await me.locator('#after-hours-list').textContent()).includes('Projector-301'), 'a device its schedule keeps on gets no alert');
+  // More than a few are grouped by floor and room, closed: open them all.
+  for (const summary of await me.locator('#after-hours-list summary').all()) await summary.click();
   await me.getByRole('button', { name: 'Turn off Lights-301' }).click();
   await me.waitForFunction(() => document.querySelector('[aria-label="Lights-301 power"]')?.checked === false, null, { timeout: 5000 });
   check(true, 'Turn off switches the device off');

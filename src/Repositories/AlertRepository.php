@@ -13,6 +13,9 @@ use PDO;
  */
 class AlertRepository
 {
+    /** groups() of read alerts looks this many alerts back. */
+    private const HISTORY = 20000;
+
     private readonly SpaceScope $scope;
 
     public function __construct(private readonly PDO $pdo, ?SpaceScope $scope = null)
@@ -29,10 +32,11 @@ class AlertRepository
     /**
      * Every device that is ON, with what the three device conditions need, in one query:
      * its latest reading and the latest occupancy of its zone at or before $simTime (the
-     * same rule the dashboard uses; no row means empty) and when it last switched, from the
-     * newest device_state_log row that has a sim_time (or $dayStart if there is none).
+     * same rule the dashboard uses; no row means empty) and when it last switched on and what did it, from the
+     * newest device_state_log row that has a sim_time (or $dayStart if there is none). A raised setpoint is logged
+     * as ON to ON: that is not a switch.
      *
-     * @return list<array{id: int, name: string, rated_watt: int, safety_critical: bool, zone_name: string, occupied: int, watts: ?float, on_since: string}>
+     * @return list<array{id: int, name: string, category: string, rated_watt: int, safety_critical: bool, zone_name: string, empty_for_hour: bool, watts: ?float, on_since: string, switched_by: ?string}>
      */
     public function devicesOn(string $simTime, string $dayStart): array
     {
@@ -50,14 +54,16 @@ class AlertRepository
                     (SELECT r.watts FROM energy_readings r
                      WHERE r.device_id = d.id AND r.sim_time <= ?
                      ORDER BY r.sim_time DESC, r.id DESC LIMIT 1) AS watts,
-                    COALESCE((SELECT l.sim_time FROM device_state_log l
-                              WHERE l.device_id = d.id AND l.sim_time IS NOT NULL AND l.sim_time <= ?
-                              ORDER BY l.sim_time DESC, l.id DESC LIMIT 1), ?) AS on_since
+                    COALESCE(sw.sim_time, ?) AS on_since, sw.source AS switched_by
              FROM devices d JOIN zones z ON z.id = d.zone_id
+             LEFT JOIN device_state_log sw ON sw.id = (
+                 SELECT l.id FROM device_state_log l
+                 WHERE l.device_id = d.id AND l.from_state <> l.to_state AND l.sim_time <= ?
+                 ORDER BY l.sim_time DESC, l.id DESC LIMIT 1)
              WHERE d.state = 'ON'
              ORDER BY d.id"
         );
-        $stmt->execute([$simTime, $simTime, $simTime, $simTime, $simTime, $simTime, $dayStart]);
+        $stmt->execute([$simTime, $simTime, $simTime, $simTime, $simTime, $dayStart, $simTime]);
         $rows = [];
         foreach ($stmt->fetchAll() as $r) {
             $rows[] = [
@@ -67,11 +73,11 @@ class AlertRepository
                 'rated_watt' => (int) $r['rated_watt'],
                 'safety_critical' => (int) $r['safety_critical'] === 1,
                 'zone_name' => (string) $r['zone_name'],
-                'occupied' => (int) $r['occupied'],
                 // SCRUM-91: empty for the whole last hour (not in use then, and no check-in since)
                 'empty_for_hour' => (int) $r['occupied'] === 0 && (int) $r['used_last_hour'] === 0,
                 'watts' => $r['watts'] === null ? null : (float) $r['watts'],
                 'on_since' => (string) $r['on_since'],
+                'switched_by' => $r['switched_by'] === null ? null : (string) $r['switched_by'],
             ];
         }
         return $rows;
@@ -91,6 +97,30 @@ class AlertRepository
             $keys[self::key($r['type'], $r['device_id'] === null ? null : (int) $r['device_id'], (string) $r['message'])] = true;
         }
         return $keys;
+    }
+
+    /**
+     * When each device last got a LONG_RUNTIME or EMPTY_ZONE alert in the day before $simTime, read or not. An alert
+     * from before a reset of the simulated day does not count: after it came one with a later time than now.
+     *
+     * @return array<string, array<int, string>> type => device id => simulated time
+     */
+    public function toldInTheLastDay(string $simTime): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT type, device_id, MAX(sim_time) AS at FROM alerts
+             WHERE type IN ('LONG_RUNTIME', 'EMPTY_ZONE') AND device_id IS NOT NULL
+               AND sim_time <= ? AND sim_time > ? - INTERVAL 1 DAY
+               AND id > COALESCE((SELECT MAX(recent.id) FROM (SELECT id, sim_time FROM alerts ORDER BY id DESC LIMIT 5000) recent
+                                  WHERE recent.sim_time > ?), 0)
+             GROUP BY type, device_id"
+        );
+        $stmt->execute([$simTime, $simTime, $simTime]);
+        $told = [];
+        foreach ($stmt->fetchAll() as $r) {
+            $told[(string) $r['type']][(int) $r['device_id']] = (string) $r['at'];
+        }
+        return $told;
     }
 
     /** Alerts about an external API are told apart by source (the message); device alerts by device. */
@@ -242,9 +272,15 @@ class AlertRepository
         return $name === false ? null : (string) $name;
     }
 
-    /** @return list<array<string, mixed>> newest first, each with its place (site_created_by, is_default_site) */
-    public function list(int $limit, bool $unreadOnly): array
+    /**
+     * Newest first, each with its place (site_created_by, is_default_site).
+     *
+     * @param array{type: string, zone_id: ?int, before: ?int}|null $group one group of groups(), older than alert $before
+     * @return list<array<string, mixed>>
+     */
+    public function list(int $limit, bool $unreadOnly, ?array $group = null): array
     {
+        $inGroup = $group === null ? '' : ' AND a.type = :type AND z.id <=> :zone AND a.id < :before AND ' . self::NOT_WAITING;
         $stmt = $this->pdo->prepare(
             'SELECT a.id, a.device_id, d.name AS device_name, a.type, a.severity, a.message,
                     a.is_read, a.sim_time, a.created_at,
@@ -253,14 +289,73 @@ class AlertRepository
              FROM alerts a LEFT JOIN devices d ON d.id = a.device_id
              LEFT JOIN zones z ON z.id = d.zone_id LEFT JOIN sites s ON s.id = z.site_id
              LEFT JOIN users u ON u.id = a.answered_by
-             WHERE (? = 0 OR a.is_read = 0) AND ' . $this->inScope() . '
+             WHERE (:unread = 0 OR a.is_read = 0) AND ' . $this->inScope() . $inGroup . '
              ORDER BY a.created_at DESC, a.id DESC
-             LIMIT ?'
+             LIMIT :limit'
         );
-        $stmt->bindValue(1, (int) $unreadOnly, PDO::PARAM_INT);
-        $stmt->bindValue(2, $limit, PDO::PARAM_INT);
+        $stmt->bindValue('unread', (int) $unreadOnly, PDO::PARAM_INT);
+        $stmt->bindValue('limit', $limit, PDO::PARAM_INT);
+        if ($group !== null) {
+            $stmt->bindValue('type', $group['type']);
+            $stmt->bindValue('zone', $group['zone_id'], $group['zone_id'] === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+            $stmt->bindValue('before', $group['before'] ?? PHP_INT_MAX, PDO::PARAM_INT);
+        }
         $stmt->execute();
         return $stmt->fetchAll();
+    }
+
+    /** A question that still waits for an answer is on the after-hours list, so not among the other alerts. */
+    private const NOT_WAITING = "NOT (a.type = 'AFTER_HOURS' AND a.action_status <=> 'PENDING')";
+
+    /**
+     * The alerts in scope grouped by type and room (D-08), the group with the newest alert first. Unread ones only, or
+     * those among the newest HISTORY alerts of the system: older read ones are not worth the time on every load.
+     *
+     * @return list<array{type: string, zone_id: ?int, room: ?string, site: ?string, alerts: int, unread: int, devices: int, severity: string, latest_id: int, message: string, sim_time: ?string, created_at: string}>
+     */
+    public function groups(bool $unreadOnly): array
+    {
+        $which = $unreadOnly ? 'a.is_read = 0' : 'a.id > (SELECT GREATEST(COALESCE(MAX(id), 0), ' . self::HISTORY . ') FROM alerts) - ' . self::HISTORY;
+        $rows = $this->pdo->query(
+            "SELECT g.*, newest.message, newest.sim_time, newest.created_at
+             FROM (SELECT a.type, z.id AS zone_id, z.name AS room, s.name AS site, COUNT(*) AS alerts, SUM(a.is_read = 0) AS unread,
+                          COUNT(DISTINCT a.device_id) AS devices, MAX(a.severity + 0) AS worst, MAX(a.id) AS latest_id
+                   FROM alerts a LEFT JOIN devices d ON d.id = a.device_id
+                   LEFT JOIN zones z ON z.id = d.zone_id LEFT JOIN sites s ON s.id = z.site_id
+                   WHERE $which AND " . self::NOT_WAITING . ' AND ' . $this->inScope() . '
+                   GROUP BY a.type, z.id, z.name, s.name) g
+             JOIN alerts newest ON newest.id = g.latest_id
+             ORDER BY g.latest_id DESC'
+        )->fetchAll();
+        return array_map(static fn (array $r): array => [
+            'type' => (string) $r['type'],
+            'zone_id' => $r['zone_id'] === null ? null : (int) $r['zone_id'],
+            'room' => $r['room'] === null ? null : (string) $r['room'],
+            'site' => $r['site'] === null ? null : (string) $r['site'],
+            'alerts' => (int) $r['alerts'],
+            'unread' => (int) $r['unread'],
+            'devices' => (int) $r['devices'],
+            'severity' => ['INFO', 'WARNING', 'CRITICAL'][(int) $r['worst'] - 1], // the order of the ENUM
+            'latest_id' => (int) $r['latest_id'],
+            'message' => (string) $r['message'],
+            'sim_time' => $r['sim_time'] === null ? null : (string) $r['sim_time'],
+            'created_at' => (string) $r['created_at'],
+        ], $rows);
+    }
+
+    /**
+     * Marks one group (a type in a room; null: alerts that belong to no room) as read, up to the newest alert the
+     * person saw. CRITICAL ones only when $includeCritical.
+     */
+    public function markGroupRead(string $type, ?int $zoneId, int $upTo, bool $includeCritical = true): int
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE alerts a LEFT JOIN devices d ON d.id = a.device_id LEFT JOIN zones z ON z.id = d.zone_id
+             SET a.is_read = 1 WHERE a.is_read = 0 AND a.type = ? AND z.id <=> ? AND a.id <= ? AND ' . $this->inScope()
+            . ($includeCritical ? '' : " AND a.severity <> 'CRITICAL'")
+        );
+        $stmt->execute([$type, $zoneId, $upTo]);
+        return $stmt->rowCount();
     }
 
     /**
