@@ -31,7 +31,15 @@
         <a href="users.html" id="users-link" hidden>Users</a>
       </nav>
       <div class="top-actions">
-        <a class="who" href="account.html" title="My account"><span id="who"></span> <span class="badge role" id="role"></span></a>
+        <div class="profile">
+          <button class="profile-btn" type="button" id="profile" aria-expanded="false" aria-controls="profile-card"><span class="avatar" id="avatar" aria-hidden="true"></span><span class="sr-only">Profile</span> <span id="who"></span></button>
+          <div class="profile-card" id="profile-card" hidden>
+            <strong id="profile-name"></strong>
+            <span class="muted" id="profile-email"></span>
+            <span class="badge role" id="role"></span>
+            <a class="profile-link" href="account.html">My account</a>
+          </div>
+        </div>
         <button class="secondary" type="button" id="refresh">Refresh</button>
         <button class="secondary" type="button" id="logout">Sign out</button>
       </div>
@@ -72,7 +80,7 @@
     <section class="panel" aria-labelledby="username-title">
       <h2 id="username-title">User name</h2>
       <form class="card-form" id="username-form" novalidate>
-        <label for="username">User name</label>
+        <label class="sr-only" for="username">User name</label>
         <input id="username" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false" required>
         <p class="hint">Sign in with this or your email. 3 to 30 letters, numbers, dots, hyphens or underscores.</p>
         <div class="row-actions"><button type="submit">Save user name</button></div>

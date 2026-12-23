@@ -12,6 +12,8 @@
 // notice, until the User opens that page.
 // The bell in the header counts both and lists them: the EcoSync team's announcements, answered reports, then
 // the newest unread alerts.
+// The Super Admin and Admins have no alerts; their bell lists the open problem reports and the accounts waiting for
+// approval, on the account panel and My account, and asks again every 20 seconds.
 const NavAlerts = (() => {
   const POLL_MS = 60 * 1000;
   const NOTIFIED_KEY = 'ecosync-after-hours-notified';
@@ -27,6 +29,8 @@ const NavAlerts = (() => {
   let alerts = [];
   let reports = [];
   let announcements = [];
+  let team = null; // a manager's news: { pending, reports }
+  const TEAM_POLL_MS = 20 * 1000;
   let alertCount = 0;
   let reportCount = 0;
   const BELL_ALERTS = 5; // the newest; the Alerts page has them all
@@ -40,7 +44,21 @@ const NavAlerts = (() => {
     return li;
   }
 
+  function teamItems() {
+    const items = team.reports.map((r) => bellItem('users.html#reports-title', `Report from ${r.user_name}`, r.subject));
+    if (team.pending > 0) {
+      items.unshift(bellItem('users.html#pending-title', 'Waiting for approval', team.pending === 1 ? '1 new account' : `${team.pending} new accounts`));
+    }
+    return items;
+  }
+
   function renderBellList() {
+    if (team !== null) {
+      const list = node('ul');
+      list.append(...teamItems());
+      document.getElementById('bell-list').replaceChildren(node('h2', '', 'Notifications'), list.children.length ? list : node('p', 'muted', 'Nothing new.'));
+      return;
+    }
     const items = announcements.map((a) => {
       const li = node('li', 'bell-item');
       li.append(node('strong', '', 'From the EcoSync team'), node('span', '', a.message));
@@ -62,7 +80,8 @@ const NavAlerts = (() => {
   function updateBell() {
     const bell = document.getElementById('bell');
     if (!bell) return;
-    const total = alertCount + reportCount + announcements.filter((a) => a.unread).length;
+    const total = team !== null ? team.reports.length + team.pending
+      : alertCount + reportCount + announcements.filter((a) => a.unread).length;
     const count = document.getElementById('bell-count');
     count.textContent = total > 99 ? '99+' : String(total);
     count.hidden = total === 0;
@@ -327,6 +346,49 @@ const NavAlerts = (() => {
     await Api.patch('api/notifications.php', { announcements_up_to: upTo }).catch(() => {});
   }
 
+  function navCount(id, count, words) {
+    const badge = document.getElementById(id);
+    if (!badge) return;
+    badge.textContent = String(count);
+    badge.setAttribute('aria-label', `${count} ${words}`);
+    badge.hidden = count === 0;
+  }
+
+  // The managers' news. When it changes, the account panel hears "ecosync:team-news" and loads its lists again.
+  let teamSeen = null;
+  async function refreshTeam(quiet = false) {
+    try {
+      const [counts, open] = await Promise.all([Api.get('api/users.php?view=counts'), Api.get('api/problems.php?status=OPEN')]);
+      team = { pending: counts.pending, reports: open };
+    } catch {
+      return; // offline or signed out: keep what is shown
+    }
+    updateBell();
+    navCount('users-count', team.pending, 'waiting for approval');
+    navCount('team-reports-count', team.reports.length, 'open');
+    const now = `${team.pending}:${team.reports.map((r) => r.id).join(',')}`;
+    if (!quiet && teamSeen !== null && teamSeen !== now) document.dispatchEvent(new Event('ecosync:team-news'));
+    teamSeen = now;
+  }
+
+  function startTeam() {
+    const link = node('a', '', 'Problem reports ');
+    link.id = 'team-reports-link';
+    link.href = 'users.html#reports-title';
+    const count = node('span', 'badge count');
+    count.id = 'team-reports-count';
+    count.hidden = true;
+    link.append(count);
+    document.getElementById('users-link').after(link);
+    document.querySelector('.topbar').classList.add('team-nav'); // two links only: room for the full name
+    team = { pending: 0, reports: [] };
+    bellEvents();
+    refreshTeam();
+    setInterval(refreshTeam, TEAM_POLL_MS);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshTeam(); });
+    document.getElementById('refresh').addEventListener('click', () => refreshTeam());
+  }
+
   async function refresh() {
     try {
       alerts = await Api.get('api/alerts.php?unread=1&limit=200');
@@ -345,17 +407,23 @@ const NavAlerts = (() => {
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
-    // My account is the one page the Super Admin and Admins share with Users; they have no alerts or reports.
-    if (/(^|\/)account(\.html)?$/.test(window.location.pathname)) {
+    // The account panel is the managers' own page, and My account the one they share with Users.
+    const onUsers = /(^|\/)users(\.html)?$/.test(window.location.pathname);
+    if (onUsers || /(^|\/)account(\.html)?$/.test(window.location.pathname)) {
       const me = await Api.me().catch(() => null);
-      if (!me || me.role !== 'USER') return;
+      if (!me || (onUsers && me.role === 'USER')) return;
       document.getElementById('bell').hidden = false;
+      if (me.role !== 'USER') {
+        startTeam();
+        return;
+      }
     }
     bellEvents();
     refresh();
     refreshNews();
     setInterval(refresh, POLL_MS);
     setInterval(refreshNews, POLL_MS);
+    document.getElementById('refresh')?.addEventListener('click', () => { refresh(); refreshNews(); });
   });
-  return { set, refresh, setReportNews };
+  return { set, refresh, refreshTeam, setReportNews };
 })();

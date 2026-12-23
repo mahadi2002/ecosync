@@ -80,7 +80,7 @@ def test_another_user_cannot_see_or_switch_the_building(new_browser, base_url, o
 
     browser = new_browser()
     ui.log_in(browser, base_url, user_account["email"], user_account["password"])
-    assert browser.find_element(By.ID, "role").text.strip() == ui.ROLE_NAMES["USER"]
+    assert browser.find_element(By.ID, "role").get_attribute("textContent").strip() == ui.ROLE_NAMES["USER"]
     assert not browser.find_elements(By.CSS_SELECTOR, "#zones li.device")
 
     status = ui.try_toggle(browser, device["id"], "OFF" if device["state"] == "ON" else "ON")

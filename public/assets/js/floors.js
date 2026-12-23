@@ -84,7 +84,7 @@ const Floors = (() => {
     const manySites = new Set(floors.map((floor) => floor.site)).size > 1;
     holder.replaceChildren(...floors.map((floor) => floorButton(floor, most, manySites, onPick)));
     holder.hidden = false;
-    if (focused) [...holder.children].find((b) => b.dataset.floor === focused)?.focus();
+    if (focused) [...holder.children].find((b) => b.dataset.floor === focused)?.focus({ preventScroll: true });
     document.dispatchEvent(new CustomEvent('ecosync:floor'));
     return current.zones;
   }

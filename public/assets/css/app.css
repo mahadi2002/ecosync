@@ -300,7 +300,17 @@ button.icon-btn:hover { background: var(--surface-2); border-color: var(--text-2
 /* Top bar */
 .topbar { position: relative; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 24px; border-bottom: 1px solid var(--border); background: var(--surface); }
 .topbar .brand { color: var(--text); font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-weight: 700; font-size: 1.1875rem; text-decoration: none; }
-.topbar .who { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+/* The profile: one pill with an initial and the name; its card holds the role and My account. */
+.profile { position: relative; min-width: 0; }
+.profile-btn { display: inline-flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 14px 4px 6px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font-weight: 600; box-shadow: none; }
+button.profile-btn:hover, .profile-btn[aria-expanded="true"] { background: var(--surface-2); border-color: var(--text-2); color: var(--text); }
+.topbar.team-nav #who { display: inline; max-width: 240px; }
+#reports-title, #pending-title { scroll-margin-top: 16px; }
+.avatar { display: inline-grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--primary); color: #18181B; font-size: .875rem; font-weight: 700; }
+.profile-card { position: absolute; z-index: 20; top: calc(100% + 8px); right: 0; display: grid; justify-items: start; gap: 8px; width: max-content; max-width: 280px; padding: 14px; border: 1px solid var(--border-strong); border-radius: 18px; background: var(--surface); box-shadow: 0 12px 32px rgb(0 0 0 / .18); overflow-wrap: anywhere; }
+.profile-card[hidden] { display: none; }
+.profile-link { padding: 6px 0; font-weight: 600; }
+#refresh.is-loading { opacity: .65; }
 /* The name, role and buttons wrap as one group and stay on the right. */
 .top-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 12px; margin-left: auto; min-width: 0; }
 #who { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -310,7 +320,7 @@ button.icon-btn:hover { background: var(--surface-2); border-color: var(--text-2
 .topbar-menu { display: contents; }
 .menu-toggle { display: none; }
 .updated-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-@media (min-width: 1270.02px) and (max-width: 1439.98px) { .topbar:not(.short-nav) .who #who { display: none; } .topbar.short-nav #who { max-width: 120px; } }
+@media (min-width: 1270.02px) and (max-width: 1439.98px) { .topbar:not(.short-nav) #who { display: none; } .topbar:not(.short-nav) .profile-btn { padding-right: 6px; } .topbar.short-nav #who { max-width: 120px; } }
 @media (min-width: 1270.02px) and (max-width: 1599.98px) { .topbar { gap: 8px 10px; padding-left: 16px; padding-right: 16px; } .topbar .nav { gap: 0; } .topbar .nav a { padding: 6px 10px; } .top-actions { gap: 8px; } #who { max-width: 110px; } .bell-list { right: 16px; } }
 @media (max-width: 1270px) {
   .topbar { gap: 8px; padding-top: 8px; padding-bottom: 8px; }
@@ -322,6 +332,7 @@ button.icon-btn:hover { background: var(--surface-2); border-color: var(--text-2
   .topbar-menu .nav { flex-direction: column; gap: 2px; }
   .topbar-menu .nav a { padding: 10px 14px; }
   .topbar-menu .top-actions { justify-content: flex-start; margin-left: 0; }
+  .profile-card { right: auto; left: 0; }
 }
 .page { max-width: 1100px; margin: 0 auto; padding: 28px 24px; }
 
@@ -895,7 +906,7 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 .energy-map { margin: 0; }
 .energy-map svg { display: block; width: 100%; height: auto; }
 .ewire { fill: none; stroke: var(--border-strong); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.eflow { fill: none; stroke: var(--primary); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity var(--dur-ui) var(--ease-hover); }
+.eflow { fill: none; stroke: var(--primary); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity var(--dur-ui) var(--ease-hover), stroke-width var(--dur-fill) var(--ease-out); }
 .eflow.on { opacity: 1; }
 .eflow.export { stroke: var(--save); }
 .eflow.import { stroke: var(--grid-fill); }
@@ -905,11 +916,13 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 .breaker.open .bk-lever { transform: rotate(-32deg); stroke: var(--mid); }
 .epulses { opacity: 0; transition: opacity var(--dur-ui) var(--ease-hover); }
 .epulses.on { opacity: 1; }
-.ep { fill: var(--primary); stroke: var(--primary); stroke-opacity: .3; stroke-width: 5; animation: var(--path) var(--speed, 2.4s) linear infinite; }
+/* a bead: the page's colour inside a coloured ring, so it shows on a thin line and on a thick one */
+.ep { fill: var(--surface); stroke: var(--primary); stroke-width: 2.5; animation: var(--path) var(--speed, 2.4s) linear infinite; }
 .epulses .ep + .ep { animation-delay: calc(var(--speed, 2.4s) / -2); }
-.epulses.fast { --speed: 1.2s; } .epulses.mid { --speed: 1.8s; } .epulses.slow { --speed: 2.6s; }
-.epulses.export .ep { fill: var(--save); stroke: var(--save); }
-.epulses.import .ep { fill: var(--grid-fill); stroke: var(--grid-fill); }
+/* The clock is paused, so nothing flows: the dots wait where they are (energy-flow.js). */
+.energy-map.still .ep { animation-play-state: paused; }
+.epulses.export .ep { stroke: var(--save); }
+.epulses.import .ep { stroke: var(--grid-fill); }
 #ep-sun-home { --path: ep-sun-home; } #ep-sun-batt { --path: ep-sun-batt; } #ep-sun-grid { --path: ep-sun-grid; }
 #ep-grid-home { --path: ep-grid-home; } #ep-batt-home { --path: ep-batt-home; }
 @keyframes ep-sun-home { 0% { transform: translate(104px, 76px); } 62% { transform: translate(260px, 76px); } 100% { transform: translate(260px, 171px); } }
@@ -931,7 +944,7 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 .peak-pill.over { background: var(--high-soft); color: var(--high); }
 .over-limit .grid-node > circle { stroke: var(--high); }
 .over-limit .eflow.import { stroke: var(--high); }
-.over-limit .epulses.import .ep { fill: var(--high); stroke: var(--high); }
+.over-limit .epulses.import .ep { stroke: var(--high); }
 .dip .home-node, .dip .eflow.import { animation: power-dip 700ms steps(1, end) 1; }
 @keyframes power-dip { 0% { opacity: 1; } 15% { opacity: .3; } 30% { opacity: 1; } 45% { opacity: .5; } 60%, 100% { opacity: 1; } }
 .energy-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }

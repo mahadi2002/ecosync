@@ -88,7 +88,7 @@ $('logout').addEventListener('click', async () => {
   const me = await Api.me();
   const manager = me.role !== 'USER';
   $('users-link').hidden = !manager;
-  if (manager) document.querySelectorAll('.nav a:not(#users-link)').forEach((link) => { link.hidden = true; });
+  if (manager) document.querySelectorAll('.nav a:not(#users-link, #team-reports-link)').forEach((link) => { link.hidden = true; });
   document.querySelector('.brand').href = manager ? 'users.html' : './';
   render(await Api.get('api/account.php'));
 })().catch((error) => showMessage(error.message, true));

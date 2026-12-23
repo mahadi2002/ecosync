@@ -171,6 +171,7 @@ final class AccountService
         if (strlen($email) > 190 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             throw new ValidationException('Enter a valid email address');
         }
+        AuthService::refuseEmailSlip($email);
         $this->checkPassword($user, $current);
         if ($email !== $user->email && $this->users->findByEmail($email) !== null) {
             throw new ConflictException('This email is already registered');

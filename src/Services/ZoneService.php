@@ -14,9 +14,9 @@ use App\Repositories\ZoneRepository;
 /**
  * Zones (rooms). SCRUM-110: every zone sits in a unit of a site, and names are unique per site.
  * CR-002: a room is seen and managed only by the owner of its Space (SiteService::canManage); the UIU
- * campus rooms by the UIU account. A room sent with a floor number and no unit_id goes to that floor's
- * unit of the default site, so only the UIU account may send one. A move between two Spaces needs the
- * right to manage both.
+ * campus rooms by the UIU account. A room sent with a floor number and no unit_id goes to that floor of its
+ * owner's own place (site_id picks one when they own several), and the floor is made if it is missing. A move
+ * between two Spaces needs the right to manage both.
  */
 final class ZoneService
 {
@@ -65,7 +65,7 @@ final class ZoneService
     }
 
     /**
-     * @param array<string, mixed> $input {name, type, description?, floor?, unit_id?}; floor is
+     * @param array<string, mixed> $input {name, type, description?, floor?, unit_id?, site_id?}; floor is
      *        needed only without unit_id. $actor is null only for internal calls.
      * @return array<string, mixed>
      */
@@ -132,9 +132,9 @@ final class ZoneService
      * Site, unit and floor number for the zone.
      *  - unit_id sent: that unit; the floor number defaults to the floor's sort order. A unit of
      *    another site moves the room to that site (the owner of both, CR-002).
-     *  - no unit_id, a zone of another site being edited: it stays in its unit.
-     *  - otherwise (the old way): the floor number picks the unit "Floor N" of the default site.
-     *    An edit that keeps the floor number keeps the zone's unit.
+     *  - no unit_id, a new room: the floor number picks the floor of the owner's place.
+     *  - no unit_id, an edit: the room keeps its unit unless the floor number changes; then it moves to that floor
+     *    of the same place.
      *
      * @param array<string, mixed> $input
      * @param array<string, mixed>|null $existing the zone being edited, null on create
@@ -159,7 +159,11 @@ final class ZoneService
         $defaultSite = $existing === null || ($this->zones->siteAccess((int) $existing['site_id'])['is_default'] ?? false);
         if ($existing !== null && !$defaultSite) {
             $floor = $floorSent ? self::floor($input) : (int) $existing['floor'];
-            return [(int) $existing['site_id'], $existing['unit_id'] === null ? null : (int) $existing['unit_id'], $floor];
+            $siteId = (int) $existing['site_id'];
+            if ($floor !== (int) $existing['floor']) {
+                return [$siteId, $this->zones->unitForFloor($siteId, $floor), $floor];
+            }
+            return [$siteId, $existing['unit_id'] === null ? null : (int) $existing['unit_id'], $floor];
         }
 
         $floor = self::floor($input);
@@ -167,13 +171,40 @@ final class ZoneService
             return [(int) $existing['site_id'], (int) $existing['unit_id'], $floor];
         }
         if ($existing === null) {
-            // A new room by floor goes to UIU campus: check its owner first, as the next line may add a floor there.
-            $this->requireSiteAccess($this->zones->defaultSiteId() ?? 0, $actor, false);
+            $siteId = $this->siteForNewRoom($input['site_id'] ?? null, $actor);
+            if ($siteId !== null) {
+                return [$siteId, $this->zones->unitForFloor($siteId, $floor), $floor];
+            }
         }
         $place = $this->zones->defaultUnitForFloor($floor);
         return [$place['site_id'], $place['unit_id'], $floor];
     }
 
+
+    /**
+     * The place a new room goes to when only its floor is known: the one asked for, else the owner's own. Null is the
+     * default site (the UIU campus), for its owner and for internal calls.
+     */
+    private function siteForNewRoom(mixed $asked, ?User $actor): ?int
+    {
+        $default = $this->zones->defaultSiteId();
+        if ($asked !== null && $asked !== '') {
+            $siteId = is_int($asked) || is_string($asked) ? filter_var($asked, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
+            if ($siteId === false) {
+                throw new ValidationException('site_id must be a positive number.');
+            }
+            $this->requireSiteAccess($siteId, $actor, false);
+            return $siteId === $default ? null : $siteId;
+        }
+        if ($actor === null) {
+            return null;
+        }
+        $own = $actor->isAccountManager() ? [] : $this->zones->ownedSiteIds($actor->id);
+        if ($own === []) {
+            throw new ForbiddenException('Set up your own place first, then add rooms to it.');
+        }
+        return in_array($default, $own, true) ? null : $own[0];
+    }
 
     private function requireSiteAccess(int $siteId, ?User $actor, bool $deleting): void
     {
