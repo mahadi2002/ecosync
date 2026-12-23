@@ -180,18 +180,9 @@ final class AuthService
         return $this->changeStatus($user->id, 'make_admin', $actor);
     }
 
-    /**
-     * Approves, rejects, deactivates or reactivates an account (FR-03), or (the Super Admin only) makes a User an
-     * Admin or an Admin a User again (CR-002). An Admin manages User accounts only; nobody changes their own account
-     * here, and the Super Admin account cannot be changed. Asking for what the account already is changes nothing
-     * and records nothing, so a double click is harmless. Every change is written to the audit trail.
-     */
-    public function changeStatus(int $userId, mixed $action, User $actor): User
+    /** The account this manager wants to act on, or a refusal: the Super Admin manages all others, an Admin the Users. */
+    public function manageable(int $userId, User $actor): User
     {
-        $actions = array_merge(array_keys(self::STATUS_ACTIONS), array_keys(self::ROLE_ACTIONS));
-        if (!is_string($action) || !in_array($action, $actions, true)) {
-            throw new ValidationException('Action must be ' . implode(', ', $actions));
-        }
         if (!$actor->isAccountManager()) {
             throw new ForbiddenException();
         }
@@ -206,6 +197,22 @@ final class AuthService
         if (!$actor->isSuperAdmin() && $user->role !== User::USER) {
             throw new ForbiddenException('Only the Super Admin can change an Admin account');
         }
+        return $user;
+    }
+
+    /**
+     * Approves, rejects, deactivates or reactivates an account (FR-03), or (the Super Admin only) makes a User an
+     * Admin or an Admin a User again (CR-002). An Admin manages User accounts only; nobody changes their own account
+     * here, and the Super Admin account cannot be changed. Asking for what the account already is changes nothing
+     * and records nothing, so a double click is harmless. Every change is written to the audit trail.
+     */
+    public function changeStatus(int $userId, mixed $action, User $actor): User
+    {
+        $actions = array_merge(array_keys(self::STATUS_ACTIONS), array_keys(self::ROLE_ACTIONS));
+        if (!is_string($action) || !in_array($action, $actions, true)) {
+            throw new ValidationException('Action must be ' . implode(', ', $actions));
+        }
+        $user = $this->manageable($userId, $actor);
         if (isset(self::ROLE_ACTIONS[$action])) {
             return $this->changeRole($user, $action, $actor);
         }

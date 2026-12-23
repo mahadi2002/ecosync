@@ -7,7 +7,9 @@
 5. Reload the database before every run. A second run on the same one fails one check, because the first run leaves Lights-301 off, and repeated runs reach the sign-in and sign-up limits.
 
 Last result: 282 requests, 654 checks, 0 failed, run with Newman 6.2.3 against a fresh local install on 23 December 2026.
-It covers all 41 files under `public/api/` and signs in as every role: the Super Admin, the UIU account (the building
+It covers 41 of the 44 files under `public/api/` and signs in as every role: the Super Admin, the UIU account (the building
 operator), an ordinary User and an Admin made during the run (folder 21). It has 200/201 checks and the error codes
 400 (bad input; this app uses 400, not 422), 401, 403 (wrong role and missing CSRF token), 404, 405, 409, 413 and 429.
+The three newest (`announcements.php`, `notifications.php`, `devices/room-off.php`) are tested over HTTP by
+`tests/Integration/AnnouncementsAndToolsApiTest.php` instead.
 The only passwords in it are the local demo ones from `docs/demo-script.md`.

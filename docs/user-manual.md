@@ -99,7 +99,12 @@ The **Users** link in the menu shows a red count: sign-ups waiting plus reported
 - **Reported problems.** Choose Open, Resolved or All. Each report shows who sent it, when, and the message. Write a
   reply (optional) and click **Mark resolved** or **Send reply**; **Reopen** brings a report back. The User reads the
   reply on their **Report a problem** page. Admins see reports from Users only.
-- **All accounts.** Search by name or email. **Deactivate** signs an account out at once; **Reactivate** brings it
+- **Announcements.** Write a short message (up to 300 characters), choose how many days to show it, and click **Send to
+  all users**. Every User sees it in the bell. An Admin removes their own; the Super Admin removes any.
+- **All accounts.** The totals at the top count accounts, sign-ups waiting, people who signed in during the last 7 days,
+  and open reports. Search by name or email, and filter by status or last sign-in. **Send reset link** emails the person
+  a link to choose a new password; you never see the link or the password. It is not offered for an account without a
+  real email address. **Deactivate** signs an account out at once; **Reactivate** brings it
   back. Nobody changes the Super Admin, nobody changes their own account here, and an Admin never changes an Admin.
   The list shows how many Spaces and rooms each account owns, never what is in them.
 - **Recent account actions.** The last 20 approvals, rejections, deactivations, reactivations, Admin changes and
@@ -108,6 +113,9 @@ The **Users** link in the menu shows a red count: sign-ups waiting plus reported
 **Report a problem (Users).** Every app page has **Report a problem** in the menu. Write a subject (up to 120
 characters) and what happened (up to 2,000), then **Send report**. At most 5 reports an hour. Nothing from your Space
 is attached. Replies show under **Your reports**. When the team answers, **Report a problem** in the menu shows a number and the other pages show a one-line notice with **Read the answer**.
+
+**The bell (Users).** The bell at the top of every page counts what is new and lists it: announcements from the EcoSync
+team, answered reports, and the newest unread alerts. Click an item to open its page.
 
 ### 3.1 A new user signs up
 
@@ -388,6 +396,9 @@ rules for 60 minutes. The message at the top says until when.
 
 ![A room card, with the Projector-301 switch boxed](user-manual/22-switch-device.png)
 
+**Turn all off** on a room's card switches off everything in that room, after a question. Safety-critical devices stay
+on. The button appears when two or more other devices are on.
+
 Two cases to know:
 - **Safety-critical** devices (the red badge), such as the server rack and network switch, are meant to stay on. No
   rule or schedule ever switches them off. The owner of the Space can, after a question that explains this; press
@@ -621,6 +632,11 @@ cost, a row for each week and each day, the busiest day, and the energy per devi
 **measured** when its sensor reported in that period, and **estimated** (from its label watts) otherwise. On a phone,
 days with no energy are left out of the day list, with a note saying how many; the chart above it still shows every
 day, and a computer or a printout lists them all.
+
+**Monthly budget.** Write what you want to spend in BDT and click **Save budget**. A bar shows how much of it the month on
+the page has used, and turns red when you are over. Only you see your budget.
+
+**Download for Excel (CSV)** saves the month's days and devices as a spreadsheet file.
 
 ![Monthly summary, with Month and Print or save as PDF boxed](user-manual/30-monthly.png)
 

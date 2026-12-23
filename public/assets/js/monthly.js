@@ -191,8 +191,87 @@ function renderSolar(report) {
   $('solar-note').textContent = `Estimates use size x sunlight x ${solar.performance_ratio}. Grid energy avoided is the solar used on the site, directly or from its battery; solar sent back to the grid is not counted.`;
 }
 
+// The User's own budget (api/account.php) against the month on screen. Undefined: the recorded demo, no budget there.
+let budget;
+function renderBudget() {
+  $('budget').hidden = budget === undefined;
+  if (budget === undefined || !lastReport) return;
+  const used = lastReport.has_data ? lastReport.totals.bdt : 0;
+  $('budget-remove').hidden = budget === null;
+  $('budget-bar').hidden = budget === null;
+  if (document.activeElement !== $('budget-input')) $('budget-input').value = budget ?? '';
+  if (budget === null) {
+    $('budget-line').textContent = 'Set what you want to spend on electricity in a month, and see here how much of it is used.';
+    return;
+  }
+  const share = Math.round((used / budget) * 100);
+  const over = used > budget;
+  $('budget-line').textContent = `BDT ${fmt(used, 2)} of ${fmt(budget, 0)} used (${share}%). `
+    + (over ? `That is BDT ${fmt(used - budget, 2)} over your budget.` : `BDT ${fmt(budget - used, 2)} left.`);
+  $('budget-bar').setAttribute('aria-valuenow', String(Math.min(share, 100)));
+  $('budget-bar').setAttribute('aria-valuetext', `${share}% of the budget used`);
+  $('budget-fill').style.transform = `scaleX(${Math.min(used / budget, 1)})`;
+  $('budget-bar').classList.toggle('near', share >= 80 && !over);
+  $('budget-bar').classList.toggle('over', over);
+}
+
+async function saveBudget(value, done) {
+  try {
+    budget = (await Api.patch('api/account.php', { action: 'budget', monthly_budget_bdt: value })).monthly_budget_bdt;
+    $('budget-input').value = budget ?? '';
+    renderBudget();
+    showMessage(done, false);
+  } catch (error) {
+    showMessage(error.message, true);
+  }
+}
+
+$('budget-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (!$('budget-input').checkValidity()) {
+    showMessage('Write the budget as a whole number of BDT, from 1 to 10,000,000.', true);
+    return;
+  }
+  saveBudget(Number($('budget-input').value), 'Budget saved.');
+});
+$('budget-remove').addEventListener('click', () => saveBudget(null, 'Budget removed.'));
+
+// The report's own figures as a CSV file, made in the browser. A leading =, +, - or @ in a device's name is kept as
+// text, so a spreadsheet never runs it as a formula.
+function csvField(value) {
+  if (typeof value === 'number') return String(value);
+  const text = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return `"${text.replaceAll('"', '""')}"`;
+}
+
+function csvText(report) {
+  const rows = [
+    ['EcoSync monthly report', report.month],
+    ['Energy used (kWh)', report.totals.kwh],
+    ['CO2 (kg)', report.totals.co2_kg],
+    ['Cost (BDT)', report.totals.bdt],
+    [],
+    ['Day', 'kWh'],
+    ...report.days.map((d) => [d.date, d.kwh]),
+    [],
+    ['Device', 'kWh', 'Basis'],
+    ...report.by_device.map((d) => [d.name, d.kwh, BASIS_NAMES[d.energy_basis] || d.energy_basis]),
+  ];
+  return `\uFEFF${rows.map((row) => row.map(csvField).join(',')).join('\r\n')}\r\n`; // the first mark tells Excel it is UTF-8
+}
+
+$('csv').addEventListener('click', () => {
+  const link = el('a');
+  link.href = URL.createObjectURL(new Blob([csvText(lastReport)], { type: 'text/csv;charset=utf-8' }));
+  link.download = `ecosync-${lastReport.month}.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+});
+
 function render(report) {
   lastReport = report;
+  $('csv').hidden = !report.has_data;
+  renderBudget();
   $('report').hidden = false;
   $('range').textContent = `${longDate(report.start)} to ${longDate(report.end)}`;
   $('month').value = report.month;
@@ -277,5 +356,6 @@ $('logout').addEventListener('click', async () => {
   $('who').textContent = me.full_name;
   $('role').textContent = ROLE_NAMES[me.role];
   $('users-link').hidden = me.role !== 'SUPER_ADMIN';
+  budget = me.monthly_budget_bdt;
   await load(null);
 })().catch((error) => showMessage(error.message, true));

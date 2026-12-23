@@ -266,6 +266,21 @@ button.icon-btn:hover { background: var(--surface-2); border-color: var(--text-2
 .bell-item span { color: var(--text-2); font-size: .875rem; }
 .bell-all { display: inline-block; margin-top: 8px; padding: 6px 4px; font-weight: 600; }
 
+/* A User's monthly budget (monthly.html) and the account panel's filters (users.html) */
+.budget-bar { height: 12px; margin: 10px 0 14px; overflow: hidden; border-radius: 999px; background: var(--surface-2); }
+.budget-bar span { display: block; height: 100%; background: var(--low); transform: scaleX(0); transform-origin: left; transition: transform 500ms var(--ease-out); }
+.budget-bar.near span { background: var(--mid); }
+.budget-bar.over span { background: var(--high); }
+.budget-form, .account-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+.budget-form label, .account-filters label { margin: 0; }
+.budget-form input { width: 10rem; }
+.account-filters select { width: auto; }
+.kpis.account-totals { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 700px) { .kpis.account-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.card-form .row-actions { margin-top: 12px; }
+.zone-head .room-off { min-height: 32px; padding: 4px 12px; font-size: .8125rem; }
+@media (prefers-reduced-motion: reduce) { .budget-bar span { transition: none; } }
+
 /* Top bar */
 .topbar { position: relative; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 24px; border-bottom: 1px solid var(--border); background: var(--surface); }
 .topbar .brand { color: var(--text); font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-weight: 700; font-size: 1.1875rem; text-decoration: none; }
@@ -279,7 +294,8 @@ button.icon-btn:hover { background: var(--surface-2); border-color: var(--text-2
 .topbar-menu { display: contents; }
 .menu-toggle { display: none; }
 .updated-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-@media (min-width: 1270.02px) and (max-width: 1439.98px) { .topbar { gap: 8px 10px; } .topbar .nav a { padding: 6px 10px; } .topbar:not(.short-nav) .who #who { display: none; } .topbar.short-nav #who { max-width: 120px; } }
+@media (min-width: 1270.02px) and (max-width: 1439.98px) { .topbar:not(.short-nav) .who #who { display: none; } .topbar.short-nav #who { max-width: 120px; } }
+@media (min-width: 1270.02px) and (max-width: 1599.98px) { .topbar { gap: 8px 10px; padding-left: 16px; padding-right: 16px; } .topbar .nav { gap: 0; } .topbar .nav a { padding: 6px 10px; } .top-actions { gap: 8px; } #who { max-width: 110px; } .bell-list { right: 16px; } }
 @media (max-width: 1270px) {
   .topbar { gap: 8px; padding-top: 8px; padding-bottom: 8px; }
   .bell-list { right: 12px; }

@@ -41,6 +41,7 @@ final class Migration022And023Test extends DatabaseTestCase
         self::assertSame(1, (int) $pdo->query('SELECT COUNT(*) FROM problem_reports')->fetchColumn(), 'the second run keeps the report');
         self::assertSame(1, (int) $pdo->query('SELECT COUNT(*) FROM account_events')->fetchColumn(), 'and the event');
         self::runSqlFile(dirname(__DIR__, 2) . '/database/migrations/027_report_reply_notice.sql'); // adds a column to 022's table
+        self::runSqlFile(dirname(__DIR__, 2) . '/database/migrations/028_announcements_budget.sql'); // one more action for 023's
         self::assertSame($fromSchema, [$this->create('problem_reports'), $this->create('account_events')]);
         $pdo->exec('DELETE FROM account_events');
         $pdo->exec('DELETE FROM problem_reports');

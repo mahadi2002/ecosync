@@ -6,6 +6,7 @@ declare(strict_types=1);
 // GET ?view=counts: {pending, open_reports} for the header badge. GET ?view=events: recent account actions
 //   (the Super Admin: everyone's last 20; an Admin: their own).
 // PATCH ?id= {action: approve | reject | deactivate | reactivate | make_admin | make_user}: change one account.
+//   send_reset: email the person a link to choose a new password; the manager never sees it.
 //   make_admin and make_user: the Super Admin only. Nobody changes their own account here.
 // POST {action: "make_admin", email}: "Add admin", the Super Admin makes an existing active User an Admin.
 // Every change is written to the audit trail (account_events). Writes need the CSRF token.
@@ -20,6 +21,7 @@ use App\Models\User;
 use App\Repositories\AccountEventRepository;
 use App\Repositories\ProblemReportRepository;
 use App\Repositories\UserRepository;
+use App\Services\AccountService;
 use App\Services\AuthService;
 use App\Services\ProblemReportService;
 
@@ -48,7 +50,14 @@ if (Request::method() === 'POST') {
 }
 if (Request::method() === 'PATCH') {
     Guard::requireCsrf();
-    $user = $auth->changeStatus(Request::queryId(), Request::json()['action'] ?? null, $actor);
+    $action = Request::json()['action'] ?? null;
+    if ($action === 'send_reset') {
+        $user = $auth->manageable(Request::queryId(), $actor);
+        AccountService::create()->sendResetFor($user);
+        $events->record($actor->id, $user->id, 'RESET_LINK');
+        Response::ok(['sent' => true]);
+    }
+    $user = $auth->changeStatus(Request::queryId(), $action, $actor);
     Response::ok($user->toArray());
 }
 

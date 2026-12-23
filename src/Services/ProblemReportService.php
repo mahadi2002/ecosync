@@ -61,12 +61,6 @@ final class ProblemReportService
         return array_map(self::forOwner(...), $this->reports->byUser($user->id));
     }
 
-    /** The User's own reports answered since they last looked: the number beside "Report a problem". */
-    public function countUnread(User $user): int
-    {
-        return $user->role === User::USER ? $this->reports->countUnread($user->id) : 0;
-    }
-
     public function markRead(User $user): void
     {
         if ($user->role !== User::USER) {
