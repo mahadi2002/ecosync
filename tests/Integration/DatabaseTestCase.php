@@ -67,9 +67,9 @@ abstract class DatabaseTestCase extends TestCase
     protected function rollUpReadings(): void
     {
         $this->pdo()->exec('DELETE FROM device_energy_hours');
-        $span = $this->pdo()->query('SELECT MIN(sim_time) AS first, MAX(sim_time) AS last FROM energy_readings')->fetch();
-        if ($span['first'] !== null) {
-            (new \App\Repositories\EnergyHoursRepository($this->pdo()))->rollUp((string) $span['first'], (string) $span['last']);
+        $hours = new \App\Repositories\EnergyHoursRepository($this->pdo());
+        foreach ($this->pdo()->query("SELECT DISTINCT DATE_FORMAT(sim_time, '%Y-%m-%d %H:00:00') FROM energy_readings")->fetchAll(PDO::FETCH_COLUMN) as $hour) {
+            $hours->rollUp((string) $hour, (string) $hour);
         }
     }
 

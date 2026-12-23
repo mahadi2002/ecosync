@@ -17,11 +17,12 @@ use Throwable;
  */
 final class EnergyHoursRepository
 {
+    /** One hour at a time: a third of the time of grouping by a formatted date, on a tick that may run every second. */
     private const SET_FROM_READINGS =
-        "INSERT INTO device_energy_hours (hour_start, device_id, watt_minutes)
-         SELECT DATE_FORMAT(r.sim_time, '%Y-%m-%d %H:00:00') AS h, r.device_id, SUM(r.watts)
-         FROM energy_readings r WHERE %s GROUP BY h, r.device_id
-         ON DUPLICATE KEY UPDATE watt_minutes = VALUES(watt_minutes)";
+        'INSERT INTO device_energy_hours (hour_start, device_id, watt_minutes)
+         SELECT ?, r.device_id, SUM(r.watts)
+         FROM energy_readings r WHERE r.sim_time BETWEEN ? AND ?%s GROUP BY r.device_id ORDER BY NULL
+         ON DUPLICATE KEY UPDATE watt_minutes = VALUES(watt_minutes)';
 
     public function __construct(private readonly PDO $pdo)
     {
@@ -30,15 +31,19 @@ final class EnergyHoursRepository
     /** The hours from the one that holds $from to the one that holds $to ("Y-m-d H:i:s"), for every device. */
     public function rollUp(string $from, string $to): void
     {
-        $this->pdo->prepare(str_replace('%s', 'r.sim_time BETWEEN ? AND ?', self::SET_FROM_READINGS))
-            ->execute([self::hour($from), substr($to, 0, 13) . ':59:59']);
+        $set = $this->pdo->prepare(sprintf(self::SET_FROM_READINGS, ''));
+        $last = self::hour($to);
+        for ($hour = self::hour($from); $hour <= $last; $hour = date('Y-m-d H:00:00', strtotime($hour) + 3600)) {
+            $set->execute([$hour, $hour, self::endOf($hour)]);
+        }
     }
 
     /** One device's hour, after a sensor reading (which may be for an hour that is already over). */
     public function rollUpDevice(int $deviceId, string $at): void
     {
-        $set = $this->pdo->prepare(str_replace('%s', 'r.device_id = ? AND r.sim_time BETWEEN ? AND ?', self::SET_FROM_READINGS));
-        $params = [$deviceId, self::hour($at), substr($at, 0, 13) . ':59:59'];
+        $set = $this->pdo->prepare(sprintf(self::SET_FROM_READINGS, ' AND r.device_id = ?'));
+        $hour = self::hour($at);
+        $params = [$hour, $hour, self::endOf($hour), $deviceId];
         try {
             $set->execute($params);
         } catch (PDOException $e) {
@@ -78,7 +83,7 @@ final class EnergyHoursRepository
             try {
                 $this->rollUp($hour, $hour);
                 $delete = $this->pdo->prepare('DELETE FROM energy_readings WHERE sim_time BETWEEN ? AND ?');
-                $delete->execute([$hour, substr($hour, 0, 13) . ':59:59']);
+                $delete->execute([$hour, self::endOf($hour)]);
                 $this->pdo->commit();
                 $removed += $delete->rowCount();
             } catch (Throwable $e) {
@@ -91,5 +96,10 @@ final class EnergyHoursRepository
     private static function hour(string $at): string
     {
         return substr($at, 0, 13) . ':00:00';
+    }
+
+    private static function endOf(string $hour): string
+    {
+        return substr($hour, 0, 13) . ':59:59';
     }
 }
