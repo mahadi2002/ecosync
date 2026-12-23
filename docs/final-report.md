@@ -6,8 +6,6 @@ Team: Mahadi Hasan Tanmay, Masud Sarrowar, Rohana Akter Nisha and Nushrat Shormi
 > **Still to add before the hand-in** (each place is marked **TO FILL** in the text):
 > - the 13 manual test cases that need a browser, phone, stopwatch or lab laptop (§5.6, SCRUM-60);
 > - the rest of the device run and the 1-second measurement of NFR-02 (§5.6, SCRUM-71);
-> - the four diagram pictures, rendered from their updated sources (§3.2, SCRUM-149);
-> - a Postman run with the account roles of 22 December (§5.5, SCRUM-145);
 > - the user manual's 9 new screenshots, and the Jira board and burndown screenshots (Appendix);
 > - the course's own requirement numbers and report template, if the instructor gives them (§2.2).
 
@@ -187,16 +185,16 @@ All diagrams are in `docs/diagrams/`. The `.mmd` Mermaid sources sit next to the
 
 **Table 6.** Diagram sources
 
-| Diagram | File | Last changed |
+| Diagram | File | Shows |
 |---|---|---|
-| Use case | `docs/diagrams/use-case.mmd` | 22 December 2026: FR-01 to FR-25 and the ten rules. It is older than the account roles, so it still shows the Super Admin running the simulation; §2.1 is right |
-| Class | `docs/diagrams/class-diagram.mmd` | 21 December 2026: adds the rule engine, the schedule and comfort runners, and the place, wizard, schedule, after-hours, alert, comfort, solar, sensor and report services |
-| ER | `docs/diagrams/er-diagram.mmd` | 21 December 2026: every table in `database/schema.sql`, including the migrations below, `sensor_keys` and `demo_snapshot` |
-| Device state | `docs/diagrams/device-state.mmd` | 21 December 2026: the MANUAL, RULE, SCHEDULE, COMFORT and AFTER_HOURS sources, as `DeviceStateMachine::TRANSITIONS` allows them |
+| Use case | `docs/diagrams/use-case.mmd` | FR-01 to FR-29 with the five kinds of user of §2.1 |
+| Class | `docs/diagrams/class-diagram.mmd` | The main classes and their public methods, with the energy flow, account roles, problem reports, place plans and account recovery |
+| ER | `docs/diagrams/er-diagram.mmd` | All 29 tables of `database/schema.sql` (migrations 001 to 026) with their main columns |
+| Device state | `docs/diagrams/device-state.mmd` | Which source may make each change, as `DeviceStateMachine::TRANSITIONS` allows it |
 
-The four `.mmd` sources were updated on 21 and 22 December 2026 and each one parses with Mermaid. The pictures below are older than their sources. **TO FILL: render the four PNGs from the updated sources** on a machine with a browser, for example `npx -p @mermaid-js/mermaid-cli mmdc -i docs/diagrams/er-diagram.mmd -o docs/diagrams/er-diagram.png -p docs/diagrams/puppeteer-config.json`, once for each diagram.
+The sources were updated on 23 December 2026 (SCRUM-149) and the pictures rendered from them. A script compared the class names, methods and parameters with `src/`, and the tables and columns with `database/schema.sql`. The class and ER pictures are large: open the files to read them.
 
-Tables and columns added after the diagrams (`database/schema.sql`; an existing database gets them from the migration):
+Tables and columns that the later migrations added (`database/schema.sql` has them all; an existing database gets them from the migration):
 
 **Table 7.** Database migrations 014 to 026
 
@@ -215,23 +213,21 @@ Tables and columns added after the diagrams (`database/schema.sql`; an existing 
 | `025_place_plan.sql` | CR-005 | `sites.parked_for`: rooms set aside when a place is made smaller |
 | `026_account_recovery.sql` | CR-006 | `users.username`, `users.email_verified_at`; table `account_tokens` (only the SHA-256 of each link) |
 
-Migrations 019 to 026 came after the last update of the diagrams, so none of the four shows the account roles, problem reports, place plans or account recovery yet (SCRUM-149).
-
 ![Use case](diagrams/use-case.png)
 
-**Figure 1.** Use case diagram (older than its source, see above)
+**Figure 1.** Use case diagram
 
 ![Class diagram](diagrams/class-diagram.png)
 
-**Figure 2.** Class diagram (older than its source)
+**Figure 2.** Class diagram
 
 ![ER diagram](diagrams/er-diagram.png)
 
-**Figure 3.** ER diagram (older than its source)
+**Figure 3.** ER diagram
 
 ![Device states](diagrams/device-state.png)
 
-**Figure 4.** Device states (older than its source)
+**Figure 4.** Device states
 
 Device state rules, which the diagram cannot show:
 
@@ -404,7 +400,15 @@ Every page was checked with Playwright at 390x844 (phone) and 1920x1080 (lobby s
   The layout-shift fixes are partial: the after-hours banner and the greenest-rooms list still move content when they appear. These checks ran in Chromium only, on the demo copies of the app pages, not on the XAMPP app.
 
 ### 5.5 API tests (Postman)
-[`tests/postman/EcoSync.postman_collection.json`](../tests/postman/README.md) has one folder per API and covers 35 of the 41 API files under `public/api/` (not `api/comfort.php`, `api/energy.php`, `api/plan.php`, `api/problems.php`, `api/account.php` or `api/auth/recover.php`, which have PHPUnit tests): 229 requests and 529 checks, each covered endpoint with a success check and error checks for 400, 401, 403 (wrong role and missing CSRF token), 404, 405, 409, 413 and 429. Run with Newman 6.2.3 on a fresh `schema.sql` + `seed.sql` database on 21 December 2026, on `main` with the platform features and room climate: 529 of 529 checks passed. It has not been run again since the account roles of 22 December changed who may call what, so its role checks need a new run. Folder 20 (PR #105) added the 11 platform endpoints: `api/sites.php`, `api/floors.php`, `api/units.php`, `api/appliances.php`, `api/setup.php`, `api/reports/monthly.php`, `api/reports/yearly.php`, `api/schedules.php`, `api/after-hours.php`, `api/solar.php` and `api/solar-readings.php`. The first run, on 19 December 2026, had 184 requests and 427 checks, all passing.
+
+[`tests/postman/EcoSync.postman_collection.json`](../tests/postman/README.md) calls all 41 API files under `public/api/`. It was updated on 23 December 2026 for the account roles (SCRUM-145).
+
+**Result (Newman 6.2.3, a fresh local install, 23 December 2026):** 282 requests, 654 checks, 0 failed. The run of 21 December, before the account roles, had 229 requests and 529 checks and also passed.
+
+- It signs in as each role in turn: the Super Admin, the UIU account, an ordinary User and an Admin made during the run.
+- It checks what each role is refused: the Super Admin and an Admin get 403 for the dashboard and the rules, and a User gets 403 for the rules, the savings run and UIU's devices.
+- It checks the error codes 400, 401, 403, 404, 405, 409, 413 and 429 where they apply.
+- It needs a freshly loaded database: a second run on the same one fails one check, because the first run leaves Lights-301 off.
 
 ### 5.5a Security and live-mode checks
 [`docs/testing/live-site-checks.md`](testing/live-site-checks.md) (SCRUM-103) covers the app in live mode on the laptop (there was no live server then) and the showcase site, on a fresh install on 19 December 2026. The hosted app (ADR-6) sends CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy` and `X-Frame-Options` (not `Permissions-Policy`, which only the showcase sent), redirects HTTP to HTTPS and keeps `.env` and the code out of reach (403 and 404), checked on 22 December 2026. The 19 December checks cover the demo account's limits, the readings API (401 for a missing, wrong, revoked or other device's key, 413 over 2 KB, 429 over 60 a minute), the seeded password change, the login lockout, 401 without a session, 403 without the CSRF token, and the site's security headers.
