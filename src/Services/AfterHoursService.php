@@ -319,7 +319,7 @@ final class AfterHoursService
     {
         $site = $this->siteRepo()->findSite($siteId);
         if ($site === null || !$this->siteRepo()->scopeFor($viewer)->includes($siteId)) {
-            throw new NotFoundException('There is no site with this id.'); // CR-002: another User's Space is not there
+            throw new NotFoundException('There is no place with this id.'); // CR-002: another User's Space is not there
         }
         $custom = $this->repo->siteHours()[$siteId] ?? null;
         $hours = $this->hoursFor($siteId);
@@ -344,7 +344,7 @@ final class AfterHoursService
      */
     public function saveSiteHours(int $siteId, array $input, User $actor): array
     {
-        $site = $this->siteRepo()->findSite($siteId) ?? throw new NotFoundException('There is no site with this id.');
+        $site = $this->siteRepo()->findSite($siteId) ?? throw new NotFoundException('There is no place with this id.');
         if (!SiteService::canManage($actor, $site['created_by'])) {
             throw new ForbiddenException('Only the owner of this Space can change its working hours.');
         }
