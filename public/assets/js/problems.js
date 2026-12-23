@@ -26,10 +26,14 @@ async function load() {
     const item = el('div', 'card-form');
     const head = el('p');
     head.append(el('strong', '', report.subject), ' ', el('span', `badge ${report.status.toLowerCase()}`, STATUS_NAMES[report.status] ?? report.status));
+    if (report.unread) head.append(' ', el('span', 'badge', 'New answer'));
     item.append(head, el('p', 'muted', `Sent ${report.created_at.slice(0, 16)}`), el('p', 'report-message', report.message));
     if (report.reply) item.append(el('p', '', `Reply from ${report.replied_by ?? 'the EcoSync team'}: ${report.reply}`));
     return item;
   }));
+  // Shown now, so the notice in the header and on the other pages goes away.
+  if (reports.some((report) => report.unread)) await Api.patch('api/problems.php', { read: true });
+  NavAlerts.setReportNews(0);
 }
 
 $('report-form').addEventListener('submit', async (event) => {
