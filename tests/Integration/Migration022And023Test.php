@@ -43,6 +43,7 @@ final class Migration022And023Test extends DatabaseTestCase
         self::runSqlFile(dirname(__DIR__, 2) . '/database/migrations/027_report_reply_notice.sql'); // adds a column to 022's table
         self::runSqlFile(dirname(__DIR__, 2) . '/database/migrations/028_announcements_budget.sql'); // one more action for 023's
         self::runSqlFile(dirname(__DIR__, 2) . '/database/migrations/029_delete_account.sql'); // and another, with a column
+        self::runSqlFile(dirname(__DIR__, 2) . '/database/migrations/030_audit_fixes.sql'); // and five more
         self::assertSame($fromSchema, [$this->create('problem_reports'), $this->create('account_events')]);
         $pdo->exec('DELETE FROM account_events');
         $pdo->exec('DELETE FROM problem_reports');
