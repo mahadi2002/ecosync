@@ -93,7 +93,7 @@ button:disabled { opacity: .55; cursor: default; }
 
 /* Forms */
 label { display: block; margin: 16px 0 4px; font-weight: 600; }
-input, select {
+input, select, textarea {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid var(--text-3); /* 3:1 or more against the surface (WCAG 1.4.11) */
@@ -102,6 +102,7 @@ input, select {
   color: var(--text);
   font: inherit;
 }
+textarea { display: block; min-height: 7.5rem; resize: vertical; }
 .hint { margin: 4px 0 0; color: var(--text-2); font-size: .875rem; }
 
 /* Messages */
@@ -265,7 +266,7 @@ button.icon-btn:hover { background: var(--surface-2); border-color: var(--text-2
 .topbar-menu { display: contents; }
 .menu-toggle { display: none; }
 .updated-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-@media (min-width: 1240.02px) and (max-width: 1439.98px) { .topbar .who #who { display: none; } }
+@media (min-width: 1240.02px) and (max-width: 1439.98px) { .topbar:not(.short-nav) .who #who { display: none; } .topbar.short-nav #who { max-width: 120px; } }
 @media (max-width: 1240px) {
   .topbar { gap: 8px; padding-top: 8px; padding-bottom: 8px; }
   .topbar .brand { margin-right: auto; }
@@ -854,6 +855,8 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 #year { max-width: 9em; }
 
 /* CR-002: reported problems keep their line breaks; long words wrap. */
+.report-news { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin: 0 0 16px; padding: 10px 16px; border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 14px; background: var(--surface); font-weight: 600; }
+.report-news a { padding: 4px 0; }
 .report-message { white-space: pre-wrap; overflow-wrap: anywhere; }
 #confirm-panel { border-color: var(--mid); }
 
@@ -1063,7 +1066,7 @@ label.level:has(input:disabled) { cursor: default; }
 }
 
 /* CR-006: the name in the header opens My account; the recovery page is the sign-in card alone. */
-.card-form .hint + .row-actions { margin-top: 14px; }
+.card-form .hint + .row-actions, .card-form textarea + .row-actions { margin-top: 14px; }
 a.who { color: inherit; text-decoration: none; }
 a.who:hover { text-decoration: underline; text-decoration-color: var(--primary); text-decoration-thickness: 2px; }
 .auth.auth-plain { --strip-h: 0px; }

@@ -61,6 +61,20 @@ final class ProblemReportService
         return array_map(self::forOwner(...), $this->reports->byUser($user->id));
     }
 
+    /** The User's own reports answered since they last looked: the number beside "Report a problem". */
+    public function countUnread(User $user): int
+    {
+        return $user->role === User::USER ? $this->reports->countUnread($user->id) : 0;
+    }
+
+    public function markRead(User $user): void
+    {
+        if ($user->role !== User::USER) {
+            throw new ForbiddenException();
+        }
+        $this->reports->markRead($user->id);
+    }
+
     /**
      * What a manager sees: the Super Admin every report, an Admin those from User accounts.
      *
@@ -129,7 +143,7 @@ final class ProblemReportService
      */
     private static function forOwner(array $r): array
     {
-        return array_intersect_key($r, array_flip(['id', 'subject', 'message', 'status', 'reply', 'replied_by', 'created_at', 'updated_at']));
+        return array_intersect_key($r, array_flip(['id', 'subject', 'message', 'status', 'reply', 'replied_by', 'unread', 'created_at', 'updated_at']));
     }
 
     /** @param array<string, mixed> $input */
