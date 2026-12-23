@@ -1209,3 +1209,32 @@ table.accounts th, table.accounts td { padding: 12px 10px; }
 .leave-choice { display: grid; gap: 12px; margin: 0 0 16px; padding: 0; border: 0; }
 .leave-choice label { display: flex; align-items: flex-start; gap: 10px; margin: 0; font-weight: 400; line-height: 1.5; cursor: pointer; }
 .leave-choice input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 2px 0 0; }
+
+/* ---------- Rooms, sensors, forms and keyboard (24 December) ---------- */
+
+/* U-04: a room's QR code, on screen and on paper. */
+.qr { display: block; width: 100%; height: auto; }
+.qr-image { width: min(240px, 70%); margin: 14px auto 0; border-radius: 8px; overflow: hidden; background: #fff; }
+.qr-print { display: none; }
+#qr-title { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
+@media print {
+  body.printing-qr > *:not(.qr-print) { display: none !important; }
+  body.printing-qr .qr-print { display: block; }
+  /* A4 with 14 mm margins leaves 182 x 269 mm: two columns, three rows. */
+  .qr-page { display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(3, 86mm); gap: 4mm; break-after: page; page-break-after: always; }
+  .qr-page:last-child { break-after: auto; page-break-after: auto; }
+  .qr-page.single { grid-template-columns: 110mm; grid-template-rows: auto; justify-content: center; }
+  .qr-card { box-sizing: border-box; min-width: 0; padding: 4mm; border: 1px solid #999; border-radius: 4mm; overflow: hidden; text-align: center; break-inside: avoid; }
+  .qr-card p { margin: 0; }
+  .qr-card .qr-room { max-height: 2.4em; overflow: hidden; font-size: 14pt; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+  .qr-card .qr-floor { max-height: 1.4em; overflow: hidden; font-size: 10pt; line-height: 1.4; overflow-wrap: anywhere; }
+  .qr-card .qr { width: 56mm; margin: 1mm auto; }
+  .qr-card .qr-hint { font-size: 11pt; font-weight: 600; }
+  .qr-page.single .qr { width: 80mm; }
+}
+
+/* J-3: the example of a reading. */
+.key-example { max-width: 100%; margin: 8px 0; padding: 10px 12px; overflow-x: auto; border-radius: 8px; background: var(--surface-2); font-size: .875rem; }
+
+/* D-27: an error that belongs to one field (fields.js). */
+.field-error { margin: 4px 0 0; color: var(--high); font-size: .875rem; font-weight: 600; }

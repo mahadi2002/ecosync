@@ -35,7 +35,7 @@ account sees and changes it. The people who manage accounts never see inside a S
 | **Super Admin** | One for the whole system | Manages every account on the **Account panel**: adds and removes Admins, approves or rejects sign-ups, deactivates and reactivates accounts, answers reported problems, reads the recent account actions. Never sees a Space's rooms, devices, readings, rules or reports |
 | **Admin** | Made by the Super Admin from an existing User | Manages User accounts on the Account panel: approves or rejects sign-ups, deactivates and reactivates Users, answers the problems Users report. Never sees a Space, never changes an Admin or the Super Admin |
 | **User** | Anyone managing their own home, flat, office or building | Sets up their own Spaces with rooms and appliances, watches their dashboard, switches their devices (safety-critical ones too, as the owner), sets schedules, comfort and after-hours hours, reads their alerts and reports, and reports a problem to the account managers |
-| **UIU account** (a User) | The UIU building team | Owns the **UIU campus** Space, so it is the **building operator**: it runs the shared simulation clock and the scenario day, the rules (which act on the UIU Space only), the Planner's what-if, the savings run and the sensor keys |
+| **UIU account** (a User) | The UIU building team | Owns the **UIU campus** Space, so it is the **building operator**: it runs the shared simulation clock and the scenario day, the rules (which act on the UIU Space only), the Planner's what-if and the savings run |
 | **Visitor** | Students and guests, with no account | Read the Eco Board in the lobby, and check in to a room with its QR code |
 
 In the sections below, "the Super Admin" in steps about rooms, devices, rules, the clock, sensor keys or savings now
@@ -227,8 +227,8 @@ for example to add a second place.
 
 ![Step 5, the summary, with Save my place boxed](user-manual/10-wizard-summary.png)
 
-The place is saved with its rooms and appliances. **Connect sensors** explains how to get a sensor key (only the
-Super Admin makes them), and **Finish** goes to the dashboard.
+The place is saved with its rooms and appliances. **Connect sensors** opens the page where you make
+a key for a real sensor (section 3.8), and **Finish** goes to the dashboard.
 
 ![Your place is saved](user-manual/11-wizard-saved.png)
 
@@ -290,20 +290,23 @@ switches it off. A fridge or freezer added from the set-up wizard is safety-crit
 
 ### 3.7 Print a room's QR code
 
-Each room has its own check-in page. On **Rooms**, click **Check-in page** in the room's row. Print that page's
-address as a QR code (any free QR generator works) and stick it by the door.
+Each room has its own check-in page. On **Rooms**, click **QR code** in the room's row, then **Print**, and stick the
+card by the door. **Print all codes** above the table prints the rooms of the chosen floor, six to an A4 page. Open
+EcoSync at its web address first, not at `localhost`: the code holds the address the page was opened at.
 
-![The rooms table, with Room 302's Check-in page boxed](user-manual/15-qr-check-in-link.png)
+If a photo of a code goes round, click **New QR code**: the old one stops working at once, so print the new one.
 
-### 3.8 Sensor keys (real devices)
+<!-- 15-qr-check-in-link.png shows the older Check-in page link: take it again. -->
+
+### 3.8 Connect a sensor (real devices)
 
 A real meter, smart plug or room sensor sends its readings with its own key. At the bottom of **Rooms**:
 
-1. Under **Sensor for**, choose a device (watts) or a room (occupied or not).
-2. Type the **Device or room name** exactly as it is in EcoSync.
-3. Click **Create key**.
+1. Under **Connect a sensor**, choose the **Room**.
+2. Choose **What the sensor measures**: one of the room's devices (watts), or the room itself (in use, temperature, CO2).
+3. Click **Create key**. **How the sensor sends a reading** shows an example with your key in it.
 
-![Sensor keys, with the name field and Create key boxed](user-manual/16-sensor-keys.png)
+<!-- 16-sensor-keys.png shows the older form with a name field: take it again. -->
 
 The key is shown **once**. Copy it into the sensor's settings straight away. **Revoke** stops a key at once. How to
 connect a sensor is in [real-devices.md](real-devices.md).
@@ -459,8 +462,8 @@ opens the same form.
 ### 4.5 Rooms and QR codes
 
 Everyone signed in can see **Rooms**. Admins and operators can add and edit rooms and devices as in sections 3.5 and
-3.6. Only the Super Admin can delete them or create sensor keys. Each room's **Check-in page** is the page its QR code
-opens (section 5.2).
+3.6. Only the owner of the place can delete them. **QR code** shows a room's code to print (section 3.7);
+scanning it opens the check-in page (section 5.2).
 
 The Rooms page also has **Device schedules** (section 4.4), **After hours** (section 4.7) and **Rooftop solar**
 (section 4.8).

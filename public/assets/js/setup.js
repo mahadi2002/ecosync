@@ -705,8 +705,6 @@ async function save() {
     $('done-line').textContent = `${result.site.name} is saved with ${result.rooms} room${result.rooms === 1 ? '' : 's'} and ${result.devices} appliance${result.devices === 1 ? '' : 's'}. `
       + `Estimate: ${e.daily_kwh} kWh a day, ${e.monthly_kwh} kWh a month, about ${Number(e.monthly_bdt).toLocaleString('en-US')} BDT a month.`;
     saved = true;
-    $('done-sensor-note').hidden = me.operator === true;
-    $('connect').hidden = me.operator !== true;
     $('done').hidden = false;
     $('done-title').focus();
   } catch (error) {
