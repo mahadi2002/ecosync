@@ -148,7 +148,9 @@ try {
   await zones.locator('#device-form').waitFor({ state: 'hidden' });
   await zones.getByRole('button', { name: 'Delete Lab 4' }).click();
   seen.delete_lab4 = await message(zones, /Cannot delete/i);
-  const qrHref = await zones.getByRole('link', { name: /Check-in page for Room 302/ }).getAttribute('href');
+  await zones.getByRole('button', { name: 'QR code of Room 302' }).click();
+  const qrHref = await zones.locator('#qr-link').getAttribute('href');
+  await zones.click('#qr-close');
   lap(`zones: "${seen.zone_saved}" / "${seen.device_saved}" / "${seen.delete_lab4}"`);
 
   // 2:30 Masud: manual switch, safety refusal, simulation, QR check-in.
