@@ -42,6 +42,10 @@ const Api = (() => {
       throw Object.assign(new Error('Cannot reach the server. Try again.'), { status: 0 });
     }
     if (!result.ok) {
+      if (response.status === 401 && result.error === 'Please sign in') {
+        csrfToken = null; // the next try asks for the new session's token
+        if (method !== 'GET') result.error = 'Your sign-in ended after a long break. Sign in again in a new tab, then come back and press the button again. What you entered here is still on this page.';
+      }
       throw Object.assign(new Error(result.error), { status: response.status });
     }
     if (result.data && result.data.csrf_token) csrfToken = result.data.csrf_token;
@@ -100,6 +104,9 @@ const Api = (() => {
       window.location.replace('users.html');
       return new Promise(() => {});
     }
+    // Two people sharing one browser share one sign-in: say whose account this is.
+    const who = document.querySelector('.topbar .who');
+    if (who) who.title = `My account: signed in as ${user.email}`;
     if (user.operator === false) hideOperatorPages();
     return user;
   }
