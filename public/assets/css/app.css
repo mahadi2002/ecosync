@@ -1238,3 +1238,8 @@ table.accounts th, table.accounts td { padding: 12px 10px; }
 
 /* D-27: an error that belongs to one field (fields.js). */
 .field-error { margin: 4px 0 0; color: var(--high); font-size: .875rem; font-weight: 600; }
+
+/* D-34: jump links on the Users page. */
+.jump-links { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 20px 0 0; }
+.jump-links a { padding: 6px 0; font-weight: 600; }
+.panel > h2[tabindex="-1"] { scroll-margin-top: 16px; }

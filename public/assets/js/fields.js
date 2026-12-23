@@ -24,11 +24,12 @@ const Fields = (() => {
     note.id = `field-error-${next}`;
     note.className = 'field-error';
     note.textContent = text; // never innerHTML
-    field.after(note);
+    const box = field.type === 'radio' ? field.closest('fieldset') : field.closest('label'); // never inside a label: it would become the field's name
+    (box ?? field).after(note);
     field.dataset.errorId = note.id;
     field.setAttribute('aria-invalid', 'true');
     field.setAttribute('aria-describedby', `${note.id} ${field.getAttribute('aria-describedby') ?? ''}`.trim());
-    field.addEventListener('input', () => clear(field), { once: true });
+    (field.type === 'radio' ? box ?? field : field).addEventListener('input', () => clear(field), { once: true });
     field.focus();
     return false;
   }

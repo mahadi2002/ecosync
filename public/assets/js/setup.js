@@ -180,13 +180,14 @@ function goTo(step, focus = true) {
   if (focus) $(`step-${step}-title`).focus();
 }
 
+// An error of one field sits under that field and the keyboard goes there (fields.js, D-27).
 function fail(text, field) {
-  showMessage(text, true);
-  if (field) {
-    field.setAttribute('aria-invalid', 'true');
-    field.focus();
-    field.addEventListener('input', () => field.removeAttribute('aria-invalid'), { once: true });
+  if (field?.matches('input, select, textarea')) {
+    showMessage('', false);
+    return Fields.fail(field, text);
   }
+  showMessage(text, true);
+  field?.focus();
   return false;
 }
 
