@@ -44,11 +44,6 @@ final class AfterHoursRepository
         )->execute([$siteId, $start, $end, implode(',', $days), $graceMinutes]);
     }
 
-    public function deleteSiteHours(int $siteId): void
-    {
-        $this->pdo->prepare('DELETE FROM site_hours WHERE site_id = ?')->execute([$siteId]);
-    }
-
     /** @return list<array{id: int, name: string, category: string, state: string, safety_critical: int, auto_off_after_hours: int, override_until: ?string, site_id: ?int}> */
     public function devicesOn(): array
     {
