@@ -28,7 +28,7 @@ class AccountEventRepository
     public function recent(int $limit, ?int $actorId = null): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT e.id, e.action, e.created_at, e.report_id, a.full_name AS actor, COALESCE(t.full_name, e.target_name) AS target, t.email AS target_email
+            'SELECT e.id, e.action, e.created_at, e.report_id, COALESCE(a.full_name, e.actor_name) AS actor, COALESCE(t.full_name, e.target_name) AS target, t.email AS target_email
              FROM account_events e
              LEFT JOIN users a ON a.id = e.actor_user_id
              LEFT JOIN users t ON t.id = e.target_user_id

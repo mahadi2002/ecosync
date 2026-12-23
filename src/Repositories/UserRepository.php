@@ -175,9 +175,11 @@ class UserRepository
     /**
      * Deletes the account with its places: rooms, devices, readings, alerts, schedules, reports and links. The
      * foreign keys keep a place from vanishing by accident (RESTRICT), so its parts go in order. What the person did
-     * elsewhere (a rule, an announcement, the audit trail) stays without their name. All or nothing.
+     * elsewhere (a rule, an announcement) stays without their name; the audit trail keeps it. All or nothing.
+     *
+     * @return bool false when the account was already gone (a second click)
      */
-    public function deleteWithPlaces(int $id): void
+    public function deleteWithPlaces(int $id): bool
     {
         $this->pdo->beginTransaction();
         try {
@@ -192,8 +194,13 @@ class UserRepository
                 $this->pdo->exec("DELETE FROM sites WHERE id IN ($sites) AND parked_for IS NOT NULL"); // rooms set aside (CR-005)
                 $this->pdo->exec("DELETE FROM sites WHERE id IN ($sites)");
             }
-            $this->pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$id]);
+            foreach (['actor', 'target'] as $who) {
+                $this->pdo->prepare("UPDATE account_events e JOIN users u ON u.id = e.{$who}_user_id SET e.{$who}_name = u.full_name WHERE u.id = ?")->execute([$id]);
+            }
+            $gone = $this->pdo->prepare('DELETE FROM users WHERE id = ?');
+            $gone->execute([$id]);
             $this->pdo->commit();
+            return $gone->rowCount() === 1;
         } catch (\Throwable $e) {
             $this->pdo->rollBack();
             throw $e;
