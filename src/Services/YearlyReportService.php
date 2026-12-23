@@ -54,10 +54,12 @@ final class YearlyReportService
 
         $months = [];
         $sites = [];
+        $nets = [];
         $factors = [];
         $tariffs = [];
         foreach (range(1, 12) as $m) {
             $month = $this->months->report(sprintf('%04d-%02d', $y, $m));
+            $nets[] = $month['net'];
             $factors[] = $month['carbon_factor_kg_per_kwh'];
             $tariffs[] = $month['tariff_bdt_per_kwh'];
             $months[] = [
@@ -66,6 +68,8 @@ final class YearlyReportService
                 'kwh' => $month['totals']['kwh'],
                 'co2_kg' => $month['totals']['co2_kg'],
                 'bdt' => $month['totals']['bdt'],
+                'net_bdt' => $month['net']['bdt'] ?? null,
+                'net_days_missing' => count($month['net']['days_missing'] ?? []),
                 'measured_kwh' => $month['energy_basis']['measured_kwh'],
                 'estimated_kwh' => $month['energy_basis']['estimated_kwh'],
                 'solar' => $month['solar']['totals'] ?? null,
@@ -90,6 +94,7 @@ final class YearlyReportService
             'tariff_bdt_per_kwh' => $tariff,
             'tariff_varies' => $tariffVaries,
             'totals' => ['kwh' => $sum('kwh', 3), 'co2_kg' => $sum('co2_kg', 3), 'bdt' => $sum('bdt', 2)],
+            'net' => self::sumNet($nets, $months),
             'energy_basis' => ['measured_kwh' => $sum('measured_kwh', 3), 'estimated_kwh' => $sum('estimated_kwh', 3)],
             'months' => $months,
             'solar' => [
@@ -99,6 +104,37 @@ final class YearlyReportService
                     array_values($sites)
                 ),
             ],
+        ];
+    }
+
+    /**
+     * The year's net bill: the months' net bills added up. A month with no net bill at all counts with its energy at
+     * the normal price, and its days are in days_missing, as a day does in a month.
+     *
+     * @param list<array<string, mixed>|null> $nets each month's 'net'
+     * @param list<array<string, mixed>> $months the month rows
+     * @return array<string, mixed>|null
+     */
+    private static function sumNet(array $nets, array $months): ?array
+    {
+        $known = array_filter($nets);
+        if ($known === []) {
+            return null;
+        }
+        $missing = array_merge(...array_column($known, 'days_missing'));
+        $recorded = array_sum(array_column($known, 'days_recorded'));
+        $bdt = array_sum(array_map(static fn (array $m): float => $m['net_bdt'] ?? $m['bdt'], $months));
+        $sum = static fn (string $key, int $digits): float => round(array_sum(array_column($known, $key)), $digits);
+        return [
+            'bdt' => $missing !== [] && $recorded === 0 ? null : round($bdt, 2),
+            'solar' => in_array(true, array_column($known, 'solar'), true),
+            'import_kwh' => $sum('import_kwh', 3),
+            'import_bdt' => $sum('import_bdt', 2),
+            'export_kwh' => $sum('export_kwh', 3),
+            'export_bdt' => $sum('export_bdt', 2),
+            'days_recorded' => $recorded,
+            'days_missing' => $missing,
+            'prices' => $known[array_key_first($known)]['prices'],
         ];
     }
 

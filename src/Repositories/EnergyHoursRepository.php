@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use PDO;
+use PDOException;
 use Throwable;
 
 /**
@@ -36,8 +37,16 @@ final class EnergyHoursRepository
     /** One device's hour, after a sensor reading (which may be for an hour that is already over). */
     public function rollUpDevice(int $deviceId, string $at): void
     {
-        $this->pdo->prepare(str_replace('%s', 'r.device_id = ? AND r.sim_time BETWEEN ? AND ?', self::SET_FROM_READINGS))
-            ->execute([$deviceId, self::hour($at), substr($at, 0, 13) . ':59:59']);
+        $set = $this->pdo->prepare(str_replace('%s', 'r.device_id = ? AND r.sim_time BETWEEN ? AND ?', self::SET_FROM_READINGS));
+        $params = [$deviceId, self::hour($at), substr($at, 0, 13) . ':59:59'];
+        try {
+            $set->execute($params);
+        } catch (PDOException $e) {
+            if (($e->errorInfo[1] ?? 0) !== 1213) { // deadlock with the clock writing the same hour: once more
+                throw $e;
+            }
+            $set->execute($params);
+        }
     }
 
     /** After the readings from $from to $to were deleted: their hours go too, and a first hour that was cut keeps what is left of it. */

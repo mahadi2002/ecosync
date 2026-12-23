@@ -97,39 +97,6 @@ final class SolarMath
         return (self::estimateKw($sizeKw, $wattsPerM2) ?? 0.0) * $seconds / 3600;
     }
 
-    /**
-     * Where the solar energy went, hour by hour. Solar covers the hour's load first; what is left
-     * charges the battery (up to its size) and the battery covers later hours of the same day. The
-     * battery starts each day empty and its losses are not counted. Anything else is exported and
-     * not counted as grid avoided.
-     *
-     * @param array<string, array{solar: float, load: float}> $hours keyed "Y-m-d H:00:00"
-     * @return array{solar_kwh: float, used_kwh: float, grid_kwh: float}
-     */
-    public static function flows(array $hours, float $batteryKwh): array
-    {
-        ksort($hours);
-        $solar = 0.0;
-        $used = 0.0;
-        $grid = 0.0;
-        $stored = 0.0;
-        $day = null;
-        $battery = max(0.0, $batteryKwh);
-        foreach ($hours as $hour => $h) {
-            if (substr((string) $hour, 0, 10) !== $day) {
-                $day = substr((string) $hour, 0, 10);
-                $stored = 0.0;
-            }
-            $direct = min($h['solar'], $h['load']);
-            $fromBattery = min($stored, $h['load'] - $direct);
-            $stored = min($battery, $stored - $fromBattery + ($h['solar'] - $direct));
-            $solar += $h['solar'];
-            $used += $direct + $fromBattery;
-            $grid += $h['load'] - $direct - $fromBattery;
-        }
-        return ['solar_kwh' => $solar, 'used_kwh' => $used, 'grid_kwh' => $grid];
-    }
-
     /** "measured" when every kWh was measured, "estimated" when none was, "mixed" otherwise. */
     public static function basis(float $measuredKwh, float $estimatedKwh): string
     {

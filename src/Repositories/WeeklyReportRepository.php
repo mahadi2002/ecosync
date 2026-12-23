@@ -37,6 +37,26 @@ class WeeklyReportRepository
     }
 
     /**
+     * The same per place, for the net bill.
+     *
+     * @return array<int, array<string, float>> site id => "Y-m-d" => kWh
+     */
+    public function kwhBySiteAndDay(string $from, string $to): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT z.site_id, DATE(h.hour_start) AS day, SUM(h.watt_minutes) / 60000 AS kwh
+             FROM device_energy_hours h JOIN devices d ON d.id = h.device_id JOIN zones z ON z.id = d.zone_id
+             WHERE h.hour_start BETWEEN ? AND ? AND ' . $this->scope->sql('z.site_id') . ' GROUP BY z.site_id, DATE(h.hour_start)'
+        );
+        $stmt->execute([$from, $to]);
+        $out = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $out[(int) $row['site_id']][(string) $row['day']] = (float) $row['kwh'];
+        }
+        return $out;
+    }
+
+    /**
      * kWh per device in the range (SCRUM-111), biggest first, with what the report needs to say
      * whether it was measured or estimated. Only devices with readings in the range.
      *
