@@ -322,16 +322,17 @@ NFR-06 is met: the rule engine and state machine are well above 80%.
 To rerun: `composer coverage`. The summary page is in the appendix. `src/Http`, `src/External` and `bootstrap.php` show 0% because they run only inside a real web request. Those requests are made by the Selenium tests, the automated dry run and two HTTP-level API tests, in separate PHP processes that PCOV does not measure.
 
 ### 5.3 Browser tests (Selenium)
-`tests/selenium` covers login (correct and wrong password) and device toggling, including the safety refusal for an Admin/Operator. The tests were written for the roles before CR-002 (22 December 2026) and must be updated and run again (SCRUM-148).
-
-Run on 18 December 2026 on a fresh `schema.sql` + `seed.sql` database, headless Chromium 158 on Linux, with no internet for the app:
+`tests/selenium` covers sign-in for each role, device switching, the question before a safety-critical device is switched off, privacy between Spaces, creating a rule, and the Reports page of an ordinary User. The suite was updated for the CR-002 roles and run on 23 December 2026 against a freshly seeded local database (Python 3, Selenium 4.55.0, headless Chrome on Windows): 8 of 8 passed.
 
 ```
-tests/selenium/test_device_toggle.py::test_super_admin_switches_normal_device_off_and_on PASSED
-tests/selenium/test_device_toggle.py::test_operator_cannot_switch_off_safety_critical_device PASSED
-tests/selenium/test_login.py::test_super_admin_logs_in_and_sees_role PASSED
+tests/selenium/test_device_toggle.py::test_owner_switches_normal_device_off_and_on PASSED
+tests/selenium/test_device_toggle.py::test_switching_off_a_safety_critical_device_asks_first PASSED
+tests/selenium/test_device_toggle.py::test_another_user_cannot_see_or_switch_the_building PASSED
+tests/selenium/test_login.py::test_super_admin_lands_on_the_account_panel PASSED
+tests/selenium/test_login.py::test_building_operator_lands_on_the_dashboard PASSED
 tests/selenium/test_login.py::test_wrong_password_is_refused PASSED
-4 passed in 9.46s
+tests/selenium/test_rules_and_reports.py::test_owner_creates_the_rule_from_the_user_trial PASSED
+tests/selenium/test_rules_and_reports.py::test_reports_shows_an_ordinary_user_the_summaries_and_no_error PASSED
 ```
 
 Run them once more on the lab PC before the demo (`tests/selenium/README.md`).

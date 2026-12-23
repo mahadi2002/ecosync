@@ -357,7 +357,7 @@ A wrong or unknown token is a 404 with the same message, and the zone id is neve
 
 ## Browser tests (SCRUM-41)
 
-Selenium tests for login and the dashboard ON/OFF switch live in `tests/selenium` (Python, pytest). Run them against a test database, never `ecosync`:
+Selenium tests for sign-in, the dashboard ON/OFF switch, rules and Reports live in `tests/selenium` (Python, pytest). Run them against a test database, never `ecosync`:
 
 ```
 pip install -r tests/selenium/requirements.txt
