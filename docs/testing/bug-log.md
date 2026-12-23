@@ -64,12 +64,16 @@ Found before the formal test runs, by code review, the automated checks or the s
 | 23 Dec 2026 | Every page, live site | People were signed out suddenly, and the set-up wizard said "Please sign in" at the last step | Masud and Rohana, using the live site | Major | PR #129: sessions last 12 idle hours in the app's own folder, an old tab no longer replaces a new sign-in, and the form keeps what was typed. Test `SessionLifetimeTest` |
 | 23 Dec 2026 | Reports | An ordinary User saw an error, because the savings run belongs to the building operator | Demo dry run | Minor | PR #129: the page shows the weekly, monthly and yearly summaries only; Selenium `test_rules_and_reports.py` |
 | 23 Dec 2026 | `database/schema.sql` | It could not be imported a second time after migration 026 | Demo dry run | Minor | PR #129; test `SchemaDropsTest` |
+| 23 Dec 2026 | Report a problem | Nothing told a User that their report was answered; they had to open the page and look | Masud, using the live site | Minor | A number on the menu link and a one-line notice on every page until the User reads the answer (migration 027); `ProblemReportServiceTest::testAnAnswerIsNewUntilTheUserLooks` |
+| 23 Dec 2026 | Report a problem | The "What happened?" box was only a few words wide | Seen in Masud's screenshot | Minor | Text boxes use the same style as the other fields |
+| 23 Dec 2026 | Every page, shared browser | A tab left open kept one person's name after someone else signed in in another tab, and at 1280 px the name was hidden | Rohana, using the live site | Major | The old tab loads again as the account that is signed in, and the name shows for Users at that width |
 
 ## Not faults
 
 | Found | Report | What was found |
 |---|---|---|
 | 21 Dec 2026 | SCRUM-132: creating a rule fails (user trial) | Could not be repeated on 23 December: the building operator saves the same rule at the first try. At the time of the trial only the Super Admin could add rules. The Priority box is now filled in |
+| 23 Dec 2026 | "I made a new account with 3 rooms, but it shows the other account's rooms" (live site) | Two new accounts with 3 rooms each, in separate browsers, saw only their own rooms and devices. The likely cause is one browser shared by two people |
 | 23 Dec 2026 | "I signed in, but it shows Rohana's account" (live site) | That browser was signed in to Rohana's account. The database had no sign-in for the reporter's own account. One browser holds one sign-in for all its tabs |
 
 ## Accepted (known limitations)

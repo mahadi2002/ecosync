@@ -124,4 +124,32 @@ final class ProblemReportServiceTest extends DatabaseTestCase
         ], $events);
         self::assertCount(2, (new AccountEventRepository($this->pdo()))->recent(20, $admin->id), 'an Admin\'s own actions');
     }
+
+    public function testAnAnswerIsNewUntilTheUserLooks(): void
+    {
+        $rafi = $this->account('rafi@reports.test');
+        $other = $this->account('mitu@reports.test');
+        $service = $this->service();
+        $id = $service->create(['subject' => 'Light switch', 'message' => 'It does not work'], $rafi)['id'];
+        self::assertSame(0, $service->countUnread($rafi), 'a new report is no news to its own sender');
+
+        $service->update($id, ['reply' => 'The problem is solved', 'status' => 'RESOLVED'], $this->superAdmin());
+        self::assertSame(1, $service->countUnread($rafi), 'one report, answered');
+        self::assertTrue($service->mine($rafi)[0]['unread']);
+        self::assertSame(0, $service->countUnread($other), 'nobody else is told');
+
+        $service->markRead($other);
+        self::assertSame(1, $service->countUnread($rafi), "another User cannot clear it");
+        $service->markRead($rafi);
+        self::assertSame(0, $service->countUnread($rafi));
+        self::assertFalse($service->mine($rafi)[0]['unread']);
+
+        $service->update($id, ['status' => 'RESOLVED'], $this->superAdmin());
+        self::assertSame(0, $service->countUnread($rafi), 'the same status again is no news');
+        $service->update($id, ['status' => 'OPEN'], $this->superAdmin());
+        self::assertSame(1, $service->countUnread($rafi), 'opened again is');
+
+        self::assertSame(0, $service->countUnread($this->superAdmin()));
+        self::refused(fn () => $service->markRead($this->superAdmin()), ForbiddenException::class, 'managers have no reports of their own');
+    }
 }
