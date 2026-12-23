@@ -51,7 +51,7 @@ The same owners as the demo video, except Rohana takes the close here so that ev
 
 ### 1. The problem (Nushrat, slide 2)
 
-"Walk past a UIU classroom after class. The AC is still running, the lights are on, and nobody is inside. The same
+"Walk past a UIU classroom after class. The lights are still on, the projector is too, and nobody is inside. The same
 thing happens in offices, flats and whole buildings. Nobody sees how much power is in use, or how dirty the grid is
 at that hour. Bangladesh's grid runs mostly on gas, oil and coal, so every wasted unit costs money and CO2, and some
 hours are much dirtier than others."
@@ -125,6 +125,10 @@ yourself. Thank you."
 - That the saving was measured on a meter. It comes from a modelled day (report §6, §10).
 - That a real smart plug has been switched. Only a stand-in plug on a local broker was (report §10).
 - That a Space can be shared today. Each Space has one owner and is private; inviting others is planned (report §10).
+- That a rule switches an empty room's AC off. None does: lights go off after 30 minutes, and ACs are only set 2 °C
+  warmer at high carbon. If asked: "An AC rule is the next one to add. In our modelled day the ACs use about 57 kWh in
+  empty rooms." A schedule or the after-hours switch-off can turn an AC off if its owner sets it.
+- That the automatic rules run in the visitor's own place. They run on the UIU building today.
 - That the whole building's saving is known. The building on the dashboard uses typical wattages; the published saving is
   the pilot's five zones and thirteen devices (`docs/uiu-building.md`).
 - That anyone who scans the code gets straight in. A Super Admin or an Admin approves each new account first (Account panel); one
