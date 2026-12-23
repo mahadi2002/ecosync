@@ -287,7 +287,7 @@ final class RuleEngineTest extends DatabaseTestCase
 
         $this->engine()->run($this->at('10:30:00'));
         self::assertSame('ON', $this->state('Lights-301'));
-        self::assertSame([], $this->log());
+        self::assertNotContains($this->id('Lights-301'), array_map(static fn (array $row): int => (int) $row['device_id'], $this->log()));
 
         $this->engine()->run($this->at('11:00:01'));
         self::assertSame('OFF', $this->state('Lights-301'));
@@ -327,7 +327,8 @@ final class RuleEngineTest extends DatabaseTestCase
         $lights = array_values(array_filter($decisions, fn (array $d): bool => $d['device_id'] === $this->id('Lights-301')));
         self::assertCount(1, $lights, 'rule 3 does not also act on the now occupied zone in the same tick');
         self::assertSame(['Lights on when a zone fills', 'OFF', 'ON', 'APPLIED'], [$lights[0]['rule'], $lights[0]['from'], $lights[0]['to'], $lights[0]['outcome']]);
-        $last = $this->log()[count($this->log()) - 1];
+        $rows = array_filter($this->log(), fn (array $row): bool => (int) $row['device_id'] === $this->id('Lights-301'));
+        $last = end($rows);
         self::assertSame(['RULE', $this->ruleId('LIGHTS_ON_OCCUPIED'), self::DAY . ' 11:00:00'], [$last['source'], (int) $last['rule_id'], $last['sim_time']]);
 
         self::assertSame([], $engine->run($this->at('11:15:00')), 'rules 3 and 5 do not fight while the room is in use');
@@ -525,6 +526,134 @@ final class RuleEngineTest extends DatabaseTestCase
         $this->pdo()->exec("UPDATE rules SET priority = 1 WHERE action_key = 'PAUSE_EV_CHARGERS'");
     }
 
+    public function testAcsGoOffInARoomEmptyForThirtyMinutesAndComeBackWhenPeopleReturn(): void
+    {
+        $this->addDevice('Test AC', 'HVAC', 1, 'ON');
+        $this->addDevice('Test cold store', 'HVAC', 1, 'ON', true);
+        $this->occupancy(1, 1, '08:00:00');
+        $this->occupancy(1, 0, '10:00:00');
+
+        $this->engine()->run($this->at('10:29:00'));
+        self::assertSame('ON', $this->state('Test AC'), '29 minutes');
+        $this->carbon(700); // rule 2 wants the same AC at 26 C: that must not keep it on
+        $this->engine()->run($this->at('10:30:00'));
+        self::assertSame('OFF', $this->state('Test AC'));
+        self::assertSame('OFF', $this->state('AC-301'));
+        self::assertSame('ON', $this->state('Test cold store'), 'safety-critical');
+        self::assertSame('ON', $this->state('AC-Lab4'), 'no occupancy known there: not empty');
+        self::assertContains('Room 301 was empty for 30 minutes', array_column($this->log(), 'reason'));
+
+        $this->engine()->run($this->at('10:45:00'));
+        self::assertSame('OFF', $this->state('Test AC'), 'stays off while the room is empty');
+        $this->occupancy(1, 1, '11:00:00');
+        $this->engine()->run($this->at('11:00:00'));
+        self::assertSame('ON', $this->state('Test AC'), 'people are back');
+        $this->occupancy(1, 0, '11:05:00');
+        $this->engine()->run($this->at('11:20:00'));
+        self::assertSame('ON', $this->state('Test AC'), 'a new empty spell waits 30 minutes again');
+    }
+
+    public function testOnlyAnAcARuleSwitchedOffComesBackOn(): void
+    {
+        $this->occupancy(1, 1, '08:00:00');
+        $states = new DeviceStateRepository($this->pdo());
+        foreach (['MANUAL', 'SCHEDULE', 'COMFORT', 'AFTER_HOURS'] as $source) {
+            $states->changeState($this->addDevice("Test $source", 'HVAC', 1, 'ON'), 'ON', 'OFF', $source, null, null, true);
+        }
+        $this->addDevice('Test never on', 'HVAC', 1, 'OFF');
+        $this->engine()->run($this->at('09:00:00'));
+        foreach (['MANUAL', 'SCHEDULE', 'COMFORT', 'AFTER_HOURS', 'never on'] as $name) {
+            self::assertSame('OFF', $this->state("Test $name"));
+        }
+    }
+
+    public function testTheEmptyRoomAcRuleLeavesAManualOverrideAndADeviceKeptOnAlone(): void
+    {
+        $kept = $this->addDevice('Test kept', 'HVAC', 1, 'ON');
+        $this->addDevice('Test hand', 'HVAC', 1, 'ON');
+        $this->pdo()->exec("UPDATE devices SET override_until = '" . self::DAY . " 11:30:00' WHERE name = 'Test hand'");
+        $this->occupancy(1, 0, '10:00:00');
+        $pdo = $this->pdo();
+        (new RuleEngine(new RuleEngineRepository($pdo), new DeviceStateRepository($pdo), new DashboardRepository($pdo),
+            keptOn: static fn (string $now): array => [$kept]))->run($this->at('11:00:00'));
+        self::assertSame('ON', $this->state('Test kept'), 'a schedule or a comfort setting keeps it on');
+        self::assertSame('ON', $this->state('Test hand'), 'switched by hand');
+        self::assertSame('OFF', $this->state('AC-301'));
+    }
+
+    public function testASatisfiedRuleHoldsItsDeviceOnTheNextTicks(): void
+    {
+        $this->addDevice('Test EV', 'EV_CHARGER', 1, 'PAUSED');
+        $this->carbon(700);
+        $this->pdo()->exec("INSERT INTO rules (name, condition_key, action_key, priority) VALUES ('Temp start first', 'CARBON_HIGH', 'START_DEFERRED_LOADS', 1)");
+        $this->pdo()->exec("UPDATE rules SET priority = 2 WHERE action_key = 'PAUSE_EV_CHARGERS'");
+        try {
+            $seen = [];
+            for ($minute = 0; $minute < 6; $minute++) {
+                $this->engine()->run($this->at("10:0$minute:00"));
+                $seen[] = $this->state('Test EV');
+            }
+            self::assertSame(array_fill(0, 6, 'ON'), $seen, 'priority 1 keeps the charger, priority 2 never gets it');
+        } finally {
+            $this->pdo()->exec("DELETE FROM rules WHERE name = 'Temp start first'");
+            $this->pdo()->exec("UPDATE rules SET priority = 1 WHERE action_key = 'PAUSE_EV_CHARGERS'");
+        }
+    }
+
+    public function testEveryRuleRowKeepsItsReason(): void
+    {
+        $this->addDevice('Test EV', 'EV_CHARGER', 1, 'ON');
+        $this->carbon(680);
+        $this->engine()->run($this->at('17:00:00'));
+        $this->carbon(400);
+        $this->engine()->run($this->at('20:00:00'));
+        $reasons = array_values(array_unique(array_column($this->log(), 'reason')));
+        sort($reasons);
+        self::assertSame([
+            'grid carbon was high at 680 g/kWh',
+            'grid carbon was not high at 400 g/kWh',
+            'was set to 24 °C because grid carbon was not high at 400 g/kWh',
+            'was set to 26 °C because grid carbon was high at 680 g/kWh',
+        ], $reasons);
+    }
+
+    public function testThePlacesOfOthersTakePartOnlyWhenSwitchedOn(): void
+    {
+        $pdo = $this->pdo();
+        $lights = [];
+        foreach (['In' => 1, 'Out' => 0] as $place => $on) {
+            $pdo->exec("INSERT INTO sites (name, type, auto_rules) VALUES ('Test $place', 'HOME', $on)");
+            $site = (int) $pdo->lastInsertId();
+            foreach (['checked', 'unknown'] as $room) {
+                $pdo->exec("INSERT INTO zones (site_id, name, floor, type, qr_token) VALUES ($site, 'Test $room', '0', 'HOME_ROOM', MD5(RAND()))");
+                $zone = (int) $pdo->lastInsertId();
+                $lights["$place $room"] = $this->addDevice("Test $place $room", 'LIGHTING', $zone, 'ON');
+                $this->addDevice("Test EV $place $room", 'EV_CHARGER', $zone, 'PAUSED');
+                if ($room === 'checked') {
+                    $this->occupancy($zone, 0, '10:00:00');
+                }
+            }
+        }
+        $this->solar(900.0); // high solar says nothing about a home without panels
+        try {
+            SimulationEngineFactory::rules($pdo)->run($this->at('11:00:00'));
+            self::assertSame('ON', $this->state('Test In checked'), 'the savings comparison and the planner stay in the UIU building');
+            SimulationEngineFactory::rules($pdo, allPlaces: true)->run($this->at('11:00:00'));
+            self::assertSame('OFF', $this->state('Test In checked'), 'its owner switched the rules on and everyone checked out');
+            self::assertSame('ON', $this->state('Test In unknown'), 'nobody ever checked in or out: not empty');
+            self::assertSame('ON', $this->state('Test Out checked'), 'not switched on: left alone');
+            self::assertSame('PAUSED', $this->state('Test EV In checked'), 'no solar panels there');
+            $pdo->exec("UPDATE sites SET solar_kw = 3 WHERE name LIKE 'Test %'");
+            SimulationEngineFactory::rules($pdo, allPlaces: true)->run($this->at('11:01:00'));
+            self::assertSame('ON', $this->state('Test EV In checked'), 'with its own panels');
+            self::assertSame('PAUSED', $this->state('Test EV Out checked'));
+        } finally {
+            $pdo->exec("DELETE FROM devices WHERE name LIKE 'Test %'");
+            $pdo->exec("DELETE FROM zones WHERE name LIKE 'Test %'");
+            $pdo->exec("DELETE FROM sites WHERE name LIKE 'Test %'");
+        }
+    }
+
     public function testADisabledRuleDoesNothing(): void
     {
         $this->addDevice('Test EV', 'EV_CHARGER', 1, 'ON');
@@ -549,8 +678,20 @@ final class RuleEngineTest extends DatabaseTestCase
         $result = $calculator->run();
 
         self::assertTrue($result['automation_available']);
-        self::assertGreaterThan(0.0, $result['saved_kwh']);
         self::assertGreaterThan(0, $result['rule_decisions']);
+        // Checked by hand from scenarios/uiu-weekday.csv: ACs draw 56.902 kWh in empty rooms, 50.494 of it after the
+        // 30 minutes' wait. The raised setpoint then has only the ACs of occupied rooms left (0.390 instead of 2.191).
+        self::assertSame([204.332, 124.648, 79.684], [$result['baseline_kwh'], $result['automated_kwh'], $result['saved_kwh']]);
+        $byAction = array_column($result['by_rule']['rules'], 'kwh', 'name');
+        self::assertSame(50.494, $byAction['AC off in empty zones']);
+        self::assertSame(20.4, $byAction['Pause EV chargers at high carbon']);
+        self::assertSame(8.4, $byAction['Lights off in empty zones']);
+        self::assertSame(0.39, $byAction['Raise AC setpoint at high carbon']);
+        self::assertNull($result['by_rule']['combined'], 'an AC two rules acted on is split between them');
+
+        $pdo->exec("UPDATE rules SET enabled = 0 WHERE action_key IN ('AC_OFF_EMPTY', 'AC_ON_RETURN')");
+        $without = $calculator->run();
+        self::assertSame([204.332, 173.341, 30.991], [$without['baseline_kwh'], $without['automated_kwh'], $without['saved_kwh']], 'the other rules decide as before');
         fwrite(STDERR, sprintf("\nsavings: baseline %.3f kWh, automated %.3f kWh, saved %.3f kWh\n", $result['baseline_kwh'], $result['automated_kwh'], $result['saved_kwh']));
     }
 }
