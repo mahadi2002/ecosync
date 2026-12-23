@@ -203,6 +203,14 @@ function zoneCard(zone, showFloor) {
   const list = el('ul', 'devices');
   if (zone.devices.length === 0) list.append(el('li', 'muted', 'No devices in this room yet.'));
   else list.append(...zone.devices.map((device) => deviceRow(device, zone)));
+  const running = zone.devices.filter((d) => d.state !== 'OFF' && !d.safety_critical && d.can_manage !== false).length;
+  if (running > 1) {
+    const off = el('button', 'secondary room-off', 'Turn all off');
+    off.type = 'button';
+    off.setAttribute('aria-label', `Turn all off in ${zone.name}`);
+    off.addEventListener('click', () => roomOff(zone, running, off));
+    head.append(off);
+  }
   card.append(head);
   if (climate) card.append(climate);
   card.append(list);
@@ -306,6 +314,21 @@ async function toggle(device, input) {
     input.disabled = false;
     showMessage(`${device.name} switched ${state}, but the page could not refresh: ${error.message}`, true);
   });
+}
+
+// Everything in one room except safety-critical devices, each like a switch by hand (logged, 1-hour override).
+async function roomOff(zone, count, button) {
+  if (!window.confirm(`Turn off ${count} devices in ${zone.name}? Safety-critical devices stay on.`)) return;
+  button.disabled = true;
+  showMessage('', false);
+  try {
+    const { switched, kept_on: keptOn } = await Api.post(`api/devices/room-off.php?id=${zone.id}`);
+    showMessage(`${switched} ${switched === 1 ? 'device' : 'devices'} switched off in ${zone.name}.${keptOn.length ? ` Still on: ${keptOn.join(', ')}.` : ''}`, false);
+    await refreshForSim();
+  } catch (error) {
+    button.disabled = false;
+    showMessage(error.message, true);
+  }
 }
 
 let refreshing = false;

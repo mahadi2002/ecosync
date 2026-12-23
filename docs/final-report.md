@@ -189,14 +189,14 @@ All diagrams are in `docs/diagrams/`. The `.mmd` Mermaid sources sit next to the
 |---|---|---|
 | Use case | `docs/diagrams/use-case.mmd` | FR-01 to FR-29 with the five kinds of user of §2.1 |
 | Class | `docs/diagrams/class-diagram.mmd` | The main classes and their public methods, with the energy flow, account roles, problem reports, place plans and account recovery |
-| ER | `docs/diagrams/er-diagram.mmd` | All 29 tables of `database/schema.sql` (migrations 001 to 027) with their main columns |
+| ER | `docs/diagrams/er-diagram.mmd` | All 30 tables of `database/schema.sql` (migrations 001 to 028) with their main columns |
 | Device state | `docs/diagrams/device-state.mmd` | Which source may make each change, as `DeviceStateMachine::TRANSITIONS` allows it |
 
 The sources were updated on 23 December 2026 (SCRUM-149) and the pictures rendered from them. A script compared the class names, methods and parameters with `src/`, and the tables and columns with `database/schema.sql`. The class and ER pictures are large: open the files to read them.
 
 Tables and columns that the later migrations added (`database/schema.sql` has them all; an existing database gets them from the migration):
 
-**Table 7.** Database migrations 014 to 027
+**Table 7.** Database migrations 014 to 028
 
 | Migration | Ticket | Adds |
 |---|---|---|
@@ -213,6 +213,7 @@ Tables and columns that the later migrations added (`database/schema.sql` has th
 | `025_place_plan.sql` | CR-005 | `sites.parked_for`: rooms set aside when a place is made smaller |
 | `026_account_recovery.sql` | CR-006 | `users.username`, `users.email_verified_at`; table `account_tokens` (only the SHA-256 of each link) |
 | `027_report_reply_notice.sql` | CR-002 | `problem_reports.owner_unread`: the report was answered and the User has not looked yet |
+| `028_announcements_budget.sql` | Account panel | table `announcements`; `users.announcement_seen_id` and `users.monthly_budget_bdt`; audit action `RESET_LINK` |
 
 ![Use case](diagrams/use-case.png)
 
@@ -402,7 +403,7 @@ Every page was checked with Playwright at 390x844 (phone) and 1920x1080 (lobby s
 
 ### 5.5 API tests (Postman)
 
-[`tests/postman/EcoSync.postman_collection.json`](../tests/postman/README.md) calls all 41 API files under `public/api/`. It was updated on 23 December 2026 for the account roles (SCRUM-145).
+[`tests/postman/EcoSync.postman_collection.json`](../tests/postman/README.md) calls 41 of the 44 API files under `public/api/`; PHPUnit tests the three newest over HTTP (`AnnouncementsAndToolsApiTest`). It was updated on 23 December 2026 for the account roles (SCRUM-145).
 
 **Result (Newman 6.2.3, a fresh local install, 23 December 2026):** 282 requests, 654 checks, 0 failed. The run of 21 December, before the account roles, had 229 requests and 529 checks and also passed.
 

@@ -9,6 +9,7 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS announcements;
 DROP TABLE IF EXISTS account_tokens;
 DROP TABLE IF EXISTS account_events;
 DROP TABLE IF EXISTS problem_reports;
@@ -61,6 +62,8 @@ CREATE TABLE users (
     status           ENUM('PENDING', 'ACTIVE', 'INACTIVE') NOT NULL DEFAULT 'PENDING',
     created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     last_login_at    DATETIME NULL DEFAULT NULL COMMENT 'CR-002: the last successful sign-in, for the Users page',
+    announcement_seen_id INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'the newest announcement this User has seen',
+    monthly_budget_bdt INT UNSIGNED NULL DEFAULT NULL COMMENT 'the User set it for their own monthly report; managers never see it',
     PRIMARY KEY (id),
     UNIQUE KEY uk_users_email (email),
     UNIQUE KEY uk_users_username (username),
@@ -620,7 +623,7 @@ CREATE TABLE account_events (
     actor_user_id  INT UNSIGNED NULL DEFAULT NULL COMMENT 'the Super Admin or Admin who acted',
     target_user_id INT UNSIGNED NULL DEFAULT NULL COMMENT 'the account acted on (for a report: its author)',
     action         ENUM('APPROVE', 'DEACTIVATE', 'REACTIVATE', 'PROMOTE_ADMIN', 'DEMOTE_ADMIN',
-                        'REPORT_RESOLVE', 'REPORT_REOPEN', 'REPORT_REPLY') NOT NULL,
+                        'REPORT_RESOLVE', 'REPORT_REOPEN', 'REPORT_REPLY', 'RESET_LINK') NOT NULL,
     report_id      INT UNSIGNED NULL DEFAULT NULL,
     created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
@@ -631,5 +634,18 @@ CREATE TABLE account_events (
     CONSTRAINT fk_account_events_target FOREIGN KEY (target_user_id) REFERENCES users (id)
         ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT fk_account_events_report FOREIGN KEY (report_id) REFERENCES problem_reports (id)
+        ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- What the Super Admin and Admins tell every User (migration 028); the bell shows it until ends_at.
+CREATE TABLE announcements (
+    id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    message    VARCHAR(300) NOT NULL,
+    created_by INT UNSIGNED NULL DEFAULT NULL COMMENT 'the Super Admin or Admin who wrote it',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ends_at    DATETIME NOT NULL COMMENT 'not shown after this',
+    PRIMARY KEY (id),
+    KEY idx_announcements_ends (ends_at),
+    CONSTRAINT fk_announcements_created_by FOREIGN KEY (created_by) REFERENCES users (id)
         ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

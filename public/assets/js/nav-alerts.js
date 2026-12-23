@@ -10,7 +10,8 @@
 // choice to show or hide it is kept for the browser tab.
 // Report a problem: when the EcoSync team answers a report, its link shows a number and every other page a one-line
 // notice, until the User opens that page.
-// The bell in the header counts both and lists them: answered reports, then the newest unread alerts.
+// The bell in the header counts both and lists them: the EcoSync team's announcements, answered reports, then
+// the newest unread alerts.
 const NavAlerts = (() => {
   const POLL_MS = 60 * 1000;
   const NOTIFIED_KEY = 'ecosync-after-hours-notified';
@@ -25,6 +26,7 @@ const NavAlerts = (() => {
 
   let alerts = [];
   let reports = [];
+  let announcements = [];
   let alertCount = 0;
   let reportCount = 0;
   const BELL_ALERTS = 5; // the newest; the Alerts page has them all
@@ -39,7 +41,12 @@ const NavAlerts = (() => {
   }
 
   function renderBellList() {
-    const items = reports.map((r) => bellItem('problems.html', r.reply ? 'Your report was answered' : 'Your report was updated', r.subject));
+    const items = announcements.map((a) => {
+      const li = node('li', 'bell-item');
+      li.append(node('strong', '', 'From the EcoSync team'), node('span', '', a.message));
+      return li;
+    });
+    items.push(...reports.map((r) => bellItem('problems.html', r.reply ? 'Your report was answered' : 'Your report was updated', r.subject)));
     alerts.slice(0, BELL_ALERTS).forEach((a) => items.push(bellItem('alerts.html', a.sim_time ? `Alert at ${hhmm(a.sim_time)}` : 'Alert', a.message)));
     const list = node('ul');
     list.append(...items);
@@ -55,11 +62,11 @@ const NavAlerts = (() => {
   function updateBell() {
     const bell = document.getElementById('bell');
     if (!bell) return;
-    const total = alertCount + reportCount;
+    const total = alertCount + reportCount + announcements.filter((a) => a.unread).length;
     const count = document.getElementById('bell-count');
     count.textContent = total > 99 ? '99+' : String(total);
     count.hidden = total === 0;
-    bell.setAttribute('aria-label', total === 0 ? 'Notifications' : `Notifications, ${total} new`);
+    bell.setAttribute('aria-label', total === 0 ? 'Notifications' : `Notifications, ${count.textContent} new`);
     // An open list keeps still, so a link never moves from under the pointer; it is new again on the next opening.
     if (document.getElementById('bell-list').hidden) renderBellList();
   }
@@ -72,6 +79,7 @@ const NavAlerts = (() => {
       if (open) renderBellList();
       list.hidden = !open;
       bell.setAttribute('aria-expanded', String(open));
+      if (open) announcementsSeen();
     };
     bell.addEventListener('click', () => show(list.hidden));
     document.addEventListener('click', (event) => {
@@ -294,16 +302,29 @@ const NavAlerts = (() => {
     bar.replaceChildren(node('span', '', text), open);
   }
 
-  async function refreshReportNews() {
-    // The page itself shows the answers; the recorded demo has no such page, so no link either.
-    if (onProblemsPage() || !document.getElementById('problems-link')) return;
+  // Answered reports and announcements (api/notifications.php). The recorded demo has neither, so no link either.
+  async function refreshNews() {
+    if (!document.getElementById('problems-link')) return;
     try {
-      const { unread } = await Api.get('api/problems.php?view=news');
-      if (unread > 0) reports = (await Api.get('api/problems.php')).filter((report) => report.unread);
-      setReportNews(unread);
+      const news = await Api.get('api/notifications.php');
+      announcements = news.announcements;
+      if (onProblemsPage()) updateBell(); // that page shows the answers itself
+      else {
+        reports = news.reports;
+        setReportNews(reports.length);
+      }
     } catch {
       setReportNews(0); // signed out or an older server
     }
+  }
+
+  // Opening the bell shows the announcements in full, so they are not new any more.
+  async function announcementsSeen() {
+    if (!announcements.some((a) => a.unread)) return;
+    const upTo = Math.max(...announcements.map((a) => a.id));
+    announcements.forEach((a) => { a.unread = false; });
+    updateBell();
+    await Api.patch('api/notifications.php', { announcements_up_to: upTo }).catch(() => {});
   }
 
   async function refresh() {
@@ -332,9 +353,9 @@ const NavAlerts = (() => {
     }
     bellEvents();
     refresh();
-    refreshReportNews();
+    refreshNews();
     setInterval(refresh, POLL_MS);
-    setInterval(refreshReportNews, POLL_MS);
+    setInterval(refreshNews, POLL_MS);
   });
   return { set, refresh, setReportNews };
 })();
