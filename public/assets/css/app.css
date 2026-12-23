@@ -97,7 +97,7 @@ button:disabled { opacity: .55; cursor: default; }
 /* The button that saves or sends a form carries the brand's bolt; it turns once when pointed at. */
 button[type="submit"]:not(.secondary) { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding-left: 8px; }
 button[type="submit"]:not(.secondary)::before {
-  content: ""; flex: none; width: 26px; height: 26px; border-radius: 50%; transition: transform .5s cubic-bezier(.23, 1, .32, 1);
+  content: ""; flex: none; width: 26px; height: 26px; margin-block: -2px; /* the bolt never makes the button taller */ border-radius: 50%; transition: transform .5s cubic-bezier(.23, 1, .32, 1);
   background: var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2318181B'%3E%3Cpath d='M13.500 2 5 13.500h5.500L9.500 22 19 9.500h-6z'/%3E%3C/svg%3E") center / 15px no-repeat;
 }
 /* ... and current runs along its edge while it is pointed at or in focus. */
