@@ -31,6 +31,7 @@ erDiagram
   users ||--o{ account_tokens : "reset and confirm links"
   users ||--o{ problem_reports : "reports (user_id)"
   users |o--o{ problem_reports : "answers (replied_by)"
+  users |o--o{ announcements : "writes (created_by)"
   users ||--o{ account_events : "does (actor_user_id)"
   users |o--o{ account_events : "is changed by (target_user_id)"
   problem_reports |o--o{ account_events : "about (report_id)"
@@ -43,6 +44,15 @@ erDiagram
     datetime email_verified_at
     string role
     string status
+    int announcement_seen_id
+    int monthly_budget_bdt
+  }
+  announcements {
+    int id PK
+    string message
+    int created_by FK
+    datetime created_at
+    datetime ends_at
   }
   sites {
     int id PK

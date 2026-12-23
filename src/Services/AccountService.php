@@ -45,6 +45,8 @@ final class AccountService
         return new self(Database::connection(), PhpMailer::fromEnv());
     }
 
+    public const BUDGET_MAX = 10_000_000;
+
     /** "Forgot password or user name": sends a link if the account exists. Returns nothing either way. */
     public function requestReset(string $login): void
     {
@@ -52,12 +54,29 @@ final class AccountService
         if ($user === null || DemoAccountService::isDemo($user) || $user->status === User::INACTIVE) {
             return;
         }
-        $link = $this->link($user, AccountTokenRepository::RESET, $user->email, self::RESET_MINUTES);
-        if ($link === null) {
-            return;
+        $this->mailReset($user, 'Somebody asked to reset the password of your EcoSync account.');
+    }
+
+    /** A manager sends the link to somebody who cannot get in. The manager never sees the link. */
+    public function sendResetFor(User $user): void
+    {
+        if (str_ends_with($user->email, '.local')) {
+            throw new ConflictException('This account has no real email address, so no link can reach it');
         }
-        $this->mailer->send($user->email, 'Reset your EcoSync password', "Hello {$user->fullName},\n\n"
-            . "Somebody asked to reset the password of your EcoSync account.\n"
+        if (!$user->isActive()) {
+            throw new ConflictException('Only an active account can get a reset link');
+        }
+        if (!$this->mailReset($user, 'The EcoSync team sent you this link to reset your password.')) {
+            throw new ConflictException('The link was not sent. This account may have had several already; try again in an hour');
+        }
+    }
+
+    /** True when the email was handed to the mail server. */
+    private function mailReset(User $user, string $why): bool
+    {
+        $link = $this->link($user, AccountTokenRepository::RESET, $user->email, self::RESET_MINUTES);
+        return $link !== null && $this->mailer->send($user->email, 'Reset your EcoSync password', "Hello {$user->fullName},\n\n"
+            . "$why\n"
             . ($user->username !== null ? "Your user name is: {$user->username}\n" : '')
             . "\nChoose a new password here. The link works once, for 60 minutes:\n$link\n\n"
             . "If this was not you, ignore this email. Your password has not changed.\n\nEcoSync\n");
@@ -79,6 +98,19 @@ final class AccountService
         });
         $this->notifyPasswordChanged($user);
         return $user;
+    }
+
+    /** The User's own monthly budget in BDT; null removes it. */
+    public function setBudget(User $user, mixed $bdt): ?int
+    {
+        if ($user->role !== User::USER || DemoAccountService::isDemo($user)) {
+            throw new ForbiddenException('Only a User account has a monthly budget');
+        }
+        if ($bdt !== null && (!is_int($bdt) || $bdt < 1 || $bdt > self::BUDGET_MAX)) {
+            throw new ValidationException('The budget must be a whole number of BDT from 1 to ' . number_format(self::BUDGET_MAX));
+        }
+        $this->users->setMonthlyBudget($user->id, $bdt);
+        return $bdt;
     }
 
     /** Sends the link that confirms the account's own address. True if one was sent. */

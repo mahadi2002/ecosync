@@ -61,6 +61,35 @@ final class DeviceToggleService
     }
 
     /**
+     * "Turn all off" for one room, each device as if by hand (logged, with the override). Safety-critical devices stay
+     * on: they need their own switch and question.
+     *
+     * @return array{switched: int, kept_on: list<string>} how many went off, and the names still on
+     */
+    public function roomOff(User $user, int $zoneId): array
+    {
+        $place = $this->devices->zoneAccess($zoneId) ?? throw new NotFoundException('Room not found');
+        if (!SiteService::canSwitch($user, $place['created_by'], $place['is_default'])) {
+            throw new ForbiddenException('Only the owner of this Space can switch its devices');
+        }
+        $switched = 0;
+        $keptOn = [];
+        foreach ($this->devices->onInZone($zoneId) as $device) {
+            if ($device['safety_critical']) {
+                $keptOn[] = $device['name'];
+                continue;
+            }
+            try {
+                $this->toggle($user, $device['id'], 'OFF');
+                $switched++;
+            } catch (ConflictException | ForbiddenException) {
+                $keptOn[] = $device['name']; // it changed at the same moment, or the demo account and a real device
+            }
+        }
+        return ['switched' => $switched, 'kept_on' => $keptOn];
+    }
+
+    /**
      * Throws when this person may not make this manual change (the safety rule, then the state machine).
      * $isOwner: the person owns the device's Space, so may switch a safety-critical device off.
      */

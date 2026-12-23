@@ -84,14 +84,6 @@ class ProblemReportRepository
         $this->pdo->prepare('UPDATE problem_reports SET reply = ?, replied_by = ?, owner_unread = 1, updated_at = NOW() WHERE id = ?')->execute([$reply, $by, $id]);
     }
 
-    /** How many of the User's reports were answered since they last looked. */
-    public function countUnread(int $userId): int
-    {
-        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM problem_reports WHERE user_id = ? AND owner_unread = 1');
-        $stmt->execute([$userId]);
-        return (int) $stmt->fetchColumn();
-    }
-
     public function markRead(int $userId): void
     {
         $this->pdo->prepare('UPDATE problem_reports SET owner_unread = 0 WHERE user_id = ? AND owner_unread = 1')->execute([$userId]);

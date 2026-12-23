@@ -200,4 +200,21 @@ final class AccountServiceTest extends DatabaseTestCase
         $this->expectException(ConflictException::class);
         $this->accounts()->changeUsername($other, 'rahim_k');
     }
+
+    public function testAManagersResetLinkGoesToTheOwnerOnly(): void
+    {
+        $this->accounts()->sendResetFor($this->fresh());
+        self::assertSame($this->user->email, end($this->sent)['to']);
+        self::assertStringContainsString('The EcoSync team sent you this link', end($this->sent)['text']);
+        self::assertSame($this->user->id, $this->accounts()->resetPassword($this->token('reset'), 'A-new-password-9')->id);
+
+        $sent = count($this->sent);
+        $this->pdo()->exec("UPDATE users SET status = 'INACTIVE' WHERE id = {$this->user->id}");
+        try {
+            $this->accounts()->sendResetFor($this->fresh());
+            self::fail('sent to an inactive account');
+        } catch (\App\Exceptions\ConflictException) {
+            self::assertCount($sent, $this->sent);
+        }
+    }
 }

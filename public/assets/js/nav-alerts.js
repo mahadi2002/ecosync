@@ -10,6 +10,8 @@
 // choice to show or hide it is kept for the browser tab.
 // Report a problem: when the EcoSync team answers a report, its link shows a number and every other page a one-line
 // notice, until the User opens that page.
+// The bell in the header counts both and lists them: the EcoSync team's announcements, answered reports, then
+// the newest unread alerts.
 const NavAlerts = (() => {
   const POLL_MS = 60 * 1000;
   const NOTIFIED_KEY = 'ecosync-after-hours-notified';
@@ -22,7 +24,79 @@ const NavAlerts = (() => {
     return stored === null ? onAlertsPage() : stored === '1';
   }
 
+  let alerts = [];
+  let reports = [];
+  let announcements = [];
+  let alertCount = 0;
+  let reportCount = 0;
+  const BELL_ALERTS = 5; // the newest; the Alerts page has them all
+
+  function bellItem(href, title, text) {
+    const li = node('li');
+    const link = node('a', 'bell-item');
+    link.href = href;
+    link.append(node('strong', '', title), node('span', '', text));
+    li.append(link);
+    return li;
+  }
+
+  function renderBellList() {
+    const items = announcements.map((a) => {
+      const li = node('li', 'bell-item');
+      li.append(node('strong', '', 'From the EcoSync team'), node('span', '', a.message));
+      return li;
+    });
+    items.push(...reports.map((r) => bellItem('problems.html', r.reply ? 'Your report was answered' : 'Your report was updated', r.subject)));
+    alerts.slice(0, BELL_ALERTS).forEach((a) => items.push(bellItem('alerts.html', a.sim_time ? `Alert at ${hhmm(a.sim_time)}` : 'Alert', a.message)));
+    const list = node('ul');
+    list.append(...items);
+    const parts = [node('h2', '', 'Notifications'), items.length ? list : node('p', 'muted', 'Nothing new.')];
+    if (alertCount > BELL_ALERTS) {
+      const all = node('a', 'bell-all', `See all ${alertCount === 200 ? '200 or more' : alertCount} alerts`);
+      all.href = 'alerts.html';
+      parts.push(all);
+    }
+    document.getElementById('bell-list').replaceChildren(...parts);
+  }
+
+  function updateBell() {
+    const bell = document.getElementById('bell');
+    if (!bell) return;
+    const total = alertCount + reportCount + announcements.filter((a) => a.unread).length;
+    const count = document.getElementById('bell-count');
+    count.textContent = total > 99 ? '99+' : String(total);
+    count.hidden = total === 0;
+    bell.setAttribute('aria-label', total === 0 ? 'Notifications' : `Notifications, ${count.textContent} new`);
+    // An open list keeps still, so a link never moves from under the pointer; it is new again on the next opening.
+    if (document.getElementById('bell-list').hidden) renderBellList();
+  }
+
+  function bellEvents() {
+    const bell = document.getElementById('bell');
+    const list = document.getElementById('bell-list');
+    if (!bell) return;
+    const show = (open) => {
+      if (open) renderBellList();
+      list.hidden = !open;
+      bell.setAttribute('aria-expanded', String(open));
+      if (open) announcementsSeen();
+    };
+    bell.addEventListener('click', () => show(list.hidden));
+    document.addEventListener('click', (event) => {
+      if (!list.hidden && !list.contains(event.target) && !bell.contains(event.target)) show(false);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || list.hidden) return;
+      show(false);
+      bell.focus();
+    });
+    updateBell();
+  }
+
   function set(count) {
+    alertCount = count;
+    if (count === 0) alerts = [];
+    updateBell();
     const badge = document.getElementById('alerts-count');
     if (!badge) return;
     // The badge ticks once when the count changes after the first fill (motion: a real new alert).
@@ -193,6 +267,9 @@ const NavAlerts = (() => {
   const onProblemsPage = () => /(^|\/)problems(\.html)?$/.test(window.location.pathname);
 
   function setReportNews(count) {
+    reportCount = count;
+    if (count === 0) reports = [];
+    updateBell();
     const link = document.getElementById('problems-link');
     if (link) {
       let badge = document.getElementById('report-news-count');
@@ -225,19 +302,35 @@ const NavAlerts = (() => {
     bar.replaceChildren(node('span', '', text), open);
   }
 
-  async function refreshReportNews() {
-    // The page itself shows the answers; the recorded demo has no such page, so no link either.
-    if (onProblemsPage() || !document.getElementById('problems-link')) return;
+  // Answered reports and announcements (api/notifications.php). The recorded demo has neither, so no link either.
+  async function refreshNews() {
+    if (!document.getElementById('problems-link')) return;
     try {
-      setReportNews((await Api.get('api/problems.php?view=news')).unread);
+      const news = await Api.get('api/notifications.php');
+      announcements = news.announcements;
+      if (onProblemsPage()) updateBell(); // that page shows the answers itself
+      else {
+        reports = news.reports;
+        setReportNews(reports.length);
+      }
     } catch {
       setReportNews(0); // signed out or an older server
     }
   }
 
+  // Opening the bell shows the announcements in full, so they are not new any more.
+  async function announcementsSeen() {
+    if (!announcements.some((a) => a.unread)) return;
+    const upTo = Math.max(...announcements.map((a) => a.id));
+    announcements.forEach((a) => { a.unread = false; });
+    updateBell();
+    await Api.patch('api/notifications.php', { announcements_up_to: upTo }).catch(() => {});
+  }
+
   async function refresh() {
     try {
-      set((await Api.get('api/alerts.php?unread=1&limit=200')).length);
+      alerts = await Api.get('api/alerts.php?unread=1&limit=200');
+      set(alerts.length);
     } catch {
       // Not allowed (other roles) or offline: hide the link rather than show a stale number.
       const link = document.getElementById('alerts-link');
@@ -251,11 +344,18 @@ const NavAlerts = (() => {
     }
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('DOMContentLoaded', async () => {
+    // My account is the one page the Super Admin and Admins share with Users; they have no alerts or reports.
+    if (/(^|\/)account(\.html)?$/.test(window.location.pathname)) {
+      const me = await Api.me().catch(() => null);
+      if (!me || me.role !== 'USER') return;
+      document.getElementById('bell').hidden = false;
+    }
+    bellEvents();
     refresh();
-    refreshReportNews();
+    refreshNews();
     setInterval(refresh, POLL_MS);
-    setInterval(refreshReportNews, POLL_MS);
+    setInterval(refreshNews, POLL_MS);
   });
   return { set, refresh, setReportNews };
 })();
