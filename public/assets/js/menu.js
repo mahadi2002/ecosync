@@ -21,3 +21,68 @@
     }
   });
 })();
+
+// The profile: whose account this is, once, as an initial and a name. Pressing it shows the role and My account.
+// Each page's script writes the name to #who, so this follows it.
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const button = $('profile');
+  const card = $('profile-card');
+  if (!button || !card) return;
+
+  function show(open) {
+    card.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+  }
+  function fill() {
+    const name = $('who').textContent.trim();
+    $('avatar').textContent = [...name][0]?.toUpperCase() ?? '';
+    $('profile-name').textContent = name;
+    button.title = name;
+  }
+  new MutationObserver(fill).observe($('who'), { childList: true, characterData: true, subtree: true });
+  fill();
+  button.addEventListener('click', () => show(card.hidden));
+  document.addEventListener('click', (event) => {
+    if (!card.hidden && !card.contains(event.target) && !button.contains(event.target)) show(false);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || card.hidden) return;
+    show(false);
+    button.focus();
+  });
+})();
+
+// Refresh says that it works: "Loading", then "Updated" when every request it started has come back. Each page's
+// own script does the loading and shows its own error.
+(() => {
+  const button = document.getElementById('refresh');
+  if (!button) return;
+  const label = button.textContent;
+  const status = document.createElement('span');
+  status.className = 'sr-only';
+  status.setAttribute('role', 'status');
+  button.after(status);
+  const wait = (ms) => new Promise((done) => { window.setTimeout(done, ms); });
+  const activity = () => (typeof Api !== 'undefined' && Api.activity ? Api.activity() : { inFlight: 0, failures: 0 });
+  let busy = false;
+  button.addEventListener('click', async () => {
+    if (busy) return;
+    busy = true;
+    const before = activity().failures;
+    button.style.minWidth = `${button.offsetWidth}px`; // the header must not move
+    button.classList.add('is-loading');
+    button.textContent = 'Loading';
+    await wait(400);
+    for (let i = 0; i < 150 && activity().inFlight > 0; i += 1) await wait(100); // eslint-disable-line no-await-in-loop
+    button.classList.remove('is-loading');
+    const ok = activity().failures === before;
+    button.textContent = ok ? 'Updated' : label;
+    status.textContent = ok ? 'The page is up to date' : '';
+    await wait(1500);
+    button.textContent = label;
+    status.textContent = '';
+    button.style.minWidth = '';
+    busy = false;
+  });
+})();

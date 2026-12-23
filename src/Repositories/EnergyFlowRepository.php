@@ -60,6 +60,21 @@ final class EnergyFlowRepository
         return $out;
     }
 
+    /**
+     * The watts of a place's devices that are on now: each one's latest reading of the day, else its rated watts,
+     * as the clock would write them for the next minute (SimulationRepository::logMinuteReadings).
+     */
+    public function loadNow(int $siteId, string $dayStart, string $now): float
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT COALESCE(SUM(COALESCE((SELECT r.watts FROM energy_readings r
+                 WHERE r.device_id = d.id AND r.sim_time BETWEEN ? AND ? ORDER BY r.sim_time DESC, r.id DESC LIMIT 1), d.rated_watt)), 0)
+             FROM devices d JOIN zones z ON z.id = d.zone_id WHERE z.site_id = ? AND d.state = 'ON'"
+        );
+        $stmt->execute([$dayStart, $now, $siteId]);
+        return (float) $stmt->fetchColumn();
+    }
+
     /** The battery charge (Wh) at the latest minute before $before on the same day, or null for none yet. */
     public function lastSoc(int $siteId, string $dayStart, string $before): ?float
     {

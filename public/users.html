@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="assets/css/app.css?v=20261226">
   <script src="assets/js/api.js" defer></script>
   <script src="assets/js/menu.js" defer></script>
+  <script src="assets/js/nav-alerts.js" defer></script>
   <script src="assets/js/users.js" defer></script>
 </head>
 <body>
@@ -24,11 +25,24 @@
         <a href="users.html" id="users-link" aria-current="page">Users <span class="badge count" id="users-count" hidden></span></a>
       </nav>
       <div class="top-actions">
-        <a class="who" href="account.html" title="My account"><span id="who"></span> <span class="badge role" id="role"></span></a>
+        <div class="profile">
+          <button class="profile-btn" type="button" id="profile" aria-expanded="false" aria-controls="profile-card"><span class="avatar" id="avatar" aria-hidden="true"></span><span class="sr-only">Profile</span> <span id="who"></span></button>
+          <div class="profile-card" id="profile-card" hidden>
+            <strong id="profile-name"></strong>
+            <span class="muted" id="profile-email"></span>
+            <span class="badge role" id="role"></span>
+            <a class="profile-link" href="account.html">My account</a>
+          </div>
+        </div>
         <button class="secondary" type="button" id="refresh">Refresh</button>
         <button class="secondary" type="button" id="logout">Sign out</button>
       </div>
     </div>
+    <button type="button" class="icon-btn bell" id="bell" aria-expanded="false" aria-controls="bell-list" aria-label="Notifications">
+      <svg class="i-stroke" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 8H4c0-1.5 2-3 2-8"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>
+      <span class="badge count" id="bell-count" aria-hidden="true" hidden></span>
+    </button>
+    <div class="bell-list" id="bell-list" role="region" aria-label="Notifications" hidden></div>
     <button type="button" class="icon-btn theme-toggle" aria-label="Switch to dark theme" aria-pressed="false">
       <svg class="i-stroke i-sun" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
       <svg class="i-stroke i-moon" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -59,6 +73,30 @@
       <article class="kpi"><h2>Open reports</h2><p class="value" id="total-reports">-</p></article>
     </section>
 
+    <section class="panel" aria-labelledby="reports-title">
+      <h2 id="reports-title">Reported problems <span class="badge count" id="reports-count" hidden></span></h2>
+      <label for="report-filter">Show</label>
+      <select id="report-filter">
+        <option value="ALL">All, open first</option>
+        <option value="OPEN">Open</option>
+        <option value="RESOLVED">Resolved</option>
+      </select>
+      <p class="muted" id="reports-empty" hidden>No reports here.</p>
+      <p class="muted">New reports appear here by themselves, and the bell at the top counts the open ones.</p>
+      <div id="report-list"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="pending-title">
+      <h2 id="pending-title">Pending approvals <span class="badge count" id="pending-count" hidden></span></h2>
+      <p class="muted" id="pending-empty" hidden>No accounts are waiting for approval.</p>
+      <div class="table-wrap" id="pending-table" tabindex="0" role="region" aria-label="Pending accounts table" hidden>
+        <table>
+          <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Signed up</th><th scope="col">Action</th></tr></thead>
+          <tbody id="pending-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="panel" id="admins-section" aria-labelledby="admins-title" hidden>
       <h2 id="admins-title">Admins</h2>
       <p class="muted">An Admin approves User accounts and handles their reported problems. To add one, the person signs up first; then enter the email of their active account. Removing an Admin makes them a User again.</p>
@@ -73,29 +111,6 @@
           <tbody id="admin-rows"></tbody>
         </table>
       </div>
-    </section>
-
-    <section class="panel" aria-labelledby="pending-title">
-      <h2 id="pending-title">Pending approvals <span class="badge count" id="pending-count" hidden></span></h2>
-      <p class="muted" id="pending-empty" hidden>No accounts are waiting for approval.</p>
-      <div class="table-wrap" id="pending-table" tabindex="0" role="region" aria-labelledby="pending-title" hidden>
-        <table>
-          <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Signed up</th><th scope="col">Action</th></tr></thead>
-          <tbody id="pending-rows"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="panel" aria-labelledby="reports-title">
-      <h2 id="reports-title">Reported problems <span class="badge count" id="reports-count" hidden></span></h2>
-      <label for="report-filter">Show</label>
-      <select id="report-filter">
-        <option value="OPEN">Open</option>
-        <option value="RESOLVED">Resolved</option>
-        <option value="ALL">All</option>
-      </select>
-      <p class="muted" id="reports-empty" hidden>No reports here.</p>
-      <div id="report-list"></div>
     </section>
 
     <section class="panel" aria-labelledby="news-title">

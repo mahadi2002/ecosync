@@ -79,7 +79,7 @@ def log_in_as_manager(driver, base_url, email, password):
 
 def wait_for_dashboard(driver):
     wait(driver).until(EC.url_contains("dashboard.html"))
-    wait(driver).until(lambda d: d.find_element(By.ID, "role").text.strip() != "")
+    wait(driver).until(lambda d: d.find_element(By.ID, "role").get_attribute("textContent").strip() != "")
     # "Updated at" is written after GET api/dashboard.php, also for a User with no rooms.
     wait(driver).until(lambda d: d.find_element(By.ID, "updated").text.strip() != "")
 

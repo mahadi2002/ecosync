@@ -47,6 +47,27 @@ final class AuthService
     {
     }
 
+    /** Common slips in the big mail providers' names => what was meant. */
+    private const EMAIL_SLIPS = [
+        'gamil.com' => 'gmail.com', 'gmial.com' => 'gmail.com', 'gmal.com' => 'gmail.com', 'gmai.com' => 'gmail.com', 'gmil.com' => 'gmail.com',
+        'gnail.com' => 'gmail.com', 'gmaill.com' => 'gmail.com', 'gmail.con' => 'gmail.com', 'gmail.co' => 'gmail.com', 'gmail.cm' => 'gmail.com',
+        'yaho.com' => 'yahoo.com', 'yahooo.com' => 'yahoo.com', 'yahoo.con' => 'yahoo.com',
+        'hotmial.com' => 'hotmail.com', 'hotmai.com' => 'hotmail.com', 'outlok.com' => 'outlook.com', 'outloook.com' => 'outlook.com',
+    ];
+
+    /**
+     * Refuses a mistyped provider for a new address (sign-up and email change, never sign-in). Such an address gets no
+     * mail, and r@gamil.com beside r@gmail.com is two accounts that look like one.
+     */
+    public static function refuseEmailSlip(string $email): void
+    {
+        [$name, $domain] = explode('@', $email, 2) + [1 => ''];
+        $meant = self::EMAIL_SLIPS[strtolower($domain)] ?? null;
+        if ($meant !== null) {
+            throw new ValidationException("Check the email: did you mean $name@$meant?");
+        }
+    }
+
     /** The password rule for sign-up, reset and change. */
     public static function validPassword(mixed $password): string
     {
@@ -88,6 +109,7 @@ final class AuthService
         if (strlen($email) > 190 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             throw new ValidationException('Enter a valid email address');
         }
+        self::refuseEmailSlip($email);
         $password = self::validPassword($input['password'] ?? null);
         if (!in_array($role, [User::USER, User::ADMIN, User::SUPER_ADMIN], true)) {
             throw new ValidationException('Unknown role');

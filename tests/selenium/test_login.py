@@ -9,7 +9,7 @@ def test_super_admin_lands_on_the_account_panel(browser, base_url, super_admin):
     ui.log_in_as_manager(browser, base_url, super_admin["email"], super_admin["password"])
 
     assert browser.current_url.endswith("users.html")
-    assert browser.find_element(By.ID, "role").text.strip() == ui.ROLE_NAMES["SUPER_ADMIN"]
+    assert browser.find_element(By.ID, "role").get_attribute("textContent").strip() == ui.ROLE_NAMES["SUPER_ADMIN"]
     assert browser.find_element(By.ID, "who").get_attribute("textContent").strip() != ""
     # Account managers never see inside a Space: the dashboard sends them back to the panel.
     browser.get(ui.page_url(base_url, "dashboard.html"))
@@ -19,7 +19,7 @@ def test_super_admin_lands_on_the_account_panel(browser, base_url, super_admin):
 def test_building_operator_lands_on_the_dashboard(browser, base_url, owner):
     ui.log_in(browser, base_url, owner["email"], owner["password"])
 
-    assert browser.find_element(By.ID, "role").text.strip() == ui.ROLE_NAMES["USER"]
+    assert browser.find_element(By.ID, "role").get_attribute("textContent").strip() == ui.ROLE_NAMES["USER"]
     assert browser.find_element(By.ID, "who").get_attribute("textContent").strip() != ""
     assert not browser.find_element(By.ID, "users-link").is_displayed()
     assert browser.find_elements(By.CSS_SELECTOR, "#zones li.device")
