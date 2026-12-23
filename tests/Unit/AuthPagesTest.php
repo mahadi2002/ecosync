@@ -58,4 +58,12 @@ final class AuthPagesTest extends TestCase
         self::assertSame(1, substr_count($card, 'id="email"'));
         self::assertSame(1, substr_count($card, 'id="signup-email"'));
     }
+
+    /** On a first visit, two calls at once start two sessions, and the first Sign in could be refused (403). */
+    public function testTheSignInPageStartsOneSession(): void
+    {
+        $js = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/js/login.js');
+        self::assertStringContainsString("Api.session().then(() => Api.get('api/auth/demo.php'))", $js);
+        self::assertSame(1, substr_count($js, "Api.get('api/auth/demo.php')"));
+    }
 }

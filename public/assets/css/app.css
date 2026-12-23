@@ -68,14 +68,18 @@ code, .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
 
 :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
-/* Buttons: yellow pill with dark text (primary), ghost pill (secondary), red outline (danger) */
+/* Buttons: black pill, white in the dark theme (primary); ghost pill (secondary); red outline (danger). Yellow marks
+   where you are and what has power, not what to press; the landing page keeps its yellow buttons. */
+:root { --btn: #18181B; --btn-hover: #3F3F46; --on-btn: #FFFFFF; }
+[data-theme="dark"] { --btn: #FAFAFA; --btn-hover: #D4D4D8; --on-btn: #18181B; }
+.home { --btn: var(--primary); --btn-hover: var(--primary-hover); --on-btn: var(--on-primary); }
 button, .button {
   display: inline-block;
   padding: 9px 18px;
-  border: 1px solid var(--primary);
+  border: 1px solid var(--btn);
   border-radius: 999px;
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--btn);
+  color: var(--on-btn);
   font: inherit;
   font-weight: 600;
   text-decoration: none;
@@ -84,12 +88,24 @@ button, .button {
 }
 /* Press feedback (AUDIT.md D10). */
 button:active:not(:disabled), .button:active { transform: scale(.97); }
-button:hover, .button:hover { background: var(--primary-hover); border-color: var(--primary-hover); color: var(--on-primary); }
+button:hover, .button:hover { background: var(--btn-hover); border-color: var(--btn-hover); color: var(--on-btn); }
 button.secondary, a.button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border-strong); }
 button.secondary:hover, a.button.secondary:hover { background: var(--surface-2); border-color: var(--text-2); color: var(--text); }
 button.danger { background: transparent; border-color: var(--high); color: var(--high); }
 button.danger:hover { background: var(--high-soft); border-color: var(--high); color: var(--high); }
 button:disabled { opacity: .55; cursor: default; }
+/* The button that saves or sends a form carries the brand's bolt; it turns once when pointed at. */
+button[type="submit"]:not(.secondary) { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding-left: 8px; }
+button[type="submit"]:not(.secondary)::before {
+  content: ""; flex: none; width: 26px; height: 26px; border-radius: 50%; transition: transform .5s cubic-bezier(.23, 1, .32, 1);
+  background: var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2318181B'%3E%3Cpath d='M13.500 2 5 13.500h5.500L9.500 22 19 9.500h-6z'/%3E%3C/svg%3E") center / 15px no-repeat;
+}
+/* ... and current runs along its edge while it is pointed at or in focus. */
+button[type="submit"]:not(.secondary) { position: relative; overflow: hidden; }
+button[type="submit"]:not(.secondary)::after { content: ""; position: absolute; left: 0; bottom: 0; width: 40%; height: 3px; border-radius: 3px; background: var(--primary); transform: translateX(-100%); }
+button[type="submit"]:not(.secondary):is(:hover, :focus-visible)::after { animation: button-run 1.2s linear infinite; }
+@keyframes button-run { to { transform: translateX(260%); } }
+@media (hover: hover) { button[type="submit"]:not(.secondary):hover::before { transform: rotate(360deg); } }
 
 /* Forms */
 label { display: block; margin: 16px 0 4px; font-weight: 600; }
@@ -376,17 +392,67 @@ td button { padding: 5px 14px; font-size: .875rem; }
 .badge.state-on { background: var(--low-soft); color: var(--low); border-color: transparent; }
 .badge.state-throttled, .badge.state-paused { background: var(--mid-soft); color: var(--mid); border-color: transparent; }
 
-/* ON/OFF switch: a real checkbox, so keyboard and screen readers work. On = yellow with a dark knob */
-label.switch { position: relative; display: inline-block; flex: none; width: 46px; height: 26px; margin: 0; }
-.switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.switch .slider { position: absolute; inset: 0; border-radius: 999px; background: var(--border-strong); transition: background-color .15s; pointer-events: none; }
-.switch .slider::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--bg); transition: transform .15s; }
-.switch input:checked + .slider { background: var(--primary); }
-.switch input:checked + .slider::after { background: var(--on-primary); transform: translateX(20px); }
+/* Switches: a real checkbox on top of a drawing, so keyboard and screen readers work. */
+label.switch { position: relative; display: inline-block; flex: none; margin: 0; }
+.switch input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.switch .slider { position: absolute; inset: 0; pointer-events: none; }
 .switch input:focus-visible + .slider { outline: 2px solid var(--text); outline-offset: 2px; }
 .switch input:disabled { cursor: default; }
 .switch input:disabled + .slider { opacity: .55; }
-@media (prefers-reduced-motion: reduce) { .switch .slider, .switch .slider::after { transition: none; } }
+.device .badge.state-on, .device .badge.state-off { padding: 0; background: none; border: 0; }
+
+/* A device (device-art.js): its picture is the switch. Grey and still when off; alive when on, with a green ring for
+   its share of the room's power. Amber while a rule slows or pauses it. */
+label.dial { width: 100px; height: 48px; --live: var(--save); }
+.dial .face { left: 52px; border-radius: 50%; }
+.dial .spin .live { scale: 1.25; }
+.dial svg { position: absolute; fill: none; stroke: var(--text-3); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dial .ring { inset: 0; stroke-width: 3; stroke-linecap: butt; }
+.dial .track { stroke: var(--text-3); stroke-width: 1.5; fill: var(--surface-2); }
+.dial .arc { stroke: var(--live); stroke-width: 4; transform: rotate(-90deg); transform-origin: center; }
+.dial .base, .dial .live { left: 12px; top: 12px; width: 24px; height: 24px; }
+.dial .solid .live { fill: var(--text-3); stroke: none; }
+.dial .blink .live { stroke-width: 2.4; }
+.dial .bulb .live, .dial .rise .live { opacity: 0; }
+.dial input:checked + .face .track { stroke: var(--border-strong); stroke-width: 3; fill: var(--surface); }
+.dial input:checked + .face .base { stroke: var(--text); }
+.dial input:checked + .face .live { opacity: 1; stroke: var(--live); }
+.dial input:checked + .face.solid .live { fill: var(--live); stroke: none; }
+.dial input:checked + .face.bulb .base { fill: var(--solar-fill); stroke: var(--solar); }
+.dial input:checked + .face.bulb .live { stroke: var(--line); }
+.dial.throttled, .dial.paused { --live: var(--mid); }
+.dial.throttled input:checked + .face .track, .dial.paused input:checked + .face .track { stroke: var(--mid); }
+.dial input:checked + .face .live { animation: dial-glow 2.4s ease-in-out var(--now, 0ms) infinite; }
+.dial input:checked + .face.spin .live { animation: spin 1.8s linear var(--now, 0ms) infinite; }
+.dial input:checked + .face.blink .live { animation: dial-glow 1.6s steps(1, end) var(--now, 0ms) infinite; }
+.dial input:checked + .face.rise .live { animation: dial-rise 2.4s ease-in-out var(--now, 0ms) infinite; }
+.dial.throttled input:checked + .face.spin .live { animation-duration: 5.4s; }
+.dial.paused input:checked + .face .live, html:not(.motion-ready) .dial input:checked + .face .live { animation: none; }
+@keyframes dial-glow { 50% { opacity: .35; } }
+@keyframes dial-rise { 0% { opacity: 0; transform: translateY(2px); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateY(-2px); } }
+
+/* The live wire that leads into a device, and the switch of a rule: off is a gap in the wire; on closes the contact
+   and current runs through. */
+.wire { position: absolute; pointer-events: none; }
+.wire svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--text-3); stroke-width: 2.5; stroke-linecap: round; }
+.wire .arm { transform-origin: 14px 10px; transform: rotate(-32deg); transition: transform .3s var(--ease-out); }
+.wire .contact { fill: var(--surface); stroke-width: 2; }
+.wire i { position: absolute; left: 0; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--mark); box-shadow: 0 0 0 1.5px var(--line); opacity: 0; }
+.switch input:checked ~ .wire svg { stroke: var(--live); }
+.switch input:checked ~ .wire .arm { transform: none; }
+.switch input:checked ~ .wire i { animation: wire-run 1.6s linear var(--now, 0ms) infinite; }
+.dial.paused input:checked ~ .wire i, html:not(.motion-ready) .switch input:checked ~ .wire i { animation: none; }
+.dial.throttled input:checked ~ .wire i { animation-duration: 4.8s; }
+@keyframes wire-run { 0% { opacity: 0; transform: none; } 12%, 86% { opacity: 1; } 100% { opacity: 0; transform: translateX(var(--run)); } }
+.dial .wire { left: 0; top: 24px; width: 52px; height: 20px; --run: 46px; }
+label.rule-wire { width: 78px; height: 44px; --live: var(--save); }
+.rule-wire .wire { left: 0; top: 19px; width: 78px; height: 20px; --run: 72px; }
+.rule-wire .slider { inset: 4px -6px; border-radius: 10px; }
+.rule-wire::before { content: "OFF"; position: absolute; left: 34px; top: 0; color: var(--text-2); font-size: .75rem; font-weight: 600; line-height: 1.2; }
+.rule-wire:has(input:checked)::before { content: "ON"; color: var(--save); }
+/* ON or OFF sits above the wire. */
+.device .badge.state-on, .device .badge.state-off { width: 44px; margin-right: -56px; text-align: center; font-size: .75rem; transform: translateY(-14px); }
+@media (prefers-reduced-motion: reduce) { .wire .arm, .dial .live, .wire i { transition: none !important; animation: none !important; } }
 
 /* Zones and devices page (SCRUM-16) */
 .panel { margin-top: 28px; }
@@ -1051,14 +1117,14 @@ tr.idle td { color: var(--text-3); }
 .floors { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; margin: 0 0 20px; }
 .floors[hidden] { display: none; }
 .floor {
-  display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 8px; padding: 10px 12px; min-height: 44px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 8px; padding: 10px 12px; min-height: 44px;
   text-align: left; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
   transition: border-color var(--dur-hover) var(--ease-hover), background-color var(--dur-hover) var(--ease-hover);
 }
 .floor:hover { background: var(--surface-2); border-color: var(--border-strong); }
 .floor[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
-.floor-name { font-weight: 600; white-space: nowrap; }
-.floor-load { font-variant-numeric: tabular-nums; }
+.floor-name { font-weight: 600; min-width: 0; }
+.floor-load { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .floor-meta { grid-column: 1 / -1; font-size: 13px; font-weight: 400; color: var(--text-2); }
 .floor-bar { grid-column: 1 / -1; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--surface-3); overflow: hidden; }
 .floor-bar i { display: block; height: 100%; background: var(--line); transform-origin: left; }
