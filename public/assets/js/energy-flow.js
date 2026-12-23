@@ -63,6 +63,23 @@
     return box;
   }
 
+  // What the battery is doing now and what comes next, in one sentence.
+  function batterySays(site, data) {
+    const n = site.now;
+    const { start, end } = data.peak;
+    const solar = n.battery_charge_kw - n.battery_from_grid_kw;
+    if (n.battery_discharge_kw > ON_KW) return `The battery is giving ${kw(n.battery_discharge_kw)}, so the place buys less at the peak price.`;
+    if (n.battery_from_grid_kw > ON_KW) {
+      return `The battery is filling for the peak: ${solar > ON_KW ? `${kw(solar)} from the sun and ` : ''}${kw(n.battery_from_grid_kw)} from the grid at the lower price.`;
+    }
+    if (solar > ON_KW) return `The battery is storing ${kw(solar)} of spare sun for the peak at ${start}.`;
+    if (n.peak) return `The battery has given what it can; it keeps ${pct(n.battery_share)} for a power cut.`;
+    if (n.battery_share > 0.99) return `The battery is full and waits for the peak at ${start}.`;
+    return data.top_up_from
+      ? `The battery is waiting. Spare sun fills it first; from ${data.top_up_from} the grid adds what is missing, and it is used from ${start} to ${end}.`
+      : `The battery is waiting. Spare sun fills it, and it is used from ${start} to ${end}.`;
+  }
+
   let lastFlows = '';
 
   function render(data) {
@@ -95,12 +112,13 @@
     $('ef-breaker').classList.toggle('open', !site.exports);
 
     line('ef-sun-home', n.solar_used_kw, scale);
-    line('ef-sun-batt', n.battery_charge_kw, scale);
+    line('ef-sun-batt', n.battery_charge_kw - n.battery_from_grid_kw, scale);
+    line('ef-grid-batt', n.battery_from_grid_kw, scale);
     line('ef-sun-grid', n.export_kw, scale);
-    line('ef-grid-home', n.import_kw, scale);
+    line('ef-grid-home', n.import_kw - n.battery_from_grid_kw, scale);
     line('ef-batt-home', n.battery_discharge_kw, scale);
     // Tell motion.js when what flows changes (a line starts or stops, or the place goes over its peak limit).
-    const flows = ['ef-sun-home', 'ef-sun-batt', 'ef-sun-grid', 'ef-grid-home', 'ef-batt-home']
+    const flows = ['ef-sun-home', 'ef-sun-batt', 'ef-sun-grid', 'ef-grid-home', 'ef-grid-batt', 'ef-batt-home']
       .map((id) => ($(id).classList.contains('on') ? '1' : '0')).join('') + (over ? 'x' : '');
     if (flows !== lastFlows) {
       lastFlows = flows;
@@ -113,12 +131,18 @@
     $('ev-batt').textContent = site.battery_kwh > 0
       ? `${pct(n.battery_share)}${n.battery_charge_kw > ON_KW ? ' charging' : n.battery_discharge_kw > ON_KW ? ' covering' : ''}`
       : 'none';
+    $('energy-battery').hidden = site.battery_kwh <= 0;
+    $('energy-battery').textContent = site.battery_kwh > 0 ? batterySays(site, data) : '';
     // The battery's charge: the level grows or shrinks to it (transform, set through the CSSOM).
     $('ef-batt-level').style.setProperty('--level', String(Math.max(0, Math.min(1, n.battery_share ?? 0))));
 
     $('energy-stats').replaceChildren(
       stat('Solar today', kwh(t.solar_kwh), `${pct(t.self_consumption)} kept on site`),
       stat('Covered without the grid', pct(t.self_sufficiency), `of ${kwh(t.load_kwh)} used`),
+      ...(site.battery_kwh > 0 ? [
+        stat('Battery took in', kwh(t.battery_in_kwh), `${kwh(t.battery_from_grid_kwh)} from the grid`),
+        stat('Battery gave', kwh(t.battery_out_kwh), 'in the peak hours'),
+      ] : []),
       stat('Sold to the grid', kwh(t.export_kwh), `${bdt(m.export_bdt)} at BDT ${fmt(data.prices.export_rate)}/kWh`),
       stat('Bought from the grid', kwh(t.import_kwh), `${bdt(m.import_bdt)}, ${kwh(t.import_peak_kwh)} in the peak`),
       stat('Peak grid draw', kw(t.peak_import_kw), limit === null ? 'no limit set' : `limit ${kw(limit)}`),

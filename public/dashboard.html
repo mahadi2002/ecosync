@@ -137,6 +137,7 @@
         <span class="peak-pill" id="energy-peak"></span>
       </div>
       <p class="muted energy-sub" id="energy-sub"></p>
+      <p class="energy-battery" id="energy-battery" hidden></p>
       <div class="energy-body">
         <figure class="energy-map" data-motion-loop>
           <svg viewBox="0 0 520 270" role="img" aria-labelledby="energy-map-desc">
@@ -144,13 +145,14 @@
             <!-- Circuit: solar and grid share a bus that drops to the place; a separate export line carries solar
                  to the grid through a breaker (open when this place does not sell). Grey lines are idle; a line
                  carrying power turns its colour and pulses travel it from source to use (transform only). -->
-            <path class="ewire" d="M104 76H416M260 76V171M78 92V175M108 205H226M104 48H246M274 48H416"/>
+            <path class="ewire" d="M104 76H416M260 76V171M78 92V175M260 130H78M108 205H226M104 48H246M274 48H416"/>
             <path class="eflow" id="ef-sun-home" d="M104 76H260V171"/>
             <path class="eflow" id="ef-sun-batt" d="M78 92V175"/>
             <path class="eflow export" id="ef-sun-grid" d="M104 48H246M274 48H416"/>
             <path class="eflow import" id="ef-grid-home" d="M416 76H260V171"/>
+            <path class="eflow import" id="ef-grid-batt" d="M416 76H260V130H78V175"/>
             <path class="eflow" id="ef-batt-home" d="M108 205H226"/>
-            <circle class="ejunction" cx="260" cy="76" r="4"/>
+            <circle class="ejunction" cx="260" cy="76" r="4"/><circle class="ejunction" cx="260" cy="130" r="4"/><circle class="ejunction" cx="78" cy="130" r="4"/>
             <g class="breaker" id="ef-breaker">
               <circle class="bk-pin" cx="246" cy="48" r="2.75"/><circle class="bk-pin" cx="274" cy="48" r="2.75"/>
               <path class="bk-lever" d="M246 48H274"/>
@@ -159,6 +161,7 @@
             <g class="epulses" id="ep-sun-batt"><circle class="ep" r="4.5"/><circle class="ep" r="4.5"/></g>
             <g class="epulses export" id="ep-sun-grid"><circle class="ep" r="4.5"/><circle class="ep" r="4.5"/></g>
             <g class="epulses import" id="ep-grid-home"><circle class="ep" r="4.5"/><circle class="ep" r="4.5"/></g>
+            <g class="epulses import" id="ep-grid-batt"><circle class="ep" r="4.5"/><circle class="ep" r="4.5"/></g>
             <g class="epulses" id="ep-batt-home"><circle class="ep" r="4.5"/><circle class="ep" r="4.5"/></g>
             <g class="enode sun-node" transform="translate(78 62)"><circle r="30"/><g class="eicon"><circle r="7.5"/><path d="M0-14.5v-4M0 14.5v4M-14.5 0h-4M14.5 0h4M-10.3-10.3l-2.8-2.8M10.3 10.3l2.8 2.8M-10.3 10.3l-2.8 2.8M10.3-10.3l2.8-2.8"/></g></g>
             <g class="enode grid-node" id="ef-grid-node" transform="translate(442 62)"><circle r="30"/><g class="eicon"><path d="M-7 15-1.5-14h3L7 15M-11-7h22M-8 3h16M-4.2 3 4.8 15M4.2 3-4.8 15"/></g></g>

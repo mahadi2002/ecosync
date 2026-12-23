@@ -55,4 +55,19 @@ final class SessionLifetimeTest extends HttpApiTestCase
         self::assertSame(401, $status);
         self::assertStringNotContainsStringIgnoringCase('Set-Cookie', $headers);
     }
+
+    /** Two windows share one sign-in: every answer says whose it is, so a page of another account never shows it. */
+    public function testEveryAnswerNamesItsAccount(): void
+    {
+        [, $headers] = $this->call('GET', 'api/auth/me.php');
+        self::assertStringNotContainsStringIgnoringCase('X-Account', $headers, 'nobody signed in');
+
+        $this->logIn(self::EMAIL, 'Long#Pass123');
+        $id = $this->pdo()->query("SELECT id FROM users WHERE email = '" . self::EMAIL . "'")->fetchColumn();
+        foreach (['api/auth/me.php', 'api/activity.php', 'api/dashboard.php'] as $path) {
+            [$status, $headers] = $this->call('GET', $path);
+            self::assertSame(200, $status, $path);
+            self::assertStringContainsString("X-Account: $id", $headers, $path);
+        }
+    }
 }

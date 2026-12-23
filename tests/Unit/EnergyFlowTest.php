@@ -92,7 +92,7 @@ final class EnergyFlowTest extends TestCase
     public function testTotalsAndMoney(): void
     {
         $row = static fn (float $solar, float $load, float $used, float $in, float $out, float $export, float $import, bool $peak): array =>
-            ['solar_w' => $solar, 'load_w' => $load, 'solar_used_w' => $used, 'charge_w' => $in, 'discharge_w' => $out, 'export_w' => $export, 'import_w' => $import, 'peak' => $peak];
+            ['solar_w' => $solar, 'load_w' => $load, 'solar_used_w' => $used, 'charge_w' => $in, 'discharge_w' => $out, 'export_w' => $export, 'curtailed_w' => 0.0, 'import_w' => $import, 'peak' => $peak];
         // 60 minutes of 6 kW solar on a 1 kW load, 3 kW to the battery, 2 kW exported; then 60 peak minutes of 4 kW load, 1 kW from the battery.
         $minutes = array_merge(
             array_fill(0, 60, $row(6000, 1000, 1000, 3000, 0, 2000, 0, false)),
@@ -113,5 +113,47 @@ final class EnergyFlowTest extends TestCase
         self::assertSame(36.0, $money['import_bdt'], 'all 3 kWh at the peak price');
         self::assertSame(12.0, $money['export_bdt']);
         self::assertSame(24.0, $money['net_bdt']);
+    }
+
+    /** Load far above the sun, as in the UIU campus: without the top-up the battery would never work. */
+    public function testABatteryTheSunCannotFillIsFullAtThePeakAndEmptyAfterIt(): void
+    {
+        $capacity = 200000.0;
+        $soc = EnergyFlow::startOfDayWh($capacity);
+        $rows = [];
+        for ($minute = 0; $minute < 1440; $minute++) {
+            $time = gmdate('H:i', $minute * 60);
+            $peak = EnergyFlow::isPeak($time, '17:00', '23:00');
+            $solar = $minute >= 420 && $minute < 1080 ? 90000.0 : 0.0;
+            $top = $peak ? 0.0 : EnergyFlow::topUpW($soc, $capacity, EnergyFlow::minutesUntil($time, '17:00'));
+            $m = EnergyFlow::minute($solar, 370000.0, $soc, $capacity, $peak, true, $top);
+            self::assertEqualsWithDelta($m['load_w'] + EnergyFlow::gridChargeW($m), $m['solar_used_w'] + $m['discharge_w'] + $m['import_w'], 0.001);
+            if ($minute === 12 * 60 + 59) {
+                self::assertEqualsWithDelta(20000.0, $soc, 0.001, 'before the window only spare sun charges');
+            }
+            if ($minute === 17 * 60) {
+                self::assertEqualsWithDelta($capacity, $soc, 1.0, 'full when the peak starts');
+            }
+            $soc = $m['soc_wh'];
+            $rows[] = $m + ['peak' => $peak];
+        }
+        self::assertEqualsWithDelta(20000.0, $soc, 1.0, 'down to its reserve');
+        $totals = EnergyFlow::totals($rows);
+        self::assertEqualsWithDelta(180.0, $totals['battery_out_kwh'], 0.01);
+        self::assertEqualsWithDelta(180.0 / 0.95, $totals['battery_from_grid_kwh'], 0.01);
+        self::assertEqualsWithDelta(90.0 * 11 / (370.0 * 24), $totals['self_sufficiency'], 0.001, 'bought power is not "without the grid"');
+        self::assertSame(1.0, $totals['self_consumption']);
+    }
+
+    public function testSpareSunComesBeforeTheGridAndNothingIsBoughtInThePeak(): void
+    {
+        $m = EnergyFlow::minute(4000.0, 1000.0, 5000.0, 10000.0, false, true, 2000.0);
+        self::assertSame(0.0, EnergyFlow::gridChargeW($m), 'the sun already gives more than the top-up needs');
+        $m = EnergyFlow::minute(1500.0, 1000.0, 5000.0, 10000.0, false, true, 2000.0);
+        self::assertEqualsWithDelta(1500.0, EnergyFlow::gridChargeW($m), 0.001);
+        $m = EnergyFlow::minute(0.0, 1000.0, 5000.0, 10000.0, true, true, 2000.0);
+        self::assertSame(0.0, $m['charge_w']);
+        self::assertSame(0.0, EnergyFlow::topUpW(1000.0, 10000.0, 241), 'too early');
+        self::assertSame(0.0, EnergyFlow::topUpW(10000.0, 10000.0, 60), 'already full');
     }
 }
