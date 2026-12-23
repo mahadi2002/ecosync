@@ -61,12 +61,12 @@ def _new_driver():
         if binary:
             options.binary_location = binary
         driver = webdriver.Firefox(options=options)
-        driver.set_window_size(1280, 900)
+        driver.set_window_size(1440, 900)
     elif browser == "chrome":
         options = webdriver.ChromeOptions()
         if headless:
             options.add_argument("--headless=new")
-        options.add_argument("--window-size=1280,900")
+        options.add_argument("--window-size=1440,900")
         # Needed in containers and CI runners; harmless on a laptop.
         options.add_argument("--no-sandbox")
         options.add_argument("--disable-dev-shm-usage")

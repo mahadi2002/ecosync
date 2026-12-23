@@ -116,7 +116,9 @@ function deviceRow(device, zone) {
 
   const state = el('span', `badge state-${device.state.toLowerCase()}`, device.state);
 
-  const label = el('label', 'switch');
+  const share = device.state === 'ON' && zone.load_watts > 0 ? device.rated_watt / zone.load_watts : 0;
+  const label = el('label', `switch dial ${device.state.toLowerCase()}`);
+  if (share > 0) label.title = `${Math.round(share * 100)}% of the power in ${zone.name}`;
   const input = el('input');
   input.type = 'checkbox';
   input.setAttribute('role', 'switch');
@@ -127,7 +129,7 @@ function deviceRow(device, zone) {
   // instead of switching and then being refused by the server (403). Older answers have no flag.
   if (device.can_manage === false) input.disabled = true;
   input.addEventListener('change', () => toggle(device, input));
-  label.append(input, el('span', 'slider'));
+  label.append(input, DeviceArt.face(device, share), DeviceArt.wire(52));
 
   if (hasSchedules && !device.safety_critical && Schedules.canManage(zone.site_id)) {
     const button = el('button', 'link-button', schedule ? 'Edit schedule' : 'Schedule');
@@ -241,6 +243,7 @@ function renderZones(zones) {
   const active = document.activeElement?.dataset?.deviceId ?? refocusDevice;
   const scheduleButton = document.activeElement?.dataset?.scheduleDevice; // SCRUM-121's button, same idea
   drawZones(Floors.filter($('floors'), zones, () => renderZones(zones)));
+  if (typeof EcoMotion !== 'undefined') EcoMotion.watch(document.querySelectorAll('#zones .zone')); // off screen, nothing moves
   if (active !== null && active !== undefined) {
     document.querySelector(`#zones input[data-device-id="${active}"]`)?.focus();
     refocusDevice = null;

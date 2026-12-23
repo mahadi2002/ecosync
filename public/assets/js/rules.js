@@ -117,7 +117,7 @@ function render() {
 
 // The switch updates the card in place (no redraw), so focus stays on it and the card dims smoothly.
 function ruleSwitch(rule, card) {
-  const label = el('label', 'switch');
+  const label = el('label', 'switch rule-wire');
   const input = el('input');
   input.type = 'checkbox';
   input.setAttribute('role', 'switch');
@@ -137,7 +137,7 @@ function ruleSwitch(rule, card) {
       input.checked = !enabled;
     }
   });
-  label.append(input, el('span', 'slider'));
+  label.append(input, el('span', 'slider'), DeviceArt.wire(78));
   return label;
 }
 

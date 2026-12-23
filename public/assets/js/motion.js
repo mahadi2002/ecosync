@@ -54,6 +54,17 @@
     loops.forEach(function (el) { io.observe(el); });
   }
 
+  // The same for blocks a page draws again and again (the dashboard's room cards): watches the new set only.
+  var cards = null;
+  function watch(els) {
+    if (!('IntersectionObserver' in window)) return;
+    if (cards) cards.disconnect();
+    cards = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { e.target.classList.toggle('is-offscreen', !e.isIntersecting); });
+    }, { rootMargin: '80px 0px' });
+    els.forEach(function (el) { cards.observe(el); });
+  }
+
   // ---------- Scroll reveal ----------
   function reveal() {
     var blocks = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
@@ -148,7 +159,7 @@
     }
   }
 
-  window.EcoMotion = { enabled: enabled, countTo: countTo, busy: busy, wake: wake };
+  window.EcoMotion = { enabled: enabled, countTo: countTo, busy: busy, wake: wake, watch: watch };
 
   document.addEventListener('DOMContentLoaded', function () {
     watchLoops();
