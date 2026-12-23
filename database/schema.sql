@@ -24,6 +24,7 @@ DROP TABLE IF EXISTS savings_runs;
 DROP TABLE IF EXISTS sim_state;
 DROP TABLE IF EXISTS scenarios;
 DROP TABLE IF EXISTS occupancy_log;
+DROP TABLE IF EXISTS device_energy_hours;
 DROP TABLE IF EXISTS energy_readings;
 DROP TABLE IF EXISTS alerts;
 DROP TABLE IF EXISTS rules;
@@ -407,6 +408,20 @@ CREATE TABLE energy_readings (
     CONSTRAINT fk_readings_device FOREIGN KEY (device_id) REFERENCES devices (id)
         ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT chk_readings_watts CHECK (watts >= 0 AND watts <= 30000)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- device_energy_hours: energy_readings added up per device and hour, for the reports. Written with the
+-- readings (EnergyHoursRepository); kWh = watt_minutes / 60000. Migration 032 adds and fills it.
+-- ---------------------------------------------------------------------------
+CREATE TABLE device_energy_hours (
+    hour_start   DATETIME NOT NULL COMMENT 'simulated time, on the hour',
+    device_id    INT UNSIGNED NOT NULL,
+    watt_minutes DECIMAL(12,2) NOT NULL COMMENT 'sum of the watts of the minute readings in the hour',
+    PRIMARY KEY (hour_start, device_id),
+    KEY idx_energy_hours_device (device_id),
+    CONSTRAINT fk_energy_hours_device FOREIGN KEY (device_id) REFERENCES devices (id)
+        ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------

@@ -212,14 +212,24 @@ class SimulationRepository
      * (a scenario row written just before) is skipped, so one device never has two readings
      * for one minute. Returns the number of rows written.
      *
-     * Retention: not pruned; at most devices x 1440 rows per simulated day, and reset or a
-     * replay of the same day clears them (clearDay). Older days are kept as history.
+     * The hours these minutes fall in are added up again for the reports (EnergyHoursRepository).
+     *
+     * Retention: at most devices x 1440 rows per simulated day, and reset or a replay of the same day
+     * clears them (clearDay). In live mode bin/prune-readings.php removes old minutes; their hours stay.
      */
     public function logMinuteReadings(string $day, int $firstMinute, int $lastMinute): int
     {
         if ($firstMinute > $lastMinute) {
             return 0;
         }
+        $written = $this->writeMinuteReadings($day, $firstMinute, $lastMinute);
+        // Also when nothing was written here: the scenario's own rows of these minutes count too.
+        (new EnergyHoursRepository($this->pdo))->rollUp("$day " . gmdate('H:i:s', $firstMinute * 60), "$day " . gmdate('H:i:s', $lastMinute * 60));
+        return $written;
+    }
+
+    private function writeMinuteReadings(string $day, int $firstMinute, int $lastMinute): int
+    {
         $devices = $this->pdo->query("SELECT id, rated_watt FROM devices WHERE state = 'ON' ORDER BY id")->fetchAll();
         if ($devices === []) {
             return 0;
@@ -302,6 +312,7 @@ class SimulationRepository
     public function clearDay(string $dayStart, string $dayEnd): void
     {
         $this->pdo->prepare('DELETE FROM energy_readings WHERE sim_time BETWEEN ? AND ?')->execute([$dayStart, $dayEnd]);
+        (new EnergyHoursRepository($this->pdo))->clear($dayStart, $dayEnd);
         $this->pdo->prepare("DELETE FROM occupancy_log WHERE source = 'SCENARIO' AND sim_time BETWEEN ? AND ?")
             ->execute([$dayStart, $dayEnd]);
         $this->pdo->prepare("DELETE FROM climate_readings WHERE source = 'SCENARIO' AND sim_time BETWEEN ? AND ?")
