@@ -15,7 +15,11 @@
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
   <script src="assets/js/floors.js" defer></script>
+  <script src="assets/js/format.js" defer></script>
+  <script src="assets/js/fields.js" defer></script>
+  <script src="assets/vendor/qrcode/qrcode.js" defer></script>
   <script src="assets/js/zones.js" defer></script>
+  <script src="assets/js/qr-codes.js" defer></script>
   <script src="assets/js/solar-settings.js" defer></script>
   <script src="assets/js/sensor-keys.js" defer></script>
   <script src="assets/js/schedules.js" defer></script>
@@ -75,6 +79,7 @@
       <div class="panel-head">
         <h2 id="zones-title">Rooms</h2>
         <a class="button secondary" id="place-link" href="place.html">Change plan or add floors</a>
+        <button class="secondary" type="button" id="qr-print-all" hidden>Print all codes</button>
         <button type="button" id="zone-add">Add room</button>
       </div>
 
@@ -128,7 +133,7 @@
     <section class="panel" aria-labelledby="devices-title">
       <div class="panel-head">
         <h2 id="devices-title">Devices</h2>
-        <label class="inline" for="zone-filter">Zone
+        <label class="inline" for="zone-filter">Room
           <select id="zone-filter"><option value="">All rooms</option></select>
         </label>
         <button type="button" id="device-add">Add device</button>
@@ -262,29 +267,34 @@
 
     <section class="panel" id="sensor-keys" aria-labelledby="keys-title" hidden>
       <div class="panel-head">
-        <h2 id="keys-title">Sensor keys</h2>
+        <h2 id="keys-title" tabindex="-1">Connect a sensor</h2>
       </div>
-      <p class="muted">A real meter, smart plug or room sensor sends its readings with its own key (see docs/real-devices.md). Devices without a sensor follow the simulated day.</p>
+      <p class="muted">A smart plug, a meter or a room sensor can send its own readings to EcoSync. Choose what it measures and create a key, then put the key in the sensor's settings. A key works for that one device or room only.</p>
+      <p class="hint" id="key-mode"></p>
       <p class="message" id="key-message" role="status" hidden></p>
       <form class="card-form" id="key-form" novalidate>
         <div class="form-grid">
           <div>
-            <label for="key-kind">Sensor for</label>
-            <select id="key-kind">
-              <option value="device">A device (watts)</option>
-              <option value="zone">A room (occupancy)</option>
-            </select>
+            <label for="key-room">Room</label>
+            <select id="key-room"></select>
           </div>
           <div>
-            <label for="key-target">Device or room name</label>
-            <input id="key-target" maxlength="100" required placeholder="AC-301">
+            <label for="key-target">What the sensor measures</label>
+            <select id="key-target"></select>
           </div>
         </div>
         <div class="actions"><button type="submit">Create key</button></div>
       </form>
-      <div class="message success" id="key-new" hidden>
+      <div class="card-form" id="key-new" tabindex="-1" hidden>
         <p>Key for <strong id="key-new-target"></strong>. Copy it now: it is not shown again.</p>
         <p><code id="key-value"></code></p>
+        <div class="actions"><button type="button" class="secondary" id="key-copy">Copy key</button></div>
+        <details class="help">
+          <summary>How the sensor sends a reading</summary>
+          <p>Any sensor that can call a web address can use this, for example once a minute:</p>
+          <pre class="key-example" id="key-example" tabindex="0" role="region" aria-label="Example of a reading"></pre>
+          <p id="key-topic-line">Where the server runs an MQTT broker, the topic is <code id="key-topic"></code>.</p>
+        </details>
       </div>
       <div class="table-wrap">
         <table class="stack">
@@ -302,7 +312,7 @@
           <select id="solar-site"></select>
         </label>
       </div>
-      <p class="muted">The size of a place's solar panels lets EcoSync estimate what they give from the sunlight. An inverter that sends its own readings replaces the estimate (see docs/real-devices.md). The dashboard's Solar panel and the monthly and yearly reports show the results.</p>
+      <p class="muted">The size of a place's solar panels lets EcoSync estimate what they give from the sunlight. An inverter that sends its own readings replaces the estimate. The dashboard's Solar panel and the monthly and yearly reports show the results.</p>
       <p class="message" id="solar-message" role="status" hidden></p>
       <form class="card-form" id="solar-form" novalidate>
         <div class="form-grid">
@@ -321,6 +331,24 @@
         <div class="actions"><button type="submit" id="solar-save">Save solar</button></div>
       </form>
     </section>
+
+    <!-- A room's QR code (U-04). Print shows only the card; "New QR code" makes the printed one useless (SEC-02). -->
+    <dialog class="schedule-dialog" id="qr-dialog" aria-labelledby="qr-title">
+      <div class="card-form">
+        <h2 id="qr-title"></h2>
+        <p class="muted" id="qr-place"></p>
+        <div class="qr-image" id="qr-image"></div>
+        <p class="hint">People scan it at the door to say the room is in use or empty. They need no account.</p>
+        <p class="hint" id="qr-note" hidden>EcoSync is open on this computer's own address, so a phone cannot reach this code. Open EcoSync at its web address before you print.</p>
+        <p class="message" id="qr-message" role="status" hidden></p>
+        <div class="row-actions">
+          <button type="button" id="qr-print-one">Print</button>
+          <a class="button secondary" id="qr-link" target="_blank" rel="noopener noreferrer">Open the check-in page</a>
+          <button type="button" class="secondary" id="qr-new">New QR code</button>
+          <button type="button" class="secondary" id="qr-close">Close</button>
+        </div>
+      </div>
+    </dialog>
   </main>
 </body>
 </html>

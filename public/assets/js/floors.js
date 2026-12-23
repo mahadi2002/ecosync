@@ -91,6 +91,8 @@ const Floors = (() => {
 
   return {
     filter,
+    /** "Ground floor", "Floor 3", or the name the owner gave it. */
+    label,
     /** Whether a floor is picked, i.e. the user has many rooms. */
     active: () => shown !== null,
     /** After a room is saved: show the floor it is on. */

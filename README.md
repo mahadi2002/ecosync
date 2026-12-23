@@ -65,7 +65,7 @@ Space with `php bin/assign-space-owner.php <email>` (see "Roles" below).
 | Super Admin (one) | Every account: Admins (add by email, remove), approvals, deactivation, reported problems | The Account panel: accounts, their counts of Spaces and rooms, reports, recent account actions. No Space data |
 | Admin | User accounts: approve or reject, deactivate or reactivate, answer their reports | The same for Users only. No Space data |
 | User | Their own Spaces: rooms, appliances, schedules, comfort, after-hours hours | Only their own Spaces |
-| Owner of UIU campus (the UIU account) | Also the building controls: simulation clock and scenario, rules (they act on the UIU Space only), Planner what-if, savings run, sensor keys | The UIU Space |
+| Owner of UIU campus (the UIU account) | Also the building controls: simulation clock and scenario, rules (they act on the UIU Space only), Planner what-if, savings run | The UIU Space |
 
 Every Space endpoint filters by owner in its query (`SpaceScope`) and answers 403 to the Super Admin and Admins.
 The public Eco Board and QR check-in stay public. The demo account (CR-001) watches and switches the UIU Space
@@ -344,7 +344,7 @@ A room is `{name, type, appliances: [{appliance_key, name?, count, hours, rated_
 
 **Devices in your own site.** As with rooms, devices follow their site: in the default site any admin adds and edits devices and the Super Admin deletes them, as before; in any other site the site's creator and the Super Admin add, edit and delete them, and everyone else gets 403. Moving a device into or out of the default site is for the Super Admin only. Switching a device ON or OFF by hand (`POST api/devices/toggle.php`) follows the same rule as editing it: any admin in the default site, only the creator and the Super Admin in another site.
 
-**Sensors.** The summary's **Connect sensors** opens the sensor keys on the Zones page. Only the Super Admin makes sensor keys today, so other users are told to ask for one.
+**Sensors.** The summary's **Connect sensors** opens **Connect a sensor** on the Rooms page, where every owner makes keys for their own devices and rooms.
 
 **Browser test.** `node tests/browser/setup-wizard.mjs http://127.0.0.1:8090/` (Playwright with Chromium) signs up and approves a new account, walks the wizard at 390 px in light and dark theme, checks the 0.6 kWh fan and saves the sample flat.
 
@@ -357,7 +357,7 @@ Each room's QR code holds `checkin.html?token=<qr_token>` (the 32-character `zon
 | `GET /api/occupancy.php?token=...` | | The room's `name`, `floor` and `occupied` (from `occupancy_log` at the simulated time, as the dashboard shows it) |
 | `POST /api/occupancy.php` | `{"token":"...","occupied":true}` | Marks the room in use (or empty with `false`), sets `zones.occupied` and writes an `occupancy_log` row with source `QR` at the simulated time |
 
-A wrong or unknown token is a 404 with the same message, and the zone id is never sent to the phone. POST needs the `X-CSRF-Token` from `GET /api/auth/me.php`, which `api.js` sends. The Super Admin finds each room's link on the Zones page (Check-in page) to print as its QR code.
+A wrong or unknown token is a 404 with the same message, and the zone id is never sent to the phone. POST needs the `X-CSRF-Token` from `GET /api/auth/me.php`, which `api.js` sends. The owner of the place prints the codes on the Rooms page: **QR code** for one room, **Print all codes** for a floor (six to an A4 page). The browser draws them with the vendored qrcode-generator (MIT, `public/assets/vendor/qrcode`). **New QR code** there, or `PATCH api/zones.php?id=N` with `{"action": "new_qr"}`, replaces the token, and the old code stops working at once (owner only).
 
 ## Browser tests (SCRUM-41)
 
@@ -604,11 +604,11 @@ Authorization: Bearer esk_...          (or X-Sensor-Key: esk_... where a server 
 | 413 | body over 2 KB |
 | 429 | over 60 readings a minute for this key (`Retry-After: 60`) |
 
-Keys: the Super Admin creates them on the Zones page (**Sensor keys**) or with `php bin/sensor-key.php create device "AC-301"`, and sees each one once; only its SHA-256 is stored. `GET api/sensor-keys.php` lists them, `POST` creates one, `DELETE ?id=N` revokes one (Super Admin only).
+Keys: the owner of a place creates them on the Rooms page (**Connect a sensor**), or whoever runs the server with `php bin/sensor-key.php create device "AC-301" [--place=ID]`, and sees each one once; only its SHA-256 is stored. A key is tied to one device or room by its id. `GET api/sensor-keys.php` lists the signed-in owner's keys, `POST {"device_id": 12}` or `{"zone_id": 3}` creates one (`{"device": name}` and `{"zone": name}` work while only one of the owner's places uses the name), `DELETE ?id=N` revokes one. Somebody else's device or room answers 400, somebody else's key 404. At most 100 working keys an account (409) and 30 new ones an hour (429); accounts that own no place, the demo and Admins make none.
 
 ### MQTT bridge and the live server
 
-`bin/mqtt-bridge.php` stores readings that sensors publish to `ecosync/<device>/watts` and `ecosync/<zone>/occupied` (docs/real-devices.md). A live server can be set up with `deploy/setup-server.sh` and run by `site/SERVER.md` (not deployed: no free Oracle capacity, see CR-001): Caddy (HTTPS and headers), PHP-FPM, MariaDB, Mosquitto, the cron jobs and the bridge under systemd.
+`bin/mqtt-bridge.php` stores readings that sensors publish to `ecosync/place-<id>/<device>/watts` and `ecosync/place-<id>/<room>/occupied` (docs/real-devices.md). A live server can be set up with `deploy/setup-server.sh` and run by `site/SERVER.md` (not deployed: no free Oracle capacity, see CR-001): Caddy (HTTPS and headers), PHP-FPM, MariaDB, Mosquitto, the cron jobs and the bridge under systemd.
 
 ### Demo account
 
