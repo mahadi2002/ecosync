@@ -334,7 +334,7 @@ The latest run (PR #132, 23 December 2026) has **1,552 tests and 9,299 assertion
 | 21 December 2026 | Platform features and room climate (f9e093d); the same after the audit (17e1378, run 50788965281) | 50669048743 | 1,429 | 5,251 | 91.19% (4345 / 4765) |
 | 22 December 2026 | CR-003, solar and grid (c55d2f9) | 50969941080 | 1,456 | 8,557 | 89.95% (4573 / 5084) |
 | 23 December 2026 | Account roles, UIU building, place plans, account recovery and the sign-in fixes (7d94869) | 51251223088 | 1,544 | 9,205 | 90.53% (5442 / 6011) |
-| 23 December 2026 | Notification bell, announcements, room off and monthly budget (PR #132 before its merge, b2100cb) | 51273897050 | 1,552 |
+| 23 December 2026 | Notification bell, announcements, room off and monthly budget (PR #132 before its merge, b2100cb) | 51273897050 | 1,552 | 9,299 | 89.10% (5453 / 6120) |
 
 - The tests run in CI on every pull request, on PHP 8.1 and 8.2 with MariaDB.
 - Every new feature is merged with a regression proof: the new test was shown to fail with the change removed.
