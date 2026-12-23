@@ -57,10 +57,9 @@ the `mysql` imports.
 8. **LAN address.** Connect the laptop to the network you will use in class (or its own Mobile Hotspot,
    see "If something fails"). In cmd: `ipconfig`, note the **IPv4 Address** of the Wi-Fi adapter,
    for example `192.168.0.105`.
-9. **QR code for Room 302.** Zones page, Room 302 row, right-click **Check-in page**, copy the link.
-   Replace `localhost` with the LAN address:
-   `http://192.168.0.105/ecosync/public/checkin.html?token=<32 characters>`.
-   Make a QR code from that link (any QR generator), or send the link to the demo phone.
+9. **QR code for Room 302.** Open EcoSync at the LAN address, not `localhost`
+   (`http://192.168.0.105/ecosync/public/`), because the code holds the address the page was opened at.
+   Rooms page, Room 302 row, **QR code**, then **Print**, or scan it from the screen with the demo phone.
    Open it on the phone: it must show "Room 302, Floor 3". Do not tap the buttons.
    A new `schema.sql` import changes the token: make the QR again after any clean start.
 10. **Backup screenshots** of the dashboard, the Zones page, the Users page, the phone check-in page and the

@@ -141,7 +141,7 @@ final class PlaceMovesTest extends DatabaseTestCase
         self::assertForbidden(
             fn () => $this->zones()->update(self::CAMPUS_ROOM, ['name' => 'Room 302', 'type' => 'CLASSROOM', 'unit_id' => $mine['unit']], $this->owner),
             'TC-48: campus room into the Operator\'s own place',
-            'Only the owner of this Space can change its rooms.'
+            'Only the owner of this place can change its rooms.'
         );
         self::assertSame(['site_id' => 1, 'unit_id' => self::CAMPUS_UNIT_FLOOR_3], $this->zoneRow(self::CAMPUS_ROOM), 'the room did not move');
     }
@@ -153,7 +153,7 @@ final class PlaceMovesTest extends DatabaseTestCase
         self::assertForbidden(
             fn () => $this->zones()->update($mine['room'], ['name' => 'Bedroom', 'type' => 'HOME_ROOM', 'unit_id' => self::CAMPUS_UNIT_FLOOR_3], $this->owner),
             'own room into UIU campus',
-            'Only the owner of this Space can change its rooms.'
+            'Only the owner of this place can change its rooms.'
         );
         self::assertSame(['site_id' => $mine['site'], 'unit_id' => $mine['unit']], $this->zoneRow($mine['room']));
     }

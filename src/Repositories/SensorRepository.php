@@ -13,31 +13,74 @@ class SensorRepository
     private readonly SpaceScope $scope;
 
     /**
-     * CR-002: $scope keeps the key pages (find a device or room by name, list and revoke keys) to the building
-     * operator's Spaces. Without one (a sensor sending a reading, the CLI), every site.
+     * CR-002: $scope keeps the key pages (find a device or room, list and revoke keys) to the places the user
+     * owns. Without one (a sensor sending a reading, the MQTT bridge, the CLI), every site.
      */
     public function __construct(private readonly PDO $pdo, ?SpaceScope $scope = null)
     {
         $this->scope = $scope ?? SpaceScope::everything();
     }
 
-    /** @return array{id: int, name: string, rated_watt: int}|null */
-    public function deviceByName(string $name): ?array
+    /** The default place (the UIU building), or null when there is none. */
+    public function defaultSiteId(): ?int
     {
-        $stmt = $this->pdo->prepare('SELECT d.id, d.name, d.rated_watt FROM devices d JOIN zones z ON z.id = d.zone_id
-                                     WHERE d.name = ? AND ' . $this->scope->sql('z.site_id') . ' ORDER BY d.id LIMIT 1');
-        $stmt->execute([$name]);
-        $row = $stmt->fetch();
-        return $row === false ? null : ['id' => (int) $row['id'], 'name' => (string) $row['name'], 'rated_watt' => (int) $row['rated_watt']];
+        $id = $this->pdo->query('SELECT ' . SiteRepository::DEFAULT_SITE_SQL)->fetchColumn();
+        return $id === null || $id === false ? null : (int) $id;
     }
 
-    /** @return array{id: int, name: string}|null */
-    public function zoneByName(string $name): ?array
+    /**
+     * The devices with this id or this name, at most two: two places, or one, can each have an "AC", and the
+     * caller must never guess which one is meant.
+     *
+     * @return list<array{id: int, name: string, site_id: int, rated_watt: int}>
+     */
+    public function devices(int|string $idOrName, ?int $siteId = null): array
     {
-        $stmt = $this->pdo->prepare('SELECT id, name FROM zones WHERE name = ? AND ' . $this->scope->sql('site_id') . ' ORDER BY id LIMIT 1');
-        $stmt->execute([$name]);
+        $stmt = $this->pdo->prepare('SELECT d.id, d.name, z.site_id, d.rated_watt FROM devices d JOIN zones z ON z.id = d.zone_id
+                                     WHERE ' . (is_int($idOrName) ? 'd.id' : 'd.name') . ' = ? AND z.site_id = COALESCE(?, z.site_id)
+                                       AND ' . $this->scope->sql('z.site_id') . ' ORDER BY d.id LIMIT 2');
+        $stmt->execute([$idOrName, $siteId]);
+        return array_map(static fn (array $r): array => [
+            'id' => (int) $r['id'], 'name' => (string) $r['name'], 'site_id' => (int) $r['site_id'], 'rated_watt' => (int) $r['rated_watt'],
+        ], $stmt->fetchAll());
+    }
+
+    /**
+     * The rooms with this id or this name, at most two (names are unique inside one place).
+     *
+     * @return list<array{id: int, name: string, site_id: int}>
+     */
+    public function zones(int|string $idOrName, ?int $siteId = null): array
+    {
+        $stmt = $this->pdo->prepare('SELECT id, name, site_id FROM zones WHERE ' . (is_int($idOrName) ? 'id' : 'name') . ' = ?
+                                     AND site_id = COALESCE(?, site_id) AND ' . $this->scope->sql('site_id') . ' ORDER BY id LIMIT 2');
+        $stmt->execute([$idOrName, $siteId]);
+        return array_map(static fn (array $r): array => [
+            'id' => (int) $r['id'], 'name' => (string) $r['name'], 'site_id' => (int) $r['site_id'],
+        ], $stmt->fetchAll());
+    }
+
+    /**
+     * Keys in the scope: how many work now, and how many were made since $since.
+     *
+     * @return array{active: int, recent: int}
+     */
+    public function countKeys(string $since): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT COALESCE(SUM(k.revoked_at IS NULL), 0) AS active, COALESCE(SUM(k.created_at > ?), 0) AS recent
+             FROM sensor_keys k LEFT JOIN devices d ON d.id = k.device_id LEFT JOIN zones z ON z.id = COALESCE(k.zone_id, d.zone_id)
+             WHERE ' . $this->scope->sql('z.site_id')
+        );
+        $stmt->execute([$since]);
         $row = $stmt->fetch();
-        return $row === false ? null : ['id' => (int) $row['id'], 'name' => (string) $row['name']];
+        return ['active' => (int) $row['active'], 'recent' => (int) $row['recent']];
+    }
+
+    /** False for a request made by a person, whose keys are limited; true for the CLI and the tests. */
+    public function isUnlimited(): bool
+    {
+        return $this->scope->isEverything();
     }
 
     public function createKey(?int $deviceId, ?int $zoneId, string $hash): int
@@ -123,15 +166,16 @@ class SensorRepository
         });
     }
 
-    /** @return list<array{id: int, target: string, kind: string, created_at: string, last_used_at: ?string, revoked_at: ?string}> */
+    /** @return list<array{id: int, target: string, kind: string, room: ?string, site_id: ?int, site_name: ?string, created_at: string, last_used_at: ?string, revoked_at: ?string}> */
     public function listKeys(): array
     {
         $rows = $this->pdo->query(
             "SELECT k.id, COALESCE(d.name, z.name) AS target, IF(k.device_id IS NULL, 'zone', 'device') AS kind,
-                    k.created_at, k.last_used_at, k.revoked_at
+                    z.name AS room, z.site_id, s.name AS site_name, k.created_at, k.last_used_at, k.revoked_at
              FROM sensor_keys k
              LEFT JOIN devices d ON d.id = k.device_id
              LEFT JOIN zones z ON z.id = COALESCE(k.zone_id, d.zone_id)
+             LEFT JOIN sites s ON s.id = z.site_id
              WHERE " . $this->scope->sql('z.site_id') . "
              ORDER BY k.revoked_at IS NOT NULL, target, k.id"
         )->fetchAll();
@@ -139,6 +183,9 @@ class SensorRepository
             'id' => (int) $r['id'],
             'target' => (string) $r['target'],
             'kind' => (string) $r['kind'],
+            'room' => $r['room'],
+            'site_id' => $r['site_id'] === null ? null : (int) $r['site_id'],
+            'site_name' => $r['site_name'],
             'created_at' => (string) $r['created_at'],
             'last_used_at' => $r['last_used_at'],
             'revoked_at' => $r['revoked_at'],
