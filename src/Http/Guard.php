@@ -51,6 +51,10 @@ final class Guard
             Session::logOut();
             return null;
         }
+        // Whose answer this is: a page opened by another account must not show it (api.js).
+        if (!headers_sent()) {
+            header('X-Account: ' . $user->id);
+        }
         return $user;
     }
 
