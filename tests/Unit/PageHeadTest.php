@@ -9,14 +9,14 @@ use PHPUnit\Framework\TestCase;
 /** CALC-14 and D-25: every page describes itself, signed-in pages stay out of search results, and each has a skip link. */
 final class PageHeadTest extends TestCase
 {
-    private const PUBLIC_PAGES = ['ecoboard', 'home', 'login', 'privacy', 'signup'];
+    private const PUBLIC_PAGES = ['ecoboard.html', 'home.html', 'login.html', 'privacy.html', 'signup.html'];
 
-    /** @return array<string, string> page name => HTML */
+    /** @return array<string, string> page file => HTML */
     private static function pages(): array
     {
         $pages = [];
         foreach ((array) glob(__DIR__ . '/../../public/*.html') as $file) {
-            $pages[basename((string) $file, '.html')] = (string) file_get_contents((string) $file);
+            $pages[basename((string) $file)] = (string) file_get_contents((string) $file);
         }
         return $pages;
     }
