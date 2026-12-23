@@ -9,6 +9,7 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS account_tokens;
 DROP TABLE IF EXISTS account_events;
 DROP TABLE IF EXISTS problem_reports;
 DROP TABLE IF EXISTS site_energy_minutes;
