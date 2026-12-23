@@ -86,6 +86,27 @@ final class PlacePlanService
     }
 
     /**
+     * Lets the energy rules run in a place, or stops them there (audit J-2). They always run in the UIU building.
+     *
+     * @param array<string, mixed> $input {site_id, auto_rules}
+     * @return array<string, mixed> the place after the change
+     */
+    public function setAutoRules(array $input, User $user): array
+    {
+        self::requireOwnerAccount($user);
+        $on = $input['auto_rules'] ?? null;
+        if (!is_bool($on)) {
+            throw new ValidationException('auto_rules must be true or false.');
+        }
+        $place = $this->owned($input, $user);
+        if ($place['is_default']) {
+            throw new ConflictException('The energy rules always run in this building. Switch single rules on or off on the Rules page.');
+        }
+        $this->plans->setAutoRules($place['id'], $on);
+        return $this->describe($this->place($place['id'], $user));
+    }
+
+    /**
      * Adds floors full of equipped rooms to a building, or makes the building first (name, no site_id).
      * A room that already exists by name is left as it is, so sending the same floors twice adds nothing.
      *
@@ -223,7 +244,7 @@ final class PlacePlanService
     }
 
     /**
-     * @param array{id: int, name: string, type: string, type_label: ?string, is_default: bool, parked_id: ?int} $place
+     * @param array{id: int, name: string, type: string, type_label: ?string, is_default: bool, auto_rules: bool, parked_id: ?int} $place
      * @return array<string, mixed>
      */
     private function describe(array $place): array
@@ -241,6 +262,7 @@ final class PlacePlanService
             'type' => $place['type'],
             'level' => $level,
             'can_change' => !$place['is_default'],
+            'auto_rules' => $place['is_default'] || $place['auto_rules'],
             'floors' => $this->plans->floors($place['id']),
             'rooms' => $rooms,
             'devices' => array_sum(array_column($rooms, 'devices')),
@@ -250,7 +272,7 @@ final class PlacePlanService
 
     /**
      * @param array<string, mixed> $input
-     * @return array{id: int, name: string, type: string, type_label: ?string, is_default: bool, parked_id: ?int}
+     * @return array{id: int, name: string, type: string, type_label: ?string, is_default: bool, auto_rules: bool, parked_id: ?int}
      */
     private function owned(array $input, User $user): array
     {
@@ -261,7 +283,7 @@ final class PlacePlanService
         return $this->place($raw, $user);
     }
 
-    /** @return array{id: int, name: string, type: string, type_label: ?string, is_default: bool, parked_id: ?int} */
+    /** @return array{id: int, name: string, type: string, type_label: ?string, is_default: bool, auto_rules: bool, parked_id: ?int} */
     private function place(int $id, User $user): array
     {
         foreach ($this->plans->places($user->id) as $place) {

@@ -72,7 +72,7 @@ class RuleEngineRepository
     {
         return $this->pdo->query(
             'SELECT d.id, d.zone_id, z.name AS zone, d.name, d.category, d.setpoint_c, d.safety_critical, d.state, d.override_until,
-                    (st.solar_kw > 0 OR st.id = ' . SiteRepository::DEFAULT_SITE_SQL . ") AS own_solar
+                    (COALESCE(st.solar_kw, 0) > 0 OR st.id = ' . SiteRepository::DEFAULT_SITE_SQL . ") AS own_solar
              FROM devices d JOIN zones z ON z.id = d.zone_id JOIN sites st ON st.id = z.site_id
              WHERE {$this->places}
                AND d.category IN ('LIGHTING', 'HVAC', 'EV_CHARGER')
