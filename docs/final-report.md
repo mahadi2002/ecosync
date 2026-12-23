@@ -324,7 +324,7 @@ Not measured: humidity and light level. Each would need a new reading type and a
 ## 5. Testing
 
 ### 5.1 Automated tests (PHPUnit)
-The latest run on `main` has **1,544 tests and 9,205 assertions, with no failures**; 10 tests are skipped. They are in 128 test files.
+The latest run (PR #132, 23 December 2026) has **1,552 tests and 9,299 assertions, with no failures**; 10 tests are skipped.
 
 **Table 9.** Test totals on `main` over the project
 
@@ -334,6 +334,7 @@ The latest run on `main` has **1,544 tests and 9,205 assertions, with no failure
 | 21 December 2026 | Platform features and room climate (f9e093d); the same after the audit (17e1378, run 50788965281) | 50669048743 | 1,429 | 5,251 | 91.19% (4345 / 4765) |
 | 22 December 2026 | CR-003, solar and grid (c55d2f9) | 50969941080 | 1,456 | 8,557 | 89.95% (4573 / 5084) |
 | 23 December 2026 | Account roles, UIU building, place plans, account recovery and the sign-in fixes (7d94869) | 51251223088 | 1,544 | 9,205 | 90.53% (5442 / 6011) |
+| 23 December 2026 | Notification bell, announcements, room off and monthly budget (PR #132 before its merge, b2100cb) | 51273897050 | 1,552 |
 
 - The tests run in CI on every pull request, on PHP 8.1 and 8.2 with MariaDB.
 - Every new feature is merged with a regression proof: the new test was shown to fail with the change removed.
@@ -550,7 +551,7 @@ Since 22 December 2026, **https://ecosync.mahadihasantanmay.com** is the real Ec
 - the public Eco Board;
 - the simulated pilot day, kept running by a cron job every minute (ADR-6).
 
-The live site runs commit `26d581b` of PR #129 (23 December 2026). After CR-003 (`c55d2f9`) came, on 22 and 23 December: the account roles, private Spaces and the Account panel (CR-002); the UIU building; place plans (CR-005); a sign-in page that fits one screen; and account recovery (CR-006). Migrations 019 to 026 were applied to the live database, each after a backup. `main` holds the same app code since PR #129 was merged on 23 December (7d94869). The domain has SPF and DKIM records since 23 December, and a real reset email reached a Gmail inbox that night. Choosing a new password from that link has been tested on a local copy, not on the live site.
+The live site runs commit `b2100cb` of PR #132 (23 December 2026). After CR-003 (`c55d2f9`) came, on 22 and 23 December: the account roles, private Spaces and the Account panel (CR-002); the UIU building; place plans (CR-005); a sign-in page that fits one screen; account recovery (CR-006); the notice that a report was answered; and the notification bell with announcements, room off and the monthly budget. Migrations 019 to 028 were applied to the live database, each after a backup. The domain has SPF and DKIM records since 23 December, and a real reset email reached a Gmail inbox that night. Choosing a new password from that link has been tested on a local copy, not on the live site.
 
 Checked on the live app after each release: protected pages and endpoints refuse visitors; `.env`, `src/` and `database/` cannot be fetched; the security headers are sent and HTTP goes to HTTPS; a new account is refused until it is approved, then the wizard opens and saves a place; a rule switched lights off at 01:27 simulated time with no page open, moved by the cron alone (the clock went from 00:17:55 to 02:26:18 in two real minutes at 60x); the savings run matches §6. The first upload, from PR #116 at `816486b`, was made on 21 December 2026 and the domain switched to it on 22 December; the audit fixes (`317eb8b`) and the landing page with its animations (`808aa19`) followed the same night, each after CI passed. The animations move only `transform` and `opacity` and stop when the visitor's system asks for reduced motion.
 
