@@ -10,7 +10,7 @@ use PDOException;
 
 class UserRepository
 {
-    private const COLUMNS = 'id, full_name, email, password_hash, role, status, created_at, last_login_at';
+    private const COLUMNS = 'id, full_name, email, password_hash, role, status, created_at, last_login_at, username, email_verified_at';
 
     public function __construct(private readonly PDO $pdo)
     {
@@ -32,21 +32,62 @@ class UserRepository
         return $row ? User::fromRow($row) : null;
     }
 
+    /** CR-006: by email if it has an @, otherwise by user name. Plain ASCII only, so "ü" never finds "u". */
+    public function findByLogin(string $login): ?User
+    {
+        $login = strtolower(trim($login));
+        if (str_contains($login, '@')) {
+            return filter_var($login, FILTER_VALIDATE_EMAIL) === false ? null : $this->findByEmail($login);
+        }
+        if (preg_match('/^[a-z0-9._-]{3,30}$/D', $login) !== 1) {
+            return null;
+        }
+        $stmt = $this->pdo->prepare('SELECT ' . self::COLUMNS . ' FROM users WHERE username = ?');
+        $stmt->execute([$login]);
+        $row = $stmt->fetch();
+        return $row ? User::fromRow($row) : null;
+    }
+
+    public function updateUsername(int $id, string $username): void
+    {
+        try {
+            $this->pdo->prepare('UPDATE users SET username = ? WHERE id = ?')->execute([$username, $id]);
+        } catch (PDOException $e) {
+            if (($e->errorInfo[1] ?? 0) !== 1062) {
+                throw $e;
+            }
+            throw new ConflictException('This user name is taken');
+        }
+    }
+
+    /** The owner opened a link sent to $email, so it is theirs: it becomes the account's email. */
+    public function markVerified(int $id, string $email): void
+    {
+        try {
+            $this->pdo->prepare('UPDATE users SET email = ?, email_verified_at = NOW() WHERE id = ?')->execute([$email, $id]);
+        } catch (PDOException $e) {
+            if (($e->errorInfo[1] ?? 0) !== 1062) {
+                throw $e;
+            }
+            throw new ConflictException('This email is already registered');
+        }
+    }
+
     /** Returns the new ID. The UNIQUE indexes decide, so two signups at once cannot both win. */
-    public function create(string $fullName, string $email, string $passwordHash, string $role, string $status): int
+    public function create(string $fullName, string $email, string $passwordHash, string $role, string $status, ?string $username = null): int
     {
         $stmt = $this->pdo->prepare(
-            'INSERT INTO users (full_name, email, password_hash, role, super_admin_flag, status) VALUES (?, ?, ?, ?, ?, ?)'
+            'INSERT INTO users (full_name, email, password_hash, role, super_admin_flag, status, username) VALUES (?, ?, ?, ?, ?, ?, ?)'
         );
         try {
-            $stmt->execute([$fullName, $email, $passwordHash, $role, $role === User::SUPER_ADMIN ? 1 : null, $status]);
+            $stmt->execute([$fullName, $email, $passwordHash, $role, $role === User::SUPER_ADMIN ? 1 : null, $status, $username]);
         } catch (PDOException $e) {
             if (($e->errorInfo[1] ?? 0) !== 1062) { // 1062 = duplicate entry
                 throw $e;
             }
             throw new ConflictException(str_contains($e->getMessage(), 'uk_users_super_admin')
                 ? 'A Super Admin already exists'
-                : 'This email is already registered');
+                : (str_contains($e->getMessage(), 'uk_users_username') ? 'Try again: that user name was just taken' : 'This email is already registered'));
         }
         return (int) $this->pdo->lastInsertId();
     }
@@ -102,7 +143,7 @@ class UserRepository
         $rows = $this->pdo->query(
             'SELECT s.created_by AS user_id, COUNT(DISTINCT s.id) AS spaces, COUNT(z.id) AS rooms
              FROM sites s LEFT JOIN zones z ON z.site_id = s.id
-             WHERE s.created_by IS NOT NULL GROUP BY s.created_by'
+             WHERE s.created_by IS NOT NULL AND s.parked_for IS NULL GROUP BY s.created_by'
         )->fetchAll();
         $counts = [];
         foreach ($rows as $row) {

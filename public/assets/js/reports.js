@@ -6,6 +6,7 @@ const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin', USER: 'User' };
 let chart = null;
 let ruleChart = null;
 let canRun = true; // false while automation is unavailable (no new runs possible)
+let savings = true; // CR-002: the savings report belongs to the building operator; others get the summaries only
 let lastRuns = null; // kept so the charts can be redrawn in the other theme (SCRUM-95)
 let lastLatest = null;
 let lastRules = []; // every rule, so the split also shows the ones that saved nothing (SCRUM-105)
@@ -181,6 +182,10 @@ async function clockText() {
 }
 
 async function refresh() {
+  if (!savings) {
+    $('updated').textContent = `Updated at ${await clockText()}`;
+    return;
+  }
   const [data, rules, clock] = await Promise.all([
     Api.get('api/savings.php'),
     Api.get('api/rules.php').catch(() => []), // the split still shows without them
@@ -218,7 +223,7 @@ document.addEventListener('themechange', () => {
 
 $('refresh').addEventListener('click', () => refresh().catch((error) => showMessage(error.message, true)));
 
-// Super Admin only (the API answers 403 to anyone else). 409 while the simulation plays.
+// The building operator only (the API answers 403 to anyone else). 409 while the simulation plays.
 $('run-savings').addEventListener('click', async () => {
   const button = $('run-savings');
   button.disabled = true;
@@ -255,5 +260,12 @@ $('logout').addEventListener('click', async () => {
   $('role').textContent = ROLE_NAMES[me.role];
   $('users-link').hidden = me.role !== 'SUPER_ADMIN';
   $('run-row').hidden = me.operator !== true; // CR-002: the savings run is the building operator's
+  savings = me.operator !== false;
+  if (!savings) {
+    $('title').textContent = 'Reports';
+    $('own-reports').hidden = false;
+  }
   await refresh();
+  // The dashboard links to #by-rule, which is hidden until the figures are in.
+  if (window.location.hash === '#by-rule' && !$('content').hidden) $('by-rule').scrollIntoView();
 })().catch((error) => showMessage(error.message, true));

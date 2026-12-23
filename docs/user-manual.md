@@ -8,8 +8,9 @@ are in [`user-manual/`](user-manual/).
 
 1. [Introduction](#1-introduction)
 2. [Install on Windows with XAMPP](#2-install-on-windows-with-xampp)
-3. [For the Super Admin](#3-for-the-super-admin)
-   (3.4 [Set up a place](#34-a-new-users-first-login-set-up-a-place))
+3. [Accounts, and running a place](#3-accounts-and-running-a-place)
+   (3.0 [The Account panel](#30-the-account-panel-super-admin-and-admin),
+   3.2a [Forgot your password](#32a-forgot-your-password-or-user-name), 3.4 [Set up a place](#34-a-new-users-first-login-set-up-a-place))
 4. [For everyone signed in](#4-for-everyone-signed-in)
    (4.4 [Device schedules](#44-device-schedules), 4.7 [After-hours alerts](#47-after-hours-alerts-keep-on-or-turn-off),
    4.8 [Rooftop solar](#48-rooftop-solar), 4.10 [The yearly summary](#410-the-yearly-summary))
@@ -115,7 +116,7 @@ to 72 characters, then click **Create account**.
 
 ![The sign-up form, with Create account boxed](user-manual/01-sign-up.png)
 
-They see "Account created. You can log in after a Super Admin approves it." Until then, login answers "Account not
+They see "Account created. You can sign in after a Super Admin approves it." Until then, login answers "Account not
 active".
 
 ![The message after signing up](user-manual/02-sign-up-done.png)
@@ -126,6 +127,29 @@ Go to the app's address, type your email and password, and click **Log in**. Aft
 login is blocked for 15 minutes.
 
 ![The login page, with Log in boxed](user-manual/03-log-in.png)
+
+### 3.2a Forgot your password or user name
+
+You can sign in with your **email or your user name**. The user name is made from the part of your email before the
+@; change it on **My account**.
+
+1. On the sign-in page click **Forgot your password or user name?**
+2. Type your email or user name and press **Send the link**. The page gives the same answer whether or not there is
+   such an account, so nobody can use it to find out who has one.
+3. Open the link in the email within 60 minutes. The email also tells you your user name. The link works once.
+4. Choose a new password. Every device signed in with the old one is signed out.
+
+### 3.2b My account
+
+Click your name or role at the top right. It works for every role.
+
+- **Email.** Shows whether your address is confirmed. To change it, type the new address and your current password,
+  then open the link we send there. The old address stays until you do, and gets a notice afterwards.
+- **User name.** 3 to 30 letters, numbers, dots, hyphens or underscores.
+- **Password.** Needs the current one, and signs out your other devices.
+
+An address such as `superadmin@ecosync.local` cannot receive email. **Add a real address first**, or a forgotten
+password can only be reset on the server (`database/set_password.php`).
 
 ### 3.3 Approve a user
 
@@ -194,6 +218,24 @@ Super Admin makes them), and **Finish** goes to the dashboard.
 ![Your place is saved](user-manual/11-wizard-saved.png)
 
 The estimate comes from the label watts and your hours. Sensors replace it with measured values later.
+
+### 3.4a My place: set up a whole building, or change your plan
+
+Open **Rooms**, then **Change plan or add floors** (a new user can also press **Set up a building** on the
+set-up page).
+
+- **Set up a building.** Give it a name, the number of floors, the rooms on each floor and the kind of rooms
+  (classrooms, computer labs, offices, living rooms, shops or empty), and press **Fill the list**. Change any
+  floor in the list, then press **Create my building**. Every room gets its usual equipment, switched off, with
+  typical watts you can edit on the Rooms page. Up to 30 floors at a time, 36 rooms on a floor and 400 rooms for
+  one account.
+- **Change your plan.** Choose **Room**, **Home**, **Floor** or **Building**. Going up keeps every room and
+  device you have. Going down asks which room or floor to keep, and says how many rooms will be set aside.
+- **Set aside is not deleted.** Those rooms are switched off and leave the dashboard, the reports and the
+  schedules. Their devices, schedules and history are kept. Choose a bigger plan again and they come back.
+
+A room with a real, connected device cannot be set aside: remove the device first. The UIU campus runs the
+scenarios, so it always stays a building.
 
 ### 3.5 Add a room
 
@@ -317,14 +359,14 @@ The six cards, left to right:
 | **Best time to run heavy loads** | The 2-hour window with the most sun left today: the time to run washing, charging or other heavy jobs |
 | **Active load** | Power being used right now, and how many devices are on |
 | **Today's carbon** | CO2 from the energy used so far today |
-| **Carbon saved today** | CO2 avoided by the rules, from the latest savings comparison. "Not yet" until one has been run |
+| **Carbon saved today** | CO2 avoided by the rules, from the latest savings comparison. "Not yet" until one has been run. **Saving per rule** opens the table on Reports. Only the UIU building has a savings run, so other accounts see "Not measured" |
 
 Under the cards, **Live activity** lists what changed and why, newest first: a rule acting, someone switching a
 device, or a room filling up.
 
 ![Live activity](user-manual/24-activity-feed.png)
 
-### 4.2 Run the simulation (Super Admin)
+### 4.2 Run the simulation (the UIU account)
 
 On the lab laptop, EcoSync replays a recorded day. Its clock is at the top of the dashboard. Admins and operators see
 the clock but not the buttons.
@@ -346,12 +388,11 @@ rules for 60 minutes. The message at the top says until when.
 
 ![A room card, with the Projector-301 switch boxed](user-manual/22-switch-device.png)
 
-Some switches can't be turned off:
-- **Safety-critical** devices (the red badge), such as the server rack and network switch, can be switched off only
-  by the Super Admin. Anyone else gets the message below, and the switch flips back.
+Two cases to know:
+- **Safety-critical** devices (the red badge), such as the server rack and network switch, are meant to stay on. No
+  rule or schedule ever switches them off. The owner of the Space can, after a question that explains this; press
+  **Cancel** and the device stays on.
 - If someone else changed the device a moment before you, the switch flips back and asks you to try again.
-
-![An operator refused: "Safety-critical devices can only be switched off by the Super Admin"](user-manual/23-safety-refused.png)
 
 ### 4.4 Device schedules
 
@@ -556,7 +597,7 @@ comparison (section 4.9) does not include these two rules; the Energy flow card 
 rules saved.
 
 1. Pause the simulation first (the report refuses while the clock runs).
-2. Click **Run savings comparison** (Super Admin). It takes a few seconds.
+2. Click **Run savings comparison** (the UIU account only; other accounts see just the weekly, monthly and yearly summaries). It takes a few seconds.
 
 ![Reports, with Run savings comparison boxed](user-manual/26-reports.png)
 
@@ -681,11 +722,12 @@ leave, scan again and tap **The room is empty now**.
 |---|---|
 | **APIs: last known values** | Nothing to fix. The internet weather or carbon data could not be fetched, so EcoSync uses the latest saved values. It retries by itself. |
 | "Your form expired. Reload the page and try again" (403) | Reload the page (F5) and do it again. This happens after a long time on one page or after logging in on another tab. |
-| "Please log in" | Your session ended: you logged out, the password was changed, or an admin deactivated your account. Log in again. |
-| Forgot your password | Ask the Super Admin. On the server they run `php database/set_password.php <your email>`. |
+| The wrong person's name at the top | The browser is still signed in as that person. One browser holds one sign-in for all its tabs, and may fill in a saved email. **Sign out**, then type your own email or user name. Use a second browser or a private window for a second account. |
+| "Please sign in" or "Your sign-in ended" | You signed out, were away for more than 12 hours, the password was changed, or an admin deactivated your account. In a form, sign in again in a new tab, come back and press the button again: what you typed is still there. |
+| Forgot your password | On the sign-in page, open the password reset link and enter your user name or email. It needs a real email on your account (**My account**). |
 | "Too many login attempts. Try again in 15 minutes" | Wait 15 minutes, or ask the Super Admin to unblock it. |
 | "Pause the simulation before running the savings report" | Click **Pause** on the dashboard, then run the report again. |
-| A switch flips back | It is safety-critical (only the Super Admin can switch it off), or someone changed it a moment before you. Read the message at the top. |
+| A switch flips back | You cancelled the question for a safety-critical device, or someone changed it a moment before you. Read the message at the top. |
 | The page looks broken or old | Hard refresh: Ctrl+F5 (Windows) or Cmd+Shift+R (Mac). |
 | http://localhost/ecosync/public/ does not open | In the XAMPP Control Panel, check that Apache and MySQL are both started (green). |
 
@@ -697,7 +739,7 @@ leave, scan again and tap **The room is empty now**.
 | **kW** | A unit of power: how fast energy is being used right now |
 | **CO2 intensity** (g CO2/kWh) | How much CO2 the grid releases for each kWh it supplies. It changes through the day: highest in the evening peak in Bangladesh |
 | **Setpoint** | The temperature an AC aims for. 2 °C warmer uses noticeably less energy |
-| **Safety-critical** | A device that must stay on, such as a server rack or network switch. Rules can never switch it off, and people other than the Super Admin can't either |
+| **Safety-critical** | A device that must stay on, such as a server rack or network switch. Rules and schedules never switch it off; only the owner of the Space can, by hand |
 | **Override** | A switch a person changed by hand. It wins over the rules for 60 minutes |
 | **Room** | A room or area with its own devices and QR code (called a zone in the code and the API) |
 | **Rule** | One "when ..., then ..." sentence that EcoSync acts on by itself |

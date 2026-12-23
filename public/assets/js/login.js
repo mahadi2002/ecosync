@@ -36,6 +36,7 @@ function setMode(mode, moveFocus) {
     $(m.panel).hidden = !on;
   });
   document.body.dataset.mode = mode;
+  charge();
   document.title = MODES[mode].title;
   showMessage('', false);
   const here = window.location.pathname.split('/').pop();
@@ -45,6 +46,15 @@ function setMode(mode, moveFocus) {
   }
   if (moveFocus) $(MODES[mode].first).focus();
 }
+
+// The line under the tabs fills with every completed field of the form in view.
+function charge() {
+  const fields = [...document.querySelectorAll(`#${MODES[document.body.dataset.mode].panel} input[required]`)];
+  const done = fields.filter((field) => field.value !== '' && field.validity.valid).length;
+  $('charge').style.transform = `scaleX(${done / fields.length})`;
+  $('charge').parentElement.classList.toggle('full', done === fields.length);
+}
+document.querySelector('.auth-panels').addEventListener('input', charge);
 
 const startMode = new URLSearchParams(window.location.search).get('mode') === 'signup' || document.body.dataset.mode === 'signup'
   ? 'signup' : 'signin';

@@ -24,21 +24,22 @@ class LoginAttemptRepository
     }
 
     /**
-     * Attempts from this IP in the last $minutes, for one email or for all of them; $exceptHash
-     * leaves out one kind of row (the sign-up marker, so sign-ups do not count as failed logins).
+     * Attempts from this IP in the last $minutes, for one email or for all of them; $except leaves out
+     * other kinds of row (the markers of sign-ups and recovery requests, which are not failed logins).
      *
+     * @param list<string> $except
      * @return array{count: int, wait: int} wait = seconds until the oldest one expires
      */
-    public function recent(string $ip, int $minutes, ?string $emailHash = null, ?string $exceptHash = null): array
+    public function recent(string $ip, int $minutes, ?string $emailHash = null, array $except = []): array
     {
         $stmt = $this->pdo->prepare(
             'SELECT COUNT(*) AS n, TIMESTAMPDIFF(SECOND, NOW(), MIN(attempted_at) + INTERVAL ? MINUTE) AS wait
              FROM login_attempts
              WHERE ip = ? AND attempted_at > NOW() - INTERVAL ? MINUTE'
              . ($emailHash === null ? '' : ' AND email_hash = ?')
-             . ($exceptHash === null ? '' : ' AND email_hash <> ?')
+             . str_repeat(' AND email_hash <> ?', count($except))
         );
-        $stmt->execute([$minutes, $ip, $minutes, ...($emailHash === null ? [] : [$emailHash]), ...($exceptHash === null ? [] : [$exceptHash])]);
+        $stmt->execute([$minutes, $ip, $minutes, ...($emailHash === null ? [] : [$emailHash]), ...$except]);
         $row = $stmt->fetch();
         return ['count' => (int) $row['n'], 'wait' => (int) $row['wait']];
     }

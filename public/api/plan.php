@@ -1,0 +1,29 @@
+<?php
+declare(strict_types=1);
+
+require __DIR__ . '/../../src/bootstrap.php';
+
+use App\Http\Guard;
+use App\Http\Request;
+use App\Http\Response;
+use App\Services\PlacePlanService;
+
+// CR-005, a place's plan (place.html). Only the owner's own places; the demo account and account managers get 403.
+// GET: the places with their level (ROOM, HOME, FLOOR, BUILDING), floors, rooms and what is set aside.
+// PUT {site_id, level, keep_room_id?, keep_floor_id?}: change the level; rooms outside it are set aside, not deleted.
+// POST {site_id | name, floors: [{label, rooms, first_number, kind}], shared?}: add floors of equipped rooms.
+Guard::method('GET', 'POST', 'PUT');
+$user = Guard::requireUserAccount(Guard::requireLogin());
+$service = new PlacePlanService();
+
+if (Request::method() === 'GET') {
+    Response::ok($service->overview($user));
+}
+
+Guard::requireCsrf();
+
+if (Request::method() === 'PUT') {
+    Response::ok($service->change(Request::json(), $user));
+}
+
+Response::created($service->build(Request::json(), $user));

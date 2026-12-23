@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="assets/js/theme.js"></script>
+  <script src="assets/js/motion.js"></script>
+  <title>Recover your account - EcoSync</title>
+  <meta name="description" content="EcoSync is a building energy management system for electricity: it shows where power goes in each room, switches off what empty rooms do not need, and shows the saving in kWh, CO2 and taka.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261226">
+  <script src="assets/js/api.js" defer></script>
+  <script src="assets/js/recover.js" defer></script>
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+</head>
+<body class="auth auth-plain">
+  <header><p class="brand"><a href="/">EcoSync</a></p></header>
+  <button type="button" class="icon-btn theme-toggle theme-corner" aria-label="Switch to dark theme" aria-pressed="false">
+    <svg class="i-stroke i-sun" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    <svg class="i-stroke i-moon" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+  </button>
+
+  <div class="auth-layout">
+  <main class="auth-card">
+    <section id="ask" hidden>
+      <h1>Recover your account</h1>
+      <p class="muted">Enter your email or user name. We send a link to the account's email, and your user name with it.</p>
+      <form id="ask-form">
+        <label for="login">Email or user name</label>
+        <input id="login" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="190" required>
+        <button type="submit">Send the link</button>
+      </form>
+    </section>
+
+    <section id="choose" hidden>
+      <h1>Choose a new password</h1>
+      <p class="muted">Every device signed in with the old one is signed out.</p>
+      <form id="choose-form">
+        <label for="password">New password</label>
+        <input id="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" aria-describedby="password-hint" required>
+        <p class="hint" id="password-hint">At least 8 characters.</p>
+        <button type="submit">Save password</button>
+      </form>
+    </section>
+
+    <section id="done" hidden>
+      <h1 id="done-title" tabindex="-1"></h1>
+      <p class="muted" id="done-text"></p>
+    </section>
+
+    <p class="switch"><a href="login.html">Back to sign in</a></p>
+    <p class="message" id="message" role="status" hidden></p>
+  </main>
+  </div>
+</body>
+</html>

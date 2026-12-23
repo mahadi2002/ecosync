@@ -343,3 +343,23 @@ Just outside: P6 landing-page idle rendering (H / M), D9 and D10 figure and Eco 
    animations run whenever they are on screen. They still pause off screen and in a hidden tab, and devices set to
    reduce motion get none. Accepted risk: WCAG 2.2.2 (Pause, Stop, Hide, Level A) is likely not met for the
    looping illustrations.
+
+## Releases on 22 and 23 December 2026
+
+Each one: CI green on the exact commit, a database backup checked, its migration run twice on a copy, then a live check.
+
+| Commit | What | Migration | Live check |
+|---|---|---|---|
+| f8ddf7d | UIU building: 15 floors and areas, 173 rooms, 1,312 devices; floor picker; visual pass | 024 | A whole day played live: peak near 325 kW, slowest 15-minute step 2.1 s |
+| 10319d6 | CR-005: set up a building in one form; room, home, floor, building plans | 025 | `api/plan.php` 44 ms; the UIU campus is locked as a building |
+| 98c130c | Sign-in page fits one screen; the card keeps its size; page cross-fade, charge line, drawn building | none | 12 screen sizes from 360x640 to 1920x950: no scrolling |
+| 60a06d4 | CR-006: user names, confirmed email, password reset, My account | 026 | Pages, refusals and one answer for unknown names checked; Gmail accepted a real reset email, signed with DKIM |
+
+Open:
+
+- **Email delivery:** done on 23 December. The owner approved the SPF and DKIM records for `ecosync`; both validate in cPanel.
+- **Recovery addresses:** the Super Admin and UIU accounts use `@ecosync.local`, which cannot receive email. Each needs a
+  real address on My account.
+- **Savings run time:** 3.9 s after a reset, 27.6 s with a whole building day stored (limit 120 s). Run it once before the show.
+- **Rollback:** the previous zip, and the backup made before its migration (`~/ecosync-backups/ecosync-before-024|025|026.sql.gz`).
+  Migrations 025 and 026 only add columns and a table, so the older code also runs on the newer database.

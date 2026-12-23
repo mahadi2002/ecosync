@@ -10,7 +10,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261225">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261226">
   <script src="assets/js/api.js" defer></script>
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
@@ -38,7 +38,7 @@
         <a href="users.html" id="users-link" hidden>Users</a>
       </nav>
       <div class="top-actions">
-        <span class="who"><span id="who"></span> <span class="badge role" id="role"></span></span>
+        <a class="who" href="account.html" title="My account"><span id="who"></span> <span class="badge role" id="role"></span></a>
         <button class="secondary" type="button" id="refresh">Refresh</button>
         <button class="secondary" type="button" id="logout">Sign out</button>
       </div>
@@ -61,6 +61,7 @@
     <section class="panel" aria-labelledby="zones-title">
       <div class="panel-head">
         <h2 id="zones-title">Rooms</h2>
+        <a class="button secondary" id="place-link" href="place.html">Change plan or add floors</a>
         <button type="button" id="zone-add">Add room</button>
       </div>
 

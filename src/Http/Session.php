@@ -5,19 +5,39 @@ namespace App\Http;
 
 final class Session
 {
+    /** A sign-in ends after 12 idle hours, or when the browser closes. PHP's default is 24 minutes. */
+    private const IDLE_SECONDS = 43200;
+
     public static function start(): void
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             return;
         }
         session_name('ecosync_session');
-        session_start([
+        $folder = self::folder();
+        session_start(($folder === null ? [] : ['save_path' => $folder]) + [
+            'gc_maxlifetime' => self::IDLE_SECONDS,
+            'gc_probability' => 1,              // shared hosts switch PHP's own clean-up off
+            'gc_divisor' => 100,
             'use_strict_mode' => true,          // refuse session IDs the server did not create
             'use_only_cookies' => true,
             'cookie_httponly' => true,          // page JS cannot read the cookie
             'cookie_samesite' => 'Lax',
             'cookie_secure' => ($_SERVER['HTTPS'] ?? 'off') !== 'off',
         ]);
+    }
+
+    /**
+     * The app's own session folder, outside the web root. In PHP's shared folder the host, or another
+     * site with a shorter limit, deletes the files early. Null (PHP's folder) when it cannot be written.
+     */
+    private static function folder(): ?string
+    {
+        $folder = dirname(__DIR__, 2) . '/var/sessions';
+        if (!is_dir($folder)) {
+            @mkdir($folder, 0700, true);
+        }
+        return is_dir($folder) && is_writable($folder) ? $folder : null;
     }
 
     public static function logIn(int $userId, string $passwordHash): void

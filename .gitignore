@@ -3,6 +3,8 @@
 # dependencies
 /vendor/
 composer.lock
+# session files (src/Http/Session.php)
+/var/
 # tooling
 .phpunit.result.cache
 .phpunit.cache/

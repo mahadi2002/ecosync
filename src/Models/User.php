@@ -27,6 +27,8 @@ final class User
         public readonly string $status,
         public readonly string $createdAt,
         public readonly ?string $lastLoginAt = null,
+        public readonly ?string $username = null,
+        public readonly bool $emailVerified = false,
     ) {
     }
 
@@ -42,6 +44,8 @@ final class User
             $row['status'],
             $row['created_at'],
             isset($row['last_login_at']) ? (string) $row['last_login_at'] : null,
+            isset($row['username']) ? (string) $row['username'] : null,
+            isset($row['email_verified_at']),
         );
     }
 
@@ -64,14 +68,16 @@ final class User
     /**
      * What the API may show. The password hash is left out on purpose.
      *
-     * @return array<string, int|string|null>
+     * @return array<string, int|string|bool|null>
      */
     public function toArray(): array
     {
         return [
             'id' => $this->id,
             'full_name' => $this->fullName,
+            'username' => $this->username,
             'email' => $this->email,
+            'email_verified' => $this->emailVerified,
             'role' => $this->role,
             'status' => $this->status,
             'created_at' => $this->createdAt,
