@@ -68,4 +68,21 @@ final class OccupancyRepositoryTest extends DatabaseTestCase
                 ->execute(array_values($saved));
         }
     }
+
+    public function testAScriptWithADoorCodeIsStopped(): void
+    {
+        $pdo = $this->pdo();
+        $pdo->exec("DELETE FROM occupancy_log WHERE source = 'QR'");
+        $token = (string) $pdo->query("SELECT qr_token FROM zones WHERE qr_token REGEXP '^[A-Za-z0-9]{32}$' ORDER BY id LIMIT 1")->fetchColumn();
+        $service = new \App\Services\OccupancyService(new \App\Repositories\OccupancyRepository($pdo));
+        try {
+            for ($i = 0; $i < \App\Services\OccupancyService::MAX_CHECK_INS_PER_MINUTE; $i++) {
+                $service->checkIn($token, $i % 2 === 0);
+            }
+            $this->expectException(\App\Exceptions\TooManyRequestsException::class);
+            $service->checkIn($token, true);
+        } finally {
+            $pdo->exec("DELETE FROM occupancy_log WHERE source = 'QR'");
+        }
+    }
 }
