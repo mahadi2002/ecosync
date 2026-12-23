@@ -391,7 +391,12 @@ On a live server the clock is the real time, and these buttons are not shown.
 
 ### 4.3 Switch a device
 
-Each device has a switch on the right. Click it (or Tab to it and press Space). A switch you change wins over the
+Each device's picture, with the wire that leads into it, is its switch. Click it (or Tab to it and press Space). Off, the
+wire is open and the picture is grey. On, the contact closes, current runs along the wire and the device comes alive: a
+fan turns, a bulb lights. The green ring is the device's share of the power in the room; it turns amber while a rule
+slows or pauses the device. With reduced motion set on your computer, nothing moves.
+
+ A switch you change wins over the
 rules for 60 minutes. The message at the top says until when.
 
 ![A room card, with the Projector-301 switch boxed](user-manual/22-switch-device.png)
