@@ -97,15 +97,17 @@ function render() {
     li.id = `rule-${rule.id}`;
     li.tabIndex = -1; // focus target after saving
     const head = el('div', 'rule-head');
-    head.append(el('span', 'rule-priority', String(rule.priority)), el('h3', 'rule-name', rule.name));
+    const order = el('span', 'rule-priority', String(rule.priority)); // the priority, once (D-35)
+    order.prepend(el('span', 'sr-only', 'Priority '));
+    order.title = `Priority ${rule.priority}`;
+    head.append(order, el('h3', 'rule-name', rule.name));
     if (canWrite) {
       // On/off is a switch on the card (the same control as a device); Edit is a quiet text button.
       head.append(ruleSwitch(rule, li));
     } else {
       head.append(el('span', `badge ${rule.enabled ? 'active' : ''}`, rule.enabled ? 'On' : 'Off'));
     }
-    const meta = el('p', 'rule-meta', `Priority ${rule.priority}${rule.priority === 1 ? ', runs first' : ''}`);
-    li.append(head, sentence(rule), meta);
+    li.append(head, sentence(rule));
     if (canWrite) {
       const actions = el('div', 'row-actions');
       actions.append(button('Edit', 'link-like', `Edit ${rule.name}`, () => openForm(rule)));
