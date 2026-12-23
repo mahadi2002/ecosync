@@ -13,6 +13,7 @@
   let pending = null;
 
   const fmt = (n, digits = 2) => Number(n).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const size = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }); // 200, 4.5 or 0.35, never a small one as 0
   const kw = (n) => `${fmt(n)} kW`;
   const kwh = (n) => `${fmt(n)} kWh`;
   const bdt = (n) => `BDT ${fmt(n)}`;
@@ -76,8 +77,8 @@
     const t = site.totals;
     const m = site.money;
 
-    $('energy-sub').textContent = `${site.name}: ${fmt(site.solar_kw, 0)} kW solar`
-      + `${site.battery_kwh > 0 ? `, ${fmt(site.battery_kwh, 0)} kWh battery` : ''}`
+    $('energy-sub').textContent = `${site.name}: ${size(site.solar_kw)} kW solar`
+      + `${site.battery_kwh > 0 ? `, ${size(site.battery_kwh)} kWh battery` : ''}`
       + `${site.exports ? ', sells surplus to the grid' : ''}. Solar first, then the battery, then the grid.${data.running ? '' : ' The clock is paused.'}`;
     $('energy').querySelector('.energy-map').classList.toggle('still', !data.running);
     const scale = Math.max(site.solar_kw, site.peak_limit_kw ?? 0, n.load_kw, 1);
