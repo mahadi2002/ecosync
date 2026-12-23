@@ -704,7 +704,9 @@ async function save() {
     showMessage('', false);
     $('done-line').textContent = `${result.site.name} is saved with ${result.rooms} room${result.rooms === 1 ? '' : 's'} and ${result.devices} appliance${result.devices === 1 ? '' : 's'}. `
       + `Estimate: ${e.daily_kwh} kWh a day, ${e.monthly_kwh} kWh a month, about ${Number(e.monthly_bdt).toLocaleString('en-US')} BDT a month.`;
+    saved = true;
     $('done-sensor-note').hidden = me.operator === true;
+    $('connect').hidden = me.operator !== true;
     $('done').hidden = false;
     $('done-title').focus();
   } catch (error) {
@@ -768,3 +770,9 @@ $('logout').addEventListener('click', async () => {
   goTo(1, false);
   if (new URLSearchParams(window.location.search).get('sample') === '1') loadSample();
 })().catch((error) => showMessage(error.message, true));
+
+// Refresh or Back would lose the answers, so the browser asks first once something was typed or picked.
+let touched = false;
+let saved = false;
+$('wizard').addEventListener('input', () => { touched = true; });
+window.addEventListener('beforeunload', (event) => { if (touched && !saved) event.preventDefault(); });

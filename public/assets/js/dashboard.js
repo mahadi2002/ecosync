@@ -42,7 +42,7 @@ const orDash = (value, unit) => (value === null || value === undefined ? '-' : `
 function renderStatus(status) {
   const badge = $('api-status');
   badge.className = `badge status-${status.overall.toLowerCase()}`;
-  badge.textContent = { LIVE: 'APIs live', STALE: 'APIs: last known values', NO_DATA: 'APIs: no data' }[status.overall];
+  badge.textContent = { LIVE: 'Weather and carbon: live', STALE: 'Weather and carbon: last known values', NO_DATA: 'Weather and carbon: no data' }[status.overall];
   badge.title = `Carbon: ${STATUS_NAMES[status.carbon.status]} ${time(status.carbon.fetched_at)}. `
     + `Weather: ${STATUS_NAMES[status.weather.status]} ${time(status.weather.fetched_at)}.`;
 }
@@ -107,6 +107,7 @@ function deviceRow(device, zone) {
   const name = el('span', 'device-name', device.name);
   info.append(name, el('span', 'muted', `${CATEGORY_NAMES[device.category] ?? device.category}, ${watts(device.rated_watt)}`));
   if (device.safety_critical) info.append(el('span', 'badge safety', 'Safety-critical'), el('span', 'muted', 'Rules never switch this off'));
+  if (device.override_until) info.append(el('span', 'badge manual', `Manual until ${time(device.override_until)}`));
   // CR-001: a real sensor reported in the last 10 minutes (live mode); the others follow the scenario.
   if (device.source === 'SENSOR') info.append(el('span', 'badge active', 'Sensor'));
   // SCRUM-121: the device's schedule, and the button to set one where this user may.
@@ -260,7 +261,7 @@ let layoutShown = null;
 function cardShows(zone) {
   const plans = typeof Schedules !== 'undefined';
   return JSON.stringify([zone.name, zone.floor, zone.occupied, zone.load_watts, zone.climate, plans && Schedules.canManage(zone.site_id),
-    zone.devices.map((d) => [d.id, d.name, d.category, d.rated_watt, d.safety_critical, d.source, d.state, d.can_manage, plans ? Schedules.of(d.id) : null])]);
+    zone.devices.map((d) => [d.id, d.name, d.category, d.rated_watt, d.safety_critical, d.source, d.state, d.can_manage, d.override_until, plans ? Schedules.of(d.id) : null])]);
 }
 
 function drawZones(zones) {
@@ -308,7 +309,7 @@ function drawAll(zones) {
       nodes.push(el('h3', 'site-title', group.site ? (group.siteLabel ? `${group.site} · ${group.siteLabel}` : group.site) : 'Unplaced rooms'));
       // SCRUM-129: say once why this place's switches are locked.
       if (group.zones[0]?.can_manage === false) {
-        nodes.push(el('p', 'muted view-only', 'View only. The person who added this place and the Super Admin switch its devices.'));
+        nodes.push(el('p', 'muted view-only', 'View only. Only the owner of this place switches its devices.'));
       }
       floor = null;
     }

@@ -92,7 +92,7 @@ function renderMonths(report) {
   const b = report.energy_basis;
   $('basis-summary').textContent = b.measured_kwh > 0
     ? `${fmt(b.measured_kwh, 2)} kWh measured by sensors, ${fmt(b.estimated_kwh, 2)} kWh estimated from rated watts.`
-    : 'No sensor reported this year, so every figure is estimated from rated watts.';
+    : 'No sensor reported this year, so every figure comes from the simulated day and rated watts.';
 }
 
 function solarCells(s) {

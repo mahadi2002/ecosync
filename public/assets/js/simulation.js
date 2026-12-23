@@ -40,7 +40,7 @@ const SimPanel = (() => {
     $('sim-clock').textContent = clock;
     $('sim-day').textContent = live
       ? `Real time, ${day}. Rooms without a sensor follow ${state.scenario ? state.scenario.name : 'the scenario'}.`
-      : state.scenario ? `${state.scenario.name}, ${day}` : day;
+      : state.scenario ? `${state.scenario.name}, ${day}${state.can_control === false ? '. Your place follows this simulated day.' : ''}` : day;
     $('sim-title').textContent = live ? 'Live' : 'Simulation';
     $('sim-controls').hidden = live || state.can_control === false;
 

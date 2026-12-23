@@ -56,6 +56,8 @@
     event.preventDefault();
     const kind = $('key-kind').value;
     const name = $('key-target').value.trim();
+    const submit = event.submitter ?? event.target.querySelector('button');
+    submit.disabled = true; // a double click would make a second key that is never shown
     $('key-new').hidden = true;
     try {
       const made = await Api.post('api/sensor-keys.php', { [kind]: name });
@@ -66,6 +68,8 @@
       await load();
     } catch (error) {
       say(error.message, true);
+    } finally {
+      submit.disabled = false;
     }
   }
 

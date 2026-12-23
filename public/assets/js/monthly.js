@@ -110,7 +110,7 @@ function renderDevices(report) {
   const basis = report.energy_basis;
   $('basis-summary').textContent = basis.measured_kwh > 0
     ? `${fmt(basis.measured_kwh, 2)} kWh measured by sensors, ${fmt(basis.estimated_kwh, 2)} kWh estimated from rated watts.`
-    : 'No sensor reported this month, so every figure is estimated from rated watts.';
+    : 'No sensor reported this month, so every figure comes from the simulated day and rated watts.';
   $('device-rows').replaceChildren(...report.by_device.map((d) => {
     const row = el('tr');
     row.append(el('td', '', d.name), cell('num', fmt(d.kwh, 3), 'kWh'), cell('', BASIS_NAMES[d.energy_basis] || d.energy_basis, 'Basis'));
@@ -206,7 +206,7 @@ function renderBudget() {
   }
   const share = Math.round((used / budget) * 100);
   const over = used > budget;
-  $('budget-line').textContent = `BDT ${fmt(used, 2)} of ${fmt(budget, 0)} used (${share}%). `
+  $('budget-line').textContent = `BDT ${fmt(used, 2)} of ${fmt(budget, 0)} used (${share}%), before solar. `
     + (over ? `That is BDT ${fmt(used - budget, 2)} over your budget.` : `BDT ${fmt(budget - used, 2)} left.`);
   $('budget-bar').setAttribute('aria-valuenow', String(Math.min(share, 100)));
   $('budget-bar').setAttribute('aria-valuetext', `${share}% of the budget used`);
@@ -281,9 +281,9 @@ function render(report) {
     $('kpi-kwh').textContent = `${fmt(report.totals.kwh, 2)} kWh`;
     $('kpi-kwh-sub').textContent = 'Total for the month';
     $('kpi-co2').textContent = `${fmt(report.totals.co2_kg, 2)} kg`;
-    $('kpi-co2-sub').textContent = `At ${fmt(report.carbon_factor_kg_per_kwh, 2)} kg per kWh`;
+    $('kpi-co2-sub').textContent = `At ${fmt(report.carbon_factor_kg_per_kwh, 2)} kg per kWh for all energy used, before solar`;
     $('kpi-bdt').textContent = `BDT ${fmt(report.totals.bdt, 2)}`;
-    $('kpi-bdt-sub').textContent = `At BDT ${fmt(report.tariff_bdt_per_kwh, 2)} per kWh`;
+    $('kpi-bdt-sub').textContent = `At BDT ${fmt(report.tariff_bdt_per_kwh, 2)} per kWh for all energy used, before solar`;
     renderWeeks(report);
     renderDays(report);
     renderDevices(report);
