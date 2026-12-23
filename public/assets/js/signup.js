@@ -11,6 +11,9 @@ $('signup-form').addEventListener('submit', async (event) => {
   try {
     const user = await Api.post('api/auth/signup.php', Object.fromEntries(new FormData(form)));
     form.hidden = true;
+    // The browser may have filled the sign-in form with an older account it remembers: offer the new one.
+    $('email').value = user.email;
+    $('password').value = '';
     if ($('intro')) $('intro').hidden = true; // the online demo has no intro line (SiteBuilder drops it)
     showMessage(user.status === 'ACTIVE'
       ? 'Account created. You can sign in now.'

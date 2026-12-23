@@ -903,6 +903,7 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
    Transform and opacity only; the pulses pause off screen ([data-motion-loop]) and with the Pause button. */
 .energy-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: center; }
 .energy-sub { margin: -4px 0 12px; }
+.energy-battery { margin: 0 0 14px; padding-left: 12px; border-left: 3px solid var(--save); }
 .energy-map { margin: 0; }
 .energy-map svg { display: block; width: 100%; height: auto; }
 .ewire { fill: none; stroke: var(--border-strong); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -924,11 +925,12 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 .epulses.export .ep { stroke: var(--save); }
 .epulses.import .ep { stroke: var(--grid-fill); }
 #ep-sun-home { --path: ep-sun-home; } #ep-sun-batt { --path: ep-sun-batt; } #ep-sun-grid { --path: ep-sun-grid; }
-#ep-grid-home { --path: ep-grid-home; } #ep-batt-home { --path: ep-batt-home; }
+#ep-grid-home { --path: ep-grid-home; } #ep-batt-home { --path: ep-batt-home; } #ep-grid-batt { --path: ep-grid-batt; }
 @keyframes ep-sun-home { 0% { transform: translate(104px, 76px); } 62% { transform: translate(260px, 76px); } 100% { transform: translate(260px, 171px); } }
 @keyframes ep-sun-batt { from { transform: translate(78px, 92px); } to { transform: translate(78px, 175px); } }
 @keyframes ep-sun-grid { from { transform: translate(104px, 48px); } to { transform: translate(416px, 48px); } }
 @keyframes ep-grid-home { 0% { transform: translate(416px, 76px); } 62% { transform: translate(260px, 76px); } 100% { transform: translate(260px, 171px); } }
+@keyframes ep-grid-batt { 0% { transform: translate(416px, 76px); } 35.7% { transform: translate(260px, 76px); } 48.1% { transform: translate(260px, 130px); } 89.7% { transform: translate(78px, 130px); } 100% { transform: translate(78px, 175px); } }
 @keyframes ep-batt-home { from { transform: translate(108px, 205px); } to { transform: translate(226px, 205px); } }
 .enode circle { fill: var(--surface); stroke: var(--border-strong); stroke-width: 2; transition: stroke var(--dur-ui) var(--ease-hover); }
 .sun-node > circle { stroke: var(--solar-fill); }
