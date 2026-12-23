@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Exceptions\NotFoundException;
+use App\Exceptions\TooManyRequestsException;
 use App\Exceptions\ValidationException;
 use App\Repositories\OccupancyRepository;
 use Closure;
@@ -18,6 +19,9 @@ final class OccupancyService
 {
     public const BAD_TOKEN = 'This QR code is not valid. Scan the code on the room door again.';
 
+    /** More than people at a door need; a script with a photographed code is stopped. */
+    public const MAX_CHECK_INS_PER_MINUTE = 10;
+
     /** @var Closure(): DateTimeImmutable */
     private readonly Closure $clock;
 
@@ -27,7 +31,7 @@ final class OccupancyService
         $this->clock = $clock ?? static fn (): DateTimeImmutable => new DateTimeImmutable();
     }
 
-    /** @return array{zone: array{name: string, floor: string, occupied: bool}} */
+    /** @return array{zone: array{name: string, floor: string, floor_name: ?string, occupied: bool}} */
     public function lookup(mixed $token): array
     {
         $zone = $this->zone($token);
@@ -43,7 +47,7 @@ final class OccupancyService
      * Marks the room in use (occupied true) or empty (false). The log row carries the
      * simulated time, so the simulation and the rules see the check-in.
      *
-     * @return array{zone: array{name: string, floor: string, occupied: bool}, sim_time: string}
+     * @return array{zone: array{name: string, floor: string, floor_name: ?string, occupied: bool}, sim_time: string}
      */
     public function checkIn(mixed $token, mixed $occupied): array
     {
@@ -51,12 +55,15 @@ final class OccupancyService
             throw new ValidationException('occupied must be true or false');
         }
         $zone = $this->zone($token);
+        if ($this->repo->recentCheckIns($zone['id']) >= self::MAX_CHECK_INS_PER_MINUTE) {
+            throw new TooManyRequestsException('This room was changed many times just now. Try again in a minute', 60);
+        }
         $simTime = $this->repo->checkIn($zone['id'], $occupied, ($this->clock)()->format('Y-m-d H:i:s'));
         $zone['occupied'] = $occupied;
         return ['zone' => self::publicZone($zone), 'sim_time' => $simTime];
     }
 
-    /** @return array{id: int, name: string, floor: string, occupied: bool} */
+    /** @return array{id: int, name: string, floor: string, floor_name: ?string, occupied: bool} */
     private function zone(mixed $token): array
     {
         if (!is_string($token) || preg_match('/^[A-Za-z0-9]{32}$/', $token) !== 1) {
@@ -69,10 +76,10 @@ final class OccupancyService
      * The zone id stays on the server: the phone only needs what it shows.
      *
      * @param array<string, mixed> $zone
-     * @return array{name: mixed, floor: mixed, occupied: mixed}
+     * @return array{name: mixed, floor: mixed, floor_name: mixed, occupied: mixed}
      */
     private static function publicZone(array $zone): array
     {
-        return ['name' => $zone['name'], 'floor' => $zone['floor'], 'occupied' => $zone['occupied']];
+        return ['name' => $zone['name'], 'floor' => $zone['floor'], 'floor_name' => $zone['floor_name'], 'occupied' => $zone['occupied']];
     }
 }

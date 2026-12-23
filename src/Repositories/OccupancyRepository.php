@@ -13,10 +13,11 @@ class OccupancyRepository
     {
     }
 
-    /** @return array{id: int, name: string, floor: string, occupied: bool}|null the zone whose QR code holds this token */
+    /** @return array{id: int, name: string, floor: string, floor_name: ?string, occupied: bool}|null the zone whose QR code holds this token */
     public function findZoneByToken(string $token): ?array
     {
-        $stmt = $this->pdo->prepare('SELECT id, name, floor, occupied FROM zones WHERE qr_token = ?');
+        $stmt = $this->pdo->prepare('SELECT z.id, z.name, z.floor, z.occupied, f.label AS floor_name FROM zones z
+             LEFT JOIN units u ON u.id = z.unit_id LEFT JOIN floors f ON f.id = u.floor_id WHERE z.qr_token = ?');
         $stmt->execute([$token]);
         $row = $stmt->fetch();
         if ($row === false) {
@@ -26,8 +27,17 @@ class OccupancyRepository
             'id' => (int) $row['id'],
             'name' => (string) $row['name'],
             'floor' => (string) $row['floor'],
+            'floor_name' => $row['floor_name'] !== null ? (string) $row['floor_name'] : null,
             'occupied' => (int) $row['occupied'] === 1,
         ];
+    }
+
+    /** QR check-ins of one room in the last minute, real time. */
+    public function recentCheckIns(int $zoneId): int
+    {
+        $stmt = $this->pdo->prepare("SELECT COUNT(*) FROM occupancy_log WHERE zone_id = ? AND source = 'QR' AND created_at > NOW() - INTERVAL 1 MINUTE");
+        $stmt->execute([$zoneId]);
+        return (int) $stmt->fetchColumn();
     }
 
     /** The simulated clock, or null if sim_state has no row. */
