@@ -223,6 +223,7 @@ final class SimulationEngine
                 // later time would outlive the reset. The savings replays (no alerts) leave them alone.
                 $this->repo->endAfterHoursAlerts("$day 00:00:00");
                 $this->repo->clearOverridesAfter("$day 00:00:00");
+                $this->repo->restartSchedules("$day 00:00:00");
             }
             if ($scenarioId !== null) {
                 $s['scenario_id'] = $scenarioId;

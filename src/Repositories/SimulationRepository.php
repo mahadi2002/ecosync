@@ -302,6 +302,17 @@ class SimulationRepository
         $this->pdo->prepare('UPDATE devices SET override_until = NULL WHERE override_until > ?')->execute([$at]);
     }
 
+    /**
+     * The replay starts the schedules again at $at. Without this, every window that ended in the earlier replay counts
+     * as handled, or as switched by someone later, so its switch-off is skipped and the devices stay on.
+     * The log rows stay as history; they only lose their place in a day that is played again.
+     */
+    public function restartSchedules(string $at): void
+    {
+        $this->pdo->exec('UPDATE device_schedules SET handled_until = NULL');
+        $this->pdo->prepare('UPDATE device_state_log SET sim_time = NULL WHERE sim_time >= ?')->execute([$at]);
+    }
+
     public function endAfterHoursAlerts(string $at): void
     {
         $this->pdo->exec("UPDATE alerts SET action_status = 'RESOLVED' WHERE type = 'AFTER_HOURS' AND action_status = 'PENDING'");
