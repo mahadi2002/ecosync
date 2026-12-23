@@ -63,6 +63,7 @@ class SavingsRepository
             'occupancy_log' => ["sim_time <= ? AND NOT (source = 'SCENARIO' AND sim_time >= ?)", [$dayEnd, $dayStart]],
             'climate_readings' => null,
             'energy_readings' => null,
+            'device_energy_hours' => null,
         ];
         foreach ($rows as $table => $filter) {
             // Built under another name first: once the copy has the real name, the real table is out of reach.
@@ -80,7 +81,7 @@ class SavingsRepository
     public function endPrivateCopy(): void
     {
         $this->privateCopy = false;
-        $this->pdo->exec('DROP TEMPORARY TABLE IF EXISTS sim_state, devices, device_state_log, occupancy_log, climate_readings, energy_readings');
+        $this->pdo->exec('DROP TEMPORARY TABLE IF EXISTS sim_state, devices, device_state_log, occupancy_log, climate_readings, energy_readings, device_energy_hours');
     }
 
     /** Start of a replay: every device ON with no manual override, so both replays start the same. Only on the private copy. */

@@ -20,13 +20,13 @@ class WeeklyReportRepository
         $this->scope = $scope ?? SpaceScope::everything();
     }
 
-    /** @return array<string, float> "Y-m-d" => kWh, only for days that have readings (kWh = SUM(watts) / 60000) */
+    /** @return array<string, float> "Y-m-d" => kWh, only for days that have readings (from device_energy_hours, the readings per hour) */
     public function kwhByDay(string $from, string $to): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT DATE(r.sim_time) AS day, SUM(r.watts) / 60000 AS kwh
-             FROM energy_readings r JOIN devices d ON d.id = r.device_id JOIN zones z ON z.id = d.zone_id
-             WHERE r.sim_time BETWEEN ? AND ? AND ' . $this->scope->sql('z.site_id') . ' GROUP BY DATE(r.sim_time)'
+            'SELECT DATE(h.hour_start) AS day, SUM(h.watt_minutes) / 60000 AS kwh
+             FROM device_energy_hours h JOIN devices d ON d.id = h.device_id JOIN zones z ON z.id = d.zone_id
+             WHERE h.hour_start BETWEEN ? AND ? AND ' . $this->scope->sql('z.site_id') . ' GROUP BY DATE(h.hour_start)'
         );
         $stmt->execute([$from, $to]);
         $days = [];
@@ -45,9 +45,9 @@ class WeeklyReportRepository
     public function kwhByDevice(string $from, string $to): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT d.id, d.name, d.category, d.rated_watt, d.watt_source, d.sensor_seen_at, SUM(r.watts) / 60000 AS kwh
-             FROM energy_readings r JOIN devices d ON d.id = r.device_id JOIN zones z ON z.id = d.zone_id
-             WHERE r.sim_time BETWEEN ? AND ? AND ' . $this->scope->sql('z.site_id') . '
+            'SELECT d.id, d.name, d.category, d.rated_watt, d.watt_source, d.sensor_seen_at, SUM(h.watt_minutes) / 60000 AS kwh
+             FROM device_energy_hours h JOIN devices d ON d.id = h.device_id JOIN zones z ON z.id = d.zone_id
+             WHERE h.hour_start BETWEEN ? AND ? AND ' . $this->scope->sql('z.site_id') . '
              GROUP BY d.id, d.name, d.category, d.rated_watt, d.watt_source, d.sensor_seen_at
              ORDER BY kwh DESC, d.id ASC'
         );
