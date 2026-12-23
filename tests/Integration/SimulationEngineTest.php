@@ -295,4 +295,20 @@ final class SimulationEngineTest extends DatabaseTestCase
         self::assertSame($first, $play(), 'the second replay');
         self::assertGreaterThan(0, (int) $pdo->query("SELECT COUNT(*) FROM device_state_log WHERE device_id = $id AND source = 'SCHEDULE'")->fetchColumn(), 'the history stays');
     }
+
+    public function testAResetInsideAWindowStartsTheDayWithTheDeviceOff(): void
+    {
+        $pdo = $this->pdo();
+        $id = (int) $pdo->query("SELECT id FROM devices WHERE name = 'Projector-301'")->fetchColumn();
+        $pdo->exec("INSERT INTO device_schedules (device_id, days, on_at, off_at, enabled)
+                    VALUES ($id, 'MON,TUE,WED,THU,FRI,SAT,SUN', '01:00', '02:00', 1)
+                    ON DUPLICATE KEY UPDATE days = VALUES(days), on_at = VALUES(on_at), off_at = VALUES(off_at), enabled = 1, handled_until = NULL");
+        $pdo->exec("UPDATE devices SET state = 'ON' WHERE id = $id"); // on, as at 01:30
+
+        $engine = \App\Simulation\SimulationEngineFactory::create($pdo, false);
+        $engine->reset();
+        $engine->step(30);
+
+        self::assertSame(0, (int) $pdo->query("SELECT COUNT(*) FROM energy_readings WHERE device_id = $id AND watts > 0")->fetchColumn(), 'no energy before 01:00');
+    }
 }
