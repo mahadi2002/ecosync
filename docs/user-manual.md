@@ -8,8 +8,9 @@ are in [`user-manual/`](user-manual/).
 
 1. [Introduction](#1-introduction)
 2. [Install on Windows with XAMPP](#2-install-on-windows-with-xampp)
-3. [For the Super Admin](#3-for-the-super-admin)
-   (3.4 [Set up a place](#34-a-new-users-first-login-set-up-a-place))
+3. [Accounts, and running a place](#3-accounts-and-running-a-place)
+   (3.0 [The Account panel](#30-the-account-panel-super-admin-and-admin),
+   3.2a [Forgot your password](#32a-forgot-your-password-or-user-name), 3.4 [Set up a place](#34-a-new-users-first-login-set-up-a-place))
 4. [For everyone signed in](#4-for-everyone-signed-in)
    (4.4 [Device schedules](#44-device-schedules), 4.7 [After-hours alerts](#47-after-hours-alerts-keep-on-or-turn-off),
    4.8 [Rooftop solar](#48-rooftop-solar), 4.10 [The yearly summary](#410-the-yearly-summary))
@@ -115,7 +116,7 @@ to 72 characters, then click **Create account**.
 
 ![The sign-up form, with Create account boxed](user-manual/01-sign-up.png)
 
-They see "Account created. You can log in after a Super Admin approves it." Until then, login answers "Account not
+They see "Account created. You can sign in after a Super Admin approves it." Until then, login answers "Account not
 active".
 
 ![The message after signing up](user-manual/02-sign-up-done.png)
@@ -365,7 +366,7 @@ device, or a room filling up.
 
 ![Live activity](user-manual/24-activity-feed.png)
 
-### 4.2 Run the simulation (Super Admin)
+### 4.2 Run the simulation (the UIU account)
 
 On the lab laptop, EcoSync replays a recorded day. Its clock is at the top of the dashboard. Admins and operators see
 the clock but not the buttons.
@@ -722,7 +723,7 @@ leave, scan again and tap **The room is empty now**.
 |---|---|
 | **APIs: last known values** | Nothing to fix. The internet weather or carbon data could not be fetched, so EcoSync uses the latest saved values. It retries by itself. |
 | "Your form expired. Reload the page and try again" (403) | Reload the page (F5) and do it again. This happens after a long time on one page or after logging in on another tab. |
-| "Please log in" | Your session ended: you logged out, the password was changed, or an admin deactivated your account. Log in again. |
+| "Please sign in" | Your session ended: you signed out, the password was changed, or an admin deactivated your account. Sign in again. |
 | Forgot your password | Ask the Super Admin. On the server they run `php database/set_password.php <your email>`. |
 | "Too many login attempts. Try again in 15 minutes" | Wait 15 minutes, or ask the Super Admin to unblock it. |
 | "Pause the simulation before running the savings report" | Click **Pause** on the dashboard, then run the report again. |

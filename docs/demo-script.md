@@ -5,7 +5,9 @@ slides (SCRUM-87) cue the demo on slide 6. Total time: 5 minutes unless the inst
 Run it twice before the day, start to end, with a timer (SCRUM-46).
 
 Before you start, everything in the "15 minutes before" part of `docs/install-checklist.md` must be done.
-In short: database cleaned, Super Admin logged in on the dashboard, simulation clock parked at **08:15** and paused,
+The UIU account runs the building; the Super Admin only manages accounts and cannot open a dashboard (CR-002), so they
+need two separate browsers.
+In short: database cleaned, UIU account signed in on the dashboard, Super Admin signed in on the Account panel, simulation clock parked at **08:15** and paused,
 a private window open on the sign-up page, and the phone showing the Room 302 check-in page.
 
 Owners: Nushrat opens and closes and holds the phone, Mahadi does accounts and the rules, Rohana does zones,
@@ -19,19 +21,19 @@ Every number below was checked on a fresh `schema.sql` + `seed.sql` database wit
 
 | Where | What | Logged in as |
 |---|---|---|
-| Window 1, tab 1 | `dashboard.html` | Super Admin |
-| Window 1, tab 2 | `zones.html` | Super Admin |
-| Window 1, tab 3 | `users.html` | Super Admin |
-| Window 1, tab 4 | `rules.html` | Super Admin |
-| Window 1, tab 5 | `alerts.html` | Super Admin |
-| Window 1, tab 6 | `reports.html` | Super Admin |
-| Window 1, tab 7 | `weekly.html` | Super Admin |
+| Window 1, tab 1 | `dashboard.html` | UIU account |
+| Window 1, tab 2 | `zones.html` | UIU account |
+| Window 3 (a second browser, e.g. Edge) | `users.html` (Account panel) | Super Admin |
+| Window 1, tab 4 | `rules.html` | UIU account |
+| Window 1, tab 5 | `alerts.html` | UIU account |
+| Window 1, tab 6 | `reports.html` | UIU account |
+| Window 1, tab 7 | `weekly.html` | UIU account |
 | Window 1, tab 8 | `ecoboard.html` (the lobby screen, no login) | nobody |
 | Window 2 (private / incognito) | `signup.html` | nobody yet |
 | Phone | `checkin.html?token=...` for Room 302 | nobody (no login needed) |
 
-Demo login: `superadmin@ecosync.local` / `EcoSync@2026`.
-New Operator for the demo: `operator@ecosync.local` / `Operator@2026`.
+Local demo logins: `uiu@ecosync.local` and `superadmin@ecosync.local`, both `EcoSync@2026` (never on a live site).
+New visitor for the demo: `visitor@ecosync.local` / `Visitor@2026`.
 
 What the dashboard shows at the start (08:15, paused): badge "APIs: last known values" without internet,
 banner "Grid carbon is moderate (550 g CO2/kWh)" (the sample value), Active load **5 of 13 devices on** (the EV charger counts).
@@ -42,27 +44,27 @@ off at 04:00 while the clock was parked; the Live activity list shows those thre
 
 ## 0:00 to 0:15 Nushrat: what EcoSync is
 
-Say: "EcoSync manages the energy of one UIU floor: 4 rooms, 12 devices. It reads grid carbon and weather,
+Say: "EcoSync manages the energy of any building. This is our UIU pilot: 5 zones, 13 devices. It reads grid carbon and weather,
 runs rules that switch off what empty rooms do not need, and measures what that saves."
 
 Show: Window 1, tab 1 (dashboard). Point at the banner, the zone cards and the Live activity list. No clicks.
 
 ## 0:15 to 0:55 Mahadi: accounts and approval
 
-1. Window 2 (private), sign-up page. Full name `Demo Operator`, email `operator@ecosync.local`,
-   password `Operator@2026`, click **Create account**.
-   Audience sees: "Account created. You can log in after a Super Admin approves it."
-2. Click **Log in**, enter the same email and password, click **Log in**.
+1. Window 2 (private), sign-up page. Full name `Demo Visitor`, email `visitor@ecosync.local`,
+   password `Visitor@2026`, click **Create account**.
+   Audience sees: "Account created. You can sign in after a Super Admin approves it."
+2. Choose **Sign in** on the same card, enter the same email and password, click **Sign in**.
    Audience sees: "Account not active". Say: "New accounts wait for the Super Admin."
-3. Window 1, tab 3 (Users). Press F5 so the new row shows. Click **Approve** on Demo Operator.
-   Audience sees "Demo Operator was approved."
-4. Window 2: click **Log in** again. A new account opens the set-up wizard first: click
-   **Skip for now**. It opens the dashboard with the role badge **Admin/Operator** and no Users link.
+3. Window 3 (Account panel). Press F5 so the new row shows. Click **Approve** on Demo Visitor.
+   Audience sees "Demo Visitor was approved." Say: "The Super Admin manages accounts and sees nobody's rooms."
+4. Window 2: click **Sign in** again. A new account opens the set-up wizard first: click
+   **Skip for now**. It opens an empty dashboard with the role badge **User**: a visitor sees only their own places.
 
 Fallbacks:
-- "This email is already registered": the cleanup was skipped. Use `operator2@ecosync.local` and carry on.
+- "This email is already registered": the cleanup was skipped. Use `visitor2@ecosync.local` and carry on.
 - "Too many login attempts. Try again in N minutes": in phpMyAdmin run `DELETE FROM login_attempts;`.
-  Keep window 1 logged in from the start so this never blocks the demo.
+  Keep windows 1 and 3 signed in from the start so this never blocks the demo.
 
 ## 0:55 to 1:30 Rohana: zones and devices
 
@@ -85,12 +87,13 @@ Window 1, tab 1 (Dashboard). Press F5 once so Room 303 shows.
 1. **Manual switch** (15 s). In Room 302, turn **AC-302** on.
    Audience sees "AC-302 switched ON. Rules leave it alone until 09:15." Active load becomes
    **13.35 kW, 6 of 14 devices on** (14 because AC-303 was just added; the idle EV charger counts at its rated 7 kW).
-2. **Safety** (15 s). Go to window 2 (the Operator), press F5. Turn **Server Rack** (Lab 4) off.
-   Audience sees "Safety-critical devices can only be switched off by the Super Admin" and the switch flips back on.
-   Say: "The rules cannot switch it off either; if one tries, the Alerts page gets a critical alert."
-3. **Simulation** (40 s). Back to window 1. The panel shows `08:15:00 Paused`.
+2. **Safety** (15 s). Point at **Server Rack** (Lab 4) and its **Safety-critical** label. Do not click its switch: the
+   owner may switch it off by hand, so it would really go off.
+   Say: "No rule, schedule or after-hours timer can switch this off; if a rule tries, the Alerts page gets a critical
+   alert. Only the owner can, by hand."
+3. **Simulation** (40 s). The panel shows `08:15:00 Paused`.
    - Click **Step 15 min**. Clock shows 08:30. Room 301 and Lab 4 change to **Occupied**,
-     and the panel says "Last scenario event: 08:30 AC-Lab4 drew 1900 W". Say: "This is the UIU weekday scenario file."
+     and the panel says "Last scenario event: 08:30 Lab 4 drew 550 W". Say: "This is the UIU weekday scenario file."
      Live activity shows rule 5, "Lights on when a zone fills", switching Lights-301 and Lights-Lab4 back on at 08:30.
      Say: "Rule 3 switched them off at 04:00; people are back, so they come back on. A light someone switched off by hand stays off."
    - Click **60x**, then **Play**. One real second is one simulated minute.
@@ -118,22 +121,22 @@ Fallbacks:
    the AC setpoint at high carbon, lights off in empty zones, start delayed loads at high solar, keep peak grid use under the limit.
    Optional (10 s): click **Add rule** and change "When" to show the preview sentence update, then **Cancel**.
    Point back at the dashboard's Live activity: "Lights off in empty zones" switched three lights off at 04:00.
-2. **Alerts** (Rohana, 20 s). Window 1, tab 5, press F5. **14 unread**: for example "AC-302 is ON but Room 302 is
+2. **Alerts** (Rohana, 20 s). Window 1, tab 5, press F5. About **15 unread**: for example "AC-302 is ON but Room 302 is
    empty", "AC-302 is ON outside working hours (08:30)", and without internet two warnings
    "The CARBON / WEATHER API is not responding; showing the last good data". Click **Mark all read**.
 3. **Savings** (Masud, 30 s). Window 1, tab 6. Click **Run savings comparison**.
    Audience sees "Saved 30.95 kWh in this run." and **30.95 kWh, about 20.32 kg CO2, BDT 247.60**
    (the recorded day without the demo's check-in gives 30.99 kWh).
    Say: "We replay the same day twice, rules off and rules on. CO2 is counted at the grid carbon of each hour, so the evening pause counts at 680 grams; money is 8 taka per kWh."
-   Scroll to **Saving per rule**: "Pause EV chargers at high carbon" **20.400 kWh**, "Lights off in empty zones"
-   **8.360 kWh** and "Raise AC setpoint at high carbon" **2.191 kWh**. The comfort rules (5 to 7) show 0: what they give
+   Scroll to **Saving per rule**: "Pause EV chargers at high carbon" **20.40 kWh**, "Lights off in empty zones"
+   **8.36 kWh** and "Raise AC setpoint at high carbon" **2.19 kWh**. The comfort rules (5 to 7) show 0: what they give
    back is already netted into the saving rule they undo. Say: "The charger restarts at 20:00 when the grid is cleaner."
    Say: "Each device's saving goes to the rule that changed it, so we know which rule pays off."
-   Back on the dashboard (F5), the Carbon saved card shows **17.02 kg CO2**.
+   Back on the dashboard (F5), the Carbon saved card shows **20.32 kg CO2**.
 4. **What-if planner** (Masud, 30 s, SCRUM-84). Window 1, **Planner** in the menu. Untick "Pause EV chargers at high
    carbon" and click **Compare** (about 2 seconds). Audience sees about **10.6 kWh** saved and
    "Compared with the rules that are on now: **−20.40 kWh**". Say: "Before turning a rule on or off, the facility
-   manager sees what it is worth on that kind of day. Nothing changes until the Super Admin clicks Turn these rules on."
+   manager sees what it is worth on that kind of day. Nothing changes until the building operator clicks Turn these rules on."
    Do not click it in the demo.
 
 Fallback: "409" or "while the simulation plays": the clock is running. Click **Pause** on the dashboard first.
@@ -141,7 +144,7 @@ Fallback: "409" or "while the simulation plays": the clock is running. Click **P
 ## 4:10 to 4:40 Masud: weekly report and the lobby screen
 
 1. **Weekly report** (10 s). Window 1, tab 7, press F5. A one-page report for the simulated week with the energy,
-   CO2 and cost, and the line "Latest savings comparison ... saved 30.95 kWh, 17.02 kg CO2 and BDT 247.60".
+   CO2 and cost, and the line "Latest savings comparison ... saved 30.95 kWh, 20.32 kg CO2 and BDT 247.60".
    Point at **Print or save as PDF**: "The facility manager prints this every Monday."
 2. **Eco Board** (20 s). Back on tab 1 (dashboard), click **Step 15 min** twice: the clock shows **09:31**.
    Window 1, tab 8 (Eco Board), press F5. **Greenest rooms today**: **1. Room 301**, **2. Lab 4**.
@@ -150,10 +153,10 @@ Fallback: "409" or "while the simulation plays": the clock is running. Click **P
 
 Fallback: "Not enough data yet today" on the Eco Board: the clock is before 09:30. Step once more and press F5.
 
-## 4:40 to 5:00 Nushrat: the Operator's view and questions
+## 4:40 to 5:00 Nushrat: the visitor's view and questions
 
-Window 2 (Operator): open Reports and Rules. No **Run savings comparison** button, no **Add rule** button,
-no Users link. Say: "Operators watch and switch devices; only the Super Admin changes rules and accounts."
+Window 2 (the visitor): open the Dashboard and the menu. No UIU rooms, and no way to play the clock. Say: "Each account sees only its own places. The UIU account runs the UIU building, and the Super
+Admin manages accounts."
 Take questions.
 
 ---
@@ -201,7 +204,7 @@ not a fallback for this laptop.
 
 ## After each rehearsal
 
-Run the cleanup SQL from `docs/install-checklist.md` (removes the demo Operator, Room 303 and QR check-ins,
+Run the cleanup SQL from `docs/install-checklist.md` (removes the demo visitor, Room 303 and QR check-ins,
 puts the devices back to their seed state), then park the clock at 08:15 again.
 The savings run and the alerts stay; that is fine, a new savings run gives the same numbers.
 
@@ -217,5 +220,6 @@ node tests/rehearsal/dry-run.mjs http://127.0.0.1:8090/ --offline
 ```
 
 `--offline` blocks every request to other hosts, like a room with no internet. It prints the time of each step
-and PASS, or the list of problems. A run takes about 37 seconds, 30 of them the simulation at 60x.
+and PASS, or the list of problems. A run takes about 37 seconds on Linux, 30 of them the simulation at 60x; PHP's built-in
+server on Windows is slower (a few minutes).
 It does not replace one rehearsal by people: it cannot check the phone, the projector or the talking.

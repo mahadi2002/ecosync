@@ -26,6 +26,10 @@ One case or more for every requirement in [final-report.md §2](../final-report.
   Pass/Fail and a screenshot `docs/testing/screenshots/tc-XX.png`.
 - The API-checked cases still have UI steps. When you do the UI pass, follow the UI steps, add the screenshot to
   Evidence, and change Actual only if the page shows something different from the API.
+- **Roles changed on 22 December 2026 (CR-002).** Where a case not yet run says "Super Admin" for a building page
+  (rooms, devices, dashboard, rules, clock, reports), sign in as the UIU account (`uiu@ecosync.local`): the Super Admin
+  now manages accounts only. The after-hours banner (TC-72) is one line with **Review**, and the Solar panel (TC-77)
+  became the **Energy flow** card. The results recorded before that date were true for the roles of that day.
 - Logins: `docs/demo-script.md`. Super Admin `superadmin@ecosync.local` / `EcoSync@2026`. Operator: sign one up
   in TC-01 (`operator@ecosync.local` / `Operator@2026`) and approve it in TC-06.
 - Run the cases in order on a fresh install. Some cases change the data the next one sees (for example a QR

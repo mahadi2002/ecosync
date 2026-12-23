@@ -11,6 +11,7 @@ open the file when asked "show me". The owner column says who answers first.
 | 13-16 | Dashboard, simulation, reports | Masud |
 | 17-20 | Testing and quality | Nushrat (with Mahadi) |
 | 21-24 | Process and teamwork | everyone |
+| 25-26 | Roles and privacy | Mahadi |
 
 ## Architecture and choices
 
@@ -51,13 +52,15 @@ and the session id is regenerated at login (`src/Http/Session.php`).
 **8. How are passwords and logins protected?**
 `password_hash` (bcrypt) and `password_verify`. A missing user is checked against a dummy hash, so the answer time
 does not reveal which emails exist. After 5 failed logins per email or 30 per IP in 15 minutes, logins are refused
-(`src/Services/LoginThrottle.php`). New accounts wait for the Super Admin's approval.
+(`src/Services/LoginThrottle.php`). New accounts wait for approval by the Super Admin or an
+Admin. A forgotten password is reset by a one-time email link; the database keeps only the link's SHA-256
+(`src/Services/AccountService.php`, CR-006).
 
 ## Rules, safety and devices
 
 **9. Why can't a rule switch off the Server Rack? Where is that enforced?**
 The Server Rack is seeded with `safety_critical = 1`. `DeviceStateMachine::refusal()` refuses any change away from ON
-for a safety-critical device unless the source is MANUAL, and a manual switch-off needs the Super Admin. Every device
+for a safety-critical device unless the source is MANUAL, and a manual switch-off needs the owner of the place. Every device
 change goes through this one gate, so no rule can bypass it. A refused rule action is logged as `BLOCKED_SAFETY` and raises a critical `SAFETY_BLOCKED` alert.
 
 **10. What happens when two rules want different things for the same device?**
@@ -106,8 +109,8 @@ Every line ran in at least one test. It does not prove the tests check the right
 of inputs was tried. That is why the tests assert outcomes, and why we also run manual cases and a user trial.
 
 **19. What is checked on every pull request?**
-PHPUnit (1,456 tests, 8,557 assertions, 10 skipped; CI run 50969941080 on c55d2f9, 22 Dec) on PHP 8.1 and 8.2 against MariaDB, PHPStan level 6, and a coverage gate that fails below 85%
-(89.95% in that run). The showcase site is also built and smoke-tested. The live app on cPanel hosting is deployed
+PHPUnit (1,541 tests, 9,192 assertions, 10 skipped; CI run 51137950193 on be6e808, 23 Dec) on PHP 8.1 and 8.2 against MariaDB, PHPStan level 6, and a coverage gate that fails below 85%
+(90.73% in that run). The showcase site is also built and smoke-tested. The live app on cPanel hosting is deployed
 by hand: a zip built from a commit is uploaded after CI passes and the owner agrees (`docs/deploy-cpanel.md`).
 
 **20. How did you test with real users?**
@@ -133,5 +136,18 @@ expired at the wrong time in a fast-forwarded demo. It was found in review, repr
 using the simulation clock everywhere time matters.
 
 **24. What would you do next?**
-The what-if planner (try a set of rules on a kind of day before turning them on), a "best time to run" suggestion
-from the solar forecast, comfort and anomaly rules, and real devices over MQTT.
+Real sensors and plugs in a real room, then shared Spaces: an owner invites others with a code or QR and decides what
+each may do (CR-004). The planner, "best time to run", comfort and anomaly rules are already built.
+
+## Roles and privacy
+
+**25. Why can't the Super Admin see the building?**
+Managing accounts and reading someone's home are different jobs. The Super Admin and Admins approve accounts and answer
+reported problems; every Space belongs to one User, and every query is limited to that User's places
+(`src/Services/SpaceScope.php`). An account manager gets 403 from the dashboard API. The UIU building is run by the
+UIU account, an ordinary User that owns that Space (CR-002).
+
+**26. Is the UIU building on the dashboard real data?**
+Room numbers and class times come from UIU's public routines and offices list; what is on the ground floor and in each
+room comes from the team. The wattages are typical values and the day is simulated. The published saving uses only the
+pilot's five zones and thirteen devices (`docs/uiu-building.md`).

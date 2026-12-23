@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/mahadi2002/ecosync/actions/workflows/ci.yml/badge.svg)](https://github.com/mahadi2002/ecosync/actions/workflows/ci.yml)
 
-EcoSync is an energy-management platform for any building, office, home or society. You sign up, map your place as floors, units and rooms, add its appliances from a list with label watts, and connect sensors and smart plugs. EcoSync then switches off what empty rooms don't need, moves heavy loads to cleaner or sunnier hours, and reports energy, CO2 and cost by day, week and month. Its first pilot is one UIU campus floor, and the seed data, scenarios and demo are that floor. A separate view for each tenant, an always-on server and our own hardware come after the course.
+EcoSync is an energy-management platform for any building, office, home or society. You sign up, map your place as floors, units and rooms, add its appliances from a list with label watts, and connect sensors and smart plugs. EcoSync then switches off what empty rooms don't need, moves heavy loads to cleaner or sunnier hours, and reports energy, CO2 and cost by day, week and month. Its first pilot is one UIU campus floor, and the seed data, scenarios and demo are that floor; the live site also holds the whole UIU building ([docs/uiu-building.md](docs/uiu-building.md)). Each account sees only its own places. The app is live at https://ecosync.mahadihasantanmay.com. Sharing a place with others and our own hardware come after the course.
 CSE 3422 Software Engineering Lab, UIU, Fall 2026, Section H.
 
 Team: Mahadi Hasan Tanmay (team lead and project architect; frontend and backend, with input on most of the work), Rohana Akter Nisha (backend), Masud Sarrowar (frontend and backend), Nushrat Shormi (testing and documentation).
@@ -44,8 +44,9 @@ Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS +
 Re-running `schema.sql` drops and recreates all tables, so it also wipes the data. Run `seed.sql` again after it.
 
 **Already have the database?** After a pull, import the new files in `database/migrations/` instead. They keep your data. Login needs `001_login_attempts.sql`, live weather and carbon need `002_external_cache_attempts.sql`, the Sprint 3 tables (rules, alerts, simulation) need `003_sprint3_tables.sql`, the savings split per rule needs `004_savings_by_rule.sql`, real devices over MQTT (SCRUM-93) need `005_device_driver.sql`, the exam-week and holiday scenarios (SCRUM-82) need `009_scenario_days.sql`, sites, floors and units above rooms (SCRUM-110) need `012_sites_floors_units.sql`, which puts every existing room under the site "UIU campus", the household appliance categories and amps entry (SCRUM-111) need `013_appliance_categories.sql`, device schedules (SCRUM-121) need `014_device_schedules.sql`, after-hours alerts that can be answered (SCRUM-122) need `015_after_hours.sql`, room temperature, CO2 and PM2.5 with comfort rules (SCRUM-123) need `016_room_climate.sql`, "something else" places in the set-up wizard (SCRUM-120) need `017_site_type_other.sql`, rooftop solar and the yearly report (SCRUM-124) need `018_site_solar.sql`, solar first, battery, grid export and the peak limit (CR-003) need `019_solar_grid.sql`, outdoor air quality on the Eco Board needs `020_external_cache_air.sql`, account roles (User, Admin, Super Admin) need
-`021_account_roles.sql`, reported problems need `022_problem_reports.sql` and the account audit trail needs
-`023_account_events.sql`. Import them in number order. After 021, make your UIU account the owner of the UIU campus
+`021_account_roles.sql`, reported problems need `022_problem_reports.sql`, the account audit trail needs
+`023_account_events.sql`, buildings with hundreds of rooms need `024_building_scale.sql`, changing a place's plan (CR-005)
+needs `025_place_plan.sql`, and user names, confirmed emails and password reset (CR-006) need `026_account_recovery.sql`. Import them in number order. After 021, make your UIU account the owner of the UIU campus
 Space with `php bin/assign-space-owner.php <email>` (see "Roles" below).
 
 ### Demo login

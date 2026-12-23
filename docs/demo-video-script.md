@@ -4,7 +4,8 @@ A screen recording of the demo, at most 5 minutes, to play if the live demo fail
 showcase site. It follows the live path in [demo-script.md](demo-script.md), told as a platform: any building,
 office, home or society can use EcoSync, and the UIU campus floor is the first pilot.
 
-Every button, page and message below was checked against `main` on 20 December 2026. Numbers are the ones the
+Updated on 23 December 2026 for the account roles (CR-002): the **UIU account** runs the building, the **Super Admin**
+only approves accounts, and a visitor sees only their own place. Numbers are the ones the
 demo script checked on a fresh database with no internet; record the same way so they match.
 
 ## What is in, and what is left out
@@ -12,10 +13,9 @@ demo script checked on a fresh database with no internet; record the same way so
 - **In:** sign-up and approval, the set-up wizard, switching a device, a device schedule, the UIU pilot day
   (simulation, safety, QR check-in), the rules, an after-hours alert, the savings comparison, the monthly and yearly
   summaries and the Eco Board. All of these work on `main` today.
-- **Left out:** room temperature, CO2 and air-quality sensors with comfort rules (SCRUM-123). That ticket is not
-  merged, so no shot depends on it. If it merges before recording, add it only by taking seconds from the longest
-  segment, and keep the total at 5:00 or less.
-- **Not claimed:** a real smart plug, a separate view for each tenant and an always-on server. They come after the
+- **Left out:** the solar and battery flow, comfort limits, place plans, problem reports and password reset. They work,
+  but there is no time for them in 5 minutes.
+- **Not claimed:** a real smart plug, and sharing a Space with other people. They come after the
   course (report §1.3). Also see "Things not to claim" in the demo script.
 
 ## Recording setup
@@ -27,8 +27,8 @@ demo script checked on a fresh database with no internet; record the same way so
 - **Fresh database:** re-import `database/schema.sql` and `database/seed.sql`, then do the "15 minutes before" part
   of `docs/install-checklist.md` (clock parked at **08:15**, paused). With no internet the numbers match the demo
   script; with internet only the API badge and the weather card differ.
-- **Accounts:** the Super Admin from the demo script, and a made-up Operator, `Demo Operator` /
-  `operator@ecosync.local` / `Operator@2026`. No real names or emails on screen.
+- **Accounts:** the UIU account and the Super Admin from the demo script, each in its own browser (Chrome and Edge),
+  and a made-up visitor in a private window, `Demo Visitor` / `visitor@ecosync.local` / `Visitor@2026`. No real names or emails on screen.
 - **Recorder:** OBS Studio (display capture, 1920 x 1080, 30 fps) or the Windows Game Bar (Win+G, then
   Win+Alt+R to start and stop). Record each segment as its own clip; it is easier to redo one.
 - **Voice:** each speaker records their own lines with a headset or phone in a quiet room, read from this script.
@@ -76,34 +76,34 @@ Total: **4:45**, which leaves 15 seconds for cuts.
 
 ### 2. The problem and the platform (0:10 to 0:25), Nushrat
 
-**On screen:** the Super Admin's Dashboard at 08:15, still. No clicks.
+**On screen:** the UIU account's Dashboard at 08:15, still. No clicks.
 
 **Say:** "ACs, lights and fans stay on in empty rooms, and every wasted unit costs money and CO2. EcoSync works for
 any building, office, home or society. Our first pilot is one UIU campus floor."
 
 ### 3. Sign up, approval and the set-up wizard (0:25 to 1:15), Mahadi
 
-**Setup:** a private window on `signup.html`; the Super Admin on the **Users** page in the main window.
+**Setup:** a private window on `signup.html`; the Super Admin on the **Account panel** in the second browser.
 
 **Shots:**
-1. Private window: Full name `Demo Operator`, email `operator@ecosync.local`, password `Operator@2026`,
-   **Create account**. The page says "Account created. You can log in after a Super Admin approves it."
-2. Main window: F5, **Approve** on Demo Operator. "Demo Operator was approved."
-3. Private window: **Log in** with the same email and password. The **Set up a place** page opens.
+1. Private window: Full name `Demo Visitor`, email `visitor@ecosync.local`, password `Visitor@2026`,
+   **Create account**. The page says "Account created. You can sign in after a Super Admin approves it."
+2. Super Admin's browser: F5, **Approve** on Demo Visitor. "Demo Visitor was approved."
+3. Private window: **Sign in** on the same card, with the same email and password. The **Set up a place** page opens.
 4. **Home**, then **One room**, **Next**. Name `My bedroom`, **Next**.
 5. Appliances: type `fan` in **Find an appliance** and pick **Ceiling fan**. **Add an appliance to My bedroom**,
    type `LED` and pick **LED bulb**. Set **Hours a day** (8 for the fan). Each row shows its kWh a day.
 6. **Next** to the Summary: kWh a day, kWh a month and the monthly bill. **Save my place**. "Your place is saved".
    **Finish**.
 
-**Say:** "Anyone can sign up, and the Super Admin approves the account. On the first login, EcoSync opens the set-up
+**Say:** "Anyone can sign up, and the Super Admin approves the account. On the first sign-in, EcoSync opens the set-up
 wizard. I pick a home, just one room, and add a ceiling fan and an LED bulb from a list of 93 appliances. I type fan
 and the list narrows to fans. The watts start at the typical value, or I type them from the label. Before saving, I
 see the estimate for a day, a month and the bill."
 
 ### 4. Your own devices: switch and schedule (1:15 to 1:40), Rohana
 
-**Setup:** the Demo Operator's Dashboard, scrolled to **My bedroom**.
+**Setup:** the Demo Visitor's Dashboard. It shows only **My bedroom**.
 
 **Shots:**
 1. Turn the **Ceiling fan** switch on. "Ceiling fan switched ON. Rules leave it alone until 09:15."
@@ -115,46 +115,44 @@ turns the bulb on at dusk and off at eleven, every day. Dusk is worked out for D
 
 ### 5. The UIU pilot: simulation, safety, QR check-in (1:40 to 2:30), Masud
 
-**Setup:** the Super Admin's Dashboard, clock **08:15:00 Paused**; the phone on Room 302's check-in page; the
-Demo Operator's window open behind.
+**Setup:** the UIU account's Dashboard, clock **08:15:00 Paused**; the phone on Room 302's check-in page.
 
 **Shots:**
 1. Click **Step 15 min**. Clock 08:30. Room 301 and Lab 4 turn **Occupied**. Live activity: "Lights on when a zone
    fills" switches Lights-301 and Lights-Lab4 back on.
-2. Demo Operator's window, F5: turn **Server Rack** (Lab 4) off. "Safety-critical devices can only be switched off
-   by the Super Admin", and the switch flips back.
-3. Super Admin: **60x**, **Play**. Cut the wait. At 09:00 the Faculty Office turns Occupied.
+2. Point the cursor at **Server Rack** (Lab 4) and its **Safety-critical** label. Do not click its switch: the owner
+   may switch it off by hand, so it would really go off.
+3. **60x**, **Play**. Cut the wait. At 09:00 the Faculty Office turns Occupied.
 4. Phone: "Room 302, Now: Empty". Tap **I am using this room**. "Thank you. The room is marked as in use." The
    Room 302 card turns **Occupied**.
 5. **Pause**.
 
 **Say:** "The pilot replays a UIU weekday from a scenario file. When people arrive, a rule turns the lights back on.
-Safety-critical devices, like the server rack, can't be switched off by an operator, and no rule can switch them off
-either. Students check in by scanning the room's QR code, with no login, and the room shows as in use."
+No rule, schedule or timer can switch off a safety-critical device like the server rack. Only its owner can, by hand. Students check in by scanning the room's QR code, with no login, and the room shows as in use."
 
 ### 6. Rules as sentences (2:30 to 2:50), Mahadi
 
-**Setup:** the Super Admin on **Rules**.
+**Setup:** the UIU account on **Rules**.
 
 **Shots:** scroll the ten rules. Point the cursor at "When a zone is empty for at least 30 minutes, then switch
 the lights off." Optional: **Add rule**, change the condition after **When** to show the sentence change, then
 **Cancel**.
 
 **Say:** "Each rule reads as one sentence. Ten rules come with EcoSync: four that save energy when the grid is
-dirty, rooms are empty or the sun is strong, four that give comfort back, and two that manage solar and the grid. Only the Super Admin can change them."
+dirty, rooms are empty or the sun is strong, four that give comfort back, and two that manage solar and the grid. Only the building's operator can change them."
 
 ### 7. After-hours alert: Keep on or Turn off (2:50 to 3:20), Rohana
 
-**Setup:** in the Super Admin's window, click **Reset** (OK), then park the clock at 18:00 with the checklist's
+**Setup:** in the UIU account's window, click **Reset** (OK), then park the clock at 18:00 with the checklist's
 console line, changed to `[240, 240, 240, 240, 120]`. QR check-ins survive a Reset, so the savings in segment 8 stay
-the same. In the Demo Operator's window, turn the Ceiling fan on (a Reset can put it back off). In the Super Admin's
-window, click **Step 15 min** once: 18:15. In the Demo Operator's window, wait for the banner (it checks every
+the same. In the Demo Visitor's window, turn the Ceiling fan on (a Reset can put it back off). In the UIU account's
+window, click **Step 15 min** once: 18:15. In the Demo Visitor's window, wait for the banner (it checks every
 minute). The LED bulb gets no alert: its schedule keeps it on.
 
 **Shots:**
-1. The banner at the top: "N devices are still on after working hours". **Show them**.
+1. The slim line at the top: "1 device still on after working hours". Click **Review**.
 2. On the Ceiling fan's line, type 21:00 in **Keep on until**, click **Keep on**. The line leaves the list.
-3. **Alerts** page: the fan's alert says "Kept on until ... by Demo Operator".
+3. **Alerts** page: the fan's alert says "Kept on until ... by Demo Visitor".
 
 **Say:** "After working hours, EcoSync asks about every device that is still on. One click answers: turn it off, or
 keep it on until a time. Nothing is switched off on its own unless the owner ticks that device. Each place has its
@@ -162,7 +160,7 @@ own working hours."
 
 ### 8. Savings comparison, per rule (3:20 to 3:55), Masud
 
-**Setup:** the clock paused (the report refuses while it runs). The Super Admin on **Reports**.
+**Setup:** the clock paused (the report refuses while it runs). The UIU account on **Reports**.
 
 **Shots:**
 1. **Run savings comparison**. "Saved 30.95 kWh in this run." The three cards: energy, CO2 and cost saved.
@@ -174,7 +172,7 @@ saving goes to the rule that made it, so we know which rule pays off."
 
 ### 9. Monthly and yearly summary (3:55 to 4:20), Masud
 
-**Setup:** the Super Admin on Reports.
+**Setup:** the UIU account on Reports.
 
 **Shots:**
 1. The **Monthly summary** link: **Energy used**, **CO2 emitted** and **Electricity cost**, a row for each week and
