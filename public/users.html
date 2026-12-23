@@ -14,6 +14,8 @@
   <script src="assets/js/api.js" defer></script>
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
+  <script src="assets/js/format.js" defer></script>
+  <script src="assets/js/fields.js" defer></script>
   <script src="assets/js/users.js" defer></script>
 </head>
 <body>
@@ -79,8 +81,18 @@
       <article class="kpi"><h2>Open reports</h2><p class="value" id="total-reports">-</p></article>
     </section>
 
+    <!-- D-34: the reports can be long, so every list is one press away. -->
+    <nav class="jump-links" aria-label="On this page">
+      <a href="#reports-title">Reported problems</a>
+      <a href="#pending-title">Pending approvals</a>
+      <a href="#accounts-title">All accounts</a>
+      <a href="#admins-title" id="admins-jump" hidden>Admins</a>
+      <a href="#news-title">Announcements</a>
+      <a href="#events-title">Recent actions</a>
+    </nav>
+
     <section class="panel" aria-labelledby="reports-title">
-      <h2 id="reports-title">Reported problems <span class="badge count" id="reports-count" hidden></span></h2>
+      <h2 id="reports-title" tabindex="-1">Reported problems <span class="badge count" id="reports-count" hidden></span></h2>
       <label for="report-filter">Show</label>
       <select id="report-filter">
         <option value="ALL">All, open first</option>
@@ -93,7 +105,7 @@
     </section>
 
     <section class="panel" aria-labelledby="pending-title">
-      <h2 id="pending-title">Pending approvals <span class="badge count" id="pending-count" hidden></span></h2>
+      <h2 id="pending-title" tabindex="-1">Pending approvals <span class="badge count" id="pending-count" hidden></span></h2>
       <p class="muted" id="pending-empty" hidden>No accounts are waiting for approval.</p>
       <div class="table-wrap" id="pending-table" tabindex="0" role="region" aria-label="Pending accounts table" hidden>
         <table class="accounts">
@@ -103,38 +115,8 @@
       </div>
     </section>
 
-    <section class="panel" id="admins-section" aria-labelledby="admins-title" hidden>
-      <h2 id="admins-title">Admins</h2>
-      <p class="muted">An Admin approves User accounts and handles their reported problems. To add one, the person signs up first; then enter the email of their active account. Removing an Admin makes them a User again.</p>
-      <form class="card-form" id="add-admin" novalidate>
-        <label for="admin-email">Email of an active User account</label>
-        <input type="email" id="admin-email" name="email" autocomplete="off" maxlength="190" required>
-        <div class="row-actions"><button type="submit">Add admin</button></div>
-      </form>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Admins table">
-        <table class="accounts">
-          <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Status</th><th scope="col">Since</th><th scope="col">Action</th></tr></thead>
-          <tbody id="admin-rows"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="panel" aria-labelledby="news-title">
-      <h2 id="news-title">Announcements</h2>
-      <p class="muted">Every User sees these in the bell at the top of their pages until the last day. Do not write private things here.</p>
-      <form class="card-form" id="news-form" novalidate>
-        <label for="news-message">Message</label>
-        <textarea id="news-message" maxlength="300" rows="3" required></textarea>
-        <label for="news-days">Show it for</label>
-        <select id="news-days"><option value="1">1 day</option><option value="3" selected>3 days</option><option value="7">7 days</option><option value="30">30 days</option></select>
-        <div class="row-actions"><button type="submit">Send to all users</button></div>
-      </form>
-      <p class="muted" id="news-empty" hidden>No announcement is showing now.</p>
-      <div id="news-list"></div>
-    </section>
-
     <section class="panel" aria-labelledby="accounts-title">
-      <h2 id="accounts-title">All accounts</h2>
+      <h2 id="accounts-title" tabindex="-1">All accounts</h2>
       <label for="account-search">Search by name or email</label>
       <input type="search" id="account-search" autocomplete="off" maxlength="100">
       <div class="account-filters">
@@ -155,8 +137,38 @@
       </div>
     </section>
 
+    <section class="panel" id="admins-section" aria-labelledby="admins-title" hidden>
+      <h2 id="admins-title" tabindex="-1">Admins</h2>
+      <p class="muted">An Admin approves User accounts and handles their reported problems. To add one, the person signs up first; then enter the email of their active account. Removing an Admin makes them a User again.</p>
+      <form class="card-form" id="add-admin" novalidate>
+        <label for="admin-email">Email of an active User account</label>
+        <input type="email" id="admin-email" name="email" autocomplete="off" maxlength="190" required>
+        <div class="row-actions"><button type="submit">Add admin</button></div>
+      </form>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Admins table">
+        <table class="accounts">
+          <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Status</th><th scope="col">Since</th><th scope="col">Action</th></tr></thead>
+          <tbody id="admin-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="news-title">
+      <h2 id="news-title" tabindex="-1">Announcements</h2>
+      <p class="muted">Every User sees these in the bell at the top of their pages until the last day. Do not write private things here.</p>
+      <form class="card-form" id="news-form" novalidate>
+        <label for="news-message">Message</label>
+        <textarea id="news-message" maxlength="300" rows="3" required></textarea>
+        <label for="news-days">Show it for</label>
+        <select id="news-days"><option value="1">1 day</option><option value="3" selected>3 days</option><option value="7">7 days</option><option value="30">30 days</option></select>
+        <div class="row-actions"><button type="submit">Send to all users</button></div>
+      </form>
+      <p class="muted" id="news-empty" hidden>No announcement is showing now.</p>
+      <div id="news-list"></div>
+    </section>
+
     <section class="panel" aria-labelledby="events-title">
-      <h2 id="events-title">Recent account actions</h2>
+      <h2 id="events-title" tabindex="-1">Recent account actions</h2>
       <p class="muted" id="events-note"></p>
       <ul class="feed-list" id="event-list"></ul>
     </section>
