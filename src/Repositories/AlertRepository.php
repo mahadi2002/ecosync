@@ -100,22 +100,27 @@ class AlertRepository
     }
 
     /**
-     * When each device last got a LONG_RUNTIME or EMPTY_ZONE alert in the day before $simTime, read or not. An alert
-     * from before a reset of the simulated day does not count: after it came one with a later time than now.
+     * When each device last got a LONG_RUNTIME alert in the day before $simTime, or an EMPTY_ZONE alert since its room
+     * was last used; read or not. An alert from before a reset of the simulated day does not count: after it came one
+     * with a later time than now.
      *
      * @return array<string, array<int, string>> type => device id => simulated time
      */
-    public function toldInTheLastDay(string $simTime): array
+    public function lastTold(string $simTime): array
     {
         $stmt = $this->pdo->prepare(
-            "SELECT type, device_id, MAX(sim_time) AS at FROM alerts
+            "SELECT t.type, t.device_id, t.at FROM (
+             SELECT type, device_id, MAX(sim_time) AS at FROM alerts
              WHERE type IN ('LONG_RUNTIME', 'EMPTY_ZONE') AND device_id IS NOT NULL
-               AND sim_time <= ? AND sim_time > ? - INTERVAL 1 DAY
+               AND sim_time <= ? AND (type = 'EMPTY_ZONE' OR sim_time > ? - INTERVAL 1 DAY)
                AND id > COALESCE((SELECT MAX(recent.id) FROM (SELECT id, sim_time FROM alerts ORDER BY id DESC LIMIT 5000) recent
                                   WHERE recent.sim_time > ?), 0)
-             GROUP BY type, device_id"
+             GROUP BY type, device_id) t JOIN devices d ON d.id = t.device_id
+             WHERE d.state = 'ON' AND (t.type = 'LONG_RUNTIME' OR NOT EXISTS (
+                 SELECT 1 FROM occupancy_log o
+                 WHERE o.zone_id = d.zone_id AND o.occupied = 1 AND o.sim_time > t.at AND o.sim_time <= ?))"
         );
-        $stmt->execute([$simTime, $simTime, $simTime]);
+        $stmt->execute([$simTime, $simTime, $simTime, $simTime]);
         $told = [];
         foreach ($stmt->fetchAll() as $r) {
             $told[(string) $r['type']][(int) $r['device_id']] = (string) $r['at'];
