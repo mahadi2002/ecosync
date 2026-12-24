@@ -24,6 +24,12 @@
 .home-nav a:hover { color: var(--text); }
 .home-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 .home-actions .button, .hero-cta .button { white-space: nowrap; }
+.home-menu { display: none; position: relative; }
+.home-menu summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--text); font-weight: 600; list-style: none; cursor: pointer; }
+.home-menu summary::-webkit-details-marker { display: none; }
+.home-menu nav { position: absolute; right: 0; top: calc(100% + 10px); display: grid; min-width: 200px; padding: 8px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); }
+.home-menu nav a { padding: 12px 14px; border-radius: 10px; color: var(--text); font-weight: 500; text-decoration: none; }
+.home-menu nav a:hover { background: var(--surface-2); }
 
 /* Hero: text on the left, the scene on the right */
 .hero { position: relative; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); align-items: center; gap: 48px; }
@@ -255,7 +261,10 @@
   .cards.four, .loop { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .loop-rail { display: none; } /* the steps no longer sit on one line */
 }
-@media (max-width: 900px) { .home-nav { display: none; } }
+@media (max-width: 900px) {
+  .home-nav { display: none; }
+  .home-menu { display: block; }
+}
 @media (max-width: 720px) {
   .home section { padding: 52px 0; }
   .cards.three, .cards.four, .loop, .stats { grid-template-columns: minmax(0, 1fr); }
@@ -267,6 +276,6 @@
   .home-actions { gap: 8px; }
   .home-actions .button { padding: 9px 14px; }
 }
-@media (max-width: 359px) {
-  .home-brand { font-size: 0; gap: 0; } /* the logo tile alone, so "Log in" keeps its line at 320 px */
+@media (max-width: 379px) {
+  .home-brand { font-size: 0; gap: 0; } /* the logo tile alone, so the actions fit at 320 px */
 }
