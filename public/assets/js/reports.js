@@ -200,6 +200,7 @@ async function refresh() {
   const hasRuns = data.runs.length > 0;
   $('empty').hidden = hasRuns;
   $('content').hidden = !hasRuns;
+  $('csv-row').hidden = !hasRuns;
   if (hasRuns) {
     lastRuns = data.runs;
     lastLatest = data.latest;
@@ -244,6 +245,20 @@ $('run-savings').addEventListener('click', async () => {
   }
 });
 
+$('csv').addEventListener('click', () => {
+  const split = lastLatest.by_rule;
+  const rules = split ? [...split.rules, ...(split.combined ? [{ name: 'Combined effects', ...split.combined }] : [])] : [];
+  downloadCsv(`ecosync-savings-run-${lastLatest.id}.csv`, [
+    ['EcoSync savings report', `Run ${lastLatest.id}`],
+    [],
+    ['Rule (latest run)', 'Saved kWh', 'CO2 saved (kg)', 'BDT saved'],
+    ...rules.map((r) => [r.name, r.kwh, r.kg, r.bdt]),
+    [],
+    ['Run', 'Day', 'Date', 'Baseline kWh', 'Automated kWh', 'Saved kWh', 'CO2 saved (kg)', 'BDT saved'],
+    ...lastRuns.map((r) => [r.id, r.scenario ? r.scenario.name : '', r.created_at ? r.created_at.slice(0, 16) : '', r.baseline_kwh, r.automated_kwh, r.saved_kwh, r.co2_saved_kg, r.bdt_saved]),
+  ]);
+});
+
 $('logout').addEventListener('click', async () => {
   try {
     await Api.post('api/auth/logout.php');
@@ -263,6 +278,7 @@ $('logout').addEventListener('click', async () => {
   if (!savings) {
     $('title').textContent = 'Reports';
     $('own-reports').hidden = false;
+    nameSavingsLink(me);
   }
   await refresh();
   // The dashboard links to #by-rule, which is hidden until the figures are in.

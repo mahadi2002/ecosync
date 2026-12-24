@@ -168,10 +168,10 @@ $('logout').addEventListener('click', async () => {
 (async () => {
   const me = await Api.me();
   const manager = me.role !== 'USER';
-  $('users-link').hidden = !manager;
+  $('users-link').hidden = true;
   $('work').hidden = !manager;
   $('notify').hidden = !manager;
-  if (manager) document.querySelectorAll('.nav a:not(#home-link, #users-link, #team-reports-link)').forEach((link) => { link.hidden = true; });
+  if (manager) document.querySelectorAll('.nav a:not(#home-link)').forEach((link) => { link.hidden = true; });
   document.querySelector('.brand').href = manager ? 'users.html' : './';
   const stays = me.role === 'SUPER_ADMIN' || me.operator === true;
   $('leave').hidden = (await Api.session()).is_demo === true;

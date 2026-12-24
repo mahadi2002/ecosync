@@ -170,6 +170,25 @@ final class AccountServiceTest extends DatabaseTestCase
         $this->accounts()->resetPassword($oldReset, 'second-password');
     }
 
+    public function testAConfirmationLinkOpenedTwiceIsNoErrorAndChangesNothing(): void
+    {
+        self::assertTrue($this->accounts()->requestEmailChange($this->fresh(), 'new@recover.example.com', self::PASSWORD));
+        $first = $this->token('verify');
+        $this->accounts()->verifyEmail($first);
+        $sent = count($this->sent);
+        self::assertSame('new@recover.example.com', $this->accounts()->verifyEmail($first)->email);
+        self::assertCount($sent, $this->sent, 'no second email');
+
+        self::assertTrue($this->accounts()->requestEmailChange($this->fresh(), 'third@recover.example.com', self::PASSWORD));
+        $this->accounts()->verifyEmail($this->token('verify'));
+        try {
+            $this->accounts()->verifyEmail($first);
+            self::fail('an old link must not bring the old address back');
+        } catch (ValidationException) {
+            self::assertSame('third@recover.example.com', $this->fresh()->email);
+        }
+    }
+
     public function testChangingEmailOrPasswordNeedsTheCurrentPassword(): void
     {
         $refused = 0;

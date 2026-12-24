@@ -139,6 +139,12 @@ final class AccountService
     /** Confirms an address. A changed email takes effect only now, so a typing error locks nobody out. */
     public function verifyEmail(string $token): User
     {
+        // Opened a second time, or first by a mail scanner: the address is confirmed already, so nothing changes and it is no error.
+        $row = $this->tokens->owner($token, AccountTokenRepository::VERIFY);
+        $owner = $row === null ? null : $this->users->findById($row['user_id']);
+        if ($row !== null && $owner !== null && $owner->emailVerified && $owner->email === $row['email']) {
+            return $owner;
+        }
         [$user, $before] = $this->inTransaction(function () use ($token): array {
             [$user, $email] = $this->take($token, AccountTokenRepository::VERIFY);
             $this->users->markVerified($user->id, $email);

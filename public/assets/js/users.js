@@ -472,11 +472,8 @@ function openTab(name, key = null) {
     $(`tab-${other}`).setAttribute('aria-selected', String(other === tab));
     $(`tab-${other}`).tabIndex = other === tab ? 0 : -1;
   });
-  // The header says where this is: the page bar names the tab, and the menu marks the link that leads to it.
+  // The page bar names the tab.
   $('here').textContent = $(`tab-${tab}`).firstChild.textContent.trim();
-  const link = { reports: 'team-reports-link', accounts: 'users-link', approvals: 'users-link' }[tab] ?? 'home-link';
-  document.querySelectorAll('.nav a').forEach((a) => a.removeAttribute('aria-current'));
-  $(link)?.setAttribute('aria-current', 'page');
   if (window.location.hash !== `#${tab}`) window.history.replaceState(null, '', `#${tab}`);
   const row = key === null ? null : $(tab).querySelector(`[data-key="${key}"]`);
   if (!row) return;

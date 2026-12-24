@@ -88,8 +88,8 @@ files in `database/migrations/` instead.
 
 ### 3.0 The Account panel (Super Admin and Admin)
 
-After signing in, the Super Admin and Admins land on the **Account panel** (`users.html`). The menu has three links:
-**Home** (the overview), **Users** (the accounts) and **Problem reports**. The panel has five tabs:
+After signing in, the Super Admin and Admins land on the **Account panel** (`users.html`). The menu has
+one link, **Home**; everything else is in the panel's tabs, each showing only its own work. The panel has five tabs:
 
 - **Overview.** How many accounts there are, how many wait for approval, open reports, and who signed in during the last
   7 days; click a number to open its list. **Needs you now** lists what waits, the longest wait first. **Recent account
@@ -404,7 +404,7 @@ device, or a room filling up.
 ### 4.2 Run the simulation (the UIU account)
 
 On the lab laptop, EcoSync replays a recorded day. Its clock is at the top of the dashboard. Other users see
-the clock but not the buttons.
+the clock but not the buttons, and a line under it says who moves it.
 
 ![The simulation controls, boxed](user-manual/21-simulation.png)
 
@@ -668,12 +668,14 @@ from the rule it undoes.
 
 ![Saved by rule](user-manual/28-savings-per-rule.png)
 
-For a one-page summary, open **Weekly summary** from the link under the button. Choose the **Week** and click
+For a one-page summary, open **Weekly summary**. The same four buttons (savings, weekly, monthly, yearly) stand at the top of
+every report, and the one you are on is yellow. In your own account the first one says **All reports**, because the savings
+comparison is made for the UIU building only. Choose the **Week** and click
 **Print or save as PDF**.
 
 ![Weekly summary, with Week and Print or save as PDF boxed](user-manual/29-weekly.png)
 
-The **Monthly summary** (the button next to Weekly summary) does the same for a whole month: the energy, CO2 and
+The **Monthly summary** does the same for a whole month: the energy, CO2 and
 cost, a row for each week and each day, the busiest day, and the energy per device. A device's energy is marked
 **measured** when its sensor reported in that period, and **estimated** (from its label watts) otherwise. On a phone,
 days with no energy are left out of the day list, with a note saying how many; the chart above it still shows every
@@ -683,13 +685,14 @@ Beside **Electricity cost** (all energy used, before solar) every summary shows 
 costs at the normal and the peak price, minus the solar you sold, the same as the Energy flow card. A day with no energy
 flow data says so and counts at the normal price. Without solar or a battery both are the same.
 
-A large building prints its floors and its 20 largest rooms instead of every device; the page on screen, and the monthly
-CSV file, have them all.
+A large building prints its floors and its 20 largest rooms instead of every device; the page on screen, and the CSV
+file, have them all.
 
 **Monthly budget.** Write what you want to spend in BDT and click **Save budget**. A bar shows how much of it the month on
 the page has used, from the net bill when there is one, and turns red when you are over. Only you see your budget.
 
-**Download for Excel (CSV)** saves the month's days and devices as a spreadsheet file.
+**Download for Excel (CSV)**, on every report, saves its figures as a spreadsheet file and says the file's name; look in your
+Downloads folder. When no energy is recorded for that time yet, it says so instead.
 
 ![Monthly summary, with Month and Print or save as PDF boxed](user-manual/30-monthly.png)
 
@@ -697,8 +700,8 @@ When a place has rooftop solar, the monthly summary also has a **Rooftop solar**
 
 ### 4.10 The yearly summary
 
-The **Yearly summary** shows a whole year, month by month. Open it from the link on **Reports**, or the **Yearly
-summary** button on the weekly or monthly summary.
+The **Yearly summary** shows a whole year, month by month. Open it with the **Yearly summary** button on
+any report.
 
 1. Type the **Year**. It starts at the year of the simulated day.
 2. Read the report, or click **Print or save as PDF**.
@@ -749,6 +752,8 @@ Next to "Updated at", a badge says where the outside data comes from:
 - **APIs live:** fresh weather and carbon.
 - **Weather and carbon: last known values:** the internet data could not be fetched just now, so the latest saved values are used.
   Everything still works.
+- **Weather: read 24 Dec 2026, 11:41. Carbon: simulated:** on the simulated day only the weather comes from the internet, read
+  at that time. The carbon value belongs to the simulated day and changes as its clock moves.
 - **APIs: no data:** nothing has been fetched yet.
 
 ![The theme button and the APIs badge, boxed](user-manual/33-theme-and-api-status.png)
