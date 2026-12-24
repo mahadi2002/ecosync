@@ -97,6 +97,28 @@ final class EcoBoardServiceTest extends DatabaseTestCase
         self::assertSame($board['active_load_kw'], round(array_sum(array_column($board['load_now'], 'kw')), 2));
     }
 
+    /** A charger that is ON in an empty bay draws what its last reading of the day says, not its label. */
+    public function testTheLoadNowUsesTheLatestReadingOfTheDayElseTheRatedWatts(): void
+    {
+        $pdo = $this->pdo();
+        $time = (string) $pdo->query('SELECT sim_time FROM sim_state WHERE id = 1')->fetchColumn();
+        $day = substr($time, 0, 10);
+        $pdo->exec("UPDATE sim_state SET sim_time = '$day 14:31:00' WHERE id = 1");
+        try {
+            $add = $pdo->prepare("INSERT INTO energy_readings (device_id, watts, sim_time) SELECT id, ?, ? FROM devices WHERE name = 'EV-Charger-1'");
+            $add->execute([6800, "$day 13:00:00"]);
+            $add->execute([0, "$day 14:00:00"]);
+            $add->execute([6800, "$day 16:00:00"]); // later than the clock: does not count yet
+            $board = $this->board();
+            self::assertSame(5.61, $board['active_load_kw']);
+            self::assertSame(8, $board['devices_on']);
+            self::assertNotContains('ev', array_column($board['load_now'], 'key'));
+            self::assertSame($board['active_load_kw'], round(array_sum(array_column($board['load_now'], 'kw')), 2));
+        } finally {
+            $pdo->prepare('UPDATE sim_state SET sim_time = ? WHERE id = 1')->execute([$time]);
+        }
+    }
+
     public function testTodaysLoadCurveIsAveragedPerQuarterHourUpToTheBuildingClock(): void
     {
         $clock = (string) $this->pdo()->query('SELECT sim_time FROM sim_state WHERE id = 1')->fetchColumn();
