@@ -63,16 +63,17 @@ final class EnergyFlowRepository
 
     /**
      * The watts of a place's devices that are on now: each one's latest reading of the day, else its rated watts,
-     * as the clock would write them for the next minute (SimulationRepository::logMinuteReadings).
+     * as the clock would write them for the next minute (SimulationRepository::logMinuteReadings). In live mode a device
+     * whose meter has not reported since $silentSince counts nothing; null in the simulated day.
      */
-    public function loadNow(int $siteId, string $dayStart, string $now): float
+    public function loadNow(int $siteId, string $dayStart, string $now, ?string $silentSince = null): float
     {
         $stmt = $this->pdo->prepare(
             "SELECT COALESCE(SUM(COALESCE((SELECT r.watts FROM energy_readings r
                  WHERE r.device_id = d.id AND r.sim_time BETWEEN ? AND ? ORDER BY r.sim_time DESC, r.id DESC LIMIT 1), d.rated_watt)), 0)
-             FROM devices d JOIN zones z ON z.id = d.zone_id WHERE z.site_id = ? AND d.state = 'ON'"
+             FROM devices d JOIN zones z ON z.id = d.zone_id WHERE z.site_id = ? AND d.state = 'ON' AND (? IS NULL OR d.sensor_seen_at IS NULL OR d.sensor_seen_at >= ?)"
         );
-        $stmt->execute([$dayStart, $now, $siteId]);
+        $stmt->execute([$dayStart, $now, $siteId, $silentSince, $silentSince]);
         return (float) $stmt->fetchColumn();
     }
 

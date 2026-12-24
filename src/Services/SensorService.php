@@ -25,8 +25,8 @@ use DateTimeImmutable;
  * Readings: a device key sends {"device", "watts", "at"?}, a zone key {"zone", "occupied"?, "at"?} with any of
  * "temperature_c", "co2_ppm" and "pm25" too (SCRUM-123); a zone reading needs at least one value.
  * "at" is ISO 8601 with an offset, at most 1 minute ahead and 1 hour old; without it, now.
- * Watts are stored for the minute they fall in, replacing a reading already there, so the
- * dashboard, rules and reports read them like any other. 60 requests per key per minute.
+ * Watts are stored for the minute they fall in, replacing a reading already there, and always count on the real
+ * clock (MeterRepository). In live mode the dashboard, rules and reports read them like any other. 60 requests per key per minute.
  */
 final class SensorService
 {
@@ -141,7 +141,7 @@ final class SensorService
     /** @return list<array<string, mixed>> keys without their secret */
     public function listKeys(): array
     {
-        return $this->sensors->listKeys();
+        return $this->sensors->listKeys(new DateTimeImmutable());
     }
 
     public function revokeKey(mixed $id, DateTimeImmutable $now): void

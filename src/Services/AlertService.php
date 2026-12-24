@@ -219,7 +219,7 @@ final class AlertService
 
     /**
      * Live mode (CR-001): one WARNING for each sensor that has gone quiet, raised again only after
-     * the last one was read. Until it reports again its device or zone follows the scenario.
+     * the last one was read. Until it reports again no energy is counted for its device, and its zone follows the scenario.
      *
      * @return int alerts raised
      */
@@ -228,10 +228,10 @@ final class AlertService
         $raised = 0;
         foreach ($this->alerts->silentSensors($since) as $sensor) {
             $message = mb_substr(sprintf(
-                'The sensor of %s has not reported since %s. Until it does, %s follows the simulated day',
+                'The sensor of %s has not reported since %s. Until it does, %s',
                 $sensor['name'],
                 date('j M Y, H:i', (int) strtotime($sensor['seen'])),
-                $sensor['kind'] === 'zone' ? 'its occupancy' : 'the device'
+                $sensor['kind'] === 'zone' ? 'its occupancy follows the simulated day' : 'no energy is counted for the device'
             ), 0, 255);
             if ($this->alerts->insertUnlessUnread('SENSOR_SILENT', $sensor['device_id'], 'WARNING', $message, $simTime)) {
                 $raised++;

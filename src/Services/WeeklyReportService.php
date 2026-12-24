@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\AppMode;
 use App\Database;
 use App\Devices\EnergyBasis;
 use App\Energy\FlowDays;
@@ -28,6 +29,8 @@ final class WeeklyReportService
         private readonly SimulationRepository $simulation,
         /** The Energy flow card's figures per day (CALC-2); without it there is no net bill. */
         private readonly ?FlowDays $flows = null,
+        /** null reads APP_MODE; tests pass it */
+        private readonly ?bool $live = null,
     ) {
     }
 
@@ -150,7 +153,8 @@ final class WeeklyReportService
         $rooms = [];
         $basis = [EnergyBasis::MEASURED => 0.0, EnergyBasis::ESTIMATED => 0.0];
         foreach ($this->reports->kwhByDevice($from, $to) as $row) {
-            $kind = EnergyBasis::forPeriod($row['sensor_seen_at'], $from, $to);
+            // The energy of a simulated day was never measured, also when the device has a real meter (J3-1).
+            $kind = ($this->live ?? AppMode::isLive()) ? EnergyBasis::forPeriod($row['sensor_seen_at'], $from, $to) : EnergyBasis::ESTIMATED;
             $basis[$kind] += $row['kwh'];
             $where = ['place' => $row['place'], 'floor' => $row['floor']];
             self::addTo($floors, $row['place'] . "\n" . $row['floor'], $where, $row['kwh']);

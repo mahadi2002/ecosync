@@ -103,7 +103,7 @@ final class EnergyFlowService
     {
         $flow = EnergyFlow::minute(
             (float) $last['solar_w'],
-            $this->flows->loadNow($site['id'], "$day 00:00:00", $now),
+            $this->flows->loadNow($site['id'], "$day 00:00:00", $now, AppMode::isLive() ? date('Y-m-d H:i:s', time() - AppMode::SENSOR_SILENT_MINUTES * 60) : null),
             (float) $last['soc_wh'],
             $site['battery_kwh'] * 1000,
             (bool) $last['peak'],
