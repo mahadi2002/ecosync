@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration;
 
+use App\Exceptions\ConflictException;
 use App\Exceptions\ForbiddenException;
 use App\Exceptions\HttpException;
 use App\Exceptions\NotFoundException;
@@ -151,5 +152,27 @@ final class ProblemReportServiceTest extends DatabaseTestCase
         self::assertSame(1, $new($rafi), 'opened again is');
 
         self::refused(fn () => $service->markRead($this->superAdmin()), ForbiddenException::class, 'managers have no reports of their own');
+    }
+
+    /** AU2-4: the second answer never replaces the first one unread. */
+    public function testASecondManagersAnswerIsRefusedUntilTheySeeTheFirst(): void
+    {
+        $service = $this->service();
+        $rafi = $this->account('rafi@reports.test');
+        $id = $service->create(['subject' => 'Two answers', 'message' => 'x'], $rafi)['id'];
+        $first = $this->superAdmin();
+        $second = $this->account('helper@reports.test', User::ADMIN);
+        $service->update($id, ['reply' => 'From the first', 'seen_reply' => null], $first);
+        foreach ([['reply' => 'From the second', 'seen_reply' => null], ['reply' => 'From the second', 'status' => 'RESOLVED'], ['reply' => 'From the second', 'seen_reply' => 'from the FIRST']] as $input) {
+            try {
+                $service->update($id, $input, $second);
+                self::fail('the first answer was replaced');
+            } catch (ConflictException $e) {
+                self::assertStringContainsString($first->fullName, $e->getMessage(), 'who answered');
+            }
+        }
+        [$report] = $service->mine($rafi);
+        self::assertSame(['From the first', 'OPEN'], [$report['reply'], $report['status']], 'and nothing else changed');
+        self::assertSame('From the second', $service->update($id, ['reply' => 'From the second', 'seen_reply' => 'From the first'], $second)['reply'], 'after reading it');
     }
 }

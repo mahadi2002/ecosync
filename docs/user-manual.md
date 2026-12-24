@@ -98,7 +98,8 @@ one link, **Home**; everything else is in the panel's tabs, each showing only it
   The person gets one short email about it.
   **Approve all** appears when two or more wait.
 - **Reports.** Choose Open, Resolved or All. Write a reply (optional) and click **Mark resolved** or **Send reply**;
-  **Reopen** brings a report back. The User reads the reply on their **Report a problem** page. Admins see reports from
+  **Reopen** brings a report back. If another manager answered while you were writing, your answer is not saved: press
+  **Refresh** to read theirs first; your text stays in the box. The User reads the reply on their **Report a problem** page. Admins see reports from
   Users only.
 - **Accounts.** Search by name, email or user name, and filter by role, status or last sign-in. **Download list** saves
   the shown accounts for a spreadsheet. Every option for an account is in its row, side by side:

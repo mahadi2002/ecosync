@@ -399,8 +399,9 @@ function reportItem(report) {
     if (reply.value.trim() !== '' && reply.value.trim() !== (report.reply ?? '')) out.reply = reply.value;
     return out;
   };
+  // seen_reply: if another manager answered meanwhile, the server refuses instead of replacing that answer.
   const send = async (out) => {
-    await Api.patch(`api/problems.php?id=${report.id}`, out);
+    await Api.patch(`api/problems.php?id=${report.id}`, { ...out, seen_reply: report.reply });
     drafts.delete(report.id); // it was sent
   };
   box.append(
