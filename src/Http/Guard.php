@@ -94,9 +94,7 @@ final class Guard
     /** 403 unless the X-CSRF-Token header matches this session. Call it on every write. */
     public static function requireCsrf(): void
     {
-        $sent = (string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
-        // hash_equals takes the same time for any wrong token, so timing gives nothing away.
-        if (!hash_equals(Session::csrfToken(), $sent)) {
+        if (!Session::isCsrfToken((string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''))) {
             throw new ForbiddenException('Your form expired. Reload the page and try again');
         }
     }
