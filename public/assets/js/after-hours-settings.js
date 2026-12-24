@@ -97,25 +97,22 @@
     button.disabled = false;
   });
 
-  (async () => {
-    let sites;
-    try {
-      sites = await Api.get('api/sites.php');
-      if (sites.length === 0) return;
-      const select = $('after-hours-site');
-      sites.forEach((s) => {
-        const o = el('option', '', s.name);
-        o.value = String(s.id);
-        select.append(o);
-      });
-      // Start with a place this user can change, if there is one.
-      const first = sites.find((s) => s.can_manage) ?? sites[0];
-      select.value = String(first.id);
-      select.addEventListener('change', () => show(Number(select.value)).catch((e) => showMessage(e.message, true)));
-      await show(first.id);
-      section.hidden = false;
-    } catch {
-      // No after-hours API (older server, recorded demo) or not allowed: leave the section hidden.
-    }
-  })();
+  const select = $('after-hours-site');
+  select.addEventListener('change', () => show(Number(select.value)).catch((e) => showMessage(e.message, true)));
+
+  RoomTabs.whenOpen('times', async () => {
+    const sites = await Api.get('api/sites.php');
+    if (sites.length === 0) return;
+    const before = select.value;
+    select.replaceChildren(...sites.map((s) => {
+      const o = el('option', '', s.name);
+      o.value = String(s.id);
+      return o;
+    }));
+    // Start with a place this user can change, if there is one.
+    const first = sites.find((s) => String(s.id) === before) ?? sites.find((s) => s.can_manage) ?? sites[0];
+    select.value = String(first.id);
+    await show(first.id);
+    section.hidden = false;
+  });
 })();
