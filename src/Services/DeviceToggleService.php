@@ -69,6 +69,27 @@ final class DeviceToggleService
     }
 
     /**
+     * UX-02: ends the manual override before its time, so the rules, schedules and comfort settings may act on the
+     * device again. Its state stays as it is. Harmless when the override has already ended. Refused for a
+     * safety-critical device: rules never switch one off, so there is nothing to give it back to.
+     *
+     * @return array<string, mixed> the device after the change
+     */
+    public function handBack(User $user, int $deviceId): array
+    {
+        $device = $this->devices->find($deviceId) ?? throw new NotFoundException('Device not found');
+        $this->checkPlace($user, $deviceId);
+        if ($device['safety_critical']) {
+            throw new ConflictException($device['name'] . ' is safety-critical, so rules never switch it off');
+        }
+        if (($device['driver'] ?? null) !== null && DemoAccountService::isDemo($user)) {
+            throw new ForbiddenException('The demo account cannot switch real devices');
+        }
+        $this->devices->endOverride($deviceId, $user->id);
+        return self::output($this->devices->find($deviceId) ?? throw new NotFoundException('Device not found'));
+    }
+
+    /**
      * "Turn all off" for one room, each device as if by hand (logged, with the override). Safety-critical devices stay
      * on: they need their own switch and question.
      *
