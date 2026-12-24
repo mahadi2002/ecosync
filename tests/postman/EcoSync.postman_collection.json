@@ -8478,7 +8478,7 @@
         },
         {
           "id": "728175e0-7f97-5572-85a1-05f02c5b8bb5",
-          "name": "zones: delete (403)",
+          "name": "zones: delete (404)",
           "request": {
             "method": "DELETE",
             "header": [
@@ -8511,7 +8511,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('403 for an ordinary User', () => pm.response.to.have.status(403));",
+                  "pm.test('404 for an ordinary User', () => pm.response.to.have.status(404));",
                   "pm.test('Body has ok: false and an error message', () => {",
                   "    const b = pm.response.json();",
                   "    pm.expect(b.ok).to.eql(false);",
@@ -8524,7 +8524,7 @@
         },
         {
           "id": "418b011d-d72b-5710-9d1d-aea2a9026594",
-          "name": "devices: create one in UIU's room (403)",
+          "name": "devices: create one in UIU's room (404)",
           "request": {
             "method": "POST",
             "header": [
@@ -8564,12 +8564,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));",
                   "pm.test('Body has ok: false and an error message', () => {",
                   "    const b = pm.response.json();",
                   "    pm.expect(b.ok).to.eql(false);",
                   "    pm.expect(b.error).to.be.a('string').and.not.empty;",
-                  "    pm.expect(b.error).to.include(\"Only the owner of this Space\");",
+                  "    pm.expect(b.error).to.include(\"Selected room does not exist\");",
                   "});"
                 ]
               }
@@ -8578,7 +8578,7 @@
         },
         {
           "id": "7e381631-22ab-502d-a154-e829351adcee",
-          "name": "devices: delete (403)",
+          "name": "devices: delete (404)",
           "request": {
             "method": "DELETE",
             "header": [
@@ -8611,7 +8611,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('403 for an ordinary User', () => pm.response.to.have.status(403));",
+                  "pm.test('404 for an ordinary User', () => pm.response.to.have.status(404));",
                   "pm.test('Body has ok: false and an error message', () => {",
                   "    const b = pm.response.json();",
                   "    pm.expect(b.ok).to.eql(false);",
@@ -8624,7 +8624,7 @@
         },
         {
           "id": "b69584f3-8305-5def-aadc-eed2765b961a",
-          "name": "toggle: UIU's Server Rack OFF (403)",
+          "name": "toggle: UIU's Server Rack OFF (404)",
           "request": {
             "method": "POST",
             "header": [
@@ -8671,12 +8671,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));",
                   "pm.test('Body has ok: false and an error message', () => {",
                   "    const b = pm.response.json();",
                   "    pm.expect(b.ok).to.eql(false);",
                   "    pm.expect(b.error).to.be.a('string').and.not.empty;",
-                  "    pm.expect(b.error).to.include(\"Only the owner of this Space\");",
+                  "    pm.expect(b.error).to.include(\"Device not found\");",
                   "});"
                 ]
               }
@@ -8685,7 +8685,7 @@
         },
         {
           "id": "b6c0a73f-f818-51a8-a230-fd642d004d05",
-          "name": "toggle: UIU's Lights-302 ON (403)",
+          "name": "toggle: UIU's Lights-302 ON (404)",
           "request": {
             "method": "POST",
             "header": [
@@ -8732,12 +8732,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));",
                   "pm.test('Body has ok: false and an error message', () => {",
                   "    const b = pm.response.json();",
                   "    pm.expect(b.ok).to.eql(false);",
                   "    pm.expect(b.error).to.be.a('string').and.not.empty;",
-                  "    pm.expect(b.error).to.include(\"Only the owner of this Space\");",
+                  "    pm.expect(b.error).to.include(\"Device not found\");",
                   "});"
                 ]
               }
@@ -8746,7 +8746,7 @@
         },
         {
           "id": "14feed53-6c2f-5701-bec5-c1ab7dbca01a",
-          "name": "toggle: UIU's Lights-302 OFF (403)",
+          "name": "toggle: UIU's Lights-302 OFF (404)",
           "request": {
             "method": "POST",
             "header": [
@@ -8793,12 +8793,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));",
                   "pm.test('Body has ok: false and an error message', () => {",
                   "    const b = pm.response.json();",
                   "    pm.expect(b.ok).to.eql(false);",
                   "    pm.expect(b.error).to.be.a('string').and.not.empty;",
-                  "    pm.expect(b.error).to.include(\"Only the owner of this Space\");",
+                  "    pm.expect(b.error).to.include(\"Device not found\");",
                   "});"
                 ]
               }

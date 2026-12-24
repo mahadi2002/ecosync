@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace Tests\Integration;
 
 use App\Exceptions\ConflictException;
-use App\Exceptions\ForbiddenException;
+use App\Exceptions\NotFoundException;
 use App\Exceptions\UnauthorizedException;
 use App\Models\User;
 use App\Repositories\DeviceStateRepository;
@@ -78,7 +78,7 @@ final class Sprint2RulesTest extends DatabaseTestCase
         try {
             $service->toggle($operator, $deviceId, 'OFF');
             $this->fail('An operator switched off a safety-critical device');
-        } catch (ForbiddenException) {
+        } catch (NotFoundException) {
             $this->addToAssertionCount(1);
         }
         $state = $this->pdo()->query("SELECT state FROM devices WHERE id = $deviceId")->fetchColumn();

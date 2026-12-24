@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Tests\Integration;
 
 use App\Exceptions\ForbiddenException;
+use App\Exceptions\NotFoundException;
 use App\Models\User;
 use App\Repositories\UserRepository;
 use App\Repositories\ZoneRepository;
@@ -77,7 +78,7 @@ final class OwnerRoomTest extends DatabaseTestCase
     public function testTheUiuCampusCannotBeAskedFor(): void
     {
         $this->makePlace();
-        $this->expectException(ForbiddenException::class);
+        $this->expectException(NotFoundException::class);
         $this->service()->create(['name' => 'Iron', 'type' => 'LAB', 'floor' => '4', 'site_id' => 1], $this->owner());
     }
 }

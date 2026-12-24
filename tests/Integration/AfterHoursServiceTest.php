@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace Tests\Integration;
 
 use App\Exceptions\ConflictException;
-use App\Exceptions\ForbiddenException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationException;
 use App\Models\User;
@@ -285,7 +284,7 @@ final class AfterHoursServiceTest extends DatabaseTestCase
         try {
             $this->service()->saveSiteHours(1, ['work_start' => '08:00', 'work_end' => '17:00', 'work_days' => ['MON']], $this->admin);
             self::fail('an admin changed the pilot site hours');
-        } catch (ForbiddenException) {
+        } catch (NotFoundException) {
         }
         $this->service()->saveSiteHours(1, ['work_start' => '08:00', 'work_end' => '17:00', 'work_days' => ['MON']], $this->superAdmin);
 
@@ -309,7 +308,7 @@ final class AfterHoursServiceTest extends DatabaseTestCase
         try {
             $this->service()->setAutoOff($this->id('Lights-301'), true, $this->admin);
             self::fail('an admin marked a pilot device');
-        } catch (ForbiddenException) {
+        } catch (NotFoundException) {
         }
         $this->service()->setAutoOff($this->id('Lights-301'), true, $this->superAdmin);
         self::assertSame(1, (int) $this->pdo()->query("SELECT auto_off_after_hours FROM devices WHERE name = 'Lights-301'")->fetchColumn());
@@ -412,7 +411,7 @@ final class AfterHoursServiceTest extends DatabaseTestCase
         try {
             $this->service()->answer($shopAlert, 'TURN_OFF', null, $this->admin);
             self::fail('another user switched off the shop sign');
-        } catch (ForbiddenException) {
+        } catch (NotFoundException) {
         }
         self::assertSame('ON', $this->state('Test Shop sign'));
 

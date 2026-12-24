@@ -100,7 +100,7 @@ Two names changed during the project. Until 22 December 2026 an ordinary account
 | FR-16 | A savings report: the same day with automation off and on, in kWh, kg CO2 and BDT. | `SavingsCalculator`, `reports.html` | Done |
 | FR-17 | Energy readings per device per simulated minute. | `energy_readings` | Done (PR #27) |
 | FR-18 | A public Eco Board: a read-only lobby screen that anyone can open without logging in. It shows building totals, a short ranking of the greenest rooms and the outdoor air, with no emails, tokens or device names. | `api/public/ecoboard.php`, `EcoBoardService`, `ecoboard.html` | Done (PR #21) |
-| FR-19 | Places above rooms: a site has floors, a floor has units, and every room is in one unit. Only the owner of a place sees and changes its floors, units, rooms and devices; everyone else gets 403, account managers included. | `api/sites.php`, `api/floors.php`, `api/units.php`, `SiteService`, `ZoneService`, `DeviceService`, `DeviceToggleService`, migration `012` | Done (SCRUM-110, SCRUM-125) |
+| FR-19 | Places above rooms: a site has floors, a floor has units, and every room is in one unit. Only the owner of a place sees and changes its floors, units, rooms and devices; to another User they do not exist (404), and account managers get 403. | `api/sites.php`, `api/floors.php`, `api/units.php`, `SiteService`, `ZoneService`, `DeviceService`, `DeviceToggleService`, migration `012` | Done (SCRUM-110, SCRUM-125) |
 | FR-20 | Appliance categories for homes and offices, with the watts from the label, from amps (220 x A) or the catalogue's typical value, and a monthly energy report. | `DeviceCategories`, `DeviceService`, `api/reports/monthly.php`, `monthly.html`, migration `013` | Done (SCRUM-111) |
 | FR-21 | A set-up wizard: the type of place (home or flat, whole or one room; office floor or building; society; something else), its floors, units and rooms, and appliances from a searchable catalogue whose watts fill in and can be changed, saved in one go with an estimate. | `api/setup.php`, `SetupService`, `api/appliances.php`, `setup.html`, migration `017` | Done (SCRUM-112, SCRUM-120) |
 | FR-22 | Device schedules: on and off at set times on chosen days, or from dusk to dawn, with every change logged. | `api/schedules.php`, `ScheduleService`, `ScheduleRunner`, migration `014` | Done (SCRUM-121) |
@@ -425,7 +425,7 @@ Every page was checked with Playwright at 390x844 (phone) and 1920x1080 (lobby s
 **Result (Newman 6.2.3, a fresh local install, 23 December 2026):** 282 requests, 654 checks, 0 failed. The run of 21 December, before the account roles, had 229 requests and 529 checks and also passed.
 
 - It signs in as each role in turn: the Super Admin, the UIU account, an ordinary User and an Admin made during the run.
-- It checks what each role is refused: the Super Admin and an Admin get 403 for the dashboard and the rules, and a User gets 403 for the rules, the savings run and UIU's devices.
+- It checks what each role is refused: the Super Admin and an Admin get 403 for the dashboard and the rules, and a User gets 403 for the rules and the savings run, and 404 for UIU's devices.
 - It checks the error codes 400, 401, 403, 404, 405, 409, 413 and 429 where they apply.
 - It needs a freshly loaded database: a second run on the same one fails one check, because the first run leaves Lights-301 off.
 

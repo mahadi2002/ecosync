@@ -5,6 +5,7 @@ namespace Tests\Integration;
 
 use App\Exceptions\ConflictException;
 use App\Exceptions\ForbiddenException;
+use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationException;
 use App\Models\User;
 use App\Repositories\SiteRepository;
@@ -79,6 +80,17 @@ final class SiteServiceTest extends DatabaseTestCase
         }
     }
 
+    /** @param callable(): mixed $call */
+    private static function assertNotThere(callable $call, string $what): void
+    {
+        try {
+            $call();
+            self::fail("$what: expected the answer of an id that does not exist");
+        } catch (NotFoundException | ValidationException) {
+            self::assertTrue(true);
+        }
+    }
+
     public function testAnyActiveUserCreatesASiteAndOwnsIt(): void
     {
         $site = $this->sites()->createSite(['name' => '  Flat 4B ', 'type' => 'flat'], $this->owner);
@@ -105,18 +117,18 @@ final class SiteServiceTest extends DatabaseTestCase
         $b = $this->building($this->owner);
         $svc = $this->sites();
 
-        self::assertForbidden(fn () => $svc->updateSite($b['site'], ['name' => 'Taken over'], $this->other), 'rename');
-        self::assertForbidden(fn () => $svc->createFloor(['site_id' => $b['site'], 'label' => 'Roof'], $this->other), 'add floor');
-        self::assertForbidden(fn () => $svc->updateFloor($b['floor'], ['label' => 'X'], $this->other), 'edit floor');
-        self::assertForbidden(fn () => $svc->createUnit(['floor_id' => $b['floor'], 'name' => 'Shop 1'], $this->other), 'add unit');
-        self::assertForbidden(fn () => $svc->updateUnit($b['unit'], ['name' => 'X'], $this->other), 'edit unit');
-        self::assertForbidden(fn () => $svc->deleteUnit($b['unit'], $this->other), 'delete unit');
-        self::assertForbidden(fn () => $svc->deleteSite($b['site'], $this->other), 'delete site');
+        self::assertNotThere(fn () => $svc->updateSite($b['site'], ['name' => 'Taken over'], $this->other), 'rename');
+        self::assertNotThere(fn () => $svc->createFloor(['site_id' => $b['site'], 'label' => 'Roof'], $this->other), 'add floor');
+        self::assertNotThere(fn () => $svc->updateFloor($b['floor'], ['label' => 'X'], $this->other), 'edit floor');
+        self::assertNotThere(fn () => $svc->createUnit(['floor_id' => $b['floor'], 'name' => 'Shop 1'], $this->other), 'add unit');
+        self::assertNotThere(fn () => $svc->updateUnit($b['unit'], ['name' => 'X'], $this->other), 'edit unit');
+        self::assertNotThere(fn () => $svc->deleteUnit($b['unit'], $this->other), 'delete unit');
+        self::assertNotThere(fn () => $svc->deleteSite($b['site'], $this->other), 'delete site');
 
         self::assertSame('Green Tower Annex', $svc->updateSite($b['site'], ['name' => 'Green Tower Annex'], $this->owner)['name']);
         self::assertSame('Lobby', $svc->updateUnit($b['unit'], ['name' => 'Lobby', 'type' => 'COMMON_AREA'], $this->owner)['name']);
         self::assertSame('Level 1', $svc->updateFloor($b['floor'], ['label' => 'Level 1'], $this->owner)['label']);
-        self::assertForbidden(fn () => $svc->updateSite($b['site'], ['name' => 'Green Society'], $this->superAdmin), 'the Super Admin manages accounts, not Spaces');
+        self::assertNotThere(fn () => $svc->updateSite($b['site'], ['name' => 'Green Society'], $this->superAdmin), 'the Super Admin manages accounts, not Spaces');
         self::assertForbidden(fn () => $svc->createSite(['name' => 'Admin flat', 'type' => 'FLAT'], $this->superAdmin), 'nor makes one');
     }
 
@@ -124,8 +136,8 @@ final class SiteServiceTest extends DatabaseTestCase
     {
         $floor = (int) $this->pdo()->query("SELECT id FROM floors WHERE site_id = 1 AND label = 'Floor 3'")->fetchColumn();
 
-        self::assertForbidden(fn () => $this->sites()->createUnit(['floor_id' => $floor, 'name' => 'Corridor'], $this->owner), 'another User on UIU');
-        self::assertForbidden(fn () => $this->sites()->createUnit(['floor_id' => $floor, 'name' => 'Corridor'], $this->superAdmin), 'the Super Admin on UIU');
+        self::assertNotThere(fn () => $this->sites()->createUnit(['floor_id' => $floor, 'name' => 'Corridor'], $this->owner), 'another User on UIU');
+        self::assertNotThere(fn () => $this->sites()->createUnit(['floor_id' => $floor, 'name' => 'Corridor'], $this->superAdmin), 'the Super Admin on UIU');
         $unit = $this->sites()->createUnit(['floor_id' => $floor, 'name' => 'Corridor'], $this->uiu);
         self::assertSame(1, $unit['site_id'], 'the unit takes the site of its floor');
         $this->sites()->deleteUnit($unit['id'], $this->uiu);
@@ -240,17 +252,17 @@ final class SiteServiceTest extends DatabaseTestCase
         $b = $this->building($this->owner);
         $zones = $this->zones();
 
-        self::assertForbidden(fn () => $zones->create(['name' => 'Sneaky', 'type' => 'OFFICE', 'unit_id' => $b['unit']], $this->other), 'add room');
+        self::assertNotThere(fn () => $zones->create(['name' => 'Sneaky', 'type' => 'OFFICE', 'unit_id' => $b['unit']], $this->other), 'add room');
         $room = $zones->create(['name' => 'Room 1', 'type' => 'OFFICE', 'unit_id' => $b['unit']], $this->owner);
-        self::assertForbidden(fn () => $zones->update($room['id'], ['name' => 'Mine', 'type' => 'OFFICE'], $this->other), 'edit room');
-        self::assertForbidden(fn () => $zones->delete($room['id'], $this->other), 'delete room');
-        self::assertForbidden(fn () => $zones->update(1, ['name' => 'Room 301', 'type' => 'CLASSROOM', 'unit_id' => $b['unit']], $this->other),
+        self::assertNotThere(fn () => $zones->update($room['id'], ['name' => 'Mine', 'type' => 'OFFICE'], $this->other), 'edit room');
+        self::assertNotThere(fn () => $zones->delete($room['id'], $this->other), 'delete room');
+        self::assertNotThere(fn () => $zones->update(1, ['name' => 'Room 301', 'type' => 'CLASSROOM', 'unit_id' => $b['unit']], $this->other),
             'move a UIU room into a site the user does not manage');
 
         $renamed = $zones->update($room['id'], ['name' => 'Room 2', 'type' => 'LAB', 'description' => 'Moved'], $this->owner);
         self::assertSame('Room 2', $renamed['name']);
         self::assertSame($b['unit'], $renamed['unit_id'], 'without unit_id the room stays in its unit');
-        self::assertForbidden(fn () => $zones->delete($room['id'], $this->superAdmin), 'the Super Admin deletes no room');
+        self::assertNotThere(fn () => $zones->delete($room['id'], $this->superAdmin), 'the Super Admin deletes no room');
         $zones->delete($room['id'], $this->owner);
         self::assertNull((new ZoneRepository($this->pdo()))->findById($room['id']));
     }
@@ -266,10 +278,10 @@ final class SiteServiceTest extends DatabaseTestCase
         self::assertSame('UIU campus', $room['site_name']);
         self::assertSame('Floor 9', $room['floor_name']);
         self::assertSame('Floor 9', $room['unit_name']);
-        self::assertForbidden(fn () => $zones->update($room['id'], ['name' => 'Seminar 9', 'floor' => '3', 'type' => 'CLASSROOM'], $this->other), 'nor edits one');
+        self::assertNotThere(fn () => $zones->update($room['id'], ['name' => 'Seminar 9', 'floor' => '3', 'type' => 'CLASSROOM'], $this->other), 'nor edits one');
         $moved = $zones->update($room['id'], ['name' => 'Seminar 9', 'floor' => '3', 'type' => 'CLASSROOM'], $this->uiu);
         self::assertSame('Floor 3', $moved['unit_name'], 'a new floor number moves the room to that floor');
-        self::assertForbidden(fn () => $zones->delete($room['id'], $this->owner), 'another User deletes no UIU room');
+        self::assertNotThere(fn () => $zones->delete($room['id'], $this->owner), 'another User deletes no UIU room');
         $zones->delete($room['id'], $this->uiu);
         $this->pdo()->exec("DELETE FROM units WHERE site_id = 1 AND name = 'Floor 9'");
         $this->pdo()->exec("DELETE FROM floors WHERE site_id = 1 AND label = 'Floor 9'");

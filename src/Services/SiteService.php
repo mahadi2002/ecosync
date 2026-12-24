@@ -140,7 +140,7 @@ final class SiteService
     public function updateFloor(int $id, array $input, User $actor): array
     {
         $floor = $this->sites->findFloor($id) ?? throw new NotFoundException('Floor not found.');
-        $this->managedSite($floor['site_id'], $actor);
+        $this->managedSite($floor['site_id'], $actor, 'Floor not found.');
         $label = array_key_exists('label', $input) ? self::name($input, 'label', 'Floor label', 50) : $floor['label'];
         $sortOrder = array_key_exists('sort_order', $input) ? self::sortOrder($input['sort_order']) : $floor['sort_order'];
         if ($this->sites->floorLabelTaken($floor['site_id'], $label, $id)) {
@@ -153,7 +153,7 @@ final class SiteService
     public function deleteFloor(int $id, User $actor): void
     {
         $floor = $this->sites->findFloor($id) ?? throw new NotFoundException('Floor not found.');
-        $this->managedSite($floor['site_id'], $actor);
+        $this->managedSite($floor['site_id'], $actor, 'Floor not found.');
         $units = $this->sites->countUnits($id);
         if ($units > 0) {
             throw new ConflictException("Cannot delete the floor because it still has $units unit(s).");
@@ -169,7 +169,7 @@ final class SiteService
     {
         $floorId = self::id($input, 'floor_id');
         $floor = $this->sites->findFloor($floorId) ?? throw new ValidationException('Floor not found.');
-        $this->managedSite($floor['site_id'], $actor);
+        $this->managedSite($floor['site_id'], $actor, 'Floor not found.', true);
         $name = self::name($input, 'name', 'Unit name', 100);
         $type = array_key_exists('type', $input) ? self::choice($input, 'type', self::UNIT_TYPES, 'unit type') : 'OTHER';
         if ($this->sites->unitNameTaken($floorId, $name)) {
@@ -186,7 +186,7 @@ final class SiteService
     public function updateUnit(int $id, array $input, User $actor): array
     {
         $unit = $this->sites->findUnit($id) ?? throw new NotFoundException('Unit not found.');
-        $this->managedSite($unit['site_id'], $actor);
+        $this->managedSite($unit['site_id'], $actor, 'Unit not found.');
         $name = array_key_exists('name', $input) ? self::name($input, 'name', 'Unit name', 100) : $unit['name'];
         $type = array_key_exists('type', $input) ? self::choice($input, 'type', self::UNIT_TYPES, 'unit type') : $unit['type'];
         if ($this->sites->unitNameTaken($unit['floor_id'], $name, $id)) {
@@ -199,7 +199,7 @@ final class SiteService
     public function deleteUnit(int $id, User $actor): void
     {
         $unit = $this->sites->findUnit($id) ?? throw new NotFoundException('Unit not found.');
-        $this->managedSite($unit['site_id'], $actor);
+        $this->managedSite($unit['site_id'], $actor, 'Unit not found.');
         if ($unit['zone_count'] > 0) {
             throw new ConflictException("Cannot delete the unit because it still has {$unit['zone_count']} room(s).");
         }
@@ -208,18 +208,16 @@ final class SiteService
 
     /**
      * The site, if it exists and the actor may manage it. A site id sent in the body that does
-     * not exist is a 400 ($asInput), one in the query string a 404.
+     * not exist is a 400 ($asInput), one in the query string a 404. SEC-10: somebody else's gets the same answer as one
+     * that does not exist, so nobody can count or probe the ids of other people.
      *
      * @return array{id: int, name: string, type: string, type_label: ?string, created_by: ?int, created_at: string}
      */
     private function managedSite(int $id, User $actor, string $missing = 'Site not found.', bool $asInput = false): array
     {
         $site = $this->sites->findSite($id);
-        if ($site === null) {
+        if ($site === null || !self::canManage($actor, $site['created_by'])) {
             throw $asInput ? new ValidationException($missing) : new NotFoundException($missing);
-        }
-        if (!self::canManage($actor, $site['created_by'])) {
-            throw new ForbiddenException('Only the owner of this Space can change it.');
         }
         return $site;
     }
