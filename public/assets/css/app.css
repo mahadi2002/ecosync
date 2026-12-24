@@ -1457,14 +1457,14 @@ h2, h3, h4 { word-spacing: .05em; }
 /* Dashboard: the load leads, in the brand's yellow, with the pylon and the building of the start page. */
 #banner ~ .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 #banner ~ .kpis .kpi.kpi-lead { grid-column: span 2; grid-row: span 2; justify-content: flex-end; padding: 24px; border-color: transparent; background: var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 150' fill='none' stroke='%2318181B' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' opacity='.38'%3E%3Cpath d='M0 148h220M96 148V52h84v96M108 52l8-14h52l8 14M116 45h52M112 66h12v12h-12zM132 66h12v12h-12zM152 66h12v12h-12zM112 90h12v12h-12zM132 90h12v12h-12zM152 90h12v12h-12zM112 114h12v12h-12zM152 114h12v12h-12zM132 148v-32h12v32M24 148 40 30l16 118M28 118h24M32 88h16M18 46h44M28 118l20-30M52 118 32 88M62 46q18 22 34 18'/%3E%3C/svg%3E") right 16px top 12px / 220px no-repeat; color: var(--on-primary); }
-#banner ~ .kpis .kpi-lead :is(h2, .sub) { color: var(--on-primary); }
-#banner ~ .kpis .kpi-lead .value { font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1; }
+#banner ~ .kpis .kpi.kpi-lead :is(h2, .sub) { color: var(--on-primary); }
+#banner ~ .kpis .kpi.kpi-lead .value { font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1; }
 #banner ~ .kpis .kpi:has(#kpi-weather) { background: var(--solar-soft); border-color: transparent; }
 #banner ~ .kpis .kpi:has(#kpi-saved) { grid-column: 1 / -1; background: var(--save-soft); border-color: transparent; }
 #energy { padding: 20px 24px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
 @media (max-width: 860px) {
   #banner ~ .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #banner ~ .kpis .kpi-lead { min-height: 170px; padding: 16px; background-size: 150px; }
+  #banner ~ .kpis .kpi.kpi-lead { min-height: 170px; padding: 16px; background-size: 150px; }
 }
 
 /* Reports for a User, who has no savings run: three ways in, each with its picture. */
@@ -1499,7 +1499,7 @@ h2, h3, h4 { word-spacing: .05em; }
 @media (max-width: 700px) { #place-types { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Rooms: 21 red outlines pulled the eye away from the names. */
-#zone-rows button.danger:not(:hover, :focus-visible) { border-color: transparent; }
+:is(#zone-rows, #device-rows) button.danger:not(:hover, :focus-visible) { border-color: transparent; }
 @media (min-width: 721px) { #zone-rows td:nth-child(2) { min-width: 6.5rem; white-space: nowrap; } }
 .floors { margin-top: 14px; }
 
@@ -1516,3 +1516,8 @@ h2, h3, h4 { word-spacing: .05em; }
 /* One look for a chosen tab, here and on the reports. */
 .tabs [role="tab"][aria-selected="true"], .tabs [role="tab"][aria-selected="true"]:hover { background: var(--primary); color: var(--on-primary); box-shadow: none; }
 .topbar.team-nav #who { max-width: 240px; }
+.not-operator .nav :is(a[href="rules.html"], a[href="planner.html"]) { display: none; }
+/* The saving is green here too, as on the start page and the Eco Board. */
+.kpis:has(#kpi-kwh) .kpi { background: var(--save-soft); border-color: transparent; }
+/* On a phone the drawing stays above the figure, not behind it. */
+@media (max-width: 560px) { #banner ~ .kpis .kpi.kpi-lead { min-height: 190px; background-size: 130px; background-position: right 14px top 12px; } }

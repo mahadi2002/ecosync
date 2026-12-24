@@ -268,7 +268,7 @@ final class DemoBuildTest extends TestCase
         $this->assertStringContainsString('<p class="muted empty" id="feed-empty">Press Play to start the day. Rule decisions appear here.</p>', $dash);
         $this->assertStringContainsString('id="kpi-saved-sub" data-empty="Shown when the day has played to 23:59. Press Play to start it."', $dash);
         // The app's own page keeps its words.
-        $this->assertStringContainsString('id="feed-empty">No activity yet</p>', (string) file_get_contents($this->root . '/public/dashboard.html'));
+        $this->assertStringContainsString('id="feed-empty">Loading the latest activity</p>', (string) file_get_contents($this->root . '/public/dashboard.html'));
     }
 
     /** The weekly report is not in the demo, but the monthly and yearly summaries are (SCRUM-128, SCRUM-129). */

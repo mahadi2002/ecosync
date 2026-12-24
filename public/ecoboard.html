@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <script src="assets/js/theme.js"></script>
+  <script src="assets/js/theme.js?v=20261236"></script>
   <script src="assets/js/motion.js?v=20261232"></script>
   <title>Eco Board - EcoSync</title>
   <meta name="description" content="The public EcoSync Eco Board for a lobby screen: power in use, rooms in use, grid carbon and the greenest rooms.">
@@ -20,10 +20,10 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261235">
-  <link rel="stylesheet" href="assets/css/ecoboard.css?v=20261235">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261236">
+  <link rel="stylesheet" href="assets/css/ecoboard.css?v=20261236">
   <script src="assets/js/format.js?v=20261235" defer></script>
-  <script src="assets/js/ecoboard.js?v=20261235" defer></script>
+  <script src="assets/js/ecoboard.js?v=20261236" defer></script>
 </head>
 <!-- The public lobby screen (SCRUM-39). Answers at a glance: how much power the floor uses now and why,
      how today went, whether the air outside is safe, and whether now is a clean, sunny time for heavy loads.
@@ -137,13 +137,14 @@
         <h2 id="rooms-title">Rooms in use</h2>
         <p class="mid"><span id="zones">-</span></p>
         <div class="room-dots" id="room-dots" aria-hidden="true"></div>
-        <ol class="greenest" id="greenest" hidden></ol>
+        <p class="greenest-title" id="greenest-title" hidden>Best rooms today</p>
+        <ol class="greenest" id="greenest" aria-labelledby="greenest-title" hidden></ol>
         <p class="meta" id="rooms-meta">&nbsp;</p>
       </section>
 
       <!-- 6. What automation saved -->
       <section class="tile t-save" aria-labelledby="save-title">
-        <h2 id="save-title">Saved by automation on the pilot floor</h2>
+        <h2 id="save-title">Saved on the pilot floor</h2>
         <p class="sub" id="save-empty" hidden>No savings report yet. It appears after the first replay with the rules off and on.</p>
         <dl class="saves" id="saves">
           <div><dt>Energy</dt><dd><span id="saved-kwh" data-count>-</span> <span class="unit-s">kWh</span></dd></div>

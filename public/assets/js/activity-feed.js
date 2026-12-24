@@ -38,7 +38,9 @@ const ActivityFeed = (() => {
     const first = ol.firstChild;
     items.forEach((item) => ol.insertBefore(describe(item), first));
     while (ol.children.length > KEEP) ol.lastChild.remove();
-    document.getElementById('feed-empty').hidden = ol.children.length > 0;
+    const empty = document.getElementById('feed-empty');
+    if (empty.textContent.startsWith('Loading')) empty.textContent = 'No activity yet';
+    empty.hidden = ol.children.length > 0;
   }
 
   async function poll() {
