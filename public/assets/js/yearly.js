@@ -158,6 +158,14 @@ function render(report) {
   renderSolar(report);
 }
 
+csvButton('year', () => lastReport, (report) => [
+  ['EcoSync yearly report', String(report.year)],
+  ...csvTotals(report),
+  [],
+  ['Month', 'kWh', 'CO2 (kg)', 'BDT', 'Net bill (BDT)', 'Solar kWh'],
+  ...report.months.map((m) => [m.month, m.kwh, m.co2_kg, m.bdt, csvNet(m), m.solar ? m.solar.solar_kwh : 0]),
+]);
+
 async function load(year) {
   const query = year ? `?year=${encodeURIComponent(year)}` : '';
   setBusy(true);
@@ -221,5 +229,6 @@ placeholderRows('month-total', 1, 5);
   $('who').textContent = me.full_name;
   $('role').textContent = ROLE_NAMES[me.role];
   $('users-link').hidden = me.role !== 'SUPER_ADMIN';
+  nameSavingsLink(me);
   await load(null);
 })().catch((error) => showMessage(error.message, true));

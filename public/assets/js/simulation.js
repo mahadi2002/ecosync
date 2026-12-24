@@ -40,7 +40,7 @@ const SimPanel = (() => {
     $('sim-clock').textContent = clock;
     $('sim-day').textContent = live
       ? `Real time, ${Format.date(day)}. Rooms without a sensor follow a simulated day${state.scenario ? ` (${state.scenario.name})` : ''}.`
-      : state.scenario ? `${state.scenario.name}, ${Format.date(day)}` : Format.date(day);
+      : state.scenario ? `${state.can_control === false ? 'Shared day: ' : ''}${state.scenario.name}, ${Format.date(day)}` : Format.date(day);
     // A User's place follows the building's clock; the heading says so without making the box taller.
     $('sim-title').textContent = live ? 'Live' : state.can_control === false ? 'Simulated day for your place' : 'Simulation';
     $('sim-controls').hidden = live || state.can_control === false;
@@ -58,7 +58,9 @@ const SimPanel = (() => {
     enableButtons(state);
 
     const event = state.events.at(-1);
-    if (event && !live) {
+    if (state.can_control === false && !live) {
+      $('sim-last').textContent = `Every place follows this one clock. The UIU building's account plays, pauses and resets it${state.running ? '' : ', so your figures wait until it plays again'}. You can switch your devices at any time.`;
+    } else if (event && !live) {
       const what = {
         occupancy: () => `${event.target} ${event.value === 1 ? 'occupied' : 'empty'}`,
         carbon: () => `grid carbon ${event.value} g/kWh`,
@@ -89,6 +91,7 @@ const SimPanel = (() => {
       const state = await Api.post('api/simulation/control.php', { action, ...body });
       showError('');
       apply(state, true); // buttons are rare: refresh the whole dashboard after each
+      if (action === 'reset') ActivityFeed.restart();
     } catch (error) {
       showError(error.message);
     } finally {
@@ -155,6 +158,8 @@ const SimPanel = (() => {
     });
 
     const state = await Api.get('api/simulation/control.php');
+    render(state); // at once: a clock left running by another tab or a reload keeps going, and the list of days can wait
+    $('simulation').classList.remove('reserving');
     if (state.can_control !== false && state.mode !== 'live') { // the same test that shows #sim-controls
       try {
         scenarios = await Api.get('api/scenarios.php');
@@ -167,10 +172,11 @@ const SimPanel = (() => {
         option.textContent = s.name; // never innerHTML
         return option;
       }));
+      // From the newest state, not the first one: the clock may have moved while the list loaded.
+      if (last.scenario) $('sim-scenario').value = String(last.scenario.id);
+      if (!acting) enableButtons(last);
     }
-    render(state); // a clock left running by another tab or a reload keeps going here
-    $('simulation').classList.remove('reserving');
-    return state;
+    return last;
   }
 
   return { start };

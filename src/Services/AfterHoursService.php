@@ -177,7 +177,13 @@ final class AfterHoursService
     public function pending(User $viewer): array
     {
         AlertService::assertMayAccess($viewer);
-        return $this->repo->pendingForDisplay($viewer->id);
+        $rows = $this->repo->pendingForDisplay($viewer->id);
+        if ($rows === []) {
+            return [];
+        }
+        // Two hours from now, not from the alert: an old alert's own time may already have passed.
+        $suggested = date('H:i', (int) strtotime($this->now() . ' +2 hours'));
+        return array_map(static fn (array $row): array => $row + ['suggested_until' => $suggested], $rows);
     }
 
     /**

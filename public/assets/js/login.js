@@ -55,7 +55,10 @@ function charge() {
   $('charge').style.transform = `scaleX(${done / fields.length})`;
   $('charge').parentElement.classList.toggle('full', done === fields.length);
 }
-document.querySelector('.auth-panels').addEventListener('input', charge);
+document.querySelector('.auth-panels').addEventListener('input', () => {
+  charge();
+  showMessage('', false); // it was about what the form said before
+});
 
 const startMode = new URLSearchParams(window.location.search).get('mode') === 'signup' || document.body.dataset.mode === 'signup'
   ? 'signup' : 'signin';

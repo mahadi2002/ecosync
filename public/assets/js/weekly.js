@@ -13,6 +13,7 @@ const ALERT_NAMES = {
 };
 const BASIS_NAMES = { measured: 'Measured by a sensor', estimated: 'Estimated from rated watts' };
 let chart = null;
+let operator = true; // the savings comparison is the UIU building's
 let lastReport = null; // kept so the chart can be redrawn in the other theme or for print
 
 // Chart colours come from the theme tokens, so the chart follows light and dark.
@@ -106,7 +107,7 @@ function renderSavings(savings) {
   $('split').hidden = true;
   $('savings-note').hidden = latest === null;
   if (latest === null) {
-    $('savings-summary').textContent = 'No savings comparison yet.';
+    $('savings-summary').textContent = operator ? 'No savings comparison yet.' : 'The comparison with and without automation is made for the UIU building only.';
     return;
   }
   $('savings-summary').textContent = `Latest savings comparison, run on ${latest.created_at.slice(0, 10)}: `
@@ -172,6 +173,20 @@ function render(report) {
   renderSavings(report.savings);
   renderAlerts(report.alerts);
 }
+
+csvButton('week', () => lastReport, (report) => [
+  ['EcoSync weekly report', report.week],
+  ...csvTotals(report),
+  [],
+  ['Day', 'kWh', 'Net bill (BDT)'],
+  ...report.days.map((d) => [d.date, d.kwh, csvNet(d)]),
+  [],
+  ['Device', 'kWh', 'Basis'],
+  ...(report.by_device || []).map((d) => [d.name, d.kwh, BASIS_NAMES[d.energy_basis] || d.energy_basis]),
+  [],
+  ['Alert', 'Count'],
+  ...Object.entries(report.alerts.by_type).map(([type, count]) => [ALERT_NAMES[type] || type, count]),
+]);
 
 async function load(week) {
   const query = week ? `?week=${encodeURIComponent(week)}` : '';
@@ -239,5 +254,7 @@ placeholderRows('device-rows', 8, 3);
   $('who').textContent = me.full_name;
   $('role').textContent = ROLE_NAMES[me.role];
   $('users-link').hidden = me.role !== 'SUPER_ADMIN';
+  operator = me.operator !== false;
+  nameSavingsLink(me);
   await load(null);
 })().catch((error) => showMessage(error.message, true));

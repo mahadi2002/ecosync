@@ -12,8 +12,8 @@ use App\Repositories\AccountEventRepository;
 use App\Repositories\AnnouncementRepository;
 
 /**
- * Announcements: the Super Admin and Admins tell every User something (maintenance, a new feature). Plain text, shown
- * in the bell for 1 to 30 days. An Admin removes their own; the Super Admin removes any.
+ * Announcements: the Super Admin and Admins tell everyone, only Users or only Admins something (maintenance, a new
+ * feature). Plain text, shown in the bell for 1 to 30 days. An Admin removes their own; the Super Admin removes any.
  */
 final class AnnouncementService
 {
@@ -21,6 +21,7 @@ final class AnnouncementService
     public const DAYS_MAX = 30;
     /** At once, so the bell stays short. */
     public const ACTIVE_MAX = 5;
+    public const AUDIENCES = ['EVERYONE', 'USERS', 'ADMINS'];
 
     public function __construct(private readonly AnnouncementRepository $announcements, private readonly ?AccountEventRepository $events = null)
     {
@@ -36,7 +37,7 @@ final class AnnouncementService
         );
     }
 
-    /** @param array<string, mixed> $input {message, days} */
+    /** @param array<string, mixed> $input {message, days, audience: EVERYONE | USERS (when left out) | ADMINS} */
     public function create(array $input, User $manager): int
     {
         self::requireManager($manager);
@@ -51,10 +52,14 @@ final class AnnouncementService
         if (!is_int($days) || $days < 1 || $days > self::DAYS_MAX) {
             throw new ValidationException('days must be a whole number from 1 to ' . self::DAYS_MAX);
         }
+        $audience = $input['audience'] ?? 'USERS';
+        if (!in_array($audience, self::AUDIENCES, true)) {
+            throw new ValidationException('audience must be EVERYONE, USERS or ADMINS');
+        }
         if (count($this->announcements->active(self::ACTIVE_MAX)) >= self::ACTIVE_MAX) {
             throw new ConflictException('There are ' . self::ACTIVE_MAX . ' announcements already. Remove one first');
         }
-        $id = $this->announcements->create($message, $manager->id, $days);
+        $id = $this->announcements->create($message, $manager->id, $days, $audience);
         $this->events?->record($manager->id, null, 'ANNOUNCE');
         return $id;
     }
@@ -75,13 +80,16 @@ final class AnnouncementService
         throw new NotFoundException('There is no announcement with this id');
     }
 
-    /** @return list<array{id: int, message: string, created_at: string, unread: bool}> for the User's bell */
+    /** @return list<array{id: int, message: string, created_at: string, unread: bool}> for the bell: a User's, or a manager's without their own */
     public function forUser(User $user): array
     {
         $seen = $this->announcements->seenId($user->id);
+        $mine = array_filter($this->announcements->active(self::ACTIVE_MAX), static fn (array $a): bool => $user->isAccountManager()
+            ? $a['audience'] !== 'USERS' && $a['created_by'] !== $user->id
+            : $a['audience'] !== 'ADMINS');
         return array_map(static fn (array $a): array => [
             'id' => $a['id'], 'message' => $a['message'], 'created_at' => $a['created_at'], 'unread' => $a['id'] > $seen,
-        ], $this->announcements->active(self::ACTIVE_MAX));
+        ], array_values($mine));
     }
 
     /** Only up to a real announcement: a made-up large id would hide every later one. */

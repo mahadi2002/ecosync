@@ -139,6 +139,12 @@ final class AccountService
     /** Confirms an address. A changed email takes effect only now, so a typing error locks nobody out. */
     public function verifyEmail(string $token): User
     {
+        // Opened a second time, or first by a mail scanner: the address is confirmed already, so nothing changes and it is no error.
+        $row = $this->tokens->owner($token, AccountTokenRepository::VERIFY);
+        $owner = $row === null ? null : $this->users->findById($row['user_id']);
+        if ($row !== null && $owner !== null && $owner->emailVerified && $owner->email === $row['email']) {
+            return $owner;
+        }
         [$user, $before] = $this->inTransaction(function () use ($token): array {
             [$user, $email] = $this->take($token, AccountTokenRepository::VERIFY);
             $this->users->markVerified($user->id, $email);
@@ -153,6 +159,26 @@ final class AccountService
                 . "If this was not you, tell the Super Admin at once.\n\nEcoSync\n");
         }
         return $user;
+    }
+
+    public function changeName(User $user, mixed $name): User
+    {
+        self::requireOwnAccount($user);
+        $this->users->updateName($user->id, AuthService::validName($name));
+        return $this->fresh($user);
+    }
+
+    /** A manager's emails about new sign-ups and reports. */
+    public function setNotifyEmail(User $user, mixed $on): User
+    {
+        if (!$user->isAccountManager()) {
+            throw new ForbiddenException('Only the Super Admin and Admins get these emails');
+        }
+        if (!is_bool($on)) {
+            throw new ValidationException('on must be true or false');
+        }
+        $this->users->setNotifyEmail($user->id, $on);
+        return $this->fresh($user);
     }
 
     public function changeUsername(User $user, mixed $username): User

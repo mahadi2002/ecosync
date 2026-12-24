@@ -26,19 +26,21 @@ class AccountEventRepository
      *
      * @return list<array{id: int, action: string, created_at: string, actor: ?string, target: ?string, target_email: ?string, report_id: ?int}>
      */
-    public function recent(int $limit, ?int $actorId = null): array
+    public function recent(int $limit, ?int $actorId = null, ?int $targetId = null): array
     {
         $stmt = $this->pdo->prepare(
             'SELECT e.id, e.action, e.created_at, e.report_id, COALESCE(a.full_name, e.actor_name) AS actor, COALESCE(t.full_name, e.target_name) AS target, t.email AS target_email
              FROM account_events e
              LEFT JOIN users a ON a.id = e.actor_user_id
              LEFT JOIN users t ON t.id = e.target_user_id
-             WHERE (? IS NULL OR e.actor_user_id = ?)
+             WHERE (? IS NULL OR e.actor_user_id = ?) AND (? IS NULL OR e.target_user_id = ?)
              ORDER BY e.id DESC LIMIT ?'
         );
         $stmt->bindValue(1, $actorId, $actorId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
         $stmt->bindValue(2, $actorId, $actorId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
-        $stmt->bindValue(3, $limit, PDO::PARAM_INT);
+        $stmt->bindValue(3, $targetId, $targetId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+        $stmt->bindValue(4, $targetId, $targetId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+        $stmt->bindValue(5, $limit, PDO::PARAM_INT);
         $stmt->execute();
         return array_map(static fn (array $r): array => [
             'id' => (int) $r['id'],
@@ -49,5 +51,13 @@ class AccountEventRepository
             'target_email' => $r['target_email'] === null ? null : (string) $r['target_email'],
             'report_id' => $r['report_id'] === null ? null : (int) $r['report_id'],
         ], $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /** @return array<string, int> action => how often this manager did it */
+    public function countsBy(int $actorId): array
+    {
+        $stmt = $this->pdo->prepare('SELECT action, COUNT(*) FROM account_events WHERE actor_user_id = ? GROUP BY action');
+        $stmt->execute([$actorId]);
+        return array_map(intval(...), $stmt->fetchAll(PDO::FETCH_KEY_PAIR));
     }
 }

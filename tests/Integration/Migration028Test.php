@@ -27,6 +27,7 @@ final class Migration028Test extends DatabaseTestCase
             self::runSqlFile(dirname(__DIR__, 2) . '/database/migrations/028_announcements_budget.sql');
             self::runSqlFile(dirname(__DIR__, 2) . '/database/migrations/029_delete_account.sql'); // one more action and a column
             self::runSqlFile(dirname(__DIR__, 2) . '/database/migrations/030_audit_fixes.sql'); // five more actions
+            self::runSqlFile(dirname(__DIR__, 2) . '/database/migrations/034_audience_and_manager_mail.sql'); // whose bell shows a message
             self::assertSame($want, array_map($this->create(...), $tables), "run $run");
             self::assertSame($users, (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn());
             self::assertSame(['REPORT_REPLY'], $pdo->query('SELECT action FROM account_events')->fetchAll(\PDO::FETCH_COLUMN));

@@ -224,6 +224,7 @@ Tables and columns that the later migrations added (`database/schema.sql` has th
 | `031_empty_room_ac_and_place_rules.sql` | Audit | rules 11 and 12 (the ACs of empty rooms); `sites.auto_rules`: the owner lets the rules run in a place |
 | `032_energy_hours.sql` | Audit | table `device_energy_hours`: the readings added up per device and hour, for the reports |
 | `033_state_log_sim_time.sql` | Audit | an index on `device_state_log`, so the check of every tick stays fast as the log grows |
+| `034_audience_and_manager_mail.sql` | Account panel | `announcements.audience`: a message for everyone, Users or admins; `users.notify_email`: emails to managers about sign-ups and reports |
 
 ![Use case](diagrams/use-case.png)
 
@@ -334,7 +335,9 @@ Not measured: humidity and light level. Each would need a new reading type and a
 ## 5. Testing
 
 ### 5.1 Automated tests (PHPUnit)
-The latest run (PR #132, 23 December 2026) has **1,552 tests and 9,299 assertions, with no failures**; 10 tests are skipped.
+The latest CI run in the table (PR #132, 23 December 2026) has **1,552 tests and 9,299 assertions, with no failures**; 10 tests are skipped.
+
+For PR #138 (24 December 2026) CI could not start (§7). The unit and integration tests were run on a Windows laptop with PHP 8.2 instead: 1,460 tests, of which 1,456 passed, 2 were skipped and 2 failed because they start outside programs in a way that does not work on Windows. One speed test failed while other tests shared the laptop, and passed when run alone. The tests of the showcase build were not run.
 
 **Table 9.** Test totals on `main` over the project
 
@@ -428,7 +431,7 @@ Every page was checked with Playwright at 390x844 (phone) and 1920x1080 (lobby s
 
 Of the 26 checks, 25 passed and 1 is left for a person. One check failed at first: changing a password did not end sessions already signed in with the old one. That was fixed in SCRUM-108 (a session now keeps a digest of the password hash it logged in with, so the next call after a change gets 401) and the check passed on a rerun. The HTTP to HTTPS redirect and HSTS on the site's domain passed after SCRUM-106. SCRUM-103 is Done: the site also sends `X-Frame-Options` and `Permissions-Policy` (PR #89). The one left needs a browser: the securityheaders.com grade (check S4).
 
-A sign-in lasts until the browser closes or 12 hours pass without use. Its session file is kept in the app's own folder, outside the web root (`src/Http/Session.php`, `SessionLifetimeTest`).
+A User's sign-in ends after 7 days without use and after 30 days in all; it survives closing the browser. For the Super Admin and Admins it is 24 hours and 7 days. Its session file is kept in the app's own folder, outside the web root (`src/Http/Session.php`, `SessionLifetimeTest`).
 
 ### 5.6 Manual test cases
 These runs were made before the account roles changed (CR-002, 22 December 2026). [`docs/testing/manual-test-cases.md`](testing/manual-test-cases.md): 82 cases (TC-01 to TC-82) covering FR-01 to FR-25 and NFR-01 to NFR-07, 27 of them negative. Summary: 82 cases, 69 run, 69 passed (TC-11 and TC-48 failed first and passed after the SCRUM-107 and SCRUM-125 fixes), 13 to run. The first 42 (FR-01 to FR-18 and the NFRs) were run through the API on a fresh install on 19 December 2026: 35 run, all 35 passed. TC-11 (a zone name sent as a list) failed at first with a server error; it was logged as SCRUM-107, fixed (PR #71) and passed when run again. The 40 cases for the platform features (TC-43 to TC-82, FR-19 to FR-25) were run the same way on 20 December 2026: 34 run, all 34 passed. TC-48 failed at first: an Admin/Operator could move a UIU campus room or device into their own place. It was logged as SCRUM-125, fixed (89585e8) and passed when run again, and TC-82 was added for the switching half of that fix. The 13 cases still to run need a browser, a phone, a stopwatch (NFR-02) or a lab laptop: TC-17, TC-19, TC-27, TC-34, TC-37, TC-41, TC-42, TC-49, TC-59, TC-64, TC-72, TC-77 and TC-81. **TO FILL** after the UI pass: their pass/fail, screenshots and any bug keys.
@@ -567,9 +570,11 @@ Since 22 December 2026, **https://ecosync.mahadihasantanmay.com** is the real Ec
 - the public Eco Board;
 - the simulated pilot day, kept running by a cron job every minute (ADR-6).
 
-The live site runs commit `b2100cb` of PR #132 (23 December 2026). After CR-003 (`c55d2f9`) came, on 22 and 23 December: the account roles, private Spaces and the Account panel (CR-002); the UIU building; place plans (CR-005); a sign-in page that fits one screen; account recovery (CR-006); the notice that a report was answered; and the notification bell with announcements, room off and the monthly budget. Migrations 019 to 028 were applied to the live database, each after a backup. The domain has SPF and DKIM records since 23 December, and a real reset email reached a Gmail inbox that night. Choosing a new password from that link has been tested on a local copy, not on the live site.
+The live site runs commit `58f34ab` of PR #138 since 24 December 2026. After CR-003 (`c55d2f9`) came, on 22 and 23 December: the account roles, private Spaces and the Account panel (CR-002); the UIU building; place plans (CR-005); a sign-in page that fits one screen; account recovery (CR-006); the notice that a report was answered; and the notification bell with announcements, room off and the monthly budget. The release of 24 December added the fixes from the audit (`AUDIT.md`), the two AC rules for empty rooms, account deletion, room QR codes and sensor keys for every owner. Migrations 019 to 033 were applied to the live database, each after a backup. The domain has SPF and DKIM records since 23 December, and a real reset email reached a Gmail inbox that night. Choosing a new password from that link has been tested on a local copy, not on the live site.
 
 Checked on the live app after each release: protected pages and endpoints refuse visitors; `.env`, `src/` and `database/` cannot be fetched; the security headers are sent and HTTP goes to HTTPS; a new account is refused until it is approved, then the wizard opens and saves a place; a rule switched lights off at 01:27 simulated time with no page open, moved by the cron alone (the clock went from 00:17:55 to 02:26:18 in two real minutes at 60x); the savings run matches §6. The first upload, from PR #116 at `816486b`, was made on 21 December 2026 and the domain switched to it on 22 December; the audit fixes (`317eb8b`) and the landing page with its animations (`808aa19`) followed the same night, each after CI passed. The animations move only `transform` and `opacity` and stop when the visitor's system asks for reduced motion.
+
+**The release of 24 December.** GitHub's checks could not start for PR #138, because of a billing limit on the account, so it was merged on the team lead's decision after the local run in §5.1. That run used PHP 8.2; the server runs PHP 8.1, for which the server code was only checked with PHPStan. After the upload, all 70 page, script and style files on the live site matched the commit, the seven public pages opened without errors at 1366 and 390 px, private endpoints refused visitors, and the hourly energy sums matched the minute readings (8,896.52 kWh). After a clock Reset, the Eco Board showed 17.55 kW at midnight; before it, the old release had left it at 356 kW with no room in use.
 
 ### 7.1 The showcase site, 18 to 21 December 2026
 Before the move, the domain served a showcase on the free Cloudflare Pages tier (ADR-5, approved by the team lead):
