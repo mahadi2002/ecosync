@@ -63,14 +63,15 @@ final class WhatIfTest extends DatabaseTestCase
         foreach (['PAUSE_EV_CHARGERS' => 'RESUME_EV_CHARGERS', 'AC_OFF_EMPTY' => 'AC_ON_RETURN'] as $action => $comfort) {
             $id = $this->ruleId($action);
             $pair = $this->whatIf([$id, $this->ruleId($comfort)]);
-            self::assertEqualsWithDelta($share[$id], $pair['saved_kwh'], 0.05, $action);
+            self::assertEqualsWithDelta($share[$id], $pair['saved_kwh'] + $pair['held_back']['kwh'], 0.05, $action);
+            self::assertSame($action === 'PAUSE_EV_CHARGERS', $pair['held_back']['kwh'] > 0.0, 'only a paused charger is held back');
             self::assertSame($full['baseline_kwh'], $pair['baseline_kwh'], 'the same baseline');
             self::assertSame([$id, $this->ruleId($comfort)], array_column($pair['by_rule']['rules'], 'rule_id'), 'only the chosen rules ran');
         }
         // on its own the raise also reaches the ACs of empty rooms, which the full run has off already
         self::assertSame(2.191, $this->whatIf([$this->ruleId('RAISE_AC_SETPOINT_2C'), $this->ruleId('RESTORE_AC_SETPOINT')])['saved_kwh']);
         self::assertSame(0.984, $share[$this->ruleId('RAISE_AC_SETPOINT_2C')]);
-        self::assertGreaterThan($share[$this->ruleId('PAUSE_EV_CHARGERS')], $this->whatIf([$this->ruleId('PAUSE_EV_CHARGERS')])['saved_kwh'],
+        self::assertGreaterThan($share[$this->ruleId('PAUSE_EV_CHARGERS')], $this->whatIf([$this->ruleId('PAUSE_EV_CHARGERS')])['held_back']['kwh'],
             'without the resume the charger stays paused all evening');
     }
 
@@ -79,7 +80,7 @@ final class WhatIfTest extends DatabaseTestCase
         $full = SavingsCalculatorFactory::create($this->pdo())->run();
         $all = $this->whatIf(array_map('intval', $this->pdo()->query('SELECT id FROM rules')->fetchAll(\PDO::FETCH_COLUMN)));
 
-        self::assertSame(['baseline_kwh', 'automated_kwh', 'saved_kwh', 'kg', 'bdt', 'by_rule', 'scenario', 'coverage'], array_keys($all));
+        self::assertSame(['baseline_kwh', 'automated_kwh', 'saved_kwh', 'kg', 'bdt', 'held_back', 'by_rule', 'scenario', 'coverage'], array_keys($all));
         self::assertSame($full['saved_kwh'], $all['saved_kwh']);
         self::assertSame($full['co2_saved_kg'], $all['kg']);
         self::assertSame($full['bdt_saved'], $all['bdt']);
@@ -93,7 +94,7 @@ final class WhatIfTest extends DatabaseTestCase
 
         $ev = $this->ruleId('PAUSE_EV_CHARGERS');
         $this->pdo()->exec("UPDATE rules SET enabled = 0 WHERE id = $ev");
-        self::assertGreaterThan(20.0, $this->whatIf([$ev])['saved_kwh'], 'a what-if is for rules that are not on yet');
+        self::assertGreaterThan(20.0, $this->whatIf([$ev])['held_back']['kwh'], 'a what-if is for rules that are not on yet');
     }
 
     public function testAWhatIfLeavesEveryTableAsItWas(): void

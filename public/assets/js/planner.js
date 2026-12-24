@@ -77,7 +77,7 @@ function setBusy(busy) {
 }
 
 function renderSplit(split) {
-  const rows = split.rules.map((r) => ({ name: r.name, decisions: String(r.decisions), kwh: r.kwh, kg: r.kg, bdt: r.bdt }));
+  const rows = split.rules.map((r) => ({ name: r.name, decisions: String(r.decisions), kwh: r.kwh, kg: r.kg, bdt: r.bdt, held: r.held_back }));
   if (split.combined) rows.push({ name: 'Combined effects', decisions: '-', ...split.combined });
   $('rule-rows').replaceChildren(...rows.map((r) => {
     const row = el('tr');
@@ -86,7 +86,7 @@ function renderSplit(split) {
       if (label) cell.dataset.label = label;
       return cell;
     };
-    row.append(el('td', '', r.name), td('num', r.decisions, 'Decisions'), td('num', fmt(r.kwh, 3), 'Saved kWh'),
+    row.append(el('td', '', r.held ? `${r.name} ${Format.HELD_BACK}` : r.name), td('num', r.decisions, 'Decisions'), td('num', fmt(r.kwh, 3), 'Saved kWh'),
       td('num', fmt(r.kg, 3), 'CO2 saved kg'), td('num', fmt(r.bdt, 2), 'BDT saved'));
     return row;
   }));
@@ -95,7 +95,7 @@ function renderSplit(split) {
     : 'A rule that gives comfort back (one that switches on, restarts or restores) shows 0: what it gives back is counted in the saving rule it undoes.';
   if (ruleChart) { ruleChart.destroy(); ruleChart = null; }
   // The chart shows the rules that saved something; the 0 kWh comfort rules are in the table.
-  const bars = rows.filter((r) => r.kwh !== 0);
+  const bars = rows.filter((r) => r.kwh !== 0 && !r.held);
   $('rule-chart').closest('.chart-box').hidden = bars.length === 0;
   if (bars.length === 0 || typeof Chart === 'undefined') return;
   const maxChars = window.innerWidth < 600 ? 22 : 40;
@@ -134,6 +134,8 @@ function render(answer, ids, scenarioFile, current) {
   $('kpi-kwh-sub').textContent = answer.baseline_kwh > 0 ? `${fmt((100 * answer.saved_kwh) / answer.baseline_kwh, 1)}% of the day` : '';
   $('kpi-co2').textContent = `${fmt(answer.kg, 2)} kg`;
   $('kpi-bdt').textContent = `BDT ${fmt(answer.bdt, 2)}`;
+  $('held-back').hidden = !(answer.held_back?.kwh > 0);
+  $('held-back').textContent = Format.heldBack(answer.held_back);
   renderVs(answer, current);
   renderSplit(answer.by_rule);
   $('apply-row').hidden = me.operator !== true || sameSet(ids, enabledIds()); // CR-002: the building operator changes rules

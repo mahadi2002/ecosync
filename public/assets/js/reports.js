@@ -50,9 +50,11 @@ function renderKpis(run) {
     else $(id).textContent = format(value);
   };
   put('kpi-kwh', run.saved_kwh, (n) => `${fmt(n, 2)} kWh`);
-  $('kpi-kwh-sub').textContent = `${fmt(run.baseline_kwh, 2)} baseline, ${fmt(run.automated_kwh, 2)} automated`;
+  $('kpi-kwh-sub').textContent = run.baseline_kwh > 0 ? `${fmt((100 * run.saved_kwh) / run.baseline_kwh, 1)}% of ${fmt(run.baseline_kwh, 2)} kWh with the rules off` : '';
   put('kpi-co2', run.co2_saved_kg, (n) => `${fmt(n, 2)} kg`);
   put('kpi-bdt', run.bdt_saved, (n) => `BDT ${fmt(n, 2)}`);
+  $('held-back').hidden = !(run.held_back?.kwh > 0);
+  $('held-back').textContent = Format.heldBack(run.held_back);
 }
 
 function renderTable(runs) {
@@ -90,7 +92,7 @@ function renderSplit(run) {
       : 'Split not available for this run. Run a new savings comparison to see it.';
     return;
   }
-  const rows = split.rules.map((r) => ({ name: r.name, decisions: String(r.decisions), kwh: r.kwh, kg: r.kg, bdt: r.bdt }));
+  const rows = split.rules.map((r) => ({ name: r.name, decisions: String(r.decisions), kwh: r.kwh, kg: r.kg, bdt: r.bdt, held: r.held_back }));
   if (split.combined) {
     rows.push({ name: 'Combined effects', decisions: '-', ...split.combined });
   }
@@ -109,6 +111,7 @@ function renderSplit(run) {
       return cell;
     };
     const name = el('td', '', r.name);
+    if (r.held) name.append(' ', el('span', 'muted', Format.HELD_BACK));
     if (r.note) name.append(' ', el('span', 'muted', `(${r.note})`));
     const n = (value, digits) => (value === 0 ? '–' : fmt(value, digits));
     row.append(
@@ -127,7 +130,7 @@ function renderSplit(run) {
   // SCRUM-126: the chart shows only the rules that saved something, with short names, as the planner
   // does; with every rule on a 200 px chart the library skipped most labels. All rows stay in the table.
   if (ruleChart) { ruleChart.destroy(); ruleChart = null; }
-  const bars = rows.filter((r) => r.kwh !== 0);
+  const bars = rows.filter((r) => r.kwh !== 0 && !r.held);
   $('rule-chart').closest('.chart-box').hidden = bars.length === 0;
   if (bars.length === 0 || typeof Chart === 'undefined') return;
   const maxChars = window.innerWidth < 600 ? 22 : 40;
@@ -252,10 +255,10 @@ $('csv').addEventListener('click', () => {
     ['EcoSync savings report', `Run ${lastLatest.id}`],
     [],
     ['Rule (latest run)', 'Saved kWh', 'CO2 saved (kg)', 'BDT saved'],
-    ...rules.map((r) => [r.name, r.kwh, r.kg, r.bdt]),
+    ...rules.map((r) => [r.held_back ? `${r.name} ${Format.HELD_BACK}` : r.name, r.kwh, r.kg, r.bdt]),
     [],
-    ['Run', 'Day', 'Date', 'Baseline kWh', 'Automated kWh', 'Saved kWh', 'CO2 saved (kg)', 'BDT saved'],
-    ...lastRuns.map((r) => [r.id, r.scenario ? r.scenario.name : '', r.created_at ? r.created_at.slice(0, 16) : '', r.baseline_kwh, r.automated_kwh, r.saved_kwh, r.co2_saved_kg, r.bdt_saved]),
+    ['Run', 'Day', 'Date', 'Baseline kWh', 'Automated kWh', 'Saved kWh', 'CO2 saved (kg)', 'BDT saved', 'Charge held back kWh'],
+    ...lastRuns.map((r) => [r.id, r.scenario ? r.scenario.name : '', r.created_at ? r.created_at.slice(0, 16) : '', r.baseline_kwh, r.automated_kwh, r.saved_kwh, r.co2_saved_kg, r.bdt_saved, r.held_back?.kwh ?? 0]),
   ]);
 });
 

@@ -156,12 +156,14 @@
 .bars { display: grid; gap: 12px; margin: 26px 0; }
 .bar-row { display: grid; grid-template-columns: 90px minmax(0, 1fr) 110px; align-items: center; gap: 14px; }
 .bar-label { color: var(--text-2); font-weight: 600; }
-.bar { height: 18px; overflow: hidden; border-radius: 999px; background: var(--surface-2); }
+.bar { display: flex; height: 18px; overflow: hidden; border-radius: 999px; background: var(--surface-2); }
 .bar .fill { display: block; height: 100%; border-radius: 999px; transform-origin: left center; transition: transform var(--dur-fill) var(--ease-out) .15s; }
 .bar-row + .bar-row .fill { transition-delay: .3s; }
 .bars.reveal-wait .fill { transform: scaleX(0); } /* the bars grow to their value as they come into view */
 .bar .base { width: 100%; background: var(--grid-fill); }
 .bar .auto { width: 68.9%; background: var(--primary); } /* 140.724 / 204.332 */
+.bar .auto:has(+ .held) { border-radius: 999px 0 0 999px; }
+.bar .held { width: 10%; border-radius: 0 999px 999px 0; background: repeating-linear-gradient(135deg, var(--primary) 0 3px, var(--primary-soft) 3px 7px); } /* 20.400 / 204.332: charging held back */
 .bar-value { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .875rem; text-align: right; }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
 .stat { padding: 22px; border-radius: 18px; background: var(--save-soft); }
