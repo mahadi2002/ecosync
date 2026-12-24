@@ -141,7 +141,7 @@ final class DemoBuildTest extends TestCase
     {
         $this->assertSame([], $this->build());
         $html = $this->out('demo/ecoboard.html');
-        $this->assertMatchesRegularExpression('~<script src="assets/demo-api\.js" defer></script>\s*(?:<script src="assets/js/format\.js" defer></script>\s*)?<script src="assets/js/ecoboard\.js(\?v=\w+)?" defer></script>~', $html);
+        $this->assertMatchesRegularExpression('~<script src="assets/demo-api\.js" defer></script>\s*(?:<script src="assets/js/format\.js(\?v=\w+)?" defer></script>\s*)?<script src="assets/js/ecoboard\.js(\?v=\w+)?" defer></script>~', $html);
     }
 
     public function testSetUpDataComesFromTheAppClasses(): void
@@ -279,8 +279,9 @@ final class DemoBuildTest extends TestCase
         $html = $this->out('demo/reports.html');
         $this->assertStringNotContainsString('weekly-link', $html);
         $this->assertStringNotContainsString('Weekly summary', $html);
-        $this->assertStringContainsString('href="monthly.html">Monthly summary</a>', $html);
-        $this->assertStringContainsString('href="yearly.html">Yearly summary</a>', $html);
+        // Each link is its title, then an optional short note about what the page shows.
+        $this->assertMatchesRegularExpression('~href="monthly\.html">Monthly summary(?:<span class="tab-note">[^<]+</span>)?</a>~', $html);
+        $this->assertMatchesRegularExpression('~href="yearly\.html">Yearly summary(?:<span class="tab-note">[^<]+</span>)?</a>~', $html);
         foreach (['monthly', 'yearly'] as $page) {
             $this->assertStringNotContainsString('Weekly summary', $this->out("demo/$page.html"), $page);
         }
@@ -367,7 +368,9 @@ final class DemoBuildTest extends TestCase
     public function testAPageWithoutTheApiScriptFails(): void
     {
         $page = (string) file_get_contents($this->root . '/public/checkin.html');
-        file_put_contents($this->root . '/public/checkin.html', str_replace('<script src="assets/js/api.js" defer></script>', '', $page));
+        $page = (string) preg_replace('~<script src="assets/js/api\.js(?:\?[^"]*)?" defer></script>~', '', $page, -1, $removed);
+        $this->assertSame(1, $removed, 'checkin.html loads api.js once');
+        file_put_contents($this->root . '/public/checkin.html', $page);
         $this->assertContains('public/checkin.html has no assets/js/api.js script to swap for demo-api.js', $this->build());
     }
 
