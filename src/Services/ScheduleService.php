@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Database;
-use App\Exceptions\ForbiddenException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationException;
 use App\Models\User;
@@ -81,8 +80,9 @@ final class ScheduleService
 
     public function delete(int $id, User $actor): void
     {
-        $schedule = $this->schedules->find($id) ?? throw new NotFoundException('There is no schedule with this id.');
-        $this->requireAccess((int) $schedule['device_id'], $actor);
+        $missing = 'There is no schedule with this id.';
+        $schedule = $this->schedules->find($id) ?? throw new NotFoundException($missing);
+        $this->requireAccess((int) $schedule['device_id'], $actor, $missing);
         $this->schedules->delete($id);
     }
 
@@ -122,12 +122,16 @@ final class ScheduleService
         return [$days, $times['on_at'], $times['off_at'], $enabled];
     }
 
-    /** @return array{id: int, name: string, safety_critical: bool, site_id: ?int, created_by: ?int} */
-    private function requireAccess(int $deviceId, User $actor): array
+    /**
+     * Somebody else's device looks the same as none (SEC-10).
+     *
+     * @return array{id: int, name: string, safety_critical: bool, site_id: ?int, created_by: ?int}
+     */
+    private function requireAccess(int $deviceId, User $actor, string $missing = 'There is no device with this id.'): array
     {
-        $device = $this->schedules->deviceAccess($deviceId) ?? throw new NotFoundException('There is no device with this id.');
-        if (!SiteService::canManage($actor, $device['created_by'])) {
-            throw new ForbiddenException("Only the owner of this Space can change its devices' schedules.");
+        $device = $this->schedules->deviceAccess($deviceId);
+        if ($device === null || !SiteService::canManage($actor, $device['created_by'])) {
+            throw new NotFoundException($missing);
         }
         return $device;
     }

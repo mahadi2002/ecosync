@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Comfort\ComfortRunner;
-use App\Exceptions\ForbiddenException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationException;
 use App\Models\User;
@@ -76,11 +75,8 @@ final class ComfortService
                 $zone = $z;
             }
         }
-        if ($zone === null) {
-            throw new NotFoundException('There is no zone with this id.');
-        }
-        if (!SiteService::canManage($actor, $zone['created_by'])) {
-            throw new ForbiddenException('Only the owner of this Space can change its comfort settings.');
+        if ($zone === null || !SiteService::canManage($actor, $zone['created_by'])) {
+            throw new NotFoundException('There is no zone with this id.'); // somebody else's looks the same as none
         }
         $hot = $input['hot_c'] ?? null;
         $cold = $input['cold_c'] ?? null;

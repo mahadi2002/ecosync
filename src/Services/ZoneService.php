@@ -95,7 +95,7 @@ final class ZoneService
         if ($existing === null) {
             throw new NotFoundException('Room not found.');
         }
-        $this->requireSiteAccess((int) $existing['site_id'], $actor, false);
+        $this->requireSiteAccess((int) $existing['site_id'], $actor, 'Room not found.');
 
         [$name, $type, $description] = $this->validateInput($input);
         [$siteId, $unitId, $floor] = $this->placement($input, $existing, $actor);
@@ -119,7 +119,7 @@ final class ZoneService
     public function newQrCode(int $id, User $actor): array
     {
         $zone = $this->zones->findById($id) ?? throw new NotFoundException('Room not found.');
-        $this->requireSiteAccess((int) $zone['site_id'], $actor, false);
+        $this->requireSiteAccess((int) $zone['site_id'], $actor, 'Room not found.');
         $token = bin2hex(random_bytes(16));
         if (!$this->zones->replaceQrToken($id, (int) $zone['site_id'], $token)) {
             throw new ConflictException('The room changed a moment ago. Refresh the page and try again.');
@@ -133,7 +133,7 @@ final class ZoneService
         if ($existing === null) {
             throw new NotFoundException('Room not found.');
         }
-        $this->requireSiteAccess((int) $existing['site_id'], $actor, true);
+        $this->requireSiteAccess((int) $existing['site_id'], $actor, 'Room not found.');
 
         $deviceCount = $this->zones->countDevices($id);
         if ($deviceCount > 0) {
@@ -167,8 +167,10 @@ final class ZoneService
             if ($unitId === false) {
                 throw new ValidationException('unit_id must be a positive number.');
             }
-            $unit = $this->zones->unitPlacement($unitId) ?? throw new ValidationException('Unit not found.');
-            $this->checkAccess($unit['created_by'], $actor, false);
+            $unit = $this->zones->unitPlacement($unitId);
+            if ($unit === null || !self::mayManage($unit['created_by'], $actor)) {
+                throw new ValidationException('Unit not found.'); // somebody else's unit looks the same as none
+            }
             $floor = $floorSent ? self::floor($input) : $unit['sort_order'];
             return [$unit['site_id'], $unit['unit_id'], $floor];
         }
@@ -210,7 +212,7 @@ final class ZoneService
             if ($siteId === false) {
                 throw new ValidationException('site_id must be a positive number.');
             }
-            $this->requireSiteAccess($siteId, $actor, false);
+            $this->requireSiteAccess($siteId, $actor, 'Place not found.');
             return $siteId === $default ? null : $siteId;
         }
         if ($actor === null) {
@@ -223,26 +225,19 @@ final class ZoneService
         return in_array($default, $own, true) ? null : $own[0];
     }
 
-    private function requireSiteAccess(int $siteId, ?User $actor, bool $deleting): void
+    /** SEC-10: a room or place of somebody else gets the answer of one that does not exist ($missing), so ids tell nothing. */
+    private function requireSiteAccess(int $siteId, ?User $actor, string $missing): void
     {
         $site = $this->zones->siteAccess($siteId);
-        $this->checkAccess($site['created_by'] ?? null, $actor, $deleting);
+        if (!self::mayManage($site['created_by'] ?? null, $actor)) {
+            throw new NotFoundException($missing);
+        }
     }
 
-    /**
-     * Default site: as before SCRUM-110 (any admin edits, the Super Admin deletes). Other sites:
-     * the site's creator and the Super Admin. No actor means an internal call.
-     */
-    private function checkAccess(?int $createdBy, ?User $actor, bool $deleting): void
+    /** Only the owner of the place (CR-002). No actor means an internal call. */
+    private static function mayManage(?int $createdBy, ?User $actor): bool
     {
-        if ($actor === null) {
-            return;
-        }
-        if (!SiteService::canManage($actor, $createdBy)) {
-            throw new ForbiddenException($deleting
-                ? 'Only the owner of this place can delete its rooms.'
-                : 'Only the owner of this place can change its rooms.');
-        }
+        return $actor === null || SiteService::canManage($actor, $createdBy);
     }
 
     /** @param array<string, mixed> $input */

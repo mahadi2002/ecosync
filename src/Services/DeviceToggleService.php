@@ -76,9 +76,9 @@ final class DeviceToggleService
      */
     public function roomOff(User $user, int $zoneId): array
     {
-        $place = $this->devices->zoneAccess($zoneId) ?? throw new NotFoundException('Room not found');
-        if (!SiteService::canSwitch($user, $place['created_by'], $place['is_default'])) {
-            throw new ForbiddenException('Only the owner of this Space can switch its devices');
+        $place = $this->devices->zoneAccess($zoneId);
+        if ($place === null || !SiteService::canSwitch($user, $place['created_by'], $place['is_default'])) {
+            throw new NotFoundException('Room not found');
         }
         $switched = 0;
         $keptOn = [];
@@ -112,13 +112,13 @@ final class DeviceToggleService
 
     /**
      * CR-002: the Space rule, as for editing a device (DeviceService) and answering its alerts (AfterHoursService).
-     * True when the user owns the Space.
+     * Somebody else's device looks the same as none (SEC-10). True when the user owns the Space.
      */
     private function checkPlace(User $user, int $deviceId): bool
     {
-        $place = $this->devices->placeAccess($deviceId) ?? throw new NotFoundException('Device not found');
-        if (!SiteService::canSwitch($user, $place['created_by'], $place['is_default'])) {
-            throw new ForbiddenException('Only the owner of this Space can switch its devices');
+        $place = $this->devices->placeAccess($deviceId);
+        if ($place === null || !SiteService::canSwitch($user, $place['created_by'], $place['is_default'])) {
+            throw new NotFoundException('Device not found');
         }
         return SiteService::canManage($user, $place['created_by']);
     }

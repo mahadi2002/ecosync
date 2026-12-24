@@ -210,13 +210,13 @@ final class AfterHoursService
         if (DemoAccountService::isDemo($user)) {
             throw new ForbiddenException('The demo account cannot answer alerts');
         }
-        $alert = $this->repo->findAlert($alertId) ?? throw new NotFoundException('There is no alert with this id.');
-        if ($alert['type'] !== 'AFTER_HOURS' || $alert['device_id'] === null) {
-            throw new ValidationException('Only an after-hours alert can be answered.');
+        $alert = $this->repo->findAlert($alertId);
+        $place = isset($alert['device_id']) ? $this->repo->deviceAccess($alert['device_id']) : null;
+        if ($alert === null || $place === null || !self::mayAnswer($user, $place)) {
+            throw new NotFoundException('There is no alert with this id.'); // somebody else's looks the same as none
         }
-        $place = $this->repo->deviceAccess($alert['device_id']) ?? throw new NotFoundException('There is no device with this id.');
-        if (!self::mayAnswer($user, $place)) {
-            throw new ForbiddenException('Only the owner of this Space can answer its alerts.');
+        if ($alert['type'] !== 'AFTER_HOURS') {
+            throw new ValidationException('Only an after-hours alert can be answered.');
         }
         if ($alert['action_status'] !== 'PENDING') {
             throw new ConflictException('This alert was already answered or is no longer needed.');
@@ -358,9 +358,9 @@ final class AfterHoursService
      */
     public function saveSiteHours(int $siteId, array $input, User $actor): array
     {
-        $site = $this->siteRepo()->findSite($siteId) ?? throw new NotFoundException('There is no place with this id.');
-        if (!SiteService::canManage($actor, $site['created_by'])) {
-            throw new ForbiddenException('Only the owner of this Space can change its working hours.');
+        $site = $this->siteRepo()->findSite($siteId);
+        if ($site === null || !SiteService::canManage($actor, $site['created_by'])) {
+            throw new NotFoundException('There is no place with this id.');
         }
         $start = $input['work_start'] ?? null;
         $end = $input['work_end'] ?? null;
@@ -390,9 +390,9 @@ final class AfterHoursService
         if (!is_bool($autoOff)) {
             throw new ValidationException('auto_off must be true or false.');
         }
-        $device = $this->repo->deviceAccess($deviceId) ?? throw new NotFoundException('There is no device with this id.');
-        if (!SiteService::canManage($actor, $device['created_by'])) {
-            throw new ForbiddenException('Only the owner of this Space can change its devices.');
+        $device = $this->repo->deviceAccess($deviceId);
+        if ($device === null || !SiteService::canManage($actor, $device['created_by'])) {
+            throw new NotFoundException('There is no device with this id.');
         }
         if ($autoOff && $device['safety_critical']) {
             throw new ValidationException("{$device['name']} is safety-critical, so it is never switched off after hours.");

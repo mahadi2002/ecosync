@@ -317,7 +317,7 @@ Rooms (zones) sit in places above them: a **site** (type `HOME`, `FLAT`, `OFFICE
 | `POST /api/units.php` | `{floor_id, name, type?}` | Same; `type` defaults to `OTHER` |
 | `PUT` / `DELETE /api/units.php?id=N` | `{name?, type?}` | Same; delete only without rooms |
 
-Everyone else gets 403, every write needs the CSRF token, and the demo account changes nothing. A floor label is unique in its site and a unit name in its floor (409).
+Somebody else's id gets the same 404 as one that does not exist, managers get 403, every write needs the CSRF token, and the demo account changes nothing. A floor label is unique in its site and a unit name in its floor (409).
 
 **Rooms.** `POST /api/zones.php` also takes `unit_id`; the floor number is then optional and defaults to the floor's `sort_order`. Rooms are added, changed and deleted by the owner of their place only. In the default site (the UIU campus), a room sent with only a floor number goes to the unit "Floor N" (made if missing). Moving a room into or out of the default site (a `unit_id` of another site) is for the Super Admin only; a move between two other sites needs the right to change both. Room names are unique **per site**, so two sites can each have a "Room 1"; the same name twice in one site is a 409. `GET /api/zones.php` and the dashboard add `site_id`, `site_name`, `floor_id`, `floor_name`, `unit_id` and `unit_name` to every room and keep all the old fields.
 
@@ -457,7 +457,7 @@ A device can switch on and off at set times on chosen days, or from dusk to dawn
 | Call | Body | Who |
 |---|---|---|
 | `GET /api/schedules.php` | Optional `?site_id=` or `?device_id=` | Anyone logged in: `{schedules, sun: {date, dawn, dusk}, can_manage_sites}`; `sun` is for the simulated day |
-| `PUT /api/schedules.php?device_id=N` | `{"days": ["MON", "FRI"], "on_at": "18:00" \| "DUSK" \| "DAWN", "off_at": ..., "enabled": true}` | The place's owner: 200 with the saved schedule (creates or replaces); 400 bad input or a safety-critical device; 403 anyone else; 404 unknown device |
+| `PUT /api/schedules.php?device_id=N` | `{"days": ["MON", "FRI"], "on_at": "18:00" \| "DUSK" \| "DAWN", "off_at": ..., "enabled": true}` | The place's owner: 200 with the saved schedule (creates or replaces); 400 bad input or a safety-critical device; 404 unknown device, or somebody else's |
 | `DELETE /api/schedules.php?id=N` | | The same; 404 unknown schedule |
 
 Tests: `tests/Unit/ScheduleWindowTest.php` (the windows, overnight and days, dusk and dawn), `tests/Integration/ScheduleRunnerTest.php` (the three acceptance cases, safety, the tick and the rules, a dusk-to-dawn light coming on for a class, a scheduled EV charger paused at high carbon, and each switch-off acting once), `ScheduleServiceTest.php`, `SchedulesApiTest.php` and `Migration014Test.php`.
@@ -489,7 +489,7 @@ Outside working hours EcoSync asks about every device that is still ON (FR-14's 
 | Call | Body | Who |
 |---|---|---|
 | `GET /api/after-hours.php` | | Users: the unanswered after-hours alerts the viewer may answer, newest first (`id`, `device`, `zone`, `site`, `message`, `sim_time`, `deadline`, `auto_off`) |
-| `POST /api/after-hours.php` | `{"alert_id": 12, "action": "TURN_OFF"}` or `{"alert_id": 12, "action": "KEEP_ON", "until": "21:00" \| "TOMORROW"}` | Users, not the demo account; 403 for a device in someone else's place; 409 when it was already answered or is no longer needed |
+| `POST /api/after-hours.php` | `{"alert_id": 12, "action": "TURN_OFF"}` or `{"alert_id": 12, "action": "KEEP_ON", "until": "21:00" \| "TOMORROW"}` | Users, not the demo account; 404 for an alert of someone else's place; 409 when it was already answered or is no longer needed |
 | `GET /api/after-hours.php?site_id=N` | | Users: the place's hours (its own or the defaults, `own_hours`), `can_manage`, and its devices with `auto_off_after_hours` |
 | `PUT /api/after-hours.php?site_id=N` | `{"work_start": "09:00", "work_end": "17:00", "work_days": ["SUN", "MON", "TUE", "WED", "THU"], "grace_minutes": 30}` | The place's owner |
 | `PUT /api/after-hours.php?device_id=N` | `{"auto_off": true}` | The same; 400 for a safety-critical device |
