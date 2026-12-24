@@ -91,12 +91,20 @@ The same scenario day is replayed twice: once with no rules (baseline) and once 
 with every device ON, step through the day in 15-minute steps, and use the same occupancy and readings, so the only
 difference is the automation. Afterwards everything (device states, readings, clock) is put back.
 `EnergyIntegrator` turns watts into kWh; CO2 counts each kWh at the grid carbon of that hour from the scenario (0.55 kg/kWh from `settings` where it sets none), money = kWh × 8 BDT.
-On the weekday: 204.33 → 173.34 kWh, 30.99 kWh saved (15%), 20.34 kg CO2, BDT 247.92.
+On the weekday: 204.33 → 140.72 kWh, 63.61 kWh saved (31%), 39.60 kg CO2, BDT 508.87. The baseline has everything on all
+day as recorded, with nobody switching anything off by hand, on a simulated pilot floor. A real floor would save less if
+people already switch things off.
+**"Which rule switches off the AC in an empty room?"** "AC off in empty zones", after 30 minutes, never in a room whose AC
+cools a running server (Lab 4). "AC back on when a zone fills" brings it back.
+**"Why did the figure change from 15% to 31%?"** That rule was added on 23 December, after the audit. The day and the
+baseline are the same; without it the result is still 30.99 kWh.
 
 **16. How do you split the saving per rule?**
-Each device's saving goes to the one rule that changed it. A device changed by two rules is shown as "Combined
-effects" instead of being guessed (`SavingsCalculator::splitByRule`). A comfort rule (5 to 8) is netted into the saving rule it undoes.
-On the weekday: rule 1 (EV pause, net of rule 6) 20.40 kWh, rule 3 (lights off, net of rule 5) 8.40 kWh and rule 2 (AC setpoint, net of rule 7) 2.19 kWh.
+Each device's saving goes to the rule that changed it. An AC changed by two rules is split by time: the hours it was off go
+to one, the hours it ran warmer to the other (`EnergyIntegrator::savedByRule`). What cannot be split is shown as "Combined
+effects" instead of being guessed (`SavingsCalculator::splitByRule`). A comfort rule (5 to 8 and 12) is netted into the saving rule it undoes.
+On the weekday: rule 11 (AC off in empty rooms, net of rule 12) 33.82 kWh (53%), rule 1 (EV pause, net of rule 6) 20.40 kWh
+(32%), rule 3 (lights off, net of rule 5) 8.40 kWh (13%) and rule 2 (AC setpoint, net of rule 7) 0.98 kWh (2%).
 
 ## Testing and quality
 

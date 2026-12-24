@@ -35,7 +35,7 @@ account sees and changes it. The people who manage accounts never see inside a S
 | **Super Admin** | One for the whole system | Manages every account on the **Account panel**: adds and removes Admins, approves or rejects sign-ups, deactivates and reactivates accounts, answers reported problems, reads the recent account actions. Never sees a Space's rooms, devices, readings, rules or reports |
 | **Admin** | Made by the Super Admin from an existing User | Manages User accounts on the Account panel: approves or rejects sign-ups, deactivates and reactivates Users, answers the problems Users report. Never sees a Space, never changes an Admin or the Super Admin |
 | **User** | Anyone managing their own home, flat, office or building | Sets up their own Spaces with rooms and appliances, watches their dashboard, switches their devices (safety-critical ones too, as the owner), sets schedules, comfort and after-hours hours, reads their alerts and reports, and reports a problem to the account managers |
-| **UIU account** (a User) | The UIU building team | Owns the **UIU campus** Space, so it is the **building operator**: it runs the shared simulation clock and the scenario day, the rules (which act on the UIU Space only), the Planner's what-if and the savings run |
+| **UIU account** (a User) | The UIU building team | Owns the **UIU campus** Space, so it is the **building operator**: it runs the shared simulation clock and the scenario day, the rules (which also act in another Space when its owner switches them on), the Planner's what-if and the savings run |
 | **Visitor** | Students and guests, with no account | Read the Eco Board in the lobby, and check in to a room with its QR code |
 
 In the sections below, "the Super Admin" in steps about rooms, devices, rules, the clock, sensor keys or savings now
@@ -323,7 +323,7 @@ something. Rules run in priority order, 1 first.
 
 ![Rules, with Add rule boxed](user-manual/17-rules.png)
 
-The 10 rules that come with EcoSync:
+The 12 rules that come with EcoSync:
 
 | Priority | Rule | What it does |
 |---|---|---|
@@ -337,6 +337,8 @@ The 10 rules that come with EcoSync:
 | 7 | Restore AC setpoint when carbon is normal | Puts the ACs back to 24 °C |
 | 8 | AC on when an occupied room is hot | Turns the AC on in a room in use when it is 28 °C or more outside |
 | 9 | Run EV chargers on surplus solar | Restarts paused chargers when the place's own solar can run them |
+| 10 | AC off in empty zones | ACs off after a room has been empty for 30 minutes; the AC of a room with a running server rack stays on |
+| 11 | AC back on when a zone fills | Switches back on the ACs rule 10 switched off |
 
 To add a rule:
 
@@ -648,8 +650,8 @@ The result shows the energy, CO2 and money saved, with a chart of every run so f
 
 ![The savings result](user-manual/27-savings-result.png)
 
-**Saved by rule** splits the saving between the rules. On the UIU weekday, the EV pause saves the most: 20.4 kWh and
-13.9 kg CO2. A rule that gives comfort back (rules 5 to 8) shows 0, because what it gives back is already subtracted
+**Saved by rule** splits the saving between the rules. On the UIU weekday, switching off the ACs of empty
+rooms saves the most: 33.8 kWh and 20.1 kg CO2. A rule that gives comfort back (rules 5 to 8 and 11) shows 0, because what it gives back is already subtracted
 from the rule it undoes.
 
 ![Saved by rule](user-manual/28-savings-per-rule.png)
