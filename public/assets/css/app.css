@@ -411,7 +411,7 @@ td button { padding: 5px 14px; font-size: .875rem; }
 .reserving { visibility: hidden; }
 /* Rooms page: the panels stay invisible, in place, until the first rows and the fonts are in (zones.js),
    so nothing below moves when the tables fill or the text changes font. */
-.page.settling > .panel { visibility: hidden; }
+.page.settling > .panel, .page.settling > .tab-panel { visibility: hidden; }
 
 /* 6 cards: 3 columns give two full rows (auto-fit made 5, leaving one card alone). Phones: 2 columns below. */
 .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
@@ -734,6 +734,15 @@ label.check.rule-check input { margin-top: 3px; flex: none; }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
 .planner-vs { font-weight: 600; margin: 8px 0 0; }
 #result-title:focus { outline: none; }
+/* J4-5: the choices and the result share one column that stays in view beside the long rule list. */
+.planner #result { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+.planner #result h2 { margin: 0; font-size: 1.125rem; }
+.planner #result .kpis { grid-template-columns: 1fr; gap: 8px; margin: 12px 0; }
+.planner #result .kpi { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 12px; min-height: 0; padding: 12px 16px; }
+.planner #result .kpi h2 { font-size: .875rem; }
+.planner #result .kpi .value { grid-row: span 2; margin: 0; }
+.planner #result .kpi .sub { margin: 0; }
+@media (min-width: 761px) { .planner { grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); } .planner-run { position: sticky; top: 72px; } }
 @media (max-width: 760px) { .planner { grid-template-columns: 1fr; } }
 
 /* Set-up wizard (SCRUM-112): one step per screen, a step indicator, Back and Next at the bottom.
@@ -1182,6 +1191,7 @@ tr.idle td { color: var(--text-3); }
 .floor-bar i { display: block; height: 100%; background: var(--line); transform-origin: left; }
 @media (max-width: 560px) { .floors { grid-template-columns: repeat(2, 1fr); } }
 #auto-off-list { max-height: 420px; overflow-y: auto; }
+@media (min-width: 900px) { #auto-off-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; } }
 
 /* ---------- My place: the plan and the building builder (CR-005) ---------- */
 .levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0 0; padding: 0; border: 0; min-width: 0; }
@@ -1276,6 +1286,11 @@ table.accounts th, table.accounts td { padding: 12px 10px; }
 .key-example { max-width: 100%; margin: 8px 0; padding: 10px 12px; overflow-x: auto; border-radius: 8px; background: var(--surface-2); font-size: .875rem; }
 
 /* D-27: an error that belongs to one field (fields.js). */
+/* S-9: a save refused because another page changed the same room or device. */
+.edit-conflict { margin-top: 16px; padding: 12px 14px; border: 1px solid var(--high); border-radius: 12px; }
+.edit-conflict > p { margin: 0; }
+.edit-conflict ul { margin: 8px 0; padding-left: 20px; }
+.edit-conflict button { margin-top: 10px; }
 .field-error { margin: 4px 0 0; color: var(--high); font-size: .875rem; font-weight: 600; }
 
 /* D-34: jump links on the Users page. */
@@ -1295,6 +1310,12 @@ main:focus { outline: none; }
 /* U-09: a long name without spaces breaks inside its cell and never widens the page. */
 #zone-rows td:first-child, #device-rows td:first-child, #device-rows td:nth-child(2), #key-rows td:first-child, .comfort-table td:first-child, .comfort-table td:nth-child(2), #schedule-rows td, .group-toggle { overflow-wrap: anywhere; }
 .group-toggle { white-space: normal; }
+/* D-12: a closed room is one line on a phone; the whole name opens it. */
+.room-toggle, .room-toggle:hover { min-height: 44px; margin: -8px 0; padding: 0; border: 0; background: transparent; box-shadow: none; color: var(--text); font-size: 1rem; font-weight: 700; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.room-toggle::before { content: ""; display: inline-block; flex: none; width: 8px; height: 8px; margin: 0 10px 2px 2px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.room-toggle[aria-expanded="true"]::before { transform: rotate(45deg); }
+.room-count { flex-basis: 100%; font-size: .875rem; }
+.zone-head:last-child { border-bottom: 0; }
 #after-hours .check .muted, .zone-head h4 { min-width: 0; overflow-wrap: anywhere; }
 @media (min-width: 721px) { #zone-rows td:nth-child(2) { min-width: 5rem; } #zone-rows td:first-child, #device-rows td:first-child, #device-rows td:nth-child(2), .comfort-table td:first-child { min-width: 8rem; } }
 #zone-filter, #key-room, #key-target, .floors { max-width: 100%; }
@@ -1386,6 +1407,11 @@ html:has(.notices > :not([hidden])) { scroll-padding-bottom: 130px; }
 .tabs [role="tab"]:hover { background: var(--surface-3); color: var(--text); }
 .tabs [role="tab"][aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(24, 24, 27, .08), 0 0 0 1px var(--border-strong); }
 .tab-panel { margin-top: 24px; }
+/* The Rooms page: four longer names, two by two on a phone; its sections keep their own gap, except the first. */
+.tabs.tabs-4 { margin-bottom: 20px; }
+.tabs.tabs-4 [role="tab"] { white-space: normal; line-height: 1.25; }
+.tab-panel > .panel:first-child, .tab-panel > .message[hidden] + .panel { margin-top: 0; }
+.tab-panel > .message button { margin: 0 0 0 8px; }
 .tab-panel > h2 { margin: 0; font-size: 1.25rem; }
 .tab-panel > h3 { margin: 28px 0 0; }
 .tab-panel .panel-head h2 { font-size: 1.25rem; }
@@ -1447,6 +1473,7 @@ button.kpi:hover { border-color: var(--border-strong); background: var(--surface
 @media (max-width: 700px) {
   .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .tabs [role="tab"], .tabs [role="tab"]:hover { padding: 8px 4px; font-size: .875rem; }
+  .tabs.tabs-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .me-card { flex-wrap: wrap; gap: 12px 14px; padding: 16px; }
   .me-card .me-text { display: contents; }
   .me-card h1 { flex: 1 1 auto; width: calc(100% - 60px); font-size: 1.375rem; }

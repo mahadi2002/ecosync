@@ -302,7 +302,8 @@ A room is any room or area with its own devices: a classroom, a lab, an office o
 
 ![The Add room form, with Save room boxed](user-manual/13-add-zone.png)
 
-**Edit** changes a room, and **Delete** removes it. Only a room with no devices can be
+**Edit** changes a room, and **Delete** removes it. If the same room or device was changed on another page meanwhile, your
+save is refused and the form says what changed; **Load the new values** keeps what you typed. Only a room with no devices can be
 deleted (move or delete its devices first). Only the owner of a place adds, edits and deletes its rooms and devices. A room name can be used once per place. **Devices** shows only that room's devices.
 
 ### 3.6 Add a device
@@ -334,7 +335,7 @@ If a photo of a code goes round, click **New QR code**: the old one stops workin
 
 ### 3.8 Connect a sensor (real devices)
 
-A real meter, smart plug or room sensor sends its readings with its own key. At the bottom of **Rooms**:
+A real meter, smart plug or room sensor sends its readings with its own key. On **Rooms**, open the tab **Sensors and solar**:
 
 1. Under **Connect a sensor**, choose the **Room**.
 2. Choose **What the sensor measures**: one of the room's devices (watts), or the room itself (in use, temperature, CO2).
@@ -444,7 +445,8 @@ fan turns, a bulb lights. The green ring is the device's share of the power in t
 slows or pauses the device. With reduced motion set on your computer, nothing moves.
 
  A switch you change wins over the
-rules for 60 minutes. The message at the top says until when.
+rules for 60 minutes. The message at the top says until when. To end that hour early, press **Give back to the rules**
+under the device's **Manual until** label.
 
 ![A room card, with the Projector-301 switch boxed](user-manual/22-switch-device.png)
 
@@ -491,7 +493,7 @@ Every change a schedule makes shows in **Live activity**, for example "Schedule 
 **Who can change schedules.** The Super Admin, and the person who set up the device's place (section 3.4). On the UIU
 campus, only the Super Admin. Everyone else sees the badge but no **Schedule** link.
 
-**Device schedules** on the **Rooms** page lists every schedule, with its device, room, place and times. **Edit**
+**Device schedules**, on the tab **Schedules and after hours** of the **Rooms** page, lists every schedule, with its device, room, place and times. **Edit**
 opens the same form.
 
 <!-- ![Device schedules on the Rooms page](user-manual/38-device-schedules.png) -->
@@ -502,8 +504,9 @@ opens the same form.
 3.6. **QR code** shows a room's code to print (section 3.7);
 scanning it opens the check-in page (section 5.2).
 
-The Rooms page also has **Device schedules** (section 4.4), **After hours** (section 4.7) and **Rooftop solar**
-(section 4.8).
+The Rooms page has four tabs. **Rooms and devices** opens first; **Schedules and after hours** holds sections 4.4 and
+4.7, **Comfort** the temperature limits of each room, and **Sensors and solar** sections 3.8 and 4.8. What you have
+typed in a form stays there while you look at another tab.
 
 ### 4.6 Alerts
 
@@ -561,7 +564,7 @@ the Super Admin. The banner shows each person only the alerts they may answer. I
 before you, you get the message "This alert was already answered or is no longer needed." and nothing more is
 switched.
 
-**Working hours for each place.** On **Rooms**, under **After hours**:
+**Working hours for each place.** On **Rooms**, tab **Schedules and after hours**, under **After hours**:
 
 1. Choose the **Place**.
 2. Set **Work starts**, **Work ends**, the **Working days**, and **Wait for an answer (minutes)**: how long an alert
@@ -594,7 +597,7 @@ replayed day asks again.
 
 If a place has solar panels, EcoSync shows what they give and how much grid electricity they save.
 
-**Set the size.** Type it in the set-up wizard's summary (section 3.4), or later on **Rooms** under **Rooftop solar**:
+**Set the size.** Type it in the set-up wizard's summary (section 3.4), or later on **Rooms**, tab **Sensors and solar**, under **Rooftop solar**:
 
 1. Choose the **Place**.
 2. Type the **Solar size (kW)** printed on the system. Empty or 0 means no solar.

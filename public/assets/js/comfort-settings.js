@@ -63,15 +63,13 @@
     return tr;
   }
 
-  (async () => {
-    try {
-      const data = await Api.get('api/comfort.php');
-      const draw = () => rows.replaceChildren(...data.zones.filter((z) => Floors.includes(z.name)).map(row));
-      draw();
-      document.addEventListener('ecosync:floor', draw); // the floor picker (floors.js)
-      section.hidden = false;
-    } catch {
-      // No comfort API (older server, recorded demo): leave the section hidden.
-    }
-  })();
+  let rooms = null;
+  const draw = () => { if (rooms) rows.replaceChildren(...rooms.filter((z) => Floors.includes(z.name)).map(row)); };
+  document.addEventListener('ecosync:floor', draw); // the floor picker (floors.js)
+
+  RoomTabs.whenOpen('comfort', async () => {
+    rooms = (await Api.get('api/comfort.php')).zones;
+    draw();
+    section.hidden = rooms.length === 0;
+  });
 })();

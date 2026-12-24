@@ -123,7 +123,16 @@ function deviceRow(device, zone) {
   const name = el('span', 'device-name', device.name);
   info.append(name, el('span', 'muted', `${CATEGORY_NAMES[device.category] ?? device.category}, ${watts(device.rated_watt)}`));
   if (device.safety_critical) info.append(el('span', 'badge safety', 'Safety-critical'), el('span', 'muted', 'Rules never switch this off'));
-  if (device.override_until) info.append(el('span', 'badge manual', `Manual until ${time(device.override_until)}`));
+  if (device.override_until) {
+    info.append(el('span', 'badge manual', `Manual until ${time(device.override_until)}`));
+    if (!device.safety_critical && device.can_manage !== false) {
+      const back = el('button', 'link-button', 'Give back to the rules');
+      back.type = 'button';
+      back.setAttribute('aria-label', `Give back to the rules: ${device.name}`);
+      back.addEventListener('click', () => handBack(device, back));
+      info.append(back);
+    }
+  }
   // CR-001, J3-1: a real meter counts on the real clock, whatever the simulated day says, and is never added to its totals.
   if (device.source === 'SENSOR') info.append(el('span', 'badge active', 'Sensor'));
   if (device.meter) info.append(...meterNote(device.meter));
@@ -207,10 +216,32 @@ function zoneLoad(zone) {
   return span;
 }
 
+// D-12: on a phone, a large building opens with every floor closed (floors.js), and the rooms of an open floor are one
+// line each until somebody opens them. Their devices are drawn only then. A small place shows everything, as before.
+const PHONE = window.matchMedia('(max-width: 640px)');
+const openRooms = new Set(); // room ids, kept while the page is open
+const roomsFold = () => PHONE.matches && Floors.active();
+const isFolded = (zone) => roomsFold() && !openRooms.has(zone.id);
+
+function roomToggle(zone) {
+  const b = el('button', 'room-toggle', zone.name);
+  b.type = 'button';
+  b.dataset.room = String(zone.id);
+  b.setAttribute('aria-expanded', String(!isFolded(zone)));
+  b.addEventListener('click', () => {
+    if (!openRooms.delete(zone.id)) openRooms.add(zone.id);
+    drawZones(drawn);
+    document.querySelector(`#zones [data-room="${zone.id}"]`)?.focus({ preventScroll: true });
+  });
+  return b;
+}
+
 function zoneCard(zone, showFloor) {
+  const folded = isFolded(zone);
   const card = el('article', 'zone');
   const head = el('header', 'zone-head');
-  const title = el('h4', '', zone.name);
+  const title = el('h4', '', roomsFold() ? undefined : zone.name);
+  if (roomsFold()) title.append(roomToggle(zone));
   const { occupied } = zone;
   head.append(title);
   if (showFloor) head.append(el('span', 'muted', `Floor ${zone.floor}`));
@@ -218,6 +249,14 @@ function zoneCard(zone, showFloor) {
     el('span', `badge ${occupied ? 'active' : ''}`, occupied ? 'Occupied' : 'Empty'),
     zoneLoad(zone),
   );
+  if (folded) {
+    const on = zone.devices.filter((d) => d.state !== 'OFF').length;
+    head.append(el('span', 'muted room-count', `${on} of ${zone.devices.length} devices on`));
+    card.append(head);
+    // A warning about the air shows on a closed room too.
+    if (zone.climate?.co2_high || zone.climate?.pm25_high) card.append(climateLine(zone.climate));
+    return card;
+  }
   // SCRUM-123: the room's temperature, CO2 and PM2.5, with a warning when the air needs changing.
   const climate = climateLine(zone.climate);
   const list = el('ul', 'devices');
@@ -257,18 +296,29 @@ function groupZones(zones) {
 // SCRUM-81: the device a keyboard user just switched; renderZones puts focus back on its new switch.
 let refocusDevice = null;
 
+let lastZones = []; // every room of the last answer
+let drawn = []; // the rooms on the page
+
 function renderZones(zones) {
+  lastZones = zones;
   const active = document.activeElement?.dataset?.deviceId ?? refocusDevice;
   const scheduleButton = document.activeElement?.dataset?.scheduleDevice; // SCRUM-121's button, same idea
-  drawZones(Floors.filter($('floors'), zones, () => renderZones(zones)));
+  const room = document.activeElement?.dataset?.room; // a room's own button on a phone
+  drawZones(Floors.filter($('floors'), zones, () => {
+    renderZones(lastZones);
+    if (PHONE.matches && drawn.length > 0) $('zones').scrollIntoView(); // the floors fill a phone's screen
+  }, PHONE.matches));
   // Focus goes back without scrolling: the page must never pull a person who has scrolled on back to the last switch.
   if (active !== null && active !== undefined) {
     document.querySelector(`#zones input[data-device-id="${active}"]`)?.focus({ preventScroll: true });
     refocusDevice = null;
   } else if (scheduleButton) {
     document.querySelector(`#zones button[data-schedule-device="${scheduleButton}"]`)?.focus({ preventScroll: true });
+  } else if (room) {
+    document.querySelector(`#zones [data-room="${room}"]`)?.focus({ preventScroll: true });
   }
 }
+PHONE.addEventListener('change', () => { if (lastZones.length > 0) renderZones(lastZones); }); // a phone turned on its side
 
 // The room cards on the page, by room id, each with what it shows. A refresh replaces only the cards that changed, so
 // with the clock at 60x the page stays light, scrolling is not interrupted and the devices do not start again.
@@ -277,11 +327,18 @@ let layoutShown = null;
 
 function cardShows(zone) {
   const plans = typeof Schedules !== 'undefined';
-  return JSON.stringify([zone.name, zone.floor, zone.occupied, zone.load_watts, zone.climate, plans && Schedules.canManage(zone.site_id),
+  return JSON.stringify([roomsFold(), isFolded(zone), zone.name, zone.floor, zone.occupied, zone.load_watts, zone.climate, plans && Schedules.canManage(zone.site_id),
     zone.devices.map((d) => [d.id, d.name, d.category, d.rated_watt, d.now_watts, d.safety_critical, d.source, d.meter, d.state, d.can_manage, d.override_until, plans ? Schedules.of(d.id) : null])]);
 }
 
 function drawZones(zones) {
+  drawn = zones;
+  if (zones.length === 0 && Floors.active()) {
+    cards.clear();
+    layoutShown = null;
+    $('zones').replaceChildren(el('p', 'muted', 'Press a floor to see its rooms and switches.'));
+    return;
+  }
   const layout = JSON.stringify(zones.map((z) => [z.id, z.site_id, z.site_name, z.site_type_label, z.floor_id, z.floor_name, z.unit_id, z.unit_name, z.can_manage]));
   let changed = false;
   if (layout === layoutShown) {
@@ -374,6 +431,21 @@ async function toggle(device, input) {
     input.disabled = false;
     showMessage(`${device.name} switched ${state}, but the page could not refresh: ${error.message}`, true, true);
   });
+}
+
+// UX-02: ends the manual hour early. The device stays as it is until a rule or a schedule wants something else.
+async function handBack(device, button) {
+  button.disabled = true;
+  try {
+    await Api.post(`api/devices/hand-back.php?id=${device.id}`);
+  } catch (error) {
+    button.disabled = false;
+    showMessage(error.message, true);
+    return;
+  }
+  refocusDevice = String(device.id); // the pressed button goes away with the badge
+  showMessage(`${device.name} is given back: rules and schedules may switch it again.`, false);
+  await refreshForSim();
 }
 
 // Everything in one room except safety-critical devices, each like a switch by hand (logged, 1-hour override).

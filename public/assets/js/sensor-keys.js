@@ -3,9 +3,11 @@
 // "Connect a sensor" on the Rooms page (CR-001, J-3): the owner of a place makes a key for one of their devices
 // (watts) or rooms (in use, climate). A new key is shown once. Uses zones.js (zones, el) and Floors.
 const SensorKeys = (() => {
-  let list = []; // the keys on the page
+  let list = null; // the keys on the page, null until they are read
   let mine = []; // the rooms the user owns
   let wired = false;
+  // A changed room list refills the choices of a tab that is already open.
+  document.addEventListener('ecosync:rooms', () => { if (wired) show().catch((error) => say(error.message, true)); });
 
   function say(text, isError) {
     $('key-message').textContent = text;
@@ -128,12 +130,7 @@ const SensorKeys = (() => {
       $('sensor-keys').hidden = true;
       return;
     }
-    try {
-      await load();
-    } catch (error) {
-      if (error.status === 403 || error.status === 404) return; // the demo makes no keys
-      say(error.message, true);
-    }
+    await load(); // the demo makes no keys: 403, and the panel stays away
     $('sensor-keys').hidden = false;
     const first = !wired;
     wired = true;
@@ -151,15 +148,21 @@ const SensorKeys = (() => {
       });
     }
     await Promise.all([fillTargets(), sayMode()]);
-    if (first && window.location.hash === '#sensor-keys') $('sensor-keys').scrollIntoView();
   }
 
-  document.addEventListener('ecosync:rooms', () => show().catch((error) => say(error.message, true)));
+  RoomTabs.whenOpen('sensors', async () => {
+    await started.catch(() => loadZones()); // zones.js: the first room list, or one more try
+    await show();
+  });
 
   return {
+    /** Reads the keys once, for renamed() below; the page works without them. */
+    async known() {
+      if (list === null) list = await Api.get('api/sensor-keys.php').catch(() => null);
+    },
     /** What to add to "was saved" when a device or room with a working key got a new name; '' when nothing changes. */
     renamed(kind, id, before, now) {
-      if (before === now || !list.some((k) => k.kind === kind && k.target_id === id && !k.revoked_at)) return '';
+      if (before === now || !(list ?? []).some((k) => k.kind === kind && k.target_id === id && !k.revoked_at)) return '';
       return ` Its sensor must send the new name now: change "${before}" to "${now}" in the sensor's settings (in the MQTT topic too), or its readings are refused.`;
     },
   };
