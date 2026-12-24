@@ -231,7 +231,7 @@ final class AccountSecurityApiTest extends HttpApiTestCase
         self::assertSame('ACTIVE', $this->pdo()->query("SELECT status FROM users WHERE email = 'yes@secure.test'")->fetchColumn());
     }
 
-    /** SEC-11: the sign-up page never tells who has an account. Its owner hears of it, at most once an hour. */
+    /** SEC-11: the sign-up page itself does not tell who has an account. Its owner hears of it, at most once an hour. */
     public function testSigningUpWithAKnownAddressLooksLikeANewOne(): void
     {
         $signUp = function (string $email): array {
