@@ -287,6 +287,7 @@ CREATE TABLE device_state_log (
     PRIMARY KEY (id),
     KEY idx_state_log_device_time (device_id, created_at),
     KEY idx_state_log_created (created_at),
+    KEY idx_state_log_device_sim (device_id, sim_time),
     CONSTRAINT fk_state_log_device FOREIGN KEY (device_id) REFERENCES devices (id)
         ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT fk_state_log_user FOREIGN KEY (user_id) REFERENCES users (id)
