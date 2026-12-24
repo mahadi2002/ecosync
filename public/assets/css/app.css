@@ -1275,13 +1275,17 @@ main:focus { outline: none; }
 html:has(.notices > :not([hidden])) { scroll-padding-bottom: 130px; }
 .notices .after-hours-banner.open { max-height: min(70vh, 640px); overflow-y: auto; }
 .notices .report-news { animation: none; }
-@media (max-width: 480px) { .notices:has(> :not([hidden])) ~ main { padding-bottom: 200px; } }
+@media (max-width: 480px) {
+  .notices:has(> :not([hidden])) ~ main { padding-bottom: 200px; }
+  html:has(.notices > :not([hidden])) { scroll-padding-bottom: 200px; }
+}
 @media print { .notices { display: none; } }
 
 /* After-hours questions by floor and room. */
 .after-hours-list:has(> .after-hours-floor) { gap: 6px; }
 .after-hours-floor { padding: 4px 14px; }
 .after-hours-result { margin: 8px 10px 0 0; font-weight: 600; font-size: .9375rem; }
+.after-hours-head .after-hours-result { margin: 0; }
 .after-hours-result:empty { display: none; }
 .after-hours-part > summary { padding: 6px 0; cursor: pointer; }
 .after-hours-part > .after-hours-actions { margin: 6px 0 10px; }
