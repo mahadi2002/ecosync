@@ -197,7 +197,8 @@ class UserRepository
     /**
      * Deletes the account with its places: rooms, devices, readings, alerts, schedules, reports and links. The
      * foreign keys keep a place from vanishing by accident (RESTRICT), so its parts go in order. What the person did
-     * elsewhere (a rule, an announcement) stays without their name; the audit trail keeps it.
+     * elsewhere (a rule, an announcement) stays without their name; the audit trail keeps the name, the account number
+     * and a masked email, which is what public/privacy.html says.
      *
      * The account is switched off first and its long history goes in small steps, so other people's places never wait
      * for a large delete. The rest, with the audit line, is one transaction; if it fails, the account is as it was,
@@ -236,7 +237,11 @@ class UserRepository
             foreach (['actor', 'target'] as $who) {
                 $this->pdo->prepare("UPDATE account_events e JOIN users u ON u.id = e.{$who}_user_id SET e.{$who}_name = CONCAT(LEFT(u.full_name, 80), ' (account ', u.id, ')') WHERE u.id = ?")->execute([$id]);
             }
-            (new AccountEventRepository($this->pdo))->record($actorId, null, $actorId === null ? 'SELF_DELETE' : 'DELETE', null, $user->fullName);
+            if (!$user->isAccountManager()) { // an earlier name matters only for somebody who acted on other accounts
+                $this->pdo->prepare("UPDATE account_events SET detail = NULL WHERE action = 'RENAME' AND actor_user_id = ?")->execute([$id]);
+            }
+            (new AccountEventRepository($this->pdo))->record($actorId, null, $actorId === null ? 'SELF_DELETE' : 'DELETE', null, $user->fullName,
+                self::maskedEmail($user->email) . ", account $id");
             $this->pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$id]);
             $this->pdo->commit();
             return true;
@@ -247,6 +252,12 @@ class UserRepository
             $this->pdo->prepare('UPDATE users SET status = ? WHERE id = ?')->execute([$user->status, $id]);
             throw $e;
         }
+    }
+
+    /** r***@gmail.com: enough to recognise a case when its person asks, not enough to write to them. */
+    private static function maskedEmail(string $email): string
+    {
+        return mb_substr($email, 0, 1) . '***' . strrchr($email, '@');
     }
 
     /** The ids of the account's places, with its rooms set aside, for an SQL IN list; '' for none. */
