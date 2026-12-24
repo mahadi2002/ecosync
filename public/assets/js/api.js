@@ -224,3 +224,24 @@ const Api = (() => {
     activity,
   };
 })();
+
+// Every page's message can be closed. The pages set the message's text, which also takes the old button away, so the
+// button is put back whenever the text changes.
+document.addEventListener('DOMContentLoaded', () => {
+  const box = document.querySelector('p.message#message');
+  if (!box) return;
+  const addClose = () => {
+    if (box.textContent.trim() === '' || box.querySelector('.message-close')) return;
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'message-close';
+    close.setAttribute('aria-label', 'Close this message');
+    close.addEventListener('click', () => {
+      box.hidden = true;
+      box.textContent = '';
+    });
+    box.append(close);
+  };
+  new MutationObserver(addClose).observe(box, { childList: true });
+  addClose();
+});

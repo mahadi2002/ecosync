@@ -2,6 +2,24 @@
 
 // login.js (loaded first on the same card) defines $ and showMessage.
 
+// The line under the password says how strong it is while it is typed. It is one short line at all times, so the card
+// keeps its size. The server decides; this only helps to choose.
+const HINT = $('password-hint').textContent;
+function passwordHint(text, look = '') {
+  $('password-hint').textContent = text;
+  $('password-hint').dataset.look = look;
+  $('signup-password').toggleAttribute('aria-invalid', look === 'bad');
+}
+function strength(password) {
+  if (password === '') return [HINT];
+  const missing = 8 - [...password].length;
+  if (missing > 0) return [`${missing} more ${missing === 1 ? 'character' : 'characters'} needed.`, 'bad'];
+  const kinds = [/\p{Ll}/u, /\p{Lu}/u, /\d/, /[^\p{L}\d]/u].filter((kind) => kind.test(password)).length;
+  if (new Set(password).size < 5 || (password.length < 12 && kinds < 2)) return ['Weak: make it longer or mix in numbers.', 'weak'];
+  return password.length >= 12 ? ['Strong password.', 'good'] : ['Good. Longer is stronger.', 'good'];
+}
+$('signup-password').addEventListener('input', () => passwordHint(...strength($('signup-password').value)));
+
 $('signup-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const form = event.target;
@@ -28,8 +46,14 @@ $('signup-form').addEventListener('submit', async (event) => {
     title.tabIndex = -1;
     title.focus();
   } catch (error) {
-    showMessage(error.message, true);
     button.disabled = false;
+    if (error.status === 400 && /password/i.test(error.message)) {
+      // About the password: said beside it, and gone with the next key.
+      passwordHint(/attackers/.test(error.message) ? 'Too easy to guess. Choose another.' : /your email/.test(error.message) ? 'Do not use your email here.' : error.message, 'bad');
+      $('signup-password').focus();
+      return;
+    }
+    showMessage(error.message, true);
   }
 });
 
