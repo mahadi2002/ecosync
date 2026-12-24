@@ -56,6 +56,7 @@ const ActivityFeed = (() => {
       const message = document.getElementById('feed-error');
       message.textContent = `Activity feed: ${error.message}`;
       message.hidden = false;
+      document.getElementById('feed-empty').hidden = true; // it says "Loading", and nothing is on its way
     } finally {
       busy = false;
     }
