@@ -38,7 +38,7 @@ $('signup-form').addEventListener('submit', async (event) => {
     done.id = 'signup-done';
     const lines = user.status === 'ACTIVE'
       ? ['Account created. You can sign in now.']
-      : ['Account created. You can sign in after the EcoSync team approves it.', 'No email tells you when that happens yet, so try signing in again later today.', ...(user.verification_sent ? ['We sent a link to confirm your email.'] : [])];
+      : ['Account created. You can sign in after the EcoSync team approves it.', ...(user.verification_sent ? ['We sent you an email, and we write again when the team has decided.'] : ['No email can reach this address, so try signing in again later today.'])];
     done.append(...lines.map((line) => Object.assign(document.createElement('p'), { textContent: line })));
     form.replaceWith(done);
     const title = document.querySelector('#panel-signup h1');

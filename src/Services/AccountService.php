@@ -126,6 +126,18 @@ final class AccountService
         return $user->emailVerified ? "Hello {$user->fullName},\n\n" : "Hello,\n\n";
     }
 
+    /** Tells a person what the team decided about their sign-up (S-8). Not who decided, and nothing private. */
+    public function tellDecision(User $user): void
+    {
+        if ($user->isActive()) {
+            $this->notice($user, 'Your EcoSync account was approved', "The EcoSync team approved your account. You can sign in now:\n" . PhpMailer::appUrl()
+                . "/login.html\n\nIf you did not ask for an account, ignore this email.");
+        } else {
+            $this->notice($user, 'Your EcoSync account was not approved', "The EcoSync team did not approve the account that was asked for with this email address.\n"
+                . 'If you think this is a mistake, ask the EcoSync team.');
+        }
+    }
+
     /** Sends the link that confirms the account's own address. True if one was sent. */
     public function sendVerification(User $user, ?string $newEmail = null): bool
     {
@@ -298,6 +310,21 @@ final class AccountService
             $this->tokens->drop(substr($link, (int) strrpos($link, '=') + 1));
         }
         return $sent;
+    }
+
+    /**
+     * An email that only tells something, counted like the links, so nobody can flood a mailbox with it. It never throws:
+     * whatever it is about has already happened.
+     */
+    private function notice(User $user, string $subject, string $text): void
+    {
+        try {
+            if ($this->link($user, AccountTokenRepository::NOTICE, $user->email, 0) !== null) {
+                $this->mailer->send($user->email, $subject, self::greeting($user) . "$text\n\nEcoSync\n");
+            }
+        } catch (Throwable $e) {
+            error_log('EcoSync: an account notice could not be sent: ' . $e->getMessage());
+        }
     }
 
     /** @return array{0: User, 1: string} the account and the address the link was sent to */

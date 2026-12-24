@@ -95,6 +95,7 @@ one link, **Home**; everything else is in the panel's tabs, each showing only it
   7 days; click a number to open its list. **Needs you now** lists what waits, the longest wait first. **Recent account
   actions** shows who did what to whom, and when. An Admin sees the actions they took.
 - **Approvals.** **Approve** lets the person sign in; **Reject** turns the sign-up down (the account becomes inactive).
+  The person gets one short email about it.
   **Approve all** appears when two or more wait.
 - **Reports.** Choose Open, Resolved or All. Write a reply (optional) and click **Mark resolved** or **Send reply**;
   **Reopen** brings a report back. The User reads the reply on their **Report a problem** page. Admins see reports from

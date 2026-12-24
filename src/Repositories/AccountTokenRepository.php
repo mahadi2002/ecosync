@@ -5,11 +5,12 @@ namespace App\Repositories;
 
 use PDO;
 
-/** One-time links for account recovery (CR-006). Only the SHA-256 of a token is stored. */
+/** One-time links for account recovery (CR-006). Only the SHA-256 of a token is stored. A NOTICE is an email without a link. */
 class AccountTokenRepository
 {
     public const RESET = 'RESET';
     public const VERIFY = 'VERIFY';
+    public const NOTICE = 'NOTICE';
 
     public function __construct(private readonly PDO $pdo)
     {
