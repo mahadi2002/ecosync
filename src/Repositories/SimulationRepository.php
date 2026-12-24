@@ -219,7 +219,7 @@ class SimulationRepository
      * The hours these minutes fall in are added up again for the reports (EnergyHoursRepository).
      *
      * Retention: at most devices x 1440 rows per simulated day, and reset or a replay of the same day
-     * clears them (clearDay). In live mode bin/prune-readings.php removes old minutes; their hours stay.
+     * clears them (clearDay). In live mode ReadingsCleanup removes old minutes; their hours stay.
      */
     public function logMinuteReadings(string $day, int $firstMinute, int $lastMinute, bool $live = false): int
     {

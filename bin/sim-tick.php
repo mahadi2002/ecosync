@@ -18,6 +18,7 @@ require __DIR__ . '/../src/bootstrap.php';
 
 use App\AppMode;
 use App\Database;
+use App\Services\ReadingsCleanup;
 use App\Simulation\SimulationEngine;
 use App\Simulation\SimulationEngineFactory;
 
@@ -39,6 +40,12 @@ try {
 } catch (Throwable $e) {
     fwrite(STDERR, date('c') . ' simulation tick failed: ' . $e->getMessage() . "\n");
     exit(1);
+}
+// J3-3: old readings of real meters; the simulated day stays. Never fails the tick.
+try {
+    (new ReadingsCleanup(Database::connection()))->afterTick(new DateTimeImmutable());
+} catch (Throwable $e) {
+    fwrite(STDERR, date('c') . ' old readings not removed: ' . $e->getMessage() . "\n");
 }
 
 printf(
