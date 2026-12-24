@@ -61,7 +61,6 @@ INSERT INTO devices (zone_id, name, category, rated_watt, setpoint_c, priority, 
 
 INSERT INTO settings (setting_key, setting_value, description) VALUES
 ('carbon_factor_kg_per_kwh', '0.55',  'kg CO2 per kWh, used for savings'),
-('tariff_bdt_per_kwh',       '8',     'Electricity price in BDT per kWh'),
 ('working_hours_start',      '09:00', 'Start of working hours'),
 ('working_hours_end',        '18:00', 'End of working hours'),
 ('override_minutes',         '60',    'How long a manual switch beats the rules'),
@@ -73,8 +72,17 @@ INSERT INTO settings (setting_key, setting_value, description) VALUES
 ('pm25_high',                '35',    'PM2.5 above this many micrograms per m3 shows a warning'),
 ('peak_start',               '17:00', 'Start of the grid peak hours (the battery is saved for them)'),
 ('peak_end',                 '23:00', 'End of the grid peak hours'),
-('peak_tariff_bdt_per_kwh',  '12',    'Electricity price in BDT per kWh in the peak hours (set it from your bill)'),
 ('export_rate_bdt_per_kwh',  '6',     'What the distributor pays or credits per kWh of solar sent to the grid (set it from your agreement)');
+
+-- Prices per place type, from the BERC order (migration 038). Change a price here or in the tariffs table, nowhere else.
+INSERT INTO tariffs (place_type, class_code, class_name, flat_bdt, off_peak_bdt, peak_bdt, effective_from, source, note) VALUES
+('HOME',            'LT-A', 'Residential',                    8.00,  8.00,  8.00,  '2026-06-01', 'BERC order 2026/22, changed 4 June 2026', 'An average: the slabs run from 5.26 to 17.35, and a home using about 320 kWh a month pays 8.00 per kWh'),
+('FLAT',            'LT-A', 'Residential',                    8.00,  8.00,  8.00,  '2026-06-01', 'BERC order 2026/22, changed 4 June 2026', 'An average: the slabs run from 5.26 to 17.35, and a home using about 320 kWh a month pays 8.00 per kWh'),
+('SOCIETY',         'MT-1', 'Residential, 11 kV',             12.50, 11.25, 15.62, '2026-06-01', 'BERC order 2026/22', 'A residential building above 80 kW, for what is not on the flats'' own meters'),
+('CAMPUS',          'MT-5', 'General (education), 11 kV',     12.58, 11.32, 15.72, '2026-06-01', 'BERC order 2026/22', 'Education above 80 kW. Up to 80 kW it is LT-D1: 9.05 all day'),
+('OFFICE_BUILDING', 'LT-E', 'Commercial and office',          15.36, 13.82, 18.43, '2026-06-01', 'BERC order 2026/22', 'Up to 80 kW. Above it is MT-2: 13.93 flat, 12.54 and 17.41'),
+('OFFICE_FLOOR',    'LT-E', 'Commercial and office',          15.36, 13.82, 18.43, '2026-06-01', 'BERC order 2026/22', 'Up to 80 kW. Above it is MT-2: 13.93 flat, 12.54 and 17.41'),
+('OTHER',           'LT-E', 'Commercial and office',          15.36, 13.82, 18.43, '2026-06-01', 'BERC order 2026/22', 'Shops and services up to 80 kW');
 
 -- The rules of FR-10, plus rule 5 (SCRUM-77), comfort rules 6 to 8 (SCRUM-90) and the solar and grid rules 9 and 10 (CR-003) and the AC rules for empty rooms. created_by is the Super Admin from this seed.
 INSERT INTO rules (name, condition_key, action_key, priority, grace_minutes, enabled, created_by)

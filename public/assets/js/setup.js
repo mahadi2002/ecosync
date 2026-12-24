@@ -27,7 +27,7 @@ const HOURS_BY_CATEGORY = { FAN: 8, LIGHTING: 6, HVAC: 6, ENTERTAINMENT: 4, IT_L
 const LIMITS = { count: 50, hours: 24, minWatts: 1, maxWatts: 20000 };
 
 let me = null;
-let options = { needs_setup: false, can_save: true, tariff_bdt_per_kwh: 8, days_per_month: 30 };
+let options = { needs_setup: false, can_save: true, tariffs: {}, days_per_month: 30 };
 let catalogue = [];
 let state = freshState();
 let nextId = 0;
@@ -692,7 +692,8 @@ function renderSummary() {
     }
   }
   const monthly = Estimate.monthlyKwh(daily);
-  const tariff = Number(options.tariff_bdt_per_kwh);
+  const tariff = Number(options.tariffs[state.type] ?? 0);
+  const home = state.type === 'HOME' || state.type === 'FLAT';
   $('summary-line').textContent = isOneRoom()
     ? `${state.name}, one room with ${devices} appliance${devices === 1 ? '' : 's'}.`
     : `${state.name}, ${/^[aeiou]/i.test(placeName()) ? 'an' : 'a'} ${placeName()} with ${rooms.length} room${rooms.length === 1 ? '' : 's'} and ${devices} appliance${devices === 1 ? '' : 's'}.`;
@@ -700,7 +701,7 @@ function renderSummary() {
   $('sum-monthly').textContent = fmt(monthly, 1);
   $('sum-monthly-sub').textContent = `kWh over ${Estimate.DAYS_PER_MONTH} days`;
   $('sum-bill').textContent = `${Format.number(Math.round(monthly * tariff))} BDT`;
-  $('sum-tariff').textContent = `at ${tariff} BDT per kWh`;
+  $('sum-tariff').textContent = `at ${Format.number(tariff, 2)} BDT per kWh${home ? ', an average: the real home price rises with the month\'s use' : ''}`;
   $('save-note').hidden = options.can_save;
   $('save-note').textContent = options.can_save ? '' : 'The demo account cannot save places. Create your own account to save yours.';
   $('save').disabled = !options.can_save;

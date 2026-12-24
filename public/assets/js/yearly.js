@@ -127,7 +127,7 @@ function renderSolar(report) {
     return row;
   }));
   $('solar-note').textContent = 'Each month is that month\'s report; the year is their sum. Grid energy avoided is the solar used on the site, '
-    + 'directly or from its battery, at the report\'s tariff and carbon factor.';
+    + 'directly or from its battery, at the report\'s prices and carbon factor.';
 }
 
 function render(report) {
@@ -146,9 +146,7 @@ function render(report) {
       ? 'Carbon factor varies by month'
       : `At ${fmt(report.carbon_factor_kg_per_kwh, 2)} kg per kWh for all energy used, before solar`;
     $('kpi-bdt').textContent = `BDT ${fmt(report.totals.bdt, 2)}`;
-    $('kpi-bdt-sub').textContent = report.tariff_varies
-      ? 'Tariff varies by month'
-      : `At BDT ${fmt(report.tariff_bdt_per_kwh, 2)} per kWh for all energy used, before solar`;
+    $('kpi-bdt-sub').textContent = `${report.price_note ? `At ${report.price_note}, for` : 'For'} all energy used, before solar`;
     renderMonths(report);
     renderChart(report);
   } else if (chart) {

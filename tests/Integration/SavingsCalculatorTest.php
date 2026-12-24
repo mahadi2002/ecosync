@@ -55,6 +55,7 @@ final class SavingsCalculatorTest extends DatabaseTestCase
             new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'),
             new SavingsRepository($pdo),
             new SettingsRepository($pdo),
+            \App\Energy\Prices::create($pdo),
             $rules,
         );
     }
@@ -106,7 +107,9 @@ final class SavingsCalculatorTest extends DatabaseTestCase
         // CO2 at the weekday's grid carbon of each hour: 15:30-17:00 at 0.55, 17:00-20:00 at 0.68, 20:00-24:00 at 0.56
         self::assertEqualsWithDelta(1.5 * 1.5 * 0.55 + 3 * 1.5 * 0.68 + 4 * 1.5 * 0.56, $result['co2_saved_kg'], 0.001);
         self::assertTrue($result['carbon_by_time']);
-        self::assertEqualsWithDelta(102.0, $result['bdt_saved'], 0.005);
+        // Money at the campus price of each hour: 15:30-17:00 and 23:00-24:00 off-peak, 17:00-23:00 peak.
+        self::assertEqualsWithDelta(2.5 * 1.5 * 11.32 + 6 * 1.5 * 15.72, $result['bdt_saved'], 0.005);
+        self::assertSame('BDT 11.32 per kWh, BDT 15.72 from 17:00 to 23:00 (class MT-5)', $result['price_note']);
         self::assertTrue($result['automation_available']);
         self::assertSame(1, $result['rule_decisions']);
         self::assertSame('UIU weekday', $result['scenario']['name']);
@@ -117,7 +120,8 @@ final class SavingsCalculatorTest extends DatabaseTestCase
         self::assertEqualsWithDelta($result['baseline_kwh'], (float) $stored[0]['baseline_kwh'], 0.0005);
         self::assertEqualsWithDelta($result['automated_kwh'], (float) $stored[0]['automated_kwh'], 0.0005);
         self::assertEqualsWithDelta(7.658, (float) $stored[0]['co2_saved_kg'], 0.0011);
-        self::assertSame('102.00', (string) $stored[0]['bdt_saved']);
+        self::assertSame('183.93', (string) $stored[0]['bdt_saved']);
+        self::assertSame($result['price_note'], $stored[0]['price_note']);
     }
 
     public function testTheRealRulesSavingIsSplitPerRuleAndStored(): void

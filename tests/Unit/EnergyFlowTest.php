@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Energy\EnergyFlow;
+use App\Energy\Prices;
 use PHPUnit\Framework\TestCase;
 
 /** CR-003: solar first, then the battery, then the grid, minute by minute. */
@@ -109,7 +110,7 @@ final class EnergyFlowTest extends TestCase
         self::assertSame(round(4 / 6, 3), $t['self_consumption'], 'used 1 + stored 3 of 6');
         self::assertSame(0.4, $t['self_sufficiency'], 'solar 1 + battery 1 of a 5 kWh load');
 
-        $money = EnergyFlow::money($t, 8.0, 12.0, 6.0);
+        $money = EnergyFlow::money($t, new Prices([1 => ['code' => 'X', 'name' => 'x', 'flat' => 9.0, 'off_peak' => 8.0, 'peak' => 12.0]], []), 1);
         self::assertSame(36.0, $money['import_bdt'], 'all 3 kWh at the peak price');
         self::assertSame(12.0, $money['export_bdt']);
         self::assertSame(24.0, $money['net_bdt']);

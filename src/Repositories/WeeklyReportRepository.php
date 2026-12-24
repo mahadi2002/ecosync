@@ -37,21 +37,21 @@ class WeeklyReportRepository
     }
 
     /**
-     * The same per place, for the net bill.
+     * The same per place and hour, for what it costs.
      *
-     * @return array<int, array<string, float>> site id => "Y-m-d" => kWh
+     * @return array<int, array<string, array<int, float>>> site id => "Y-m-d" => hour of the day => kWh
      */
-    public function kwhBySiteAndDay(string $from, string $to): array
+    public function kwhBySiteDayAndHour(string $from, string $to): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT z.site_id, DATE(h.hour_start) AS day, SUM(h.watt_minutes) / 60000 AS kwh
+            'SELECT z.site_id, DATE(h.hour_start) AS day, HOUR(h.hour_start) AS hour, SUM(h.watt_minutes) / 60000 AS kwh
              FROM device_energy_hours h JOIN devices d ON d.id = h.device_id JOIN zones z ON z.id = d.zone_id
-             WHERE h.hour_start BETWEEN ? AND ? AND ' . $this->scope->sql('z.site_id') . ' GROUP BY z.site_id, DATE(h.hour_start)'
+             WHERE h.hour_start BETWEEN ? AND ? AND ' . $this->scope->sql('z.site_id') . ' GROUP BY z.site_id, DATE(h.hour_start), HOUR(h.hour_start)'
         );
         $stmt->execute([$from, $to]);
         $out = [];
         foreach ($stmt->fetchAll() as $row) {
-            $out[(int) $row['site_id']][(string) $row['day']] = (float) $row['kwh'];
+            $out[(int) $row['site_id']][(string) $row['day']][(int) $row['hour']] = (float) $row['kwh'];
         }
         return $out;
     }
@@ -100,7 +100,7 @@ class WeeklyReportRepository
         }
         $stmt = $this->pdo->prepare(
             'SELECT r.id, r.scenario_id, c.name AS scenario_name, r.baseline_kwh, r.automated_kwh,
-                    r.co2_saved_kg, r.bdt_saved, r.by_rule, r.created_at, ' . SavingsRepository::PAUSE_RULES_SQL . ' AS pause_rules
+                    r.co2_saved_kg, r.bdt_saved, r.by_rule, r.price_note, r.created_at, ' . SavingsRepository::PAUSE_RULES_SQL . ' AS pause_rules
              FROM savings_runs r JOIN scenarios c ON c.id = r.scenario_id
              ORDER BY r.created_at DESC, r.id DESC LIMIT 1'
         );

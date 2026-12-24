@@ -23,19 +23,17 @@ use Closure;
  */
 final class EnergyRecorder
 {
-    public const DEFAULT_PEAK_START = '17:00';
-    public const DEFAULT_PEAK_END = '23:00';
     /** A charger runs on surplus solar when the sun covers at least this share of it. */
     public const SURPLUS_SHARE = 0.8;
 
     /**
-     * @param Closure(): array<string, string> $settings setting_key => value
+     * @param Closure(): Prices $prices the peak hours and each place's price, read again for each use
      * @param Closure(): ?float $liveRadiation the weather API's W/m2 now, for a scenario that sets no solar
      */
     public function __construct(
         private readonly EnergyFlowRepository $repo,
         private readonly ScenarioLoader $loader,
-        private readonly Closure $settings,
+        private readonly Closure $prices,
         private readonly Closure $liveRadiation,
     ) {
     }
@@ -54,8 +52,8 @@ final class EnergyRecorder
                 $rows = [];
             }
         }
-        [$peakStart, $peakEnd] = $this->peakWindow();
-        $topUp = $this->peakCostsMore();
+        $prices = ($this->prices)();
+        [$peakStart, $peakEnd] = $prices->window();
         $live = null;
         $from = sprintf('%s %s', $day, gmdate('H:i:s', $first * 60));
         $to = sprintf('%s %s', $day, gmdate('H:i:s', $last * 60));
@@ -64,6 +62,7 @@ final class EnergyRecorder
         $inverters = $this->repo->solarReadings(date('Y-m-d H:i:s', strtotime($from) - $window), substr($to, 0, 16) . ':59');
         $out = [];
         foreach ($this->repo->sites() as $site) {
+            $topUp = $prices->peakCostsMore($site['id']);
             $capacityWh = $site['battery_kwh'] * 1000;
             $soc = $this->repo->lastSoc($site['id'], "$day 00:00:00", $from) ?? EnergyFlow::startOfDayWh($capacityWh);
             for ($minute = $first; $minute <= $last; $minute++) {
@@ -95,22 +94,6 @@ final class EnergyRecorder
         $this->repo->clearDay("$day 00:00:00", "$day 23:59:59");
     }
 
-    /** Whether peak power is dearer (as the settings or their defaults say): only then does the battery buy before the peak. */
-    public function peakCostsMore(): bool
-    {
-        $all = ($this->settings)();
-        $price = static fn (string $key, float $default): float => isset($all[$key]) && is_numeric($all[$key]) ? (float) $all[$key] : $default;
-        return $price('peak_tariff_bdt_per_kwh', 12.0) > $price('tariff_bdt_per_kwh', 8.0);
-    }
-
-    /** @return array{0: string, 1: string} the peak window's start and end, "H:i" */
-    public function peakWindow(): array
-    {
-        $all = ($this->settings)();
-        $valid = static fn (?string $v, string $default): string => is_string($v) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $v) === 1 ? $v : $default;
-        return [$valid($all['peak_start'] ?? null, self::DEFAULT_PEAK_START), $valid($all['peak_end'] ?? null, self::DEFAULT_PEAK_END)];
-    }
-
     /**
      * Where each place stands at $now (Y-m-d H:i:s), for the rules: its zones, whether the sun alone
      * would run its chargers, and its grid import if its paused chargers ran.
@@ -130,7 +113,7 @@ final class EnergyRecorder
         foreach ($this->repo->chargers() as $c) {
             $chargers[$c['site_id']][] = $c;
         }
-        [$peakStart, $peakEnd] = $this->peakWindow();
+        [$peakStart, $peakEnd] = ($this->prices)()->window();
         $peak = EnergyFlow::isPeak(substr($now, 11, 5), $peakStart, $peakEnd);
         $out = [];
         foreach ($this->repo->sites() as $site) {
