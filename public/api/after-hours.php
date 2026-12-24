@@ -69,6 +69,7 @@ if ($method === 'POST') {
     };
     if (isset($body['floor_id']) || isset($body['zone_id'])) {
         $where = array_filter(['floor_id' => $id('floor_id'), 'zone_id' => $id('zone_id')], static fn (?int $v): bool => $v !== null);
+        session_write_close(); // a whole floor takes seconds, and the person's other requests must not wait for it
         Response::ok($service->answerTogether($where, $body['action'] ?? null, $body['until'] ?? null, $id('up_to'), $user));
     }
     $alertId = filter_var($body['alert_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);

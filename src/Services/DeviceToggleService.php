@@ -18,6 +18,9 @@ use App\Repositories\SettingsRepository;
  */
 final class DeviceToggleService
 {
+    /** Why a safety-critical device stays on when many are switched off together. */
+    public const OWN_SWITCH = 'It is safety-critical, so it needs its own switch.';
+
     private readonly DeviceStateMachine $machine;
 
     public function __construct(
@@ -31,10 +34,12 @@ final class DeviceToggleService
     /**
      * Switches the device ON or OFF and starts the manual override.
      * Asking for the state it already has changes nothing, so a double click is harmless.
+     * $mayStopSafetyCritical is false when many devices are switched off together: one marked safety-critical a moment
+     * ago stays on too (changeState checks it again in its UPDATE).
      *
      * @return array<string, mixed> the device after the change
      */
-    public function toggle(User $user, int $deviceId, mixed $state): array
+    public function toggle(User $user, int $deviceId, mixed $state, bool $mayStopSafetyCritical = true): array
     {
         if ($state !== 'ON' && $state !== 'OFF') {
             throw new ValidationException('state must be ON or OFF');
@@ -46,6 +51,9 @@ final class DeviceToggleService
         }
 
         self::checkSafety($state, (bool) $device['safety_critical'], $owner);
+        if ($state === 'OFF' && $device['safety_critical'] && !$mayStopSafetyCritical) {
+            throw new ConflictException(self::OWN_SWITCH);
+        }
         // CR-001: the public demo account plays with simulated devices only, never with real equipment.
         if (($device['driver'] ?? null) !== null && DemoAccountService::isDemo($user)) {
             throw new ForbiddenException('The demo account cannot switch real devices');
@@ -53,7 +61,7 @@ final class DeviceToggleService
         $this->machine->assertAllowed($device, $state, 'MANUAL');
 
         $minutes = max(1, (int) ($this->settings->all()['override_minutes'] ?? 60));
-        $mayStop = $owner;
+        $mayStop = $owner && $mayStopSafetyCritical;
         if (!$this->devices->changeState($deviceId, $device['state'], $state, 'MANUAL', $user->id, $minutes, $mayStop)) {
             throw new ConflictException('This device changed a moment ago. Refresh and try again');
         }
@@ -80,7 +88,7 @@ final class DeviceToggleService
                 continue;
             }
             try {
-                $this->toggle($user, $device['id'], 'OFF');
+                $this->toggle($user, $device['id'], 'OFF', false);
                 $switched++;
             } catch (ConflictException | ForbiddenException) {
                 $keptOn[] = $device['name']; // it changed at the same moment, or the demo account and a real device
