@@ -20,7 +20,7 @@ final class Migration019Test extends DatabaseTestCase
                  AND TABLE_NAME = 'site_energy_minutes' ORDER BY ORDINAL_POSITION"
             )->fetchAll(\PDO::FETCH_COLUMN),
             'settings' => $pdo->query(
-                "SELECT setting_key, setting_value FROM settings WHERE setting_key IN ('peak_start', 'peak_end', 'peak_tariff_bdt_per_kwh', 'export_rate_bdt_per_kwh') ORDER BY setting_key"
+                "SELECT setting_key, setting_value FROM settings WHERE setting_key IN ('peak_start', 'peak_end', 'export_rate_bdt_per_kwh') ORDER BY setting_key"
             )->fetchAll(\PDO::FETCH_KEY_PAIR),
             'rules' => $pdo->query(
                 "SELECT name, condition_key, action_key, priority FROM rules WHERE condition_key IN ('SOLAR_SURPLUS', 'PEAK_OVER_LIMIT') ORDER BY name"

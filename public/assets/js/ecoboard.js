@@ -289,7 +289,7 @@
     count('saved-bdt', d.saved_bdt, fixed(2));
     $('save-meta').textContent = d.saved_kwh === null
       ? 'EcoSync savings report'
-      : `Latest savings report${d.saved_at ? ` (${Format.date(d.saved_at)})` : ''}: one weekday on the pilot floor, not the whole campus, replayed with the rules off and on.${d.held_back_kwh > 0 ? ` Car charging held back (${fixed(2)(d.held_back_kwh)} kWh) is not counted.` : ''}`;
+      : `Latest savings report${d.saved_at ? ` (${Format.date(d.saved_at)})` : ''}: one weekday on the pilot floor, not the whole campus, replayed with the rules off and on.${d.saved_price_note ? ` Money at ${d.saved_price_note}.` : ''}${d.held_back_kwh > 0 ? ` Car charging held back (${fixed(2)(d.held_back_kwh)} kWh) is not counted.` : ''}`;
   }
 
   function render(d) {

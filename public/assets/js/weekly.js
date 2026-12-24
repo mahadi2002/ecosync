@@ -111,7 +111,7 @@ function renderSavings(savings) {
     return;
   }
   $('savings-summary').textContent = `Latest savings comparison, run on ${latest.created_at.slice(0, 10)}: `
-    + `saved ${fmt(latest.saved_kwh, 2)} kWh, ${fmt(latest.co2_saved_kg, 2)} kg CO2 and BDT ${fmt(latest.bdt_saved, 2)}. ${Format.heldBack(latest.held_back)}`.trim();
+    + `saved ${fmt(latest.saved_kwh, 2)} kWh, ${fmt(latest.co2_saved_kg, 2)} kg CO2 and BDT ${fmt(latest.bdt_saved, 2)}${latest.price_note ? ` (at ${latest.price_note})` : ''}. ${Format.heldBack(latest.held_back)}`.trim();
   const split = latest.by_rule;
   if (!split) {
     $('savings-summary').textContent += ' The per-rule split is not available for this run.';
@@ -162,7 +162,7 @@ function render(report) {
     $('kpi-co2').textContent = `${fmt(report.totals.co2_kg, 2)} kg`;
     $('kpi-co2-sub').textContent = `At ${fmt(report.carbon_factor_kg_per_kwh, 2)} kg per kWh for all energy used, before solar`;
     $('kpi-bdt').textContent = `BDT ${fmt(report.totals.bdt, 2)}`;
-    $('kpi-bdt-sub').textContent = `At BDT ${fmt(report.tariff_bdt_per_kwh, 2)} per kWh for all energy used, before solar`;
+    $('kpi-bdt-sub').textContent = `${report.price_note ? `At ${report.price_note}, for` : 'For'} all energy used, before solar`;
     renderDays(report);
     renderDevices(report);
     renderPrintSummary(report, 'The weekly report on screen');

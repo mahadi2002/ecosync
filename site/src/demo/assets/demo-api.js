@@ -535,7 +535,7 @@ const Api = (() => {
       throw fail(400, 'The online demo has recorded answers for all rules, no rule, or one rule alone. '
         + 'Tick one of those sets, or run EcoSync on a laptop to compare any set.');
     }
-    return structuredClone(found.answer);
+    return withPrice(structuredClone(found.answer));
   }
 
   // ---------- Stored by the visitor (SCRUM-127, SCRUM-128) ----------
@@ -725,7 +725,7 @@ const Api = (() => {
     return {
       needs_setup: account !== null && !readPlaces().sites.some((s) => s.created_by === account.id),
       can_save: account !== null,
-      tariff_bdt_per_kwh: setup.tariff_bdt_per_kwh,
+      tariffs: Object.fromEntries(Object.entries(setup.tariffs).map(([type, t]) => [type, t.flat])),
       ...setup.options,
     };
   }
@@ -930,8 +930,8 @@ const Api = (() => {
       estimate: {
         daily_kwh: Math.round(dailyKwh * 100) / 100,
         monthly_kwh: Math.round(monthly * 10) / 10,
-        monthly_bdt: Math.round(monthly * setup.tariff_bdt_per_kwh),
-        tariff_bdt_per_kwh: setup.tariff_bdt_per_kwh,
+        monthly_bdt: Math.round(monthly * setup.tariffs[site.type].flat),
+        tariff_bdt_per_kwh: setup.tariffs[site.type].flat,
         days_per_month: setup.options.days_per_month,
       },
     };
@@ -1375,13 +1375,28 @@ const Api = (() => {
     return `${year}-W${pad(week)}`;
   }
 
+  // App\Energy\Prices: each place pays its class's price in the hour it uses the power (whole hours here).
+  const OLD_PRICE = 'BDT 8.00 per kWh all day, the price used until December 2026'; // SavingsCalculator::OLD_PRICE
+  const withPrice = (run) => (run ? { ...run, price_note: run.price_note ?? OLD_PRICE } : null);
+  const tariffOf = (setup, siteId) => setup.tariffs[siteId === PILOT.id ? 'CAMPUS' : placeSite(siteId)?.type] ?? setup.tariffs.HOME;
+  const priceAt = (setup, siteId, hour) => {
+    const t = tariffOf(setup, siteId);
+    return hour >= Number(setup.peak.start.slice(0, 2)) && hour < Number(setup.peak.end.slice(0, 2)) ? t.peak : t.off_peak;
+  };
+  function priceNote(setup, siteId) {
+    const t = tariffOf(setup, siteId);
+    return `BDT ${t.off_peak.toFixed(2)} per kWh${t.peak === t.off_peak ? '' : `, BDT ${t.peak.toFixed(2)} from ${setup.peak.start} to ${setup.peak.end}`}`
+      + (t.code === 'LT-A' ? ' (average home price)' : ` (class ${t.code})`);
+  }
+
   // SolarReportService::period for the recorded day: each place with a size, its estimated solar per
   // hour, the load per hour (the pilot's recorded load; a visitor's place has no readings) and the battery.
-  function solarPeriod(data, factor, tariff, hasDay) {
+  function solarPeriod(data, factor, setup, hasDay) {
     const e = recordedEnergy(data);
     const rows = sitesTree().map((site) => ({ site, ...solarOf(site.id) })).filter((s) => s.solar_kw !== null).map(({ site, solar_kw: kw, battery_kwh: battery }) => {
       let solar = 0;
       let used = 0;
+      let bdt = 0;
       let stored = 0;
       if (hasDay) {
         for (let h = 0; h < 24; h += 1) {
@@ -1392,11 +1407,12 @@ const Api = (() => {
           stored = Math.min(battery ?? 0, stored - fromBattery + (made - direct));
           solar += made;
           used += direct + fromBattery;
+          bdt += (direct + fromBattery) * priceAt(setup, site.id, h);
         }
       }
       return {
         site_id: site.id, name: site.name, solar_kw: kw, battery_kwh: battery,
-        solar_kwh: round(solar, 3), grid_avoided_kwh: round(used, 3), bdt_saved: round(used * tariff, 2), co2_avoided_kg: round(used * factor, 3),
+        solar_kwh: round(solar, 3), grid_avoided_kwh: round(used, 3), bdt_saved: round(bdt, 2), co2_avoided_kg: round(used * factor, 3),
         measured_kwh: 0, estimated_kwh: round(solar, 3), basis: 'estimated',
       };
     });
@@ -1416,7 +1432,6 @@ const Api = (() => {
   async function monthly(data, month) {
     const setup = await loadSetup();
     const factor = setup.carbon_factor_kg_per_kwh;
-    const tariff = setup.tariff_bdt_per_kwh;
     const m = month ?? data.day.slice(0, 7);
     if (!/^(20(2\d|[3-9]\d)|2100)-(0[1-9]|1[0-2])$/.test(m)) throw fail(400, 'Month must look like 2026-12 (years 2020 to 2100).');
     const [y, mo] = m.split('-').map(Number);
@@ -1440,6 +1455,7 @@ const Api = (() => {
     }
     const hasDay = data.day.startsWith(m);
     const total = hasDay ? e.dayKwh : 0;
+    const dayBdt = e.hourKwh.reduce((s, kwh, h) => s + kwh * priceAt(setup, PILOT.id, h), 0);
     const byType = {};
     if (hasDay) for (const a of data.extras.alerts) byType[a.type] = (byType[a.type] ?? 0) + 1;
     return {
@@ -1448,16 +1464,16 @@ const Api = (() => {
       end: `${m}-${pad(last)}`,
       has_data: total > 0,
       carbon_factor_kg_per_kwh: factor,
-      tariff_bdt_per_kwh: tariff,
-      totals: { kwh: round(total, 3), co2_kg: round(total * factor, 3), bdt: round(total * tariff, 2) },
-      weeks: [...weeks.values()].map((w) => ({ ...w, kwh: round(w.kwh, 3), co2_kg: round(w.kwh * factor, 3), bdt: round(w.kwh * tariff, 2) })),
+      price_note: total > 0 ? priceNote(setup, PILOT.id) : '',
+      totals: { kwh: round(total, 3), co2_kg: round(total * factor, 3), bdt: round(hasDay ? dayBdt : 0, 2) },
+      weeks: [...weeks.values()].map((w) => ({ ...w, kwh: round(w.kwh, 3), co2_kg: round(w.kwh * factor, 3), bdt: round(w.kwh > 0 ? dayBdt : 0, 2) })),
       days,
       busiest_day: busiest,
-      savings: { latest: data.extras.savings.latest ?? null },
+      savings: { latest: withPrice(data.extras.savings.latest) },
       alerts: { total: Object.values(byType).reduce((s, n) => s + n, 0), by_type: byType },
       energy_basis: { measured_kwh: 0, estimated_kwh: round(total, 3) },
       by_device: hasDay ? structuredClone(e.byDevice) : [],
-      solar: solarPeriod(data, factor, tariff, hasDay),
+      solar: solarPeriod(data, factor, setup, hasDay),
     };
   }
 
@@ -1468,11 +1484,11 @@ const Api = (() => {
     const months = [];
     const sites = new Map();
     let factor = null;
-    let tariff = null;
+    let note = '';
     for (let mo = 1; mo <= 12; mo += 1) {
       const r = await monthly(data, `${y}-${pad(mo)}`);
       factor = r.carbon_factor_kg_per_kwh;
-      tariff = r.tariff_bdt_per_kwh;
+      note = r.price_note || note;
       months.push({
         month: r.month, has_data: r.has_data, kwh: r.totals.kwh, co2_kg: r.totals.co2_kg, bdt: r.totals.bdt,
         measured_kwh: 0, estimated_kwh: r.energy_basis.estimated_kwh, solar: r.solar.sites.length > 0 ? r.solar.totals : null,
@@ -1486,7 +1502,7 @@ const Api = (() => {
     const solarMonths = months.map((x) => x.solar).filter(Boolean);
     return {
       year: y, start: `${y}-01-01`, end: `${y}-12-31`, has_data: months.some((x) => x.has_data),
-      carbon_factor_kg_per_kwh: factor, carbon_factor_varies: false, tariff_bdt_per_kwh: tariff, tariff_varies: false,
+      carbon_factor_kg_per_kwh: factor, carbon_factor_varies: false, price_note: note,
       totals: { kwh: sum('kwh', 3), co2_kg: sum('co2_kg', 3), bdt: sum('bdt', 2) },
       energy_basis: { measured_kwh: 0, estimated_kwh: sum('estimated_kwh', 3) },
       months,
@@ -1503,7 +1519,7 @@ const Api = (() => {
     const minute = clockMinute();
     const devices = allDevicesAt(data, minute);
     const rooms = zones(data);
-    const run = data.extras.savings.latest ?? null;
+    const run = withPrice(data.extras.savings.latest);
     // Greenest rooms: kWh per occupied hour so far today, rooms used at least an hour, lowest first, top 3.
     const e = recordedEnergy(data);
     const scored = [];
@@ -1528,6 +1544,7 @@ const Api = (() => {
       saved_kwh: run === null ? null : round(Number(run.saved_kwh), 3), // without the car charging held back, as SavingsCalculator::savedInRow
       saved_co2_kg: run === null ? null : round(Number(run.co2_saved_kg), 2),
       saved_bdt: run === null ? null : round(Number(run.bdt_saved), 2),
+      saved_price_note: run?.price_note ?? null,
       held_back_kwh: run?.held_back?.kwh ?? null,
       leaderboard: scored.slice(0, 3).map((s, i) => ({ rank: i + 1, zone: s.zone, kwh_per_occupied_hour: s.score })),
     };
@@ -1602,7 +1619,7 @@ const Api = (() => {
       case 'GET api/rules.php':
         return structuredClone(data.extras.rules);
       case 'GET api/savings.php':
-        return structuredClone(data.extras.savings);
+        return { ...structuredClone(data.extras.savings), latest: withPrice(data.extras.savings.latest), runs: (data.extras.savings.runs ?? []).map(withPrice) };
       case 'GET api/scenarios.php':
         return structuredClone(data.extras.scenarios ?? []);
       case 'POST api/savings/whatif.php':

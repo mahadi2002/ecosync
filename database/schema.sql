@@ -37,6 +37,7 @@ DROP TABLE IF EXISTS sites;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS external_cache;
 DROP TABLE IF EXISTS settings;
+DROP TABLE IF EXISTS tariffs;
 DROP TABLE IF EXISTS login_attempts;
 
 SET FOREIGN_KEY_CHECKS = 1;
@@ -314,7 +315,24 @@ CREATE TABLE external_cache (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
--- settings: key/value pairs (carbon factor, tariff, working hours, override)
+-- tariffs: the electricity price of each place type's customer class, with its source (migration 038)
+-- ---------------------------------------------------------------------------
+CREATE TABLE tariffs (
+    place_type     VARCHAR(20) NOT NULL COMMENT 'sites.type',
+    class_code     VARCHAR(20) NOT NULL COMMENT 'customer class in the BERC order',
+    class_name     VARCHAR(80) NOT NULL,
+    flat_bdt       DECIMAL(8,4) NOT NULL COMMENT 'BDT per kWh when the hour is not known',
+    off_peak_bdt   DECIMAL(8,4) NOT NULL COMMENT 'BDT per kWh outside the peak hours (settings peak_start, peak_end)',
+    peak_bdt       DECIMAL(8,4) NOT NULL COMMENT 'BDT per kWh in the peak hours',
+    effective_from DATE NOT NULL,
+    source         VARCHAR(255) NOT NULL,
+    note           VARCHAR(255) NOT NULL DEFAULT '',
+    PRIMARY KEY (place_type),
+    CONSTRAINT chk_tariffs_prices CHECK (flat_bdt >= 0 AND off_peak_bdt >= 0 AND peak_bdt >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- settings: key/value pairs (carbon factor, peak hours, working hours, override)
 -- Columns are setting_key / setting_value because KEY is a reserved word.
 -- ---------------------------------------------------------------------------
 CREATE TABLE settings (
@@ -485,6 +503,7 @@ CREATE TABLE savings_runs (
     co2_saved_kg  DECIMAL(10,3) NOT NULL,
     bdt_saved     DECIMAL(10,2) NOT NULL,
     by_rule       TEXT NULL DEFAULT NULL COMMENT 'JSON: saving per rule (SCRUM-78); NULL for older runs',
+    price_note    VARCHAR(255) NULL DEFAULT NULL COMMENT 'the price the saving was counted at; NULL = an older run, BDT 8 all day',
     created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY idx_savings_scenario (scenario_id, created_at),

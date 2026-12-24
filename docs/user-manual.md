@@ -236,7 +236,8 @@ for example to add a second place.
 
 ![Step 4, appliances with watts, hours and kWh a day](user-manual/09-wizard-appliances.png)
 
-5. **Summary:** check the estimate (kWh a day, kWh a month, and the monthly bill at 8 BDT per kWh), then click
+5. **Summary:** check the estimate (kWh a day, kWh a month, and the monthly bill at the usual price for
+   that kind of place; for a home that is an average, 8 BDT per kWh), then click
    **Save my place**. **Back** goes to any earlier step.
    - If the place has solar panels, type their size in **Rooftop solar (kW, optional)**, for example 3 for 3 kW.
      Leave it empty if there are none. You can change it later on the Rooms page (section 4.8).
@@ -644,8 +645,9 @@ Two rules use it (section 3.9):
 - **Run EV chargers on surplus solar**: when the place's own sun is enough to run its chargers, a charger a rule
   paused starts again, and the high-carbon rule leaves it running, because it uses the place's solar, not the grid.
 
-The prices (normal, peak, and the export rate) and the peak hours are settings: set them from your own bill and
-agreement. The UIU campus has 30 kW of panels, a 15 kWh battery and a 6 kW peak limit. The savings
+Each kind of place has its own prices, off-peak and peak, from the June 2026 tariff order; a home has one average price
+all day, so its battery does not buy power before the peak. The export rate and the peak hours are settings. The person
+who runs the server sets them all from your bill and agreement. The UIU campus has 30 kW of panels, a 15 kWh battery and a 6 kW peak limit. The savings
 comparison (section 4.9) does not include these two rules; the Energy flow card reports their effect.
 
 ### 4.9 Reports and the per-rule savings
@@ -716,8 +718,8 @@ It shows:
 - **Rooftop solar**, when a place has it: a row for each month and a table **By place**.
 
 Each month is that month's monthly summary, and the year is their sum, so the two pages always agree. Under the CO2
-and cost totals, the page gives the carbon factor and the tariff used. If they changed during the year, it says
-"Carbon factor varies by month" or "Tariff varies by month" instead. A year with no data says "No energy data for
+and cost totals, the page gives the carbon factor and the price used. If the factor changed during the year, it says
+"Carbon factor varies by month" instead. A year with no data says "No energy data for
 this year."
 
 ### 4.11 The Planner: try rules before switching them on
@@ -811,7 +813,7 @@ leave, scan again and tap **The room is empty now**.
 
 | Word | Meaning |
 |---|---|
-| **kWh** (kilowatt-hour) | A unit of energy: a 1,000 W device running for one hour. Electricity is billed by it, about BDT 8 each here |
+| **kWh** (kilowatt-hour) | A unit of energy: a 1,000 W device running for one hour. Electricity is billed by it, about BDT 8 each in an average home |
 | **kW** | A unit of power: how fast energy is being used right now |
 | **CO2 intensity** (g CO2/kWh) | How much CO2 the grid releases for each kWh it supplies. It changes through the day: highest in the evening peak in Bangladesh |
 | **Setpoint** | The temperature an AC aims for. 2 °C warmer uses noticeably less energy |

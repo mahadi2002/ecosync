@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Tests\Integration;
 
 use App\Energy\FlowDays;
+use App\Energy\Prices;
 use App\Repositories\DashboardRepository;
 use App\Repositories\SettingsRepository;
 use App\Repositories\SimulationRepository;
@@ -36,7 +37,6 @@ final class SolarReportTest extends DatabaseTestCase
         $pdo->exec('UPDATE devices SET sensor_seen_at = NULL');
         $pdo->exec('UPDATE sites SET solar_kw = 2.00, battery_kwh = NULL WHERE id = 1');
         $pdo->exec("UPDATE settings SET setting_value = '0.55' WHERE setting_key = 'carbon_factor_kg_per_kwh'");
-        $pdo->exec("UPDATE settings SET setting_value = '8' WHERE setting_key = 'tariff_bdt_per_kwh'");
         $pdo->exec("UPDATE sim_state SET sim_time = '2026-12-23 09:00:00', scenario_id = (SELECT id FROM scenarios WHERE csv_path = 'uiu-weekday.csv') WHERE id = 1");
         $this->device = (int) $pdo->query('SELECT id FROM devices ORDER BY id LIMIT 1')->fetchColumn();
     }
@@ -45,7 +45,7 @@ final class SolarReportTest extends DatabaseTestCase
     {
         $pdo = $this->pdo();
         return new MonthlyReportService(
-            new WeeklyReportService(new WeeklyReportRepository($pdo), new SettingsRepository($pdo), new SimulationRepository($pdo)),
+            new WeeklyReportService(new WeeklyReportRepository($pdo), new SettingsRepository($pdo), new SimulationRepository($pdo), Prices::create($pdo)),
             new SimulationRepository($pdo),
             new SolarReportService(new SolarRepository($pdo), FlowDays::create($pdo)),
         );
@@ -89,7 +89,7 @@ final class SolarReportTest extends DatabaseTestCase
         self::assertSame(2.0, $site['solar_kw']);
         self::assertEqualsWithDelta(1.35, $site['solar_kwh'], 1e-9);
         self::assertEqualsWithDelta(0.6, $site['grid_avoided_kwh'], 1e-9);
-        self::assertEqualsWithDelta(4.8, $site['bdt_saved'], 1e-9, 'at the report tariff, 8 BDT per kWh');
+        self::assertEqualsWithDelta(6.79, $site['bdt_saved'], 1e-9, 'at the off-peak price of its hour, 11.32 BDT per kWh');
         self::assertEqualsWithDelta(0.33, $site['co2_avoided_kg'], 1e-9, 'at the report carbon factor, 0.55 kg per kWh');
         self::assertSame('estimated', $site['basis']);
         self::assertEqualsWithDelta(1.35, $site['estimated_kwh'], 1e-9);

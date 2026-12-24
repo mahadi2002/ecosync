@@ -11,8 +11,8 @@ use App\Solar\SolarMath;
 
 /**
  * Solar figures for a report period (SCRUM-124), per site and in total: solar kWh, grid kWh avoided
- * (solar used on the site, directly or through the battery), BDT saved and kg CO2 avoided at the
- * report's own tariff and carbon factor, and how much of the solar was measured or estimated.
+ * (solar used on the site, directly or through the battery), BDT saved at the place's price in the hour the
+ * solar was used (App\Energy\Prices), kg CO2 avoided at the report's own carbon factor, and how much of the solar was measured or estimated.
  *
  * One model for both (CALC-9): a day the clock recorded gives exactly the Energy flow card's figures of
  * that day (FlowDays). A day with no flow data goes through the same model hour by hour: the minutes covered by
@@ -39,7 +39,7 @@ final class SolarReportService
      * @param string $to "Y-m-d H:i:s"
      * @return array{performance_ratio: float, sites: list<array<string, mixed>>, totals: array<string, mixed>}
      */
-    public function period(string $from, string $to, float $tariff, float $carbonFactor): array
+    public function period(string $from, string $to, float $carbonFactor): array
     {
         $radiation = $this->solar->radiationHours($from, $to);
         // A reading up to WINDOW_MINUTES before the period still covers its first minutes.
@@ -63,6 +63,7 @@ final class SolarReportService
             $estimatedKwh = 0.0;
             $solarKwh = 0.0;
             $usedKwh = 0.0;
+            $usedPeakKwh = 0.0;
             foreach ($recorded as $day => $flow) {
                 $sun = $flow['totals']['solar_kwh'];
                 $byInverter = array_sum(array_map(static fn (array $m): float => $m['kwh'],
@@ -72,6 +73,7 @@ final class SolarReportService
                 $estimatedKwh += $sun - $byInverter;
                 $solarKwh += $sun;
                 $usedKwh += $flow['totals']['on_site_kwh'];
+                $usedPeakKwh += $flow['totals']['on_site_peak_kwh'];
             }
             $add = static function (string $hour, string $what, float $kwh) use (&$hours, $recorded): bool {
                 $day = substr($hour, 0, 10);
@@ -93,27 +95,28 @@ final class SolarReportService
                 $estimatedKwh += $add($hour, 'solar', $kwh) ? $kwh : 0.0;
             }
             foreach ($hours as $dayHours) {
-                $day = $this->flows->fromHours($dayHours, $site['battery_kwh'] ?? 0.0);
+                $day = $this->flows->fromHours($dayHours, $site['battery_kwh'] ?? 0.0, $site['id']);
                 $solarKwh += $day['solar_kwh'];
                 $usedKwh += $day['on_site_kwh'];
+                $usedPeakKwh += $day['on_site_peak_kwh'];
             }
             $rows[] = [
                 'site_id' => $site['id'],
                 'name' => $site['name'],
                 'solar_kw' => $site['solar_kw'],
                 'battery_kwh' => $site['battery_kwh'],
-            ] + self::figures($solarKwh, $usedKwh, $measuredKwh, $estimatedKwh, $tariff, $carbonFactor);
+            ] + self::figures($solarKwh, $usedKwh, $measuredKwh, $estimatedKwh, $this->flows->prices()->cost($site['id'], $usedKwh, $usedPeakKwh), $carbonFactor);
         }
         return ['performance_ratio' => SolarMath::PERFORMANCE_RATIO, 'sites' => $rows, 'totals' => self::sum($rows)];
     }
 
     /** @return array{solar_kwh: float, grid_avoided_kwh: float, bdt_saved: float, co2_avoided_kg: float, measured_kwh: float, estimated_kwh: float, basis: string} */
-    private static function figures(float $solar, float $used, float $measured, float $estimated, float $tariff, float $factor): array
+    private static function figures(float $solar, float $used, float $measured, float $estimated, float $bdt, float $factor): array
     {
         return [
             'solar_kwh' => round($solar, 3),
             'grid_avoided_kwh' => round($used, 3),
-            'bdt_saved' => round($used * $tariff, 2),
+            'bdt_saved' => round($bdt, 2),
             'co2_avoided_kg' => round($used * $factor, 3),
             'measured_kwh' => round($measured, 3),
             'estimated_kwh' => round($estimated, 3),
