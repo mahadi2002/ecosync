@@ -17,7 +17,15 @@ final class LoginAddressRepository
     public function knows(int $userId, string $ip): bool
     {
         $stmt = $this->pdo->prepare('SELECT 1 FROM login_addresses WHERE user_id = ? AND ip = ? AND seen_at > NOW() - INTERVAL ? DAY');
-        $stmt->execute([$userId, self::network($ip), self::DAYS]);
+        $stmt->execute([$userId, LoginAttemptRepository::network($ip), self::DAYS]);
+        return $stmt->fetchColumn() !== false;
+    }
+
+    /** False for an account that did not sign in since addresses are kept: then nobody can say which place is its owner's. */
+    public function knowsAny(int $userId): bool
+    {
+        $stmt = $this->pdo->prepare('SELECT 1 FROM login_addresses WHERE user_id = ? AND seen_at > NOW() - INTERVAL ? DAY LIMIT 1');
+        $stmt->execute([$userId, self::DAYS]);
         return $stmt->fetchColumn() !== false;
     }
 
@@ -25,14 +33,7 @@ final class LoginAddressRepository
     public function remember(int $userId, string $ip): void
     {
         $this->pdo->prepare('INSERT INTO login_addresses (user_id, ip, seen_at) VALUES (?, ?, NOW()) ON DUPLICATE KEY UPDATE seen_at = NOW()')
-            ->execute([$userId, self::network($ip)]);
+            ->execute([$userId, LoginAttemptRepository::network($ip)]);
         $this->pdo->prepare('DELETE FROM login_addresses WHERE seen_at < NOW() - INTERVAL ? DAY')->execute([self::DAYS]);
-    }
-
-    /** One home has a whole IPv6 /64, and its devices change their address in it every day. */
-    private static function network(string $ip): string
-    {
-        $bytes = inet_pton($ip);
-        return $bytes !== false && strlen($bytes) === 16 ? inet_ntop(substr($bytes, 0, 8) . str_repeat("\0", 8)) . '/64' : $ip;
     }
 }
