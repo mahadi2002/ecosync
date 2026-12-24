@@ -134,6 +134,7 @@ final class EnergyHoursTest extends DatabaseTestCase
     {
         $pdo = $this->pdo();
         $pdo->exec("UPDATE devices SET state = 'ON', override_until = NULL");
+        $pdo->exec('UPDATE sites SET battery_kwh = 150 WHERE id = 1'); // more than the spare sun of the day can fill
         $engine = SimulationEngineFactory::create($pdo, false);
         for ($i = 0; $i < 20; $i++) {
             $engine->step(60); // to 20:00: sun, battery, a grid top-up, the peak

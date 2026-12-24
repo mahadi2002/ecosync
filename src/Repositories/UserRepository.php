@@ -222,7 +222,7 @@ class UserRepository
                 $this->pdo->exec("DELETE FROM sites WHERE id IN ($sites)");
             }
             foreach (['actor', 'target'] as $who) {
-                $this->pdo->prepare("UPDATE account_events e JOIN users u ON u.id = e.{$who}_user_id SET e.{$who}_name = u.full_name WHERE u.id = ?")->execute([$id]);
+                $this->pdo->prepare("UPDATE account_events e JOIN users u ON u.id = e.{$who}_user_id SET e.{$who}_name = CONCAT(LEFT(u.full_name, 80), ' (account ', u.id, ')') WHERE u.id = ?")->execute([$id]);
             }
             (new AccountEventRepository($this->pdo))->record($actorId, null, $actorId === null ? 'SELF_DELETE' : 'DELETE', null, $user->fullName);
             $this->pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$id]);

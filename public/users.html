@@ -3,21 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <script src="assets/js/theme.js"></script>
-  <script src="assets/js/motion.js"></script>
+  <script src="assets/js/theme.js?v=20261236"></script>
+  <script src="assets/js/motion.js?v=20261232"></script>
   <title>Account panel - EcoSync</title>
   <meta name="description" content="The EcoSync account panel: approve sign-ups, answer reported problems and manage accounts.">
   <meta name="robots" content="noindex">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261230">
-  <script src="assets/js/api.js" defer></script>
-  <script src="assets/js/format.js" defer></script>
+  <link rel="stylesheet" href="assets/css/app.css?v=20261236">
+  <script src="assets/js/api.js?v=20261236" defer></script>
+  <script src="assets/js/format.js?v=20261235" defer></script>
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
-  <script src="assets/js/fields.js" defer></script>
-  <script src="assets/js/users.js" defer></script>
+  <script src="assets/js/fields.js?v=20261236" defer></script>
+  <script src="assets/js/users.js?v=20261232" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -135,12 +135,12 @@
     <section class="tab-panel" role="tabpanel" id="reports" aria-labelledby="tab-reports" hidden>
       <div class="panel-head">
         <h2 id="reports-title" tabindex="-1">Reported problems</h2>
-        <label for="report-filter">Show</label>
+        <div class="row-actions"><label for="report-filter">Show</label>
         <select id="report-filter">
           <option value="ALL">All, open first</option>
           <option value="OPEN">Open</option>
           <option value="RESOLVED">Resolved</option>
-        </select>
+        </select></div>
       </div>
       <p class="muted" id="reports-empty" hidden>No reports here.</p>
       <div id="report-list"></div>

@@ -8,6 +8,7 @@ sim_time,type,target,value
 00:00,carbon,grid,550
 00:00,solar,sky,0
 00:00,occupancy,Parking EV Bay,0
+00:00,reading,EV-Charger-1,0
 00:00,occupancy,Canteen,0
 00:00,occupancy,Shaheed Irfan Library,0
 00:00,occupancy,Study Room G001,0

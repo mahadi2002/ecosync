@@ -116,7 +116,7 @@ ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; widt
         <li>Sign up and map a home, office or building: floors, units, rooms and appliances.</li>
         <li>Live load and grid carbon, room by room.</li>
         <li>Rules switch off what empty rooms do not need, and never a safety device.</li>
-        <li>Every saving is measured in kWh, kg CO2 and taka.</li>
+        <li>Every saving is shown in kWh, kg CO2 and taka.</li>
       </ul>
     </div>
     <img class="shot" src="img/dashboard.png" alt="EcoSync dashboard">
@@ -176,14 +176,14 @@ ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; widt
   <div class="cols wide-right" style="align-items: start;">
     <div>
       <div class="eyebrow">Results</div>
-      <h2>31% less energy on a UIU weekday</h2>
-      <p class="lead" style="font-size: 32px;">The same day replayed twice, everything on all day and rules on: 204.33 → 140.72 kWh.</p>
+      <h2>21% less energy on a simulated weekday</h2>
+      <p class="lead" style="font-size: 32px;">The same day replayed twice, everything on all day and rules on: 63.61 of 204.33 kWh not drawn, 43.21 of it a real saving.</p>
       <div class="stats" style="grid-template-columns: 1fr;">
-        <div class="stat hl"><div class="label">Energy saved per day</div><div class="big">63.61<span class="unit">kWh</span></div><div class="sub">33.8 kWh from ACs off in empty rooms, 20.4 kWh from EV charging held back in the dirty evening</div></div>
+        <div class="stat hl"><div class="label">Energy saved per day</div><div class="big">43.21<span class="unit">kWh</span></div><div class="sub">Against everything left on. A perfect closing-time timer alone would save 37.3; where people already switch off, the rules save 7.7 (5%)</div></div>
       </div>
       <div class="stats" style="grid-template-columns: 1fr 1fr; margin-top: 24px;">
-        <div class="stat"><div class="label">CO2 avoided</div><div class="big" style="font-size: 72px;">39.60<span class="unit">kg</span></div></div>
-        <div class="stat"><div class="label">Money saved</div><div class="big" style="font-size: 72px;">508.87<span class="unit">BDT</span></div></div>
+        <div class="stat"><div class="label">CO2 avoided</div><div class="big" style="font-size: 72px;">25.73<span class="unit">kg</span></div></div>
+        <div class="stat"><div class="label">Money saved</div><div class="big" style="font-size: 72px;">345.67<span class="unit">BDT</span></div></div>
       </div>
     </div>
     <img class="shot crop" src="img/reports.png" alt="Savings report with the saving per rule" style="height: 820px;">
@@ -201,7 +201,7 @@ ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; widt
         <li>Greenest-rooms leaderboard on the lobby screen.</li>
         <li>Rules read as sentences, with a live preview.</li>
         <li>Saving split per rule, and a printable weekly report.</li>
-        <li>Real smart plugs over MQTT: a working proof of concept.</li>
+        <li>Smart plugs over MQTT: tested with a stand-in plug.</li>
         <li>The real app online, its simulated clock running a recorded scenario day.</li>
       </ul>
     </div>
@@ -215,10 +215,10 @@ ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; widt
   <div class="eyebrow">Quality evidence</div>
   <h2>Tested before it is shown</h2>
   <div class="grid-q">
-    <div class="q"><div class="v">1,541</div><div class="t">PHPUnit tests on every pull request, PHP 8.1 and 8.2</div><span class="chip ok">passing</span></div>
+    <div class="q"><div class="v">1,541</div><div class="t">PHPUnit tests, PHP 8.1 and 8.2 (last full GitHub run, 23 Dec)</div><span class="chip ok">passing</span></div>
     <div class="q"><div class="v">90.73%</div><div class="t">line coverage; 100% on the rule engine and state machine</div><span class="chip ok">gate at 85%</span></div>
     <div class="q"><div class="v">Level 6</div><div class="t">PHPStan static analysis, no baseline</div><span class="chip ok">clean</span></div>
-    <div class="q"><div class="v">4 / 4</div><div class="t">Selenium browser tests: login and the safety switch (18 Dec)</div><span class="chip ok">passing</span></div>
+    <div class="q"><div class="v">8 / 8</div><div class="t">Selenium browser tests: sign-in, switching, safety, privacy, rules, reports (24 Dec)</div><span class="chip ok">passing</span></div>
     <div class="q"><div class="v">37 s</div><div class="t">automated run of the whole demo script, offline</div><span class="chip ok">PASS</span></div>
     <div class="q"><div class="v">74.0</div><div class="t">SUS score, 5-student trial (target above 75); 20 of 40 tasks correct without help, and the task record has gaps</div><span class="chip todo">below target</span></div>
   </div>
@@ -247,7 +247,7 @@ ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; widt
       <h2>What it does not do yet</h2>
       <ul class="points">
         <li>Devices are simulated; real switching is tested with a local broker only.</li>
-        <li>Only the UIU pilot has been run and measured, on three scenario days.</li>
+        <li>Only the UIU pilot floor has been simulated, on three scenario days.</li>
         <li>Each Space is private to one owner: it cannot be shared yet.</li>
       </ul>
     </div>

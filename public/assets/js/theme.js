@@ -63,3 +63,5 @@
     });
   });
 })();
+// A User has no Rules or Planner page (api.js remembers it): hide the links before the first paint.
+try { document.documentElement.classList.toggle('not-operator', localStorage.getItem('ecosync-not-operator') === '1'); } catch { /* storage blocked */ }

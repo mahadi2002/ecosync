@@ -66,4 +66,16 @@ final class AuthPagesTest extends TestCase
         self::assertStringContainsString("Api.session().then(() => Api.get('api/auth/demo.php'))", $js);
         self::assertSame(1, substr_count($js, "Api.get('api/auth/demo.php')"));
     }
+
+    /** The card used to stay an empty bar until the script ran, and a form without a method puts the password in the address. */
+    public function testTheFormsShowAndStaySafeBeforeTheScriptRuns(): void
+    {
+        foreach (['login.html', 'signup.html'] as $file) {
+            $html = self::page($file);
+            self::assertStringContainsString('<section id="login">', $html, $file);
+            self::assertStringContainsString('<noscript>', $html, $file);
+            self::assertStringContainsString('<form id="login-form" method="post">', $html, $file);
+            self::assertStringContainsString('<form id="signup-form" method="post">', $html, $file);
+        }
+    }
 }

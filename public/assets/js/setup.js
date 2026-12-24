@@ -109,10 +109,14 @@ function unitTypes() {
 // an office floor keeps its first floor.
 const isOffice = (type) => ['OFFICE_FLOOR', 'OFFICE_BUILDING'].includes(type);
 
+// The questions follow the chosen type at once, but the floors and rooms are only reshaped by Next: a type that is
+// just passed on the way (an arrow key fires on every radio) must not cost anybody a floor.
 function setType(type) {
-  const wasOffice = isOffice(state.type);
-  const before = defaultFloors(state.type)[0];
-  state.type = type;
+  if (type === state.shapedAs) return;
+  bringRoomsBack();
+  const wasOffice = isOffice(state.shapedAs);
+  const before = defaultFloors(state.shapedAs)[0];
+  state.shapedAs = type;
   if (isOffice(type) !== wasOffice) changeKind(isOffice(type));
   if (state.floors.length === 1 && state.floors[0].label === before.label && state.floors[0].units.every((u) => u.rooms.length === 0)) state.floors = [];
   const rooms = state.floors.flatMap((f) => f.units.flatMap((u) => u.rooms));
@@ -127,6 +131,15 @@ function setType(type) {
   }
 }
 
+// "One room" sets the other rooms aside; "Whole home" brings them back, with what was changed in the one room.
+function bringRoomsBack() {
+  if (!state.setAside) return;
+  const unit = state.floors[0].units[0];
+  const [first, ...others] = state.setAside;
+  unit.rooms = [{ ...first, appliances: unit.rooms[0]?.appliances ?? first.appliances }, ...others];
+  state.setAside = null;
+}
+
 function roomPresets() {
   if (state.type === 'OTHER') return OTHER_ROOMS;
   return isOffice(state.type) ? OFFICE_ROOMS : HOME_ROOMS;
@@ -137,6 +150,7 @@ function roomPresets() {
 function syncOneRoom() {
   if (!isOneRoom()) return;
   const unit = state.floors[0].units[0];
+  if (unit.rooms.length > 1) state.setAside = unit.rooms;
   const first = unit.rooms[0];
   unit.rooms = [{ name: state.name.trim(), type: 'HOME_ROOM', appliances: first ? first.appliances : [] }];
 }
@@ -164,6 +178,7 @@ function loadSample() {
   const bulb = (n, hours) => ({ ...newAppliance('led_bulb'), count: n, hours });
   state = freshState();
   state.type = 'FLAT';
+  state.shapedAs = 'FLAT';
   state.name = 'Sample flat';
   state.floors = defaultFloors('FLAT');
   state.floors[0].units[0].rooms = [
@@ -224,12 +239,14 @@ function checkStep(step) {
       state.typeLabel = $('type-label').value.trim();
       if (state.typeLabel === '') return fail('Say what kind of place it is, for example "Mosque".', $('type-label'));
     }
+    setType(state.type);
     return true;
   }
   if (step === 2) {
     state.name = $('place-name').value.trim();
     if (state.name === '') return fail(isOneRoom() ? 'Give the room a name.' : 'Give the place a name.', $('place-name'));
     if (isOneRoom()) syncOneRoom();
+    else bringRoomsBack();
     if (isSingle()) return true;
     const seen = new Set();
     for (const [i, floor] of state.floors.entries()) {
@@ -592,6 +609,7 @@ function applianceRow(room, a, i) {
     found.textContent = isNumber ? 'Type a name here, such as fan or light. The number goes in "How many" below.' : query === '' ? '' : list.length === 0
       ? 'No match. Try another word, or pick "Other".'
       : `${list.length} ${list.length === 1 ? 'match' : 'matches'} in the list below.`;
+    if (a.key && keySelect.value === '') found.textContent += ` ${byKey(a.key).name} stays chosen until you pick another.`;
   };
   search.addEventListener('input', () => fill(search.value.trim()));
   fill('');
@@ -664,7 +682,7 @@ function renderSummary() {
       const tr = el('tr');
       tr.append(
         cell(room.name, 'Room'),
-        cell(a.name, 'Appliance'),
+        cell(a.name.trim() || byKey(a.key)?.name, 'Appliance'),
         cell(String(a.count), 'Count', 'num'),
         cell(a.useAmps ? `${w} (est.)` : String(w), 'Watts', 'num'),
         cell(String(a.hours), 'Hours a day', 'num'),
@@ -748,7 +766,7 @@ async function save() {
 
 $('place-types').addEventListener('change', (event) => {
   if (event.target.name === 'type') {
-    setType(event.target.value);
+    state.type = event.target.value;
     showTypeExtras();
   }
 });
@@ -774,6 +792,7 @@ $('skip').addEventListener('click', () => {
 
 async function loadOptions() {
   [options, { appliances: catalogue }] = await Promise.all([Api.get('api/setup.php'), Api.get('api/appliances.php')]);
+  $('next').disabled = false; // before the lists are in, opening step 1 would throw somebody back from step 2
 }
 
 $('refresh').addEventListener('click', () => {

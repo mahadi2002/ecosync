@@ -1,449 +1,493 @@
-# EcoSync audit, 23 and 24 December 2026
+# EcoSync audit, second round, 24 December 2026
 
-Audited: `main` at 782a22d (the same app code as the live site, version c962020). Fixes: branch `qa/full-audit`, in two rounds: 23 December (up to b0a52bc) and 24 December (up to c027c15).
-The evidence column is from the first round; the status column is current. Every section below is about that branch unless it says "live". The audit of 22 December is in git history.
+Base: `main` at f4c2ec2; the live site runs 67f7f55, which has the same app code. Fixes: local branch `qa/audit-2`, local commits from 0753e31 to the last one on the branch. **Nothing of this is pushed or live.**
+The first round (103 items, 23 and 24 December) is in git history at f4c2ec2. Its open items are below under their old IDs.
 
-**Severity:** H = people at the show hit it, or a figure is wrong there. M = visible quality, security or upkeep cost. L = tidy-up.
-**Effort:** S = under an hour. M = a few hours. L = a day or more. **DEMO** = matters for 26 December. **LATER** = can wait. In a partly fixed row, DEMO is the fixed part.
+**Severity:** H = a figure or a main flow is wrong at the show. M = visible quality, security or upkeep cost. L = tidy-up. **Effort:** S = under an hour, M = a few hours, L = a day or more. **When:** DEMO = before 26 December, LATER = can wait.
 
 ## 1. Summary
 
-**Verdict: READY WITH FIXES.** The app does what it claims and no Critical problem was found. After the second round only small items are open, and each has a reason. The live site still has the old faults until the branch is uploaded and the UIU clock is reset once.
+**Verdict: READY WITH FIXES. The branch is ready for the show once it is uploaded. The live site is not: it still publishes the old, too high saving.**
 
-| Judge | Score |
-|---|---|
-| Competition judge | 6.8 |
-| CSE professor | 7.2 |
-| Industry expert | 6.0 |
-| HCI engineer | 6.5 |
-| **Mean** | **6.6** |
+| Judge | First round | This round |
+|---|---|---|
+| Competition judge | 6.8 | 7.2 |
+| Senior CSE professor | 7.2 | 7.3 |
+| Industry expert | 6.0 | 6.0 |
+| HCI and visual design expert | 6.5 | 7.4 |
+| **Mean** | **6.6** | **7.0** |
 
-All four praised honest and repeatable work. The competition judge and the professor attacked the 15% (mostly a car that charges less) and the missing rule for ACs in empty rooms. The other two said that the home page promised more than a customer's own place gets, and that one building raises too many alerts.
+The judges scored commit d381ffa. The judges and testers are simulated review roles that worked from a written brief: no real professor, industry expert or outside person scored the app. "The lead" is the role that checked their work. Their most serious finding, the dashboard that contradicted the report (CALC-3), and nine smaller ones were fixed after that; nobody scored the app again.
 
-The judges scored the first round. Their two main points, the missing AC rule and the rules that only ran in the UIU building, were fixed on 24 December; nobody scored the app again.
 
-| | High | Medium | Low | Total |
+|  | High | Medium | Low | Total |
 |---|---|---|---|---|
-| Fixed | 3 | 40 | 49 | 92 |
-| Fixed in part | 0 | 1 | 1 | 2 |
-| Open | 0 | 2 | 5 | 7 |
-| Kept as good | 0 | 0 | 2 | 2 |
-| All | 3 | 43 | 57 | 103 |
+| Fixed | 2 | 24 | 31 | 57 |
+| Partly fixed | 0 | 4 | 2 | 6 |
+| Open | 0 | 10 | 15 | 25 |
+| Kept | 0 | 1 | 8 | 9 |
+| **All** | 2 | 39 | 56 | 97 |
 
-Critical: none.
+Critical: none, on the branch or live.
 
-**What was fixed first**
-1. **Clock Reset.** After a Reset, scheduled devices were never switched off again, so the UIU building stayed on all night. The live Eco Board shows it now: 356 kW with 0 of 173 rooms in use.
-2. **Planner.** It failed as soon as an 11th rule was enabled.
-3. **Accounts.** The accounts table was unreadable. It fits now, and only the Super Admin can delete an account.
+**What matters most**
+1. **The published saving was too high.** 20.40 of the 63.61 kWh was car charging that the rules held back. The car left with less charge, so that is not a saving. The honest figure is **43.21 kWh (21.1%), 25.73 kg CO2 and BDT 345.67** on the simulated weekday. It is corrected in the app, the landing page, the report, the slides and the pitch. The charging is shown apart as "held back".
+2. **The other honest comparison:** against people who already switch things off themselves, the rules save 7.73 kWh (5.1%). A timer with perfect closing times would save 37.30 kWh, 86% of our figure. All three comparisons are in the report and on slide 7. The app shows only the first, and says that a place where people switch things off would save less.
+3. **The set-up wizard lost rooms and floors** when a person went back a step. Fixed.
+4. **Weak screens were rebuilt:** the dashboard has a leading figure, a User's Reports page is no longer empty, the set-up cards have pictures, and the floor names stay readable under the mouse.
 
-**Second round, 24 December**
-- **ACs of empty rooms** go off after 30 minutes and come back when people do, except beside a running server rack. The published saving on the normal weekday went from 30.99 kWh (15.2%) to **63.61 kWh (31.1%)**, 39.60 kg CO2 and BDT 508.87. Without the two new rules the result is the old one, to the last digit.
-- **Accounts:** people can close or delete their own account; the Super Admin deletes any other.
-- **Rooms:** QR codes to show, print and replace, and sensor keys for every owner.
-- **Reports** read hourly sums, show the net bill and print on 2 to 4 pages. A savings comparison runs on a private copy, so nobody else sees it.
-- **Alerts** come in groups, and after-hours questions can be answered for a floor or a room at once.
-- Every part was checked by a second reviewer. They found nothing Critical, 4 High and 19 Medium points in the new code. All High and Medium ones were fixed before this file was written.
+**What still worries me**
+- The live site still says 63.61 kWh (31%). Until the upload, the pitch and the site disagree.
+- The Eco Board looks dead unless somebody presses Play on the UIU account.
+- GitHub runs no checks (billing limit), so these results come from one laptop.
+- Nobody has tried a real phone, a real sensor or Safari.
 
 ## 2. Needs owner action
 
-1. **Passwords first:** confirm that the live Super Admin and UIU accounts do not use the password printed in the README, and change any password that was ever pasted in a chat.
-2. **Back up the live database** (phpMyAdmin, Export, Quick, SQL) and keep a copy off the server.
-3. **Import these files on the live database, in this order, before the new code:** `029_delete_account.sql`, `030_audit_fixes.sql`, `031_empty_room_ac_and_place_rules.sql`, `032_energy_hours.sql`, `033_state_log_sim_time.sql`. They add columns, a table, an index and two rules, and change no reading. Each can run twice.
-4. **Upload the new zip** with the steps under "Updating later" in `docs/deploy-cpanel.md`, and put the server's own `.htaccess`, `public/.htaccess` and `public/.user.ini` back.
-5. **Import `032_energy_hours.sql` once more**, for the hours the clock played during the update.
-6. **On the live site,** as the UIU account: choose "UIU weekday", press **Reset**, run the savings comparison (63.61 kWh), then **Play** at 60x. In the first simulated hour the Eco Board should show 30 to 45 kW, not 356.
-7. **Go back if needed:** upload the c962020 zip the same way. The new tables and columns can stay.
-8. **Before the show:** print the QR code of the demo room from Rooms, **QR code**.
-9. **Decide:** a nightly database backup, a free uptime check, and the clean-up job for minute readings older than 60 days (`bin/prune-readings.php`; it is written but switched off, because it deletes readings).
+**Review and release** (about 40 minutes)
+1. Read this page and look at the pictures in `.qa/shots/before` and `.qa/shots/after`.
+2. Back up the live database: phpMyAdmin, Export, Quick, SQL. Keep a copy off the server.
+3. Push `qa/audit-2` and open a pull request. The checks cannot start (billing limit), so merging it is your own decision, as with #138 and #139.
+4. `git checkout main`, `git pull`, then `bash deploy/cpanel/build-zip.sh main ecosync.mahadihasantanmay.com`. **No database change is needed.**
+5. **First copy** `.htaccess`, `public/.htaccess` and `public/.user.ini` on the server. Then upload and extract the zip as in `docs/deploy-cpanel.md`, "Updating later", and put the three copies back.
+6. As the UIU account: "UIU weekday", **Reset**, then **Run savings comparison**. It must show **43.21 kWh**. The start page shows it as soon as the upload is done; this run makes sure that Reports and the Eco Board show it too.
 
-Finish before the second rehearsal on 25 December, or leave the live site as it is.
+**Smoke test by hand, 10 minutes**
 
-## 3. Findings
+| # | Do | Expect |
+|---|---|---|
+| 1 | Open the start page on a phone, press Menu | 5 links; the result says 43.21 kWh and 21% |
+| 2 | Open the sign-in page, type a wrong password | A message near the form, nothing jumps |
+| 3 | Sign in as UIU | A yellow "Active load" card with a drawing |
+| 4 | Press Play at 60x for one minute, then Pause | The clock moves about an hour, the figures follow |
+| 5 | Switch one light. Then press the Server Rack's switch and choose **Cancel** | The light answers; the rack asks first and stays on |
+| 6 | Rooms: hold the mouse over a floor card | The floor name stays readable |
+| 7 | Reports: open Savings and Weekly, download one CSV | 43.21 kWh, "held back" in its own line, a file arrives |
+| 8 | Eco Board | Same figures, "pilot floor", no error bar |
+| 9 | Sign in as a normal User, open Reports | Three picture cards |
+| 10 | Sign in as Super Admin, open Accounts | One row per account, the chosen tab is yellow |
+
+**Go back if sign-in or the dashboard fails:** upload `build/ecosync.mahadihasantanmay.com-67f7f55.zip` the same way and restore the same three files. The database needs nothing.
+
+**Only the owner can do**
+- Put real, confirmed email addresses on the Super Admin and UIU accounts.
+- Change any password that was printed in the README or pasted in a chat.
+- Fix the GitHub billing limit, so that the checks run again.
+- Decide: a nightly backup job, an uptime check, and whether managers may deactivate the UIU account (S-1).
+
+## 3. The fourteen leads
+
+| Lead | What was found | Result |
+|---|---|---|
+| 1 | Car charging held back was counted as energy saved: 20.40 of the 63.61 kWh. The charger resumes at 20:00, but the car leaves at 21:00 with less charge | Fixed, 5786f38 |
+| 2 | The baseline leaves every device on all day. Against people who switch things off themselves the rules save far less | Fixed, 1712297 |
+| 3 | Saved money uses a flat BDT 8 per kWh, while the energy flow and the net bill price the evening at BDT 12 | Open: the flat price is stated and understates the evening. Slab tariffs are addition 1 |
+| 4 | The board looked dead at 14:42: the clock was paused at 00:00 after a Reset. It is not stuck and needs no job; the UIU account must press Play | Open: a step for the owner, section 2 |
+| 5 | "Last reading 17 Dec 12:00" was the date inside the bundled offline sample, not a reading. There is no Electricity Maps key | Fixed, 275e27e |
+| 6 | Campus counts stood beside one pilot floor's saving | Fixed, ae78073 |
+| 7 | While counting up, wrong values looked real (AQI 98 beside "Unhealthy") | Fixed, 2a8df5f |
+| 8 | Empty body and a green dot while connecting; the footer changed its text | Fixed, 2a8df5f |
+| 9 | The sign-in card first showed as a thin bar and needed JavaScript to appear | Fixed, 2a8df5f |
+| 10 | Sections below the first screen wait for scrolling | Kept: print shows all 23 blocks, no-JavaScript and reduced motion show everything |
+| 11 | The hero card starts as a large blank area | No fault in the final version |
+| 12 | On a phone the menu links vanished with nothing in their place | Fixed, 2a8df5f |
+| 13 | "Create account" and "Create an account" were both used | Fixed, 2a8df5f |
+| 14 | Empty space above and below the sign-in form | Kept: the owner asked for one card size in both modes |
+
+## 4. Findings
 
 ### Repo
 
-| # | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
+| ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| 1 (REPO-1) | The deploy guide never says to change the UIU account's starting password, which the README prints. The live account was made by the owner's own sign-up, so this is about the guide | docs/deploy-cpanel.md step 6 | Fix | M | S | DEMO | Fixed df18736 | Steps 4, 6 and 9 read before and after; the owner should confirm the live password (section 2) |
-| 2 (REPO-3) | "Updating later" had no backup, overwrote the server's own settings files and gave no way back | docs/deploy-cpanel.md, last section | Rewrite | M | S | DEMO | Fixed df18736 | Compared with the steps used in the real deploys |
-| 3 (REPO-4) | No scheduled database backup on the live host | deploy/backup.sh is for a VPS | Add | M | S | DEMO | Open: the guide now says to export by hand; a nightly job needs the owner | grep of deploy/ and docs/ |
-| 4 (REPO-2) | The guide described old roles and "migrations up to 018" | docs/deploy-cpanel.md | Fix | M | S | LATER | Fixed df18736 | Text compared with src/Auth roles and database/migrations |
-| 5 (REPO-6) | PHP 8.1 and MariaDB 10.6 on the host are past or near the end of support | docs/final-report.md:284; confirm in cPanel | Fix | M | M | LATER | Open: test on PHP 8.3 after the viva | Version pages, checked 23 December |
-| 6 (REPO-8) | README still describes the roles and features before CR-002 | README.md | Rewrite | M | M | LATER | Fixed 11f9536 | Read against PERMISSIONS inventory |
-| 7 (REPO-5) | Running migration 028 again after an account was deleted fails | database/migrations/028 | Fix | L | S | LATER | Fixed df18736 | Both files run twice on 7 databases without an error |
-| 8 (REPO-7) | composer.lock is not committed, so a build may get other versions | .gitignore | Add | L | S | LATER | Fixed f97533e | git ls-files |
-| 9 (REPO-9) | 18 old commits and branches, and docs/design/ecosync-redesign-handoff.md:20-22, carry tool names. History rewriting is out of scope | git log | Keep | L | M | LATER | Open: owner's decision | git log --grep |
-| 10 (REPO-10) | The old AUDIT.md named a private person whose account was made by autofill | AUDIT.md (22 December) | Remove | L | S | DEMO | Fixed with this file | The name is not in this file; old versions stay in history |
-| 11 (REPO-12) | Errors are logged on the host but nobody is told | src/bootstrap.php:46 | Add | L | S | LATER | Open: a free uptime check needs an account | Read |
+| REPO-4 | No nightly database backup on the live host | deploy/ | Add | M | S | LATER | Open: the owner's job on cPanel | Cron list |
+| REPO-6 | PHP 8.1 and MariaDB 10.6 are both out of support (MariaDB since 6 July 2026) | the host | Fix | M | M | LATER | Open: after the viva | Version pages |
+| REPO-13 | GitHub cannot run the checks (billing limit), so PRs were merged on local results | GitHub Actions | Fix | M | S | DEMO | Open: the owner's billing page | gh pr checks |
+| REPO-9 | Old commits carry tool names | git history | Keep | L | M | LATER | Open: the owner's decision, history is not rewritten | git log |
+| REPO-12 | Errors are logged but nobody is told | src/bootstrap.php | Add | L | S | LATER | Open: a free uptime check needs an account | Read |
 
 ### Code
 
-| # | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
+| ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| 12 (REPO-11) | Four methods and one style that nothing uses | AfterHours-, Climate-, DeviceRepository; SpaceScope; app.css | Remove | L | S | LATER | Fixed ace78a4 | git grep: definition only; 593 related tests pass after removal |
-| 13 (A-2) | A satisfied higher-priority rule does not hold its device, so a lower rule undoes it and the device flaps each minute. The ten shipped rules do not do this | src/Simulation/RuleEngine.php:117-123, 249 | Fix | M | M | LATER | Fixed ca12675 | Two conflicting rules: ON, PAUSED, ON, PAUSED over six minutes |
-| 14 (CALC-10) | In live mode the readings table would grow by about 2 GB a month | energy_readings | Add | M | M | LATER | Fixed aa405ea (a clean-up job). It is written but not switched on: it deletes old readings, so the owner decides | 61.3 MB measured for one building day |
-| 15 (A-7) | While a savings run is going, every account sees every device ON | src/Repositories/SavingsRepository.php | Redo | L | L | LATER | Fixed a382ba5 | Another user read ON for 6 to 9 s; the state came back |
-| 16 (A-12) | A pause rule logs a refused change every minute for a charger that is OFF | RuleEngine.php:241, 264 | Fix | L | S | LATER | Fixed ca12675 | Error log of the tick job |
-| 17 (CALC-11) | The size of the clock step changes the building's day by up to 8% | SimulationEngine::advance | Fix | L | M | LATER | Fixed 774363f | 2,426.7, 2,242.6 and 2,287.7 kWh for 240, 60 and 15 minute steps |
+| J3-2 | Three gaps on the plug path: the sample access list lets no plug read commands, the bridge does not reconnect to the database, and a silent meter's last watts are copied on _(uncertain, read only)_ | deploy/mosquitto/ecosync.acl, bin/mqtt-bridge.php, SimulationRepository.php | Fix | M | M | LATER | Open: before the first real plug; the live host has no MQTT | Judge 3 |
+| J3-3 | Up to 1.89 million readings a day for 1,311 devices, and one clock row for every place | SimulationRepository.php | Fix | M | L | LATER | Open: the clean-up job exists but is switched off | Judge 3 |
+| TEST-2 | Two browser tests and the automatic run of the demo script no longer matched the app | tests/browser/, tests/rehearsal/ | Fix | M | S | DEMO | Fixed, 7b43557, a23cab7 | All three pass; the demo run took 206 s |
+| TEST-1 | The live-mode test replayed the whole day, so it failed late in the day | tests/Integration/SimulationControlLiveApiTest.php | Fix | L | S | LATER | Fixed, 8295992 | 0 answer at 18:00 before; passes after |
 
 ### Functional
 
-| # | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
+| ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| 18 (CALC-1) | A clock reset did not bring back the same day. Scheduled switch-offs were skipped in every replay, so the building stayed on all night. The live Eco Board shows this now: 356 kW with 0 of 173 rooms in use | src/Simulation/SimulationEngine.php:211 | Fix | H | S | DEMO | Fixed 09961cb, 129b07c. Live needs the upload and one Reset | Before: 2,608, 4,176, 7,922 kWh for the same day. After, on the final code: 2,769.2, then 2,767.6 and 2,767.6 kWh. The first can differ, because a device without a schedule keeps the state it had at the Reset (an earlier copy gave 3,680.2, then 2,437.5 twice, at 09961cb). SimulationEngineTest::testAResetDayPlaysTheSameWithSchedules failed before, passes now |
-| 19 (A-1) | The planner fails with "at most 10 rule ids" as soon as an 11th rule is enabled | src/Services/SavingsCalculatorFactory.php:33 | Fix | H | S | DEMO | Fixed 1314efe | WhatIfTest::testAnElevenRuleListIsCompared |
-| 20 (NEW-1) | Accounts table: columns ran into each other and the buttons needed a sideways scroll (owner's screenshot) | users.html, Admin and Super Admin | Redo | H | S | DEMO | Fixed 7f2f670 | No table overflow at 1920, 1280, 1024, 768 and 375 |
-| 21 (NEW-2) | The Super Admin can delete an account; an Admin cannot (owner's request) | public/api/users.php, users.js | Add | M | M | DEMO | Fixed 7f2f670 | DeleteAccountApiTest, 5 tests: guest 401, User and Admin 403, typed email, places go, others stay |
-| 22 (U-04) | The app makes no QR image, only a link to each check-in page | zones.js:134 | Add | M | S | DEMO | Fixed 623fe3f | Rooms page read |
-| 23 (U-05) | An empty "Wait for an answer" was saved as 0 and turned the automatic switch-off off | after-hours-settings.js:90 | Fix | M | S | LATER | Fixed 4514414, 4333298 | AfterHoursServiceTest (empty wait); browser recheck U-05. The first fix was incomplete and the recheck caught it |
-| 24 (U-06) | Refresh or Back in the set-up wizard lost every answer without a warning | setup.js | Fix | L | S | DEMO | Fixed 4514414 | Browser recheck U-06 |
-| 25 (A-6) | Double-clicking "Create key" made two sensor keys, one never shown | sensor-keys.js | Fix | L | S | LATER | Fixed 4514414 | Browser recheck A-6: two clicks, one request |
-| 26 (U-07) | A disabled account is told its sign-in "ended after a long break" | api.js:61 | Fix | L | S | LATER | Fixed f8f3e9e | Seen in the browser |
-| 27 (U-11) | "Cannot reach the server" stays after a good Refresh | dashboard.js | Fix | L | S | LATER | Fixed 89daa7e | Seen in the browser |
-| 28 (U-12) | Refresh after the session ended shows "Please sign in" without a link | dashboard.js | Fix | L | S | LATER | Fixed f8f3e9e, a693159 | Seen in the browser |
-| 29 (U-13) | Waiting and rejected accounts get the same "Account not active" | login | Fix | L | S | LATER | Fixed f8f3e9e | Seen in the browser |
-| 30 (U-17) | The building preview offers more rooms than the server's 400 | place.html | Fix | L | S | LATER | Fixed 0a66523 | 1,080 rooms previewed |
-| 31 (U-21) | Refreshing the reset page silently falls back to "send me a link" | recover.html | Fix | L | S | LATER | Fixed 0a66523 | Seen in the browser |
-| 32 (A-5) | A typed reply is lost when another report is resolved | users.js | Fix | L | S | LATER | Fixed 95f7ae3 | Seen in the browser |
-| 33 (A-8) | A hanging weather or carbon service can hold one page load for 15 s, once | ExternalDataService.php:55-86 | Fix | L | M | LATER | Fixed 089c8e5 (3 seconds at most) | Three stubs answering after 7 s |
-| 34 (A-9) | Impossible values from a provider are stored and shown | ExternalDataService.php:178-270 | Fix | L | S | LATER | Fixed 089c8e5 | Stub with AQI 999999 was saved |
-| 35 (A-13) | A demoted Admin's open page shows an error instead of moving on. No access remains | users.html | Fix | L | S | LATER | Fixed f8f3e9e | Seen in the browser |
-| 36 (A-14) | A failed reset mail is always blamed on "several already" | AccountService.php:69-71 | Fix | L | S | LATER | Fixed f8f3e9e | Seen in the browser |
-| 37 (NEW-4) | After a Reset at midday the simulated night started with the midday load, so the Eco Board showed "peak 328 kW at 00:00" | SimulationEngine.php reset() | Fix | M | S | DEMO | Fixed 129b07c | Before: 328.7 kW from 00:00 to 03:00. After: 32.0 kW. SimulationEngineTest::testAResetInsideAWindowStartsTheDayWithTheDeviceOff failed before, passes now |
-| 38 (J-1) | No rule switches an AC off in an empty room, although the report opens with that waste | database/seed.sql:84-94, RuleEngine.php | Add | M | M | LATER | Fixed ca12675, e51305f, 58f31bd | 56.90 of 204.33 kWh on the UIU weekday, computed three times from the scenario file |
-| 39 (J-2) | The automatic rules act on the UIU building only, while the home page promised them to every office | RuleEngineRepository.php:62-69; home.html | Rewrite | M | L | DEMO | Fixed 28b979e (the owner switches the rules on for a place) | Query limited to the default site |
-| 40 (J-3) | Only the UIU account can make a sensor key, so a customer cannot connect a device | public/api/sensor-keys.php | Add | M | M | LATER | Fixed 6ef3fe5, 623fe3f | 403 for a User |
+| LEAD-4 | The board looked dead at 14:42: the clock was paused at 00:00 after a Reset. It is not stuck and needs no job; the UIU account must press Play | live /ecoboard.html | Keep | M | S | DEMO | Open: a step for the owner, section 2 | api/public/ecoboard.php; clock state read on live |
+| LEAD-5 | "Last reading 17 Dec 12:00" was the date inside the bundled offline sample, not a reading. There is no Electricity Maps key | src/Services/EcoBoardService.php carbonBlock; scenarios/fallback-external.json | Fix | M | S | DEMO | Fixed, 275e27e | EcoBoardOutsideTest. Rules use the simulated day's own carbon figures |
+| UF-01 | Picking "One room" and going back deleted every other room and its appliances | setup.html; setup.js | Fix | M | S | DEMO | Fixed, d9ba871 | tests/browser/setup-choices.mjs, fails on the old version |
+| UF-02 | Passing through "Office floor" removed floors | setup.html; setup.js | Fix | M | S | DEMO | Fixed, d9ba871 | tests/browser/setup-choices.mjs, fails on the old version |
+| AU2-1 | Rule 8 switches an AC on again after a person switched it off | src/Simulation/RuleEngine.php:288 | Keep | M | S | LATER | Kept: intended once the 60 minutes are over; the manual now says so | testRule8WaitsWhileAPersonsOffStillHolds |
+| AU2-8 | Reset kept QR check-ins, so a second rehearsal differed from the first | SimulationRepository.php clearDay() | Fix | M | S | DEMO | Fixed, d9ba871 | AfterHoursFollowupsTest |
+| S-1 | Any manager can deactivate the UIU account, which runs the clock | users.html; AuthService.php:263 | Fix | M | S | DEMO | Partly fixed, d9ba871: the dialog now warns. Blocking it is the owner's decision | ManagerToolsApiTest |
+| J3-1 | A real sensor shows "measured" with 0 kWh, because the building runs a simulated day | sensor-keys.js:122 | Fix | M | M | LATER | Open: the page explains it; needs live mode per place | Judge 3, one reading sent |
+| DEMO-1 | The recorded demo on the showcase site still held the old day: 219.5 kWh, the charger drawing 7 kW in an empty bay, and the old saving | site/demo-data/, demo-api.js | Redo | M | M | LATER | Fixed, cbebdc6 | Recorded again: 107.5 kWh for the day. The load matches the recording at all 61 minutes |
+| UF-03 | A search with no match still saved the old appliance without saying so | setup.html step 4 | Fix | L | S | LATER | Fixed, d9ba871 | The list now says which one stays chosen |
+| UF-04 | A name of only spaces left an empty cell | setup.html step 5 | Fix | L | S | LATER | Fixed, d9ba871 | Catalogue name is shown |
+| AU2-3 | "Approve all" stopped at the first account another manager had handled | users.js | Fix | L | S | LATER | Fixed, d9ba871 | Continues and refreshes the list |
+| AU2-4 | Two managers answering one report: the second answer replaces the first | ProblemReportService.php update() | Fix | L | M | LATER | Open: rare with one or two managers | admin.mjs |
+| AU2-5 | Reset links the mail server refused still used up the 3 per hour (also S-5) | AccountService.php | Fix | L | S | LATER | Fixed, d9ba871 | AccountServiceTest |
+| S-9 | Two tabs editing one room: the last save wins | api/zones.php | Fix | L | M | LATER | Open: one owner per place today | Both answered 200 |
+| UF-07 | On a slow line the wizard jumped back from step 2 to step 1 when its lists arrived | setup.js, last block | Fix | L | S | DEMO | Fixed, 7b43557 | tests/browser/setup-choices.mjs, lists delayed by 1.5 s |
+
+### Calculations
+
+| ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
+|---|---|---|---|---|---|---|---|---|
+| LEAD-1 | Car charging held back was counted as energy saved: 20.40 of the 63.61 kWh. The charger resumes at 20:00, but the car leaves at 21:00 with less charge | src/Services/SavingsCalculator.php; reports, planner, Eco Board, landing page | Fix | H | M | DEMO | Fixed, 5786f38 | Independent script pw/recalc.py: car gets 13.6 of 34.0 kWh. New figures 43.21 kWh, 25.73 kg, BDT 345.67. SavingsMathTest, SavingsCalculatorTest |
+| CALC-3 | The dashboard contradicted the savings report. The charger counted 7 kW from midnight in an empty bay: 159.96 kWh "used today" by 14:31, more than the whole day in the report | scenarios/*.csv; SimulationRepository.php:210 | Fix | H | S | DEMO | Fixed, c011b57 | ScenarioLoaderTest fails on the old files, passes now. 57.06 kWh at 14:31. The saving did not move |
+| LEAD-2 | The baseline leaves every device on all day. Against people who switch things off themselves the rules save far less | docs/final-report.md section 6; docs/presentation/viva-questions.md | Add | M | S | DEMO | Fixed, 1712297 | A "tidy people" day uses 150.70 kWh; the rules still save 7.73 kWh (5.1%). Both baselines are now published |
+| CALC-1 | A holiday saves 0 and an exam week 18.31 kWh (8.0%). The old exam-week figure was 38.71 kWh (16.9%) | docs/final-report.md Table 15 | Fix | M | S | DEMO | Fixed, 1712297 | Three days replayed by the app and by the script, same result |
+| CALC-4 | "Active load" used label watts, while the energy flow on the same page used readings | DashboardRepository::devices, EcoBoardService | Fix | M | S | DEMO | Fixed, c011b57 | EcoBoardServiceTest failed first (12.61), passes now (5.61). Figure, curve and split agree |
+| CALC-5 | No comparison with a plain timer. One with perfect closing times would save 37.30 kWh, 86% of the result | docs/final-report.md section 6; slide 7; viva questions | Add | M | S | DEMO | Fixed, d1929b8 | Judge 2's script, run again by the lead |
+| J3-4 | BDT 8 per kWh is below today's rates: 9.05 (education) and 15.36 (commercial) _(press report, uncertain)_ | database/seed.sql:64 | Fix | M | S | LATER | Open: every BDT figure would change; after the show | Judge 3, Dhaka Tribune |
+| LEAD-3 | Saved money uses a flat BDT 8 per kWh, while the energy flow and the net bill price the evening at BDT 12 | src/Services/SavingsCalculator.php; src/Energy/EnergyFlow.php:201 | Keep | L | M | LATER | Open: the flat price is stated and understates the evening. Slab tariffs are addition 1 | FlowDays.php:114-116: 8, 12 and 6 (sold) |
+| CALC-6 | With only the charger rule ticked, the planner said "-0.00 kWh" | SavingsCalculator::savedAndHeldBack | Fix | L | S | DEMO | Fixed, 80faff7 | SavingsMathTest failed first, passes now |
+| CALC-7 | Right after Reset, before the first minute, the board shows 12.61 kW: no reading exists yet, so label watts count | DashboardRepository::devices | Keep | L | S | DEMO | Kept: right after one step. Press Play before showing the board | Seen at 00:00 |
 
 ### Security
 
-| # | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
+| ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| 41 (SEC-01) | A06:2025. One approved User can add unlimited appliances and slow the shared clock for everyone | SetupService.php:47 | Add | M | S | LATER | Fixed f8f3e9e, a693159 (2,000 devices per account) | 10,000 appliances: a 15-minute step went from 1.0 to 7.3 s |
-| 42 (SEC-02) | A06:2025. A photographed door code works for ever and check-ins had no limit | OccupancyService.php | Fix | M | M | LATER | Fixed e25da7f, dd2f54c (a limit of 10 a minute per room, and a new QR code on request) | Before: 120 posts in 3 s accepted. OccupancyRepositoryTest::testAScriptWithADoorCodeIsStopped |
-| 43 (SEC-03, A-3) | A09:2025. Deleting an account took the names out of the audit trail | UserRepository::deleteWithPlaces, migration 029 | Fix | M | S | DEMO | Fixed 8fa882d | DeleteAccountApiTest::testTheTrailStillNamesADeletedAdmin |
-| 44 (SEC-04) | A07:2025. "password" and "12345678" were accepted | AuthService.php | Fix | M | S | LATER | Fixed 8fa882d (55 most used passwords and the own email) | AuthServiceTest::testSignupRefusesPasswordsAndNamesThatHelpAnAttacker |
-| 45 (SEC-05) | A05:2025. The sign-up name could carry a stranger's text and link into an EcoSync mail | AuthService::signup | Fix | M | S | LATER | Fixed 8fa882d, a693159 (no name in a mail to an unconfirmed address) | Same test |
-| 46 (SEC-06) | A09:2025. Two deletions at once wrote two audit rows | AuthService::deleteAccount | Fix | L | S | LATER | Fixed 8fa882d | DeleteAccountApiTest::testASecondDeletionOfTheSameAccountDoesNothing |
-| 47 (SEC-07) | A01:2025. The demo account can mark the building's alerts read (demo sign-in is off on live) | alerts.php, account.php | Fix | L | S | LATER | Fixed f8f3e9e | 5 of 34 writes not refused |
-| 48 (SEC-08) | A01:2025. The demo account could be made an Admin (demo sign-in is off on live) | AuthService::changeRole | Fix | L | S | LATER | Fixed 8fa882d | DemoAccountServiceTest::testTheDemoAccountCannotBeMadeAnAdmin |
-| 49 (SEC-09, A-10) | A09:2025. Announcements are not in the audit trail and a rejected sign-up reads "deactivated" | announcements.php, AuthService.php:29 | Add | L | M | LATER | Fixed f8f3e9e | 14 events before and after |
-| 50 (SEC-10) | A01:2025. 403 against 404 shows which ids exist | SiteService.php | Fix | L | S | LATER | Open: the ids carry no information, and hiding them would touch every address of the API | No name or value leaks |
-| 51 (SEC-11, U-14) | A07:2025. Sign-up says that an email is taken; recovery is 9 ms slower for a known one _(uncertain, 0.6)_ | signup.php, AccountService.php | Keep | L | M | LATER | Open: accepted trade-off | 35 ms against 26 ms, median of 15 |
-| 52 (SEC-12) | A07:2025. Sessions end after 12 idle hours but have no total limit, and there is no second factor | src/Http/Session.php | Add | L | M | LATER | Fixed in part f8f3e9e (a sign-in ends after 7 days). Open: a second factor needs an authenticator app or paid messages | Read; the 12 hours were not waited out |
-| 53 (X4) | A07:2025. No sign-in limit per account across many addresses (known since 22 December) | LoginThrottle.php | Fix | L | M | LATER | Open: a plain limit would let anyone lock another person out | 24 wrong sign-ins from 12 addresses, no 429 |
-| 54 (J-4) | A06:2025. MQTT topics carry no place name. Two places with a device of the same name would share its readings | SensorRepository.php:25-33 | Fix | M | M | LATER | Fixed 6ef3fe5, 68baa77 | Read: lowest id wins; no broker here |
+| AUS-01 | A09:2025. An Admin can take another Admin's name and act under it | AccountService.php changeName() | Fix | M | S | LATER | Partly fixed, d9ba871: the trail shows the email. Recording a rename needs a migration | ManagerToolsApiTest |
+| UF-05 | A password of ten spaces was accepted | AuthService::validPassword | Fix | L | S | LATER | Fixed, d9ba871 | AccountServiceTest |
+| AU2-2 | A User made an Admin kept the long User session (also AUS-03) | src/Http/Session.php | Fix | L | S | LATER | Fixed, d9ba871 | SessionLifetimeTest |
+| S-3 | A09:2025. The trail does not keep the text or audience of a removed message | AnnouncementService.php | Add | L | M | LATER | Open: needs a new column | Read and tried |
+| S-4 | A09:2025. After a deletion the trail kept only a name | UserRepository.php | Fix | L | S | LATER | Partly fixed, d9ba871: the account number is kept, the email is not | DeleteAccountApiTest |
+| AUS-02 | A07:2025. A session works again after the account was switched off and on | Session.php, Guard.php | Fix | L | S | LATER | Open: needs a session counter in the users table (a migration) | pw/au4 |
+| AUS-04 | A01:2025. A door code still worked for a closed account or a room set aside | OccupancyRepository.php | Fix | L | S | LATER | Fixed, d9ba871 | OccupancyRepositoryTest |
+| AUS-05 | A06:2025. Every guest view of the start page left a session file for 7 days | public/index.php | Fix | L | S | LATER | Partly fixed, d9ba871: guests of the start page get none. Refused API calls still leave one | Requests without a cookie |
+| AUS-06 | A05:2025. A User could put a foreign link in the mail to managers (also S-7) | ManagerMail.php | Fix | L | S | LATER | Fixed, d9ba871 | ManagerToolsApiTest |
+| SEC-10 | A01:2025. 403 against 404 shows which ids exist | SiteService.php | Keep | L | S | LATER | Open: the ids carry no information | Seen again |
+| SEC-11 | A07:2025. Sign-up says that an email is taken | signup.php | Keep | L | M | LATER | Open: accepted trade-off | Seen again |
+| SEC-12 | A07:2025. No second factor for managers | sign-in | Add | L | M | LATER | Open: sessions of managers end after 24 idle hours | Read |
+| X4 | A07:2025. No sign-in limit per account across many addresses | LoginThrottle.php | Fix | L | M | LATER | Open: a plain limit would let anyone lock another person out | 24 tries from 12 addresses, no 429 |
+| SEC-02 | A01:2025. A guest with a door code can mark a room empty, and the rules then switch its lights off | api/occupancy.php | Keep | L | M | LATER | Open: that is what the code is for; 10 a minute, and the owner can replace the code | Tried locally |
 
-### Design/HCI
+### Visual design
 
-| # | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
+| ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| 55 (D-01, D-15) | The room check-in and the 404 page had a broken layout: card in the corner, message over the logo. Also on live | checkin.html, 404.html, guest, all widths | Fix | M | S | DEMO | Fixed 4514414 | Browser recheck D-01, D-15 |
-| 56 (D-02) | After sign-up the card was empty | signup.html, 1280 | Fix | M | S | DEMO | Fixed 4514414 | Browser recheck D-02 |
-| 57 (D-03) | The result of switching a device was off screen, and nothing marked a manual switch | dashboard.html, User and UIU, 1280 | Fix | M | S | DEMO | Fixed 4514414 | Browser recheck D-03; DashboardEnergyBasisTest::testAHandSwitchIsShownOnlyWhileItHolds |
-| 58 (D-04) | The Eco Board cut off "Rooms in use" on a lobby screen. Also on live | ecoboard.html, 1920x1080, 1440x900, 1280x900 | Fix | M | S | DEMO | Fixed 4514414 | Browser recheck D-04 at three sizes |
-| 59 (D-09) | One click by any Admin deactivated an account, the UIU building's included | users.html, Admin | Fix | M | S | DEMO | Fixed 4514414 | Browser recheck D-09 |
-| 60 (D-08) | The building account got about 1,190 alerts by midday, 176 of 325 long-runtime ones for cameras and servers that must stay on | AlertService.php:88 | Fix | M | M | DEMO | Fixed ef56878, b786341, 89daa7e (alerts grouped by kind and room) | AlertServiceTest::testSafetyCriticalDeviceStillGetsOverRatedButNoLongRuntime |
-| 61 (D-07) | Rooms showed "0.00 hours, 0.000 kWh" that never changed | zones.html | Remove | M | S | DEMO | Fixed 4514414 | Browser recheck D-07 |
-| 62 (D-12) | Building reports print on about 20 pages and the phone dashboard is very long | weekly, monthly, zones, UIU | Redo | M | M | LATER | Fixed 4bd5bb3 for the print (2 to 4 pages). Open: the phone dashboard of a large building stays long | 32,062 px tall Rooms page at 375 |
-| 63 (D-13, A-11, U-08, A-4) | Long names pushed pages or buttons sideways | alerts, rules, problems, users; 1280, 375, 320 | Fix | M | S | LATER | Fixed 4514414 | Browser recheck D-13, A-11, U-08, A-4 |
-| 64 (U-09) | A 100-character room name without spaces widens the Comfort table and the room list | zones.html, 1280 | Fix | L | S | LATER | Fixed 4514414, 0a66523 | Seen in the browser |
-| 65 (U-10) | The after-hours banner was printed on reports | monthly.html, print | Fix | L | S | DEMO | Fixed 4514414 | Browser recheck U-10 |
-| 66 (D-14) | A floating message lies over the sign-in tabs | login.html, 1280 | Fix | L | S | LATER | Fixed 0a66523 | Screenshot |
-| 67 (D-19, U-20) | "Peak grid draw 0.00 kW" beside bought energy confused testers | Energy flow card | Fix | L | S | DEMO | Fixed 4514414 (now "Highest draw in peak hours") | Browser recheck D-19 |
-| 68 (D-20) | The board's peak can be lower than the power now | ecoboard.js:101-109 | Fix | L | S | LATER | Fixed 89daa7e | 328.04 kW now, peak 304.6 |
-| 69 (D-17) | One thing has several names: Space, place, site; zone, room | many pages | Rewrite | L | S | LATER | Fixed 8cecb99, 08e3874 | Read page by page |
-| 70 (D-18) | Dates and decimals differ between pages | users, reports, alerts | Fix | L | S | LATER | Fixed e06fa25 | Read page by page |
-| 71 (D-23) | Reports load on a blank page with only a thin bar | weekly, monthly, yearly | Add | L | S | LATER | Fixed 4bd5bb3 | 4 to 6 s for the building |
-| 72 (D-28, D-29) | A User who opens the rules or planner address gets a form that cannot work, and reports mention a comparison a User cannot run | rules, planner, reports, User | Fix | L | S | LATER | Fixed 0101726 | Screenshot |
-| 73 (D-30) | A User saw a clock without knowing why | dashboard.html, User | Fix | L | S | DEMO | Fixed 4110232 | Browser recheck D-30 (the heading names it) |
-| 74 (D-32) | The Energy flow heading touched its text | dashboard.html | Fix | L | S | DEMO | Fixed 4514414 | Browser recheck D-32 |
-| 75 (D-33, D-34, D-35) | Too many near-equal sizes; the accounts list is far down; rule priority shown twice | app.css, users.html, rules.html | Fix | L | M | LATER | Fixed d1c5429, 95f7ae3 | Read |
-| 76 (J-5) | Playing the building through its first night hour raises about 100 after-hours questions and 320 other alerts, with no way to answer them together | alerts.html, UIU | Redo | M | M | LATER | Fixed b786341, 89daa7e, 57f835e | At 129b07c, 01:00: 98 open questions, 160 empty-room and 159 unusual-use alerts. Judge 4 saw 149 questions before NEW-4 |
-| 77 (J-6) | The activity feed names the rule but not its reason | ActivityService.php:95 | Add | L | S | LATER | Fixed e1a1d14 | Comfort actions give the reason, rules do not |
+| H-1 | The name on a floor card vanished under the mouse | zones.html, all roles, both themes | Fix | M | S | DEMO | Fixed, 0753e31 | HoverContrastTest; pw/hov.mjs over every button in both themes |
+| UF-06 | The phone dashboard scrolled sideways when the weather was old (also AD-02, AD-03) | dashboard.html, 375, both themes | Fix | M | S | DEMO | Fixed, d9ba871 | Overflow 22 px before, 0 after |
+| AD-04 | A User's Reports page was one sentence | reports.html, User | Redo | M | S | DEMO | Fixed, ae78073 | before/ and after/reports-user-* |
+| AD-20 | The dashboard had six equal white cards and no leading figure | dashboard.html | Redo | M | S | DEMO | Fixed, ae78073 | before/ and after/dashboard-op-* |
+| LEAD-13 | "Create account" and "Create an account" were both used | all public pages | Fix | L | S | DEMO | Fixed, 2a8df5f | One wording. The yellow button (landing) and black button (app), and the board opening dark, are deliberate |
+| LEAD-14 | Empty space above and below the sign-in form | login.html | Keep | L | S | LATER | Kept: the owner asked for one card size in both modes | Request of 23 December |
+| AU2-6 | The report filter lost its label on a phone | users.html, 375 | Fix | L | S | LATER | Fixed, d9ba871 | Screenshot |
+| AD-01 | The set-up cards were out of line and had no pictures | setup.html step 1 | Redo | L | S | DEMO | Fixed, ae78073 | before/ and after/setup-op-* |
+| AD-05 | Headings and figures lost their word gaps | all pages | Fix | L | S | DEMO | Fixed, ae78073 | Screenshots |
+| AD-06 | "Floor 3" broke in two and 21 red outlines pulled the eye (also AD-14) | zones.html, UIU | Fix | L | S | DEMO | Fixed, ae78073 | after/zones-op-* |
+| AD-07 | The planner's rule list was all bold | planner.html | Fix | L | S | DEMO | Fixed, ae78073 | after/planner-op-* |
+| AD-09 | Small alignments: page bar, account page, plan tag, sign-in message (also AD-10, 11, 15, 18) | app pages | Fix | L | S | DEMO | Fixed, ae78073 | after/ |
+| AD-12 | A long name was cut although the bar was empty; the chosen tab looked different on the account panel | users.html | Fix | L | S | LATER | Fixed, d381ffa | after/users-superadmin-1280-dark.png |
+| AD-13 | Green meant computers on the Eco Board and savings everywhere else | ecoboard.css | Fix | L | S | DEMO | Fixed, ae78073 | after/ecoboard-guest-* |
+| AD-16 | Each page change moves twice | app.css | Keep | L | S | LATER | Kept: the owner wants lively pages; reduced motion switches it off | Read |
+| AD-19 | Chart labels were in Arial | reports, planner | Fix | L | S | DEMO | Fixed, d381ffa | after/ |
+| AD-21 | On the Eco Board the air word and the tile titles were too small to read across a lobby | ecoboard.html, 1920 | Fix | L | S | DEMO | Fixed, d381ffa | Lobby test, au-design-lobby-25pct.png |
 
-### Perf
+### UX
 
-| # | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
+| ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| 78 (CALC-6, D-10) | A savings run or comparison takes up to a minute once the building's day has played, not "a few seconds" | SavingsRepository.php:51-116 | Redo | M | M | DEMO | Fixed a382ba5 | 6.9 s after a reset, 26 to 58 s with a full day; one shared laptop |
-| 79 (U-02, CALC-7) | Monthly and yearly reports read every place's energy, also for a person with no place | SolarRepository.php:113 | Fix | M | S | DEMO | Fixed 3d83b5c, 77140eb | Monthly report for one home: 2,879 ms before; 78 and 128 ms after, 861 ms while other tests ran |
-| 80 (NEW-3) | When a notice waits (an answered report, a device left on), its bar appears late and pushes the whole dashboard down: layout shift 0.34 to 0.42 on desktop, limit 0.1 | dashboard.html, User with a waiting notice, 1350 | Fix | M | S | LATER | Fixed 89daa7e (0.074 or less) | Lighthouse layout-shifts: main.page moves |
+| LEAD-7 | While counting up, wrong values looked real (AQI 98 beside "Unhealthy") | public/assets/js/motion.js countTo | Fix | M | S | DEMO | Fixed, 2a8df5f | First value appears at once; later changes still move |
+| LEAD-8 | Empty body and a green dot while connecting; the footer changed its text | ecoboard.html | Fix | M | S | DEMO | Fixed, 2a8df5f | "Loading the latest figures", grey dot, one footer text |
+| LEAD-9 | The sign-in card first showed as a thin bar and needed JavaScript to appear | login.html, signup.html | Fix | M | S | DEMO | Fixed, 2a8df5f | AuthPagesTest; a message shows when JavaScript is off |
+| LEAD-12 | On a phone the menu links vanished with nothing in their place | home.html, up to 900 px | Fix | M | S | DEMO | Fixed, 2a8df5f | Menu button with 5 links, closes with Escape; no overflow at 360 and 390 |
+| S-8 | No email says that an account was approved (also UX-04) | api/users.php | Add | M | M | LATER | Partly fixed, d9ba871: sign-up now says that no email comes yet | Addition 3 |
+| UX-01 | The switch for automation in a person's own place was behind "Change plan or add floors" | zones.html | Fix | M | S | DEMO | Fixed, d9ba871 | The button now says "Plan, floors and energy rules" |
+| D-12 | The phone dashboard of a large building is very long | dashboard.html, UIU, 375 | Fix | M | M | LATER | Partly fixed in the first audit | Captures cut at 9,000 px |
+| J4-1 | While loading, the dashboard said "No activity yet", and a User saw links to Rules and Planner for a moment | dashboard.html, api.js | Fix | M | S | DEMO | Fixed, 460566b | Judge 4; checked in the browser |
+| J4-2 | "Best rooms today" stood under "Rooms in use", so an empty room looked in use | ecoboard.html | Fix | M | S | DEMO | Fixed, 460566b | after/ and docs/presentation/img/ecoboard.png |
+| J4-4 | Rooms holds eight jobs in one page of 4,402 px | zones.html, UIU | Redo | M | M | LATER | Open: four tabs, 4 to 6 hours | Judge 4 |
+| LEAD-10 | Sections below the first screen wait for scrolling | home.html | Keep | L | S | LATER | Kept: print shows all 23 blocks, no-JavaScript and reduced motion show everything | pw/leads.mjs |
+| LEAD-11 | The hero card starts as a large blank area | home.html, 1280 | Keep | L | S | DEMO | No fault in the final version | Filmed at 200 kB/s: the card and its four rows are there after 1.6 s; the rows then replay once |
+| S-2 | The trail showed 10 actions, not the 20 promised | users.html | Fix | L | S | LATER | Fixed, d9ba871 | 20 shown |
+| S-6 | Pressing Enter twice deactivated an account | users.js confirmThen | Fix | L | S | LATER | Fixed, d9ba871 | The dialog starts on Cancel |
+| UX-02 | A manual switch cannot be handed back to the rules early | dashboard.js:119 | Add | L | M | LATER | Open: the badge says when it ends | walk.mjs |
+| UX-03 | A rule's on/off wire had no hint | rules.html, UIU | Fix | L | S | DEMO | Fixed, d9ba871 | Hint line added |
+| AD-08 | After a failure the dashboard badge still says "loading" | dashboard.js | Fix | L | S | LATER | Open: only seen when the server fails | au-design-dashboard-error.png |
+| AD-17 | The run button's fill ended long before the work | reports.html | Fix | L | S | LATER | Fixed, ae78073 | 20 s instead of 6 s |
+| J4-5 | The planner shows its result 1,016 px below the button | planner.html | Fix | L | S | LATER | Open: the page scrolls to the result by itself | Judge 4 |
 
 ### A11y
 
-| # | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
+| ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| 81 (AXE) | axe finds nothing in 148 page runs, all roles, both themes | all pages | Keep | L | S | DEMO | Kept | axe-core, WCAG 2.0 to 2.2 A and AA; new and changed pages checked again: 0 |
-| 82 (D-24) | On a phone, Tab leaves the opened menu | app pages, 375 | Fix | L | S | LATER | Fixed 0a66523 | Keyboard walk |
-| 83 (D-25) | No skip link in the app pages (11 to 13 stops). Landmarks exist, so 2.4.1 passes | app pages | Add | L | S | LATER | Fixed 0a66523 | Keyboard walk |
-| 84 (D-26, D-27) | Focus is lost after an action on Users and reports; empty-field errors are not tied to the field | users, problems | Fix | L | S | LATER | Fixed 95f7ae3 | Keyboard walk |
-| 85 (D-31) | A small mark is left in Energy flow with reduced motion | app.css:918 | Fix | L | S | LATER | Fixed 89daa7e | Screenshot |
+| UX-05 | A wrong password was not marked beside its field | account.html | Fix | L | S | LATER | Fixed, d9ba871 | pw/acce.mjs: aria-invalid and focus |
+| A11Y-1 | No axe problem on any page tested, both themes | all roles | Keep | L | S | DEMO | Good | 28 scans on the final pages, 0 problems; the testers' own runs also found none. Judge 4 saw 2 contrast hits on Reports while it was still fading in _(uncertain)_ |
+| J4-3 | An empty rule name was not marked and got no focus | rules.js | Fix | L | S | LATER | Fixed, 460566b | aria-invalid true, focus on the field |
+
+### Perf
+
+| ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
+|---|---|---|---|---|---|---|---|---|
+| PERF-2 | This round did not slow the pages, but their speed on a normal computer or phone is not known: the test browser on this laptop adds a pause of its own | home, login, dashboard, ecoboard | Keep | M | S | LATER | Open: measure the live site with PageSpeed Insights after the upload | Section 7 |
+| PERF-1 | One open Eco Board costs about 240 requests and 0.24 MB an hour; memory stays flat | ecoboard.html | Keep | L | S | DEMO | Good | 60 minutes: heap 0.70 to 1.65 MB, 467 nodes, 0 errors, back after a 2-minute network cut |
 
 ### SEO
 
-| # | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
+| ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| 86 (CALC-14) | 18 of 21 pages share one description; signed-in pages lack noindex | page heads | Fix | L | S | LATER | Fixed 0a66523 | Head scan |
-| 87 (LINKS) | No broken link, console error or failed request on 29 page views; the 404 page answers 404 | all pages | Keep | L | S | DEMO | Kept | 93 links and files checked |
+| SEO-1 | Title, description, sharing picture, sitemap, robots, 404 and favicon are in place | public pages | Keep | L | S | DEMO | Good | au-ux.md; the look in WhatsApp and Facebook was NOT TESTED |
 
 ### Content
 
-| # | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
+| ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| 88 (CALC-2, D-11, U-01) | Reports and the budget count all energy at BDT 8, while the Energy flow card shows the net bill, and nothing said so | weekly, monthly, yearly | Fix | M | M | DEMO | Fixed 4514414, 4bd5bb3 | One home: 43.20 against 4.07 BDT; both reproduced from raw rows |
-| 89 (CALC-3) | The landing page called a modelled day "recorded" and did not say where the 15% comes from | home.html:59, 131, 249 | Rewrite | M | S | DEMO | Fixed 4514414 | Browser recheck CALC-3 |
-| 90 (CALC-4, D-05, D-21) | The Eco Board called the whole campus a "pilot floor", a simulated day "meters", and printed "computers and it" | ecoboard.html | Rewrite | M | S | DEMO | Fixed 4514414 | Browser recheck D-05 |
-| 91 (CALC-5) | "Carbon saved today" was the last comparison, not today | dashboard.html:128 | Fix | M | S | DEMO | Fixed 4514414 | Browser recheck CALC-5 |
-| 92 (CALC-8) | No privacy notice, although sign-up is open | all pages | Add | M | S | DEMO | Fixed 1932204, 4514414 | Browser recheck CALC-8; each line checked against the schema |
-| 93 (D-06) | Several texts said the Super Admin approves or can switch devices. Admins approve too, and only the owner switches | home, sign-up, Rooms, dashboard, rules | Fix | M | S | DEMO | Fixed 4514414 | Browser recheck D-06 |
-| 94 (D-16, U-22) | Developer words: "come in a later release", "APIs", a Connect sensors button that leads nowhere for a User | setup, dashboard | Fix | L | S | DEMO | Fixed 4514414, 8cecb99 | Read on the page |
-| 95 (U-16) | Comfort errors said "hot_c" | ComfortService.php:89 | Fix | L | S | DEMO | Fixed 4514414 | Browser recheck U-16 |
-| 96 (U-19) | The check-in page said "Floor 0" for "Main floor" | checkin.js:15 | Fix | L | S | DEMO | Fixed e25da7f | OccupancyServiceTest |
-| 97 (U-15) | A long Bangla password is refused with "72 characters" (the limit is 72 bytes) | sign-up | Fix | L | S | LATER | Fixed f8f3e9e | 30 Bangla letters refused |
-| 98 (CALC-9, CALC-12) | The solar part of the reports uses another battery model than the Energy flow card | SolarMath.php | Redo | M | M | LATER | Fixed aa405ea | 3.83 against 3.60 kWh for one home |
-| 99 (CALC-13) | A savings run on the "UIU building" day counts only the devices with scenario data | reports, planner, UIU | Fix | L | S | DEMO | Fixed c0033e9 (the page now says how many devices the day has readings for) | 511.6 against 2,608 kWh |
-| 100 (CALC-15) | The report names an old live version, old test totals and 28 migrations | docs/final-report.md | Fix | L | S | LATER | Fixed 8913d6e, 67b3537 | Read |
-| 101 (J-7) | Reports did not say what the 15% is compared with, or which devices count | reports.html, UIU | Add | M | S | DEMO | Fixed ea6fcbc, cf4a91f | Seen on the page with a stored run |
-| 102 (J-8) | The Eco Board showed 328 kW beside "2 of 173 rooms in use". Only five rooms have people on the UIU weekday | ecoboard.html, UIU weekday, noon | Fix | M | S | DEMO | Fixed 99874ba (note). For the lobby screen, play the "UIU building" day: 94 of 173 at noon | Both days viewed at 12:00 |
-| 103 (J-9) | The AC setpoint rule shows 312 decisions; Table 14 of the report says 4. The kWh is the same | docs/final-report.md:501 | Fix | L | S | LATER | Fixed 8913d6e, 67b3537 | Stored run: 312 decisions, 2.191 kWh |
+| CALC-2 | Slide 7 said "21% less" beside 204.33 to 140.72 kWh, which is 31% | docs/presentation/slides.html:180, project-show.html:131 | Fix | M | S | DEMO | Fixed, d381ffa | Slide rendered after the change |
+| LEAD-6 | Campus counts stood beside one pilot floor's saving | ecoboard.html, 1920 | Fix | M | S | DEMO | Fixed, ae78073 | Tile title and note now say "pilot floor, not the whole campus" |
+| DOC-2 | Two load figures in the demo script counted the charger without a car: 11.85 and 14.11 kW | docs/demo-script.md | Fix | M | S | DEMO | Fixed, a23cab7 | 3.26 and 6.92 kW, now checked by the demo run |
+| AU2-7 | An Admin's account page spoke of places and rooms they do not have | account.html, Admin | Fix | L | S | LATER | Fixed, d9ba871 | Text by role |
+| PRIV-1 | The privacy page left out the door code, the team's email and log, and the cookie's age | privacy.html | Fix | L | S | DEMO | Fixed, 8295992 | Text compared with the code |
+| DOC-1 | Eight outdated lines: old totals in the demo script, wrong roles in the README, Selenium 4 of 4, "measured" and "real smart plugs" on slides | docs/, README.md, slides | Fix | L | S | DEMO | Fixed, d1929b8 | Judges 1 and 2 |
 
-## 4. Coverage
+**Privacy page against the code:** right after PRIV-1. A person can delete their own account and data.
 
-**Permissions:** 50 of 51 actions, 1,219 calls to the API at c027c15, each refused call also checked for changes in the database. 1,214 match the table. Of the other 5, two are new on purpose (an owner may now list and make sensor keys for their own place) and three need a mail server, which this laptop does not have: the app says so and changes nothing.
+## 5. Visual scorecard
 
-| Role | Allowed | Refused | Rows that apply | Tested |
-|---|---|---|---|---|
-| Guest | 7 | 44 | 51 | 50 |
-| User, own data | 27 | 22 | 49 | 49 |
-| User, another person's data | 1 | 13 | 14 | 14 |
-| UIU account | 31 | 18 | 49 | 49 |
-| Admin | 15 | 34 | 49 | 49 |
-| Super Admin | 21 | 28 | 49 | 49 |
+Hi hierarchy, La layout, Sp spacing, Ty typography, Co colour, Cm components, Da data display, Ic icons, Mo motion, Ch character. "Before" was scored by the design auditor. "After" was scored by judge 4, who did not see the first scores. Motion was judged from the code and still pictures, so it is uncertain. Pictures: `.qa/shots/<before or after>/<page>-<role>-<width>-<theme>.png`, on the owner's laptop only.
 
-The missing one is P50 (the demo account). It was tested only before the fixes: 29 of 34 writes refused, see SEC-07.
+| Screen | When | Hi | La | Sp | Ty | Co | Cm | Da | Ic | Mo | Ch | Mean | Pictures |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Landing | before | 9 | 8 | 7 | 7 | 9 | 8 | 8 | 8 | 9 | 9 | 8.2 | home-guest-* |
+| Landing | after | 9 | 8 | 7 | 9 | 8 | 8 | 8 | 8 | 8 | 8 | 8.1 | home-guest-* |
+| Sign in | before | 8 | 8 | 7 | 7 | 8 | 8 | - | 7 | 9 | 8 | 7.8 | login-guest-* |
+| Sign in | after | 8 | 8 | 7 | 8 | 8 | 8 | - | 7 | 8 | 9 | 7.9 | login-guest-* |
+| Dashboard | before | 5 | 6 | 7 | 7 | 6 | 7 | 7 | 5 | 7 | 5 | 6.2 | dashboard-op-* |
+| Dashboard | after | 8 | 6 | 7 | 8 | 8 | 8 | 7 | 8 | 8 | 8 | 7.6 | dashboard-op-* |
+| Eco Board | before | 9 | 8 | 8 | 7 | 7 | 9 | 9 | 6 | 9 | 7 | 7.9 | ecoboard-guest-* |
+| Eco Board | after | 9 | 8 | 8 | 7 | 7 | 8 | 7 | 7 | 7 | 8 | 7.6 | ecoboard-guest-* |
+| Rooms | before | 6 | 6 | 6 | 7 | 6 | 7 | 7 | 5 | 7 | 5 | 6.2 | zones-op-* |
+| Rooms | after | 5 | 5 | 6 | 7 | 7 | 7 | 7 | 6 | - | 5 | 6.1 | zones-op-* |
+| Set up a place | before | 7 | 5 | 7 | 7 | 7 | 5 | - | 4 | 8 | 5 | 6.1 | setup-op-* |
+| Set up a place | after | 8 | 8 | 7 | 8 | 8 | 8 | 8 | 8 | 7 | 8 | 7.8 | setup-op-* |
+| Weekly | before | 8 | 6 | 7 | 7 | 7 | 7 | 7 | 5 | 7 | 6 | 6.7 | weekly-op-* |
+| Weekly | after | 7 | 6 | 6 | 8 | 7 | 7 | 7 | - | 7 | 6 | 6.8 | weekly-op-* |
+| Reports, User | before | 4 | 3 | 5 | 7 | 6 | 6 | 3 | 3 | 7 | 3 | 4.7 | reports-user-* |
+| Reports, User | after | 6 | 6 | 7 | 7 | 8 | 8 | 5 | 8 | 7 | 7 | 6.9 | reports-user-* |
+| Savings, with a result | before | 7 | 7 | 7 | 7 | 7 | 7 | 7 | 5 | 7 | 6 | 6.7 | reports-op-* |
+| Savings, with a result | after | 8 | 7 | 7 | 8 | 7 | 7 | 8 | - | 7 | 6 | 7.2 | reports-op-* |
+| Planner | before | 6 | 6 | 7 | 5 | 7 | 7 | 7 | 5 | 7 | 5 | 6.2 | planner-op-* |
+| Planner | after | 6 | 5 | 7 | 8 | 7 | 7 | 8 | 6 | 7 | 6 | 6.7 | planner-op-* |
+| Rules | before | 7 | 6 | 6 | 7 | 7 | 8 | 8 | 7 | 8 | 7 | 7.1 | rules-op-* |
+| Rules | after | 7 | 6 | 6 | 8 | 7 | 8 | - | 7 | 7 | 8 | 7.1 | rules-op-* |
+| Account panel | before | 8 | 8 | 7 | 7 | 8 | 8 | 8 | 6 | 7 | 7 | 7.4 | users-superadmin-* |
+| Account panel | after | 7 | 8 | 8 | 8 | 8 | 7 | - | 7 | 7 | 6 | 7.3 | users-superadmin-* |
 
-**Features:** 39 rows. 35 tested, 4 tested in part: the demo sign-in (off), sensors and the MQTT bridge (no hardware or broker), the scheduled jobs (`backup.sh` and the real cron), and account emails (never sent).
+Mean of these 12 screens: 6.8 before, 7.3 after. Two separate reviews scored them, so a change under half a point means little. The clear gains are the User's Reports page, the set-up cards and the dashboard. Rooms, Planner and Weekly are still the weakest; the exact change for each is in judge 4's report, and J4-4 and J4-5 hold the main ones.
 
-**Cross-role flow** (User reports a problem, Admin answers, Super Admin sees it, announcement, deactivation, deletion): 9 of 9 pass.
+Other screens, scored before only (their pages changed little): Create account 7.8, Recover 6.9, Check-in 7.2, Privacy 7.0, 404 7.3, My place 7.5, Monthly 6.6, Yearly 6.7, Savings, OP, no result yet 5.3, Alerts 6.4, Report a problem 7.0, My account 7.2, Account panel, other tabs 7.1, Set up, steps 3 to 5 6.8, Planner and Rules for a User 6.2.
+
+**Token advice** (LATER): the app uses 62 written colours; 12 are within a hair of another. One set is enough: the existing colour variables, radius 12, 18 and 22, spacing in steps of 4, and the three motion lengths in `app.css`. The list with counts is in `.qa/TOKENS.md`.
+
+## 6. Coverage
+
+| What | Tested | Total | Not tested |
+|---|---|---|---|
+| Permission rows | 50 | 51 | P50, the demo account, is off on this server; the security tester ran it apart |
+| Permission checks | 1,220 calls: 1,216 pass | 1,220 | 3 need a mail server; 1 refuses with 400 instead of 403 |
+| Features | 39 tried | 39 | In part: ACC-1 (links from real emails), SET-2 to SET-7 (forms mostly by the API), REP (CSV not opened in a spreadsheet), IOT, JOBS and EXT (no broker, no cron, no carbon key) |
+| Pages | 22, every role that opens them, 4 widths, 2 themes | 22 | Error and loading states of about half the pages |
+
+| Role | Permission calls that passed | Main flow tried by hand |
+|---|---|---|
+| Guest | all | Start page, sign-up, sign-in, reset, check-in, Eco Board |
+| User | all but the 400 above | Wizard (home, flat, office floor and building by hand; society and other by the API), switches, reports, a problem report |
+| UIU account | all | Clock, rules, planner, comparison, energy flow |
+| Admin | all but one mail | Approvals, replies, messages |
+| Super Admin | all but two mails | Add and remove an Admin, delete an account, trail |
+
+**One report through three roles** passed: a User sent it, an Admin answered and closed it, the Super Admin saw who did, and the User read the answer.
+**Browsers:** Chrome, Edge and Firefox on 1280 px, phone and tablet sizes in Chrome.
 
 **NOT TESTED**
 
-| What | Why |
+| Item | Reason |
 |---|---|
-| Any signed-in page on the live site | No saved live sessions were on this computer. Only public pages were opened |
-| Which passwords the live accounts use | No sign-in was allowed. The owner must check |
-| Real mail delivery | No mail may be sent. Links were tested with self-made tokens |
-| Safari, a real phone, a real screen reader, paper printing | Not available here. Chromium at phone sizes, and Edge for a short check |
-| Firefox | Not installed for the test tools |
-| Real sensors, smart plugs, an inverter, an MQTT broker | No hardware |
-| Deleting a room, device or schedule by clicking | A safety check refused the test command. The API calls behind them pass |
-| The 12-hour sign-out, a month or year change with data on both sides, live-clock mode, a battery without solar | Time or data. Read in the code only |
-| A savings run on the live server | Needs a sign-in |
-| PHP showcase build tests on this computer | They need Linux. The same build was run by hand without errors and its 134 browser checks pass |
-| Known security notices for Chart.js 4.4.7 | Not looked up |
+| Safari, a real phone, a screen reader | Not available |
+| Signed-in pages of the live site in this round | No saved sessions |
+| Real emails, spam folder, sender name | No mail may be sent from here |
+| Real plug, MQTT broker, live carbon feed | No hardware, no key |
+| `deploy/backup.sh`, real cron | Linux only |
+| The link preview in WhatsApp, Facebook, LinkedIn | Needs a public post |
+| Dialogs at 200% zoom, landscape, very large system font | Time. 320 px width was tested |
+| 30-minute free exploration per role | Time |
+| Two people using one reset link at the same moment; the 2,000-device limit | Time; the code was read |
 
-## 5. Before and after
 
-| Check | Before (782a22d) | After (c027c15) |
+## 7. Before and after
+
+| Check | Before (base f4c2ec2) | After (this branch) |
 |---|---|---|
-| Browser recheck of the page fixes, same script and data | 1 of 29 | 29 of 29 |
-| UIU building, same day played three times with a Reset between | 2,608, 4,176, 7,922 kWh | 2,769.2, 2,767.6, 2,767.6 kWh |
-| UIU building, load after 21:00 | 356 kW (live) | 29 to 35 kW |
-| Monthly report, one home | 2,879 ms | 78 and 128 ms; 861 ms while other tests ran |
-| Permission matrix | 1,219 of 1,219 | 1,214 of 1,219; the other 5 are explained in section 4 |
-| PHPUnit on this computer | not run | 1,460 tests (749 with the database, 711 unit): 1,456 pass, 2 are skipped on Windows, 2 fail because they start outside programs in a way that does not work on Windows. The what-if test, which must answer in 5 seconds, failed while three runs shared the laptop and passes alone |
-| PHPStan | no errors | no errors |
-| Selenium | 8 of 8 earlier that day | 8 of 8 (one timed out while the laptop was overloaded and passed when repeated) |
-| axe | 0 problems in 148 page runs | 0 problems in 42 page runs, once each page has faded in |
-| Showcase site | not run | built; 134 of 134 demo checks and the smoke test pass |
-| Savings comparison, whole building loaded | up to a minute | 11 to 20 seconds on this laptop |
+| Unit tests | 2 fail, only on Windows | 720 tests, the same 2 fail (`EstimateJsTest`, `MosquittoPublisherTest`) |
+| Database and API tests | First round's last full run, unit and database tests together: 1,456 of 1,460 passed, 2 skipped, 2 failed (only on Windows) | 767 tests: 1 fails (planner under 5 s; 5.5 to 9.3 s on this busy laptop), 2 are skipped on Windows. One more failed in the full run because it leaned on the wrong charger load; it was repaired and passed when run again |
+| Demo and site tests | - | DemoBuildTest 31 of 31, the demo in a browser 134 of 134, the recorder 16 of 17 in a full run (the last one held two outdated checks, wrong for the old recording too; corrected and passed on the saved recording, not recorded again). SiteBuilderTest: 60 of 62, the other 2 need symbolic links, which this Windows account may not make |
+| Browser tests of the wizard | Both broken: they waited for a page managers no longer get | Both pass, with new checks for the lost rooms and floors that fail on the old version. The automatic run of the demo script passes too |
+| Static analysis (PHPStan) | 0 errors | 0 errors |
+| Permission matrix | 1,217 of 1,219 (afternoon of 24 December) | 1,216 of 1,220. 3 need a mail server; 1 refuses with 400 instead of 403 |
+| axe, final pages | 0 problems | 0 problems on 28 page and theme pairs |
+| Sideways scroll | Phone dashboard 22 px too wide | 0 at 375, 768, 1280 and 1920 px |
+| Visual score, 12 screens | 6.8 | 7.3 |
+| Judges | 6.6 | 7.0 |
 
-**Lighthouse**, median of 3, both versions on this laptop with the same data. Scores are performance only: accessibility, best practices and SEO are 100 on every page in both versions.
+**Lighthouse,** median of 3, run on the owner's laptop
 
-| Page | Form | Before | After | LCP before, after (ms) | CLS before, after | TBT before, after (ms) |
-|---|---|---|---|---|---|---|
-| Landing | mobile | 92 | 93 | 2,569, 2,574 | 0.073, 0.004 | 43, 89 |
-| Landing | desktop | 99 | 98 | 617, 685 | 0, 0 | 0, 89 |
-| Sign in | mobile | 91 | 95 | 2,619, 2,486 | 0.033, 0 | 182, 0 |
-| Sign in | desktop | 100 | 100 | 631, 622 | 0.002, 0.002 | 0, 0 |
-| Eco Board | mobile | 86 | 90 | 2,573, 2,590 | 0, 0 | 0, 0 |
-| Eco Board | desktop | 94 | 93 | 611, 574 | 0.001, 0.001 | 0, 0 |
-| Dashboard | mobile | 83 | 84 | 3,724, 3,538 | 0.131, 0.128 | 35, 28 |
-| Dashboard | desktop | 82 (80 to 98) | 80 (80 to 97) | 845, 751 | 0.357, 0.409 | 0, 0 |
+| Page | Form | Performance | Accessibility | Best practices | SEO | LCP | CLS | TBT | Weight |
+|---|---|---|---|---|---|---|---|---|---|
+| Start page | mobile | 49 to 52 | 100 | 100 | 100 | 3.3 s to 2.9 s | 0.000 | 11523 ms to 11394 ms | 262 KB to 274 KB |
+| Start page | desktop | 60 to 61 | 100 | 100 | 100 | 0.9 s | 0.011 to 0.010 | 2609 ms to 2601 ms | 262 KB to 274 KB |
+| Sign-in | mobile | 58 to 60 | 100 | 100 | 100 | 2.8 s to 2.7 s | 0.033 to 0.000 | 7740 ms to 5820 ms | 230 KB to 240 KB |
+| Sign-in | desktop | 64 to 63 | 100 | 100 | 100 | 0.6 s to 0.7 s | 0.002 | 1815 ms to 2244 ms | 230 KB to 240 KB |
+| Dashboard (UIU) | mobile | 35 | 100 | 100 | 63 | 7.0 s to 6.9 s | 0.004 to 0.015 | 12452 ms to 12827 ms | 911 KB to 942 KB |
+| Dashboard (UIU) | desktop | 52 to 53 | 100 | 100 | 63 | 1.5 s to 1.8 s | 0.163 to 0.059 | 2228 ms to 3104 ms | 911 KB to 942 KB |
+| Eco Board | mobile | 52 to 58 | 100 | 100 | 100 | 3.6 s to 2.9 s | 0.000 | 2303 ms to 2106 ms | 262 KB to 274 KB |
+| Eco Board | desktop | 88 to 77 | 100 | 100 | 100 | 0.7 s to 0.9 s | 0.002 | 194 ms to 167 ms | 262 KB to 274 KB |
 
-The table is from the first round. On 24 December the late notice was moved out of the page flow, which was the cause of the dashboard's layout shift: 0.074 or less in the worker's own browser runs. Lighthouse was not repeated. One-point differences are noise: the laptop was in use. The dashboard on desktop varies a lot between runs in both versions: about 98 when the notice bar is early, about 80 when it is late (NEW-3). An earlier series gave 95 before and 80 after. A load on throttled 3G was not repeated.
+**Read the performance numbers and TBT with care.** One pause of 1 to 2.8 s makes most of the loss, before and after alike. In a recorded run it held 1 ms of work in 1,050 ms: the page waited for the test browser's graphics process on this laptop. An empty page does not have it (score 100), and the same sign-in page scored 63 and, an hour later, 84. A second block is real: laying out the start page once took 0.97 s in that run. How a normal computer or phone behaves was not measured _(uncertain)_.
 
-## 6. Suggestions
+What can be read from it: accessibility, best practices and SEO stay at 100 (the dashboard has 63 for SEO on purpose: it is kept out of search engines). The layout jumps less on the phone's sign-in page (0.033 to 0) and on the computer's dashboard (0.163 to 0.059). The pages grew by 10 to 31 KB. No page became clearly slower: the Eco Board on a computer scored 88 before and 77 after, but its three runs went from 67 to 91.
 
-**Remove:** the showcase copy of the backend (`site/`) after the final, once nobody needs it for marks.
-**Add**, ranked. Four ideas of the first round (QR sheet, new QR code, net bill, grouped alerts) are built.
 
-| # | Idea | Problem it solves | For | Effort |
+## 8. Improve, remove, add
+
+**Improve:** the Alerts page (ten equal rows about ten rooms), the check-in page without a code, and the phone dashboard of a large building.
+**Remove, after the show:** `site/`, the second copy of the backend, once it no longer counts for marks. Nothing was deleted in this round.
+**Add,** ranked by effect over effort. None is worth building before 26 December: each touches a main flow or needs more than three hours.
+
+| # | Addition | Problem | For | What it does | Needs | Effort | Risk | Why this and not a repair |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Slab tariff estimate | A flat BDT 8 does not match a home bill | User | Choose the customer class, see the month's bill and the next slab | BERC slab table | M | Tariffs change; show the table's date | Fixes LEAD-3 as well |
+| 2 | "Left on too long" | A forgotten iron or pump | User | Hours per device, then an alert in the bell | Switch log, exists | S | Alert noise | Uses what is there |
+| 3 | Mail on approval | People wait with no news | New User | One mail when approved | Nothing new | S | Mail may land in spam | Closes S-8 |
+| 4 | Flat-by-flat split | A society argues over one meter | Building manager | Month report per unit, CSV | Units and hourly sums, exist | M | An estimate must not be read as a metered bill | Fits societies, part of the vision |
+| 5 | Load-shedding plan | Which loads stay on the battery | Owner | Mark essential loads, see the hours of backup | Battery size, exists | M | A wrong estimate misleads | A daily problem in Dhaka |
+| 6 | Share a place | Families have more than one person | Owner | A link or code with chosen permissions (CR-002) | Permissions per place | L | Access mistakes | Asked for by the owner, SCRUM-144 |
+| 7 | Prepaid balance | The balance runs out without warning | User | Enter a recharge, see the days left | Recharge amount | M | Drifts without a meter | - |
+| 8 | Guided smart plug | A key and an address are too technical | Owner | A wizard step with a test reading | One plug model | L | Hardware support | First step to real devices |
+
+Compared with Sense, Emporia, Home Assistant and tenant billing products (Airmeter, Genea, Leviton): they start from a real meter, and EcoSync starts from a map of rooms and rules with safety and a saving calculated by replaying the same day. Its gap is the meter. Facts were read in search results and vendor pages, not tried: [Sense](https://apps.apple.com/us/app/sense-home/id1024626982), [Emporia](https://emporiaenergy.com/home-energy-management/), [Home Assistant](https://www.home-assistant.io/docs/energy/), [Leviton](https://leviton.com/support/literature/blogs/tenant-billing). Bangladesh slab prices: [TBS](https://www.tbsnews.net/node/1453181), to be checked against BERC.
+
+## 9. The four judges
+
+Each judge worked alone, without seeing the others or this file. Full reports: `.qa/findings/judge2-1.md` to `judge2-4.md`, on the owner's laptop.
+
+| Judge | Scores /10 | Strengths | Weaknesses | Raises the score most |
 |---|---|---|---|---|
-| 1 | Share a place with chosen permissions (already designed in CR-002) | Families and offices have more than one person | Owner | L |
-| 2 | Connect a smart plug from the set-up wizard | A key and an address are too technical for most people | Owner | L |
-| 3 | One page for several buildings | The vision is homes, offices and societies in one centre | Building manager | L |
-
-## 7. The four judges
-
-Each judge worked alone, did not see the others or the findings above, and used the fixed branch at 4333298. Their points about texts were fixed after that. Full reports are in `.qa/findings/judge-1.md` to `judge-4.md` on the owner's laptop.
-
-### Judge 1, competition: 6.8
-
-| Criterion | /10 | Evidence |
-|---|---|---|
-| Problem | 7 | Clear in 30 seconds, but opened with an AC no rule switches off |
-| Originality | 6 | The parts are known; two replays with the saving credited to each rule are less common |
-| Demo impact | 6 | Sign-up, approval, the lights rule after about 35 s and the comparison worked. 200 alerts by 11:30 distract |
-| Completeness | 8 | Accounts, wizard, 173 rooms, rules, reports, planner, board. No real sensor or live carbon key |
-| Credibility | 7 | 204.332 to 173.341 kWh repeated exactly in the app, and within 0.02 kWh by a separate script |
-
-Strengths: a repeatable result; limits said aloud; the core demo runs. Weaknesses: no empty-room AC rule; a confusing Eco Board; alert noise. Raises the score most: the AC rule, with all numbers published again (about a day).
-
-### Judge 2, senior CSE professor: 7.2
-
-| Criterion | /10 | Evidence |
-|---|---|---|
-| Requirements | 7.5 | 29 FRs and 7 NFRs mapped to files and tests; the 1-second target (NFR-02) was never measured |
-| Architecture | 8 | Clear layers; the comparison reuses the real engine; three classes break the "SQL only in repositories" rule |
-| Method | 5.5 | Good pull requests and CI, but all 590 commits are from 16 to 23 December and most lines are by one author |
-| Validity of the saving | 6 | Arithmetic right, meaning weak: the baseline leaves everything on, one modelled day, no error range |
-| Testing | 8.5 | 974 test methods, a real database in CI, coverage gate |
-| Documentation | 7 | Tables agree with the code; still marked "draft", with TO FILL places |
-| Limitations | 8 | Unusually honest; the AC gap was missing |
-
-Strengths: reproducible by rule; the team lowered its own figure from 23.0% to 15.2%; safety is designed in and tested. Weaknesses: ACs in empty rooms; the scope of the number was unclear in the app; teamwork is hard to prove from git. Raises the score most: the AC rule and two figures, energy avoided and charging deferred.
-
-### Judge 3, industry expert: 6.0 (an overall judgement; the criteria average 5.9)
-
-| Criterion | /10 | Evidence |
-|---|---|---|
-| Market fit | 5 | The need is real, but the energy rules do not reach a customer's own place |
-| Competitors | 5 | The report compares four systems and leaves out Tuya and local installers |
-| Security | 8 | Every cross-account, no-login and wrong-token request was refused |
-| Scalability | 4 | One clock for all customers, one reading a minute per device, no clean-up job |
-| Real devices | 5 | A sensor key, a reading and a revoke worked over HTTPS; no real plug was ever tried |
-| Cost | 6 | Very cheap to run; no hardware price or payback anywhere |
-| Maintainability | 8 | 127 PHP files, static analysis, two PHP versions in CI; "the default site" is special in more than ten classes |
-
-Strengths: privacy between customers; safety and tests; honest numbers. Weaknesses: the home page promised more than a customer gets; a customer cannot connect a device; MQTT names collide. Raises the score most: sensor keys for every owner (half a day), then rules per place (3 to 5 days). Its market facts come from search summaries and were not opened (uncertain).
-
-### Judge 4, senior HCI engineer: 6.5
-
-| Criterion | /10 | Evidence |
-|---|---|---|
-| Learnability | 7 | A five-step set-up with a sample flat. In the team's own trial 25 of 40 tasks were done, and it was not repeated |
-| Efficiency | 5 | One flat is quick. Four clicks as UIU gave 149 questions and a page 37,025 px tall |
-| Error handling | 7 | An offline switch flips back and says why; an empty report form marks no field |
-| Accessibility | 8 | No axe problem on 10 pages; 18 keyboard stops, all named and visible |
-| Trust in automation | 6 | Figures are labelled; the feed does not give a rule's reason |
-| User control | 6 | A manual switch holds for 60 minutes and says so; no undo, no early hand-back, no way to delete a rule |
-
-Strengths: real accessibility; the override is explained where it happens; it admits what it does not know. Weaknesses: the alert flood; the promise wider than the product; the baseline not stated on Reports. Raises the score most: after-hours questions grouped by floor (1 to 2 days).
-
-**Where the live site is still worse** (all four): it calls the simulated day "recorded", does not say that most of the saving is the EV charger, has no privacy page, and heads the whole building "pilot floor".
+| 1 Competition, **7.2** | Problem 7.5, originality 6.5, demo 7, completeness 8, credibility 7 | Rebuilt 43.208 kWh from the scenario file with an own script; the team lowered its own number; every rule gives its reason | The dashboard contradicted the report (fixed); a charger running in an empty bay (fixed); no real device | One way of counting for dashboard and report (done after the scoring) |
+| 2 Professor, **7.3** | Requirements 8, architecture 8, method 6.5, validity 5.5, testing 7.5, documentation 7, limitations 8.5 | Reproducible to 3 decimals; safety in one tested place; rare honesty | The baseline leaves ACs on until midnight, a timer gets 86% of the saving; no independent check run since 23 December | Three baselines side by side (done in the report and on slide 7, not in the app) |
+| 3 Industry, **6.0** | Market 5.5, competitors 5, security 8, scalability 4, real devices 4.5, cost 6, upkeep 8 | 22 tries against another person's place, none got through; a dead broker raises an alert | A real sensor gives a visitor nothing yet; gaps on the plug path; flat, low tariff | One real metered plug in one room, 1 to 2 days and about BDT 1,500 to 2,000 |
+| 4 HCI and design, **7.4** | Learnability 8, efficiency 6, errors 7, accessibility 8, trust 8, visual 7 | The wire switch is the product's own idea; the same honest number everywhere; dark and phone are real designs | False states while loading (fixed); Rooms does eight jobs in one page; the after-hours bar floats over content | Rooms in four tabs, 4 to 6 hours |
 
 **Where they disagree**
+- **Validity:** the professor gives 5.5, the competition judge 7 for credibility. Both repeated the sum exactly. The professor marks what it means, the other whether it is told honestly.
+- **What to build next:** the industry expert wants a real plug, the HCI expert the Rooms page. For the viva the plug answers more questions.
+- **All four:** the live site is worse, because it says 31%.
 
-- **Documentation and honesty:** the professor gives limitations 8, the industry expert says the first page over-promised. Both are right: the report was honest and the home page was not. Fixed.
-- **Efficiency:** the competition judge saw a smooth demo, the HCI engineer an unusable alerts page. The difference is the clock: midday is calm, the first night hour is not.
-- **What to build first:** two judges want the AC rule, one wants rules and keys for every customer, one wants grouped alerts. For the viva the AC rule comes first, because it answers the hardest question.
-- **Without the EV:** 5.2% of the full baseline, or 6.2% when the charger is left out of both sides. Use 5.2% and say how it was worked out.
+**Prepared answers**
 
-**Prepared answers to the hardest questions**
+1. **"Is it 21% or 5%?"** Both, against different days. 21% if nobody switches anything off, 5% if everyone does after a room's last use. A real floor is in between, and we have not measured where.
+2. **"A cheap timer would switch the ACs off. What do your rules add?"** With perfect closing times a timer gets 37 of our 43 kWh. The rules add the gaps between classes, need no timetable per room, bring lights and ACs back, and never touch the server.
+3. **"Your dashboard and your report give different kWh for one day."** The dashboard counts the day as played, from whichever devices were on: 108 kWh. The report replays it with everything on at midnight: 141 kWh with the rules. Only the replay is used for the saving.
+4. **"Nothing was measured. Why believe it?"** Believe the comparison, not the size. Both replays use the same day. The next step is one metered room for two weeks, rules off and then on.
+5. **"How does it know a room is empty, and what have you really switched?"** In the pilot the scenario says so; elsewhere a check-in or a sensor. We switched a stand-in plug on a local broker, never a real one.
+6. **"I buy a smart plug in Dhaka. What happens?"** Not on the live site: it has no broker. On a laptop with a broker we switched a stand-in for a Tasmota plug, never a real one, and we would set it up by hand. Most cheap plugs use the Tuya cloud, which we do not support yet.
+7. **"What does it cost?"** We have not measured it. A rough sum: 13 metering plugs are about BDT 24,500 by shop listings.
+8. **"Why not Tuya or Home Assistant?"** For one home, use them. Ours differs in rules that never touch safety devices, a saving split by rule with a stated baseline, and private places under one approval panel.
+9. **"Did a real user test this?"** Five students did, on 40 tasks: 20 were right without help, SUS 74 against a target above 75. It was not repeated.
 
-1. **"You open with waste in empty rooms. Which rule switches the AC off?"** Rule 11. A room that was empty for 30 minutes loses its AC, and rule 12 brings it back when people return. It saves 33.8 kWh on our modelled weekday, more than any other rule. The AC of a room with a running server rack stays on.
-2. **"What is left without the car charger?"** 43.2 kWh, about 21%: ACs 33.8, lights 8.4, warmer ACs at high carbon 1.0. The charger part moves energy away from dirty hours, and the car gets less charge.
-3. **"31% against what?"** The same simulated weekday with every counted device left on, 13 devices on one floor. It is a repeatable model, not a forecast. A real figure needs metered weeks with the rules off and on.
-4. **"I sign up today and buy a smart plug. What happens?"** You get your map, estimates, schedules and reports, you can let the energy rules run in your place, and you can make a key for a sensor. We tested the reading API and a stand-in plug on a local broker, never a real plug.
-5. **"Who built what?"** Answer with the pull requests and tickets each member can explain. Do not claim that git shows equal work; it does not.
 
-## 8. What next
+## 10. What next
 
-**Open items,** by severity, then effort. Partly fixed items list only what is left. None affects the show
+**Top 10 open items** by severity over effort
 
-| # | Item | Severity | Effort | When |
-|---|---|---|---|---|
-| 3 (REPO-4) | A nightly database backup on the live host | M | S | LATER |
-| 5 (REPO-6) | PHP 8.1 and MariaDB 10.6 on the host are past or near the end of support | M | M | LATER |
-| 62 (D-12) | A shorter phone dashboard for a large building | M | M | LATER |
-| 11 (REPO-12) | Errors are logged on the host but nobody is told | L | S | LATER |
-| 50 (SEC-10) | A01:2025. 403 against 404 shows which ids exist | L | S | LATER |
-| 9 (REPO-9) | 18 old commits and branches, and docs/design/ecosync-redesign-handoff.md:20-22, carry tool names. History rewriting is out of scope | L | M | LATER |
-| 51 (SEC-11, U-14) | A07:2025. Sign-up says that an email is taken; recovery is 9 ms slower for a known one _(uncertain, 0.6)_ | L | M | LATER |
-| 52 (SEC-12) | A second factor at sign-in | L | M | LATER |
-| 53 (X4) | A07:2025. No sign-in limit per account across many addresses (known since 22 December) | L | M | LATER |
+| # | ID | Item | Severity | Effort | When |
+|---|---|---|---|---|---|
+| 1 | LEAD-4 | The board looked dead at 14:42: the clock was paused at 00:00 after a Reset. It is not stuck and needs no job; the UIU account must press Play | M | S | DEMO |
+| 2 | S-1 | Any manager can deactivate the UIU account, which runs the clock | M | S | DEMO |
+| 3 | REPO-13 | GitHub cannot run the checks (billing limit), so PRs were merged on local results | M | S | DEMO |
+| 4 | AUS-01 | A09:2025. An Admin can take another Admin's name and act under it | M | S | LATER |
+| 5 | REPO-4 | No nightly database backup on the live host | M | S | LATER |
+| 6 | PERF-2 | This round did not slow the pages, but their speed on a normal computer or phone is not known: the test browser on this laptop adds a pause of its own | M | S | LATER |
+| 7 | J3-4 | BDT 8 per kWh is below today's rates: 9.05 (education) and 15.36 (commercial) _(press report, uncertain)_ | M | S | LATER |
+| 8 | S-8 | No email says that an account was approved (also UX-04) | M | M | LATER |
+| 9 | REPO-6 | PHP 8.1 and MariaDB 10.6 are both out of support (MariaDB since 6 July 2026) | M | M | LATER |
+| 10 | D-12 | The phone dashboard of a large building is very long | M | M | LATER |
 
-**Plan to 26 December**
+J3-1 and J3-2 have the same rank as the last rows and wait for the first real plug.
+
+**Plan to 26 December.** Code freeze: 25 December, 18:00.
 
 | When | Who | What |
 |---|---|---|
-| 24 Dec, morning | Mahadi | Section 2, steps 1 to 6 |
-| 24 Dec | Nushrat | Reads the user pages and the pitch for wording |
-| 24 Dec, afternoon | Everyone | First timed rehearsal on the live site. Rohana records the backup video |
-| 25 Dec, morning | Mahadi | QR code printed, last fixes only if a rehearsal found one |
-| 25 Dec, afternoon | Everyone | Second rehearsal. Then no more changes to the site |
-| 26 Dec, one hour before | Masud | UIU account: "UIU weekday", **Reset**, savings comparison, **Play** at 60x, **Pause** at 11:30 (about 12 minutes), Floor 4. Open the slides and three browser windows: Visitor (private window), Admin, UIU. Mark the night's alerts as read. Check the internet, keep the video ready |
+| 24 Dec, evening | Mahadi | Section 1 and 2; say yes or no to the release |
+| 25 Dec, 09:00 to 10:00 | Mahadi | Backup, upload, smoke test, savings comparison |
+| 25 Dec, 10:00 to 11:00 | Nushrat | Reads the new figures in the pitch and slides aloud: 43.21 kWh, 21% |
+| 25 Dec, 11:00 to 13:00 | Everyone | Rehearsal on the live site. Rohana records the backup video |
+| 25 Dec, 15:00 to 17:00 | Everyone | Second rehearsal, offline copy tried once |
+| 25 Dec, 18:00 | Everyone | No more changes to the site |
+| 26 Dec, one hour before | Masud | UIU: "UIU weekday", **Reset**, comparison, **Play** at 60x, **Pause** near 11:30 (about 12 minutes), as in the pitch. Eco Board on the big screen |
 
-**Five-minute demo.** For a judge who stays longer. On stage use the 3-minute pitch in `docs/project-show-pitch.md`; the speakers are the same.
+**Five-minute demo.** The show uses the 3-minute pitch in `docs/project-show-pitch.md`. This longer version is for a visitor or examiner with five minutes.
 
-| Time | Who | Show | Say | If the internet fails |
+| Time | Who | Show | Say | Without internet |
 |---|---|---|---|---|
-| 0:00 | Nushrat | Landing page | Rooms stay on when nobody is there. In the UIU building, EcoSync switches off the lights and the ACs in empty rooms | Same page on the laptop copy |
-| 0:30 | Mahadi | Sign up in a private window, Admin approves | Nobody gets in without approval, and the team cannot open anyone's rooms | Laptop copy |
-| 1:15 | Mahadi | Wizard: one room, a fan and a lamp | It estimates the energy and the bill before anything is connected | Laptop copy |
-| 2:00 | Masud | UIU dashboard, Play at 60x from 11:30 | The room is empty, so a rule switches the light off. The server stays on. A person can always overrule for 60 minutes | Backup video |
-| 3:15 | Masud | Energy flow | Sun first, then the battery in the evening, the grid last | Backup video |
-| 3:45 | Masud | Reports, the comparison made before the show | 31% less on a simulated weekday, 64 kWh. About half is ACs in empty rooms, a third is the car charger. No real meter yet | Screenshot in the report |
-| 4:30 | Rohana | Eco Board | The public sees the building, not people | Backup video |
+| 0:00 | Nushrat | Start page | Rooms stay on when nobody is there. EcoSync maps the place and switches off what an empty room does not need | Laptop copy |
+| 0:30 | Mahadi | Sign up; an Admin approves | Nobody gets in without approval, and the team cannot see anyone's rooms | Laptop copy |
+| 1:15 | Mahadi | Wizard: one room, a fan and a lamp | An estimate of energy and cost before anything is connected | Laptop copy |
+| 2:00 | Masud | UIU dashboard, Play at 60x from 11:30. After about 30 s the Lab 4 lights go off, after about 40 s the lights and AC of Room 301 | Empty rooms lose their light and AC. The server and its cooling stay on. A person can overrule for 60 minutes | Backup video |
+| 3:15 | Masud | Reports, comparison made earlier | 43 kWh less on a simulated weekday, 21%. We do not count 20 kWh of car charging, because the car got less | Slide 7 |
+| 4:15 | Rohana | Eco Board | The public sees the building, not people | Backup video |
+| 4:45 | Rohana | - | Devices are simulated today. Next is a real plug | - |
 
-A savings comparison takes about 10 to 20 seconds with the whole building loaded, so start it before the audience arrives. The night raises hundreds of alerts, so play it before the audience arrives. Say "simulated" before anyone asks.
+Offline fallback: the local copy with its own database on Mahadi's laptop, plus the recorded video on the laptop and a USB stick. Start both once on 25 December.
 
-## 9. Appendix
+## 11. Appendix
 
 **Assumptions**
-- "Live" means the public site at version c962020. It runs a simulated day, not live-clock mode.
-- The database allows one Super Admin by design, so there was no second one to test.
-- The UIU account counts as its own role, between User and Admin: it owns the building and runs the clock.
-- A privacy page and the 10-a-minute check-in limit were treated as fixes, not new features.
-- The savings result was judged as a model. It was recomputed from the scenario file, not measured.
-- Nothing was deleted except code that nothing uses. The rest of the clean-up list waits until after the final on 9 January.
-
-**Clean-up list, not done**
-
-| Path | Size | Why | Safe |
-|---|---|---|---|
-| `site/` and `.github/workflows/site.yml` | 1 MB | Second copy of the backend for the showcase | check: the report cites it |
-| `docs/design/` | 134 KB | Mock-ups of a finished redesign | check: course evidence |
-| `tests/browser/setup-choices.mjs` | 7.5 KB | No workflow runs it | check |
-| `deploy/caddy`, `deploy/backup.sh` and other server files | under 10 KB | That server was never used | check: keep until graded |
-| Old upload zips in `build/` (ignored by git) | about 1 MB each | Keep the newest two | check |
+- The brief's session files for the live site (`.qa/live/`) do not exist, so signed-in roles were tested locally. Thirteen signed-in pages were opened on the live site as UIU earlier on 24 December, before this round.
+- The database allows one Super Admin, so "remove the last Super Admin" was tested as "cannot be changed by anyone".
+- The UIU account counts as its own role between User and Admin.
+- A car that leaves with less charge is counted as "held back", never as saved.
+- Texts that explain limits were treated as fixes, not as new features.
+- Firefox came from the Playwright test kit, installed on the owner's laptop only.
 
 **Review log**
 
-| Report | Result | Why |
+| Work | Result | Checked by the lead |
 |---|---|---|
-| Repo and code | Accepted | One High lowered to Medium: only the guide was wrong. All dead code checked again |
-| Guest and User | Accepted | Its High (cost labels) lowered to Medium: the figures are right. The live board figure confirmed |
-| Admin, Super Admin, UIU | Accepted | High confirmed with a failing test |
-| Security | Accepted | The full matrix was run again on the fixed branch |
-| Design, HCI, accessibility | Accepted | Each fixed item was reproduced on the old version |
-| Calculations, SEO, speed | Accepted | High confirmed with a failing test and three replays of the building |
-| Own fixes | Three redone | The first fix for the empty wait (U-05) did not work; the privacy link made the sign-in page scroll on a small phone (fixed in 3a16084); the first Reset fix still began the night with the midday load (NEW-4) |
-| Judge 1, competition | Accepted | Its sum was repeated. The odd board figure was traced (J-8) and led to NEW-4 |
-| Judge 2, professor | Accepted | 56.90 kWh recomputed; rules and requirement IDs checked in the code |
-| Judge 3, industry | Accepted | Rule scope and MQTT lookup read in the code. Its web facts stay "uncertain" |
-| Judge 4, HCI | Accepted | 154 and 159 alert rows counted in its database |
-| Final reader | Accepted | 28 points on this file. Every figure it questioned was measured again; the wrong ones were corrected |
-| Second round | Accepted after fixes | Two reviewers read the work of the four builders and of the lead: 4 High and 19 Medium points, all fixed |
+| User tester | Accepted, 6 findings | All 6 reproduced and fixed. No free exploration (time) |
+| Admin tester | Accepted, 8 | 7 reproduced; AU2-1 rejected as a fault, it is intended |
+| Super Admin tester | Accepted, 9 | S-1, S-2, S-4 to S-7 reproduced; copy and restore of the database read |
+| Security tester | Accepted, 6 | AUS-03, 04, 06 with tests; the whole matrix run again on the fixed branch |
+| Design critic | Accepted, 19 | All fixed ones seen in the browser; its mock-ups were rebuilt with real text |
+| UX tester | Accepted, 5 | All 5 read or reproduced |
+| Wizard test repair | Accepted | Both tests run again by the lead; the fault it found (UF-07) fixed |
+| Demo test repair | Accepted, one gap closed | It had not run the browser test; the lead did, which found CALC-6 |
+| Judge 1 | Accepted | Its charger finding was measured again: 159.96, then 57.06 kWh |
+| Judge 2 | Accepted | Its script was run again; the timer figure is 37.30 |
+| Judge 3 | Accepted | Prices stay "uncertain", from a press report. The plug gaps were read, not tried |
+| Judge 4 | Accepted | Four fixes checked in the browser |
+| The lead's own work | Corrected four times | A test run that shared its databases was thrown away and repeated; the first "careful people" figure (5.2) was wrong; the first phone rule had no effect; the first charger fix left the load figure behind |
+| Final reader of this page | Accepted: 39 claims checked, 25 right, 12 wrong or too strong, 2 not confirmed | Every must-fix and should-fix point was checked and corrected |
 
-**Test data to remove:** none on the live site; nothing was written there. All QA_ accounts are in local test databases (`ecosync_qa1` to `ecosync_qa6`, `ecosync_dry`) on the owner's laptop and can be dropped.
+
+**Test data to remove:** none on the live site. All `QA_` accounts, places and reports are in local databases (`ecosync_au1` to `au6`, `ecosync_qa3`, `ecosync_tests1` to `3`, `ecosync_test5`) and can be dropped.
 
 **Proposed Jira tickets** (none created)
 
 | Ticket | Priority | Items |
 |---|---|---|
-| Upload the audit fixes and reset the live clock | Highest | section 2 |
-| Nightly database backup and an uptime check | High | REPO-4, REPO-12 |
+| Release the second audit and run the comparison again | Highest | Section 2 |
+| Real emails and new passwords on the two main accounts | Highest | Section 2 |
+| Nightly backup and an uptime check | High | REPO-4, REPO-12 |
+| Session counter, rename event and message text in the trail (one migration) | Medium | AUS-01, AUS-02, S-3 |
+| Mail on approval | Medium | S-8 |
+| Slab tariff estimate | Medium | LEAD-3 |
+| Move the host to a supported PHP version | Medium | REPO-6 |

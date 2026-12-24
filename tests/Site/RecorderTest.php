@@ -183,7 +183,9 @@ final class RecorderTest extends TestCase
         // SCRUM-84: per scenario, the Planner's answer for all rules, none and each rule alone
         $this->assertCount(count($extras['scenarios']) * (count($extras['rules']) + 2), $extras['whatif']);
         $all = $extras['whatif'][0];
-        $this->assertSame(array_column($extras['rules'], 'id'), $all['rule_ids']);
+        $ids = array_column($extras['rules'], 'id'); // the page lists them by priority, the Planner's answer by id
+        sort($ids);
+        $this->assertSame($ids, $all['rule_ids']);
         $this->assertEqualsWithDelta($extras['savings']['latest']['saved_kwh'], $all['answer']['saved_kwh'], 0.005, 'all rules = the savings run');
         $this->assertSame(0.0, $extras['whatif'][1]['answer']['saved_kwh'], 'no rule saves nothing');
         $this->assertNotEmpty($extras['rules']);
@@ -192,7 +194,9 @@ final class RecorderTest extends TestCase
         $this->assertNotEmpty($extras['activity']);
         foreach ($extras['alerts'] as $alert) {
             $this->assertSame($alert['sim_time'], $alert['created_at']);
-            $this->assertFalse($alert['is_read']);
+            // nobody opened the alerts; only an after-hours question that was settled is read already
+            $settled = $alert['type'] === 'AFTER_HOURS' && !in_array($alert['action_status'], [null, 'PENDING'], true);
+            $this->assertSame($settled, $alert['is_read'], $alert['message']);
         }
         $times = array_column($extras['alerts'], 'sim_time');
         $sorted = $times;

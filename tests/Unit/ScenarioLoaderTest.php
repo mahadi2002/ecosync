@@ -174,6 +174,25 @@ final class ScenarioLoaderTest extends TestCase
         self::assertSame('MEDIUM', \App\Services\DashboardService::carbonLevel(ScenarioLoader::levelsAt($rows, 9 * 60)['carbon']));
     }
 
+    /** The charger is ON from midnight, so without a reading an empty bay would count its full 7 kW until a car comes. */
+    #[DataProvider('daysWithACar')]
+    public function testTheChargerDrawsNothingUntilACarComes(string $file): void
+    {
+        $readings = array_values(array_filter(
+            (new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'))->load($file),
+            static fn (object $row): bool => $row->type === 'reading' && $row->target === 'EV-Charger-1'
+        ));
+
+        self::assertSame([0, 0.0], [$readings[0]->minute, (float) $readings[0]->value]);
+        self::assertGreaterThan(0, (float) $readings[1]->value, 'then the car charges');
+    }
+
+    /** @return array<string, array{string}> */
+    public static function daysWithACar(): array
+    {
+        return ['weekday' => ['uiu-weekday.csv'], 'exam week' => ['uiu-exam-week.csv'], 'building' => ['uiu-building.csv']];
+    }
+
     public function testShippedExamWeekScenarioKeepsItsWindows(): void
     {
         $rows = (new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'))->load('uiu-exam-week.csv');

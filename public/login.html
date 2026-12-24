@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <script src="assets/js/theme.js"></script>
-  <script src="assets/js/motion.js"></script>
+  <script src="assets/js/theme.js?v=20261236"></script>
+  <script src="assets/js/motion.js?v=20261232"></script>
   <title>Sign in - EcoSync</title>
   <meta name="description" content="Sign in to EcoSync to see where electricity goes in your building, office or home, or try the demo account.">
   <link rel="canonical" href="https://ecosync.mahadihasantanmay.com/login.html">
@@ -20,10 +20,10 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261230">
-  <script src="assets/js/api.js" defer></script>
-  <script src="assets/js/login.js" defer></script>
-  <script src="assets/js/signup.js" defer></script>
+  <link rel="stylesheet" href="assets/css/app.css?v=20261236">
+  <script src="assets/js/api.js?v=20261236" defer></script>
+  <script src="assets/js/login.js?v=20261232" defer></script>
+  <script src="assets/js/signup.js?v=20261232" defer></script>
 </head>
 <body class="auth" data-mode="signin">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -91,7 +91,8 @@
   <main id="main" class="auth-card" tabindex="-1">
     <!-- The same card on login.html and signup.html (CR-004): only the starting mode differs.
          tests/Unit/AuthPagesTest.php fails if the two copies drift apart. -->
-    <section id="login" hidden>
+    <section id="login">
+      <noscript><p class="message error">Signing in needs JavaScript. Switch it on and reload this page.</p></noscript>
       <div class="auth-tabs" role="tablist" aria-label="Sign in or create an account">
         <button type="button" role="tab" id="tab-signin" aria-controls="panel-signin" aria-selected="true">Sign in</button>
         <button type="button" role="tab" id="tab-signup" aria-controls="panel-signup" aria-selected="false" tabindex="-1">Create account</button>
@@ -106,7 +107,7 @@
           <p class="muted demo-note">User role: watch, switch devices and check in to rooms. Rules and accounts stay read-only, and demo changes reset every night.</p>
           <p class="or" aria-hidden="true"><span>or</span></p>
         </div>
-        <form id="login-form">
+        <form id="login-form" method="post">
           <label for="email">Email or user name</label>
           <input id="email" name="email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="190" required>
           <label for="password">Password</label>
@@ -117,13 +118,13 @@
           <button type="submit">Sign in</button>
         </form>
         <p class="switch"><a href="recover.html" id="forgot">Forgot your password or user name?</a></p>
-        <p class="switch">New to EcoSync? <a href="signup.html" data-mode-link="signup">Create an account</a></p>
+        <p class="switch">New to EcoSync? <a href="signup.html" data-mode-link="signup">Create account</a></p>
       </div>
 
       <div role="tabpanel" id="panel-signup" aria-labelledby="tab-signup" hidden>
         <h1>Create your account</h1>
         <p class="muted" id="intro">The EcoSync team approves each new account first. <a href="privacy.html">Privacy</a></p>
-        <form id="signup-form">
+        <form id="signup-form" method="post">
           <label for="full_name">Full name</label>
           <input id="full_name" name="full_name" autocomplete="name" minlength="2" maxlength="100" required>
           <label for="signup-email">Email</label>

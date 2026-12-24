@@ -102,17 +102,18 @@ try {
   check(await server.isChecked(), 'refused toggle flips back on');
   check(await dash.locator('#message').evaluate((n) => n.classList.contains('error')), 'refusal is shown as an error');
 
-  // A normal device changes the active load by its rated watts (JS copy of activeLoadWatts).
+  // A normal device changes the active load by what it draws now (JS copy of activeLoadWatts).
   const before = await watts(dash);
   await dash.locator('[aria-label="AC-301 power"]').click({ force: true });
   await dash.waitForFunction((m) => document.getElementById('message').textContent.startsWith(m), 'AC-301 switched OFF.');
   await dash.waitForFunction((b) => document.getElementById('kpi-load').textContent.trim() !== b, before);
   const timeline = await (await dash.request.get(`${base}demo/data/timeline.json`)).json();
   const devices = timeline[0].devices;
-  const on = devices.filter((d) => d.state === 'ON').reduce((s, d) => s + d.rated_watt, 0);
+  const on = atOrBefore.dashboard.kpis.active_load.watts; // the app's own figure at this minute
+  const ac301 = atOrBefore.dashboard.zones.flatMap((z) => z.devices).find((d) => d.name === 'AC-301').now_watts;
   const fmt = (w) => (w >= 1000 ? `${(w / 1000).toFixed(2)} kW` : `${w} W`);
   check(before === fmt(on), `active load before is the recorded sum (${before})`);
-  check((await watts(dash)) === fmt(on - 1500), 'switching AC-301 off lowers the load by 1500 W');
+  check((await watts(dash)) === fmt(on - ac301), `switching AC-301 off lowers the load by ${ac301} W`);
   await shot(dash, 'dashboard-1280');
 
   // A check-in on the room's page shows on the open dashboard in another tab.
@@ -150,7 +151,7 @@ try {
   await dash.reload({ waitUntil: 'networkidle' });
   await dash.locator('#sim-clock').waitFor();
   check((await clockSeconds(dash)) === 0, 'reload resets the clock');
-  check((await watts(dash)) === fmt(on), 'reload resets the toggles');
+  check((await watts(dash)) === fmt(timeline[0].dashboard.kpis.active_load.watts), 'reload resets the toggles');
 
   // Mutating zones is not available in the demo; zones page lists the recorded zones.
   const zones = await open();
@@ -162,7 +163,7 @@ try {
   const reports = await open();
   await reports.goto(`${base}demo/reports.html`, { waitUntil: 'networkidle' });
   await reports.locator('#kpi-kwh').filter({ hasText: 'kWh' }).waitFor();
-  check((await reports.locator('#kpi-kwh').textContent()).trim() === '63.61 kWh', 'reports show the recorded 63.61 kWh saved');
+  check((await reports.locator('#kpi-kwh').textContent()).trim() === '43.21 kWh', 'reports show the recorded 43.21 kWh saved');
   const extras = await (await reports.request.get(`${base}demo/data/extras.json`)).json();
   check((await reports.locator('#rule-rows tr').count()) === extras.rules.length, 'the split lists every rule, also those that saved nothing');
   check(/^Updated at \d\d:\d\d$/.test(await reports.locator('#updated').textContent()), 'reports say when they were read');
@@ -180,13 +181,14 @@ try {
   check(await planner.locator('#apply-row').isHidden(), 'no "Turn these rules on" for the demo Operator');
   await planner.click('#compare');
   await planner.locator('#kpi-kwh').filter({ hasText: 'kWh' }).waitFor();
-  check((await planner.locator('#kpi-kwh').textContent()).trim() === '63.61 kWh', 'planner: all rules save what the savings run says');
+  check((await planner.locator('#kpi-kwh').textContent()).trim() === '43.21 kWh', 'planner: all rules save what the savings run says');
   check((await planner.locator('#vs').textContent()).includes('rules that are on now'), 'planner says these are the current rules');
   await planner.locator('#rule-list input').evaluateAll((boxes) => boxes.forEach((b, i) => { b.checked = i === 0; }));
   await planner.click('#compare');
-  await planner.locator('#kpi-kwh', { hasText: '27.20 kWh' }).waitFor({ timeout: 5000 }).catch(() => {});
-  check((await planner.locator('#kpi-kwh').textContent()).trim() === '27.20 kWh', 'planner: rule 1 alone');
-  check((await planner.locator('#vs').textContent()).includes('−36.41 kWh'), `planner compares with the current rules: "${await planner.locator('#vs').textContent()}"`);
+  // Rule 1 alone only holds car charging back, which is not counted as saved.
+  await planner.locator('#kpi-kwh', { hasText: /^\s*0\.00 kWh/ }).waitFor({ timeout: 5000 }).catch(() => {});
+  check((await planner.locator('#kpi-kwh').textContent()).trim() === '0.00 kWh', 'planner: rule 1 alone');
+  check((await planner.locator('#vs').textContent()).includes('−43.21 kWh'), `planner compares with the current rules: "${await planner.locator('#vs').textContent()}"`);
   check((await planner.locator('#rule-rows tr').count()) === 1, 'planner chart and table show the one ticked rule');
   await planner.locator('#rule-list input').evaluateAll((boxes) => boxes.forEach((b, i) => { b.checked = i < 2; }));
   await planner.click('#compare');
@@ -198,7 +200,7 @@ try {
   await planner.selectOption('#scenario', { label: 'UIU exam week' });
   await planner.click('#compare');
   await planner.locator('#result-what', { hasText: 'UIU exam week' }).waitFor({ timeout: 5000 }).catch(() => {});
-  check((await planner.locator('#kpi-kwh').textContent()).trim() === '38.71 kWh', `planner: the exam week saves its own figure (${await planner.locator('#kpi-kwh').textContent()})`);
+  check((await planner.locator('#kpi-kwh').textContent()).trim() === '18.31 kWh', `planner: the exam week saves its own figure (${await planner.locator('#kpi-kwh').textContent()})`);
   await planner.selectOption('#scenario', { label: 'UIU holiday' });
   await planner.click('#compare');
   await planner.locator('#result-what', { hasText: 'UIU holiday' }).waitFor({ timeout: 5000 }).catch(() => {});
@@ -361,7 +363,7 @@ try {
   await board.waitForFunction(() => document.getElementById('load').textContent !== '-' && document.getElementById('load').textContent !== '', null, { timeout: 5000 });
   check((await board.locator('#zones').textContent()).endsWith('of 6'), 'the Eco Board counts the pilot rooms and the visitor\'s room');
   const run = extras.savings.latest;
-  check((await board.locator('#saved-kwh').textContent()) === (run.baseline_kwh - run.automated_kwh).toFixed(2), 'the Eco Board shows the recorded savings');
+  check((await board.locator('#saved-kwh').textContent()) === run.saved_kwh.toFixed(2), 'the Eco Board shows the recorded savings');
   check(await board.locator('#error').isHidden(), 'the Eco Board loads without an error');
   await shot(board, 'ecoboard-1280');
   await visitorContext.close();

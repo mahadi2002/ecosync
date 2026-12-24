@@ -45,9 +45,16 @@ const Api = (() => {
 
   const fail = (status, message) => Object.assign(new Error(message), { status });
 
-  // The same 5 lines as DashboardService::activeLoadWatts (checked against the recording in site/tests/demo.mjs).
+  // The same rule as DashboardService::activeLoadWatts (checked against the recording in site/tests/demo.mjs).
   function activeLoadWatts(devices) {
-    return devices.reduce((sum, d) => (d.state === 'ON' ? sum + d.rated_watt : sum), 0);
+    return devices.reduce((sum, d) => (d.state === 'ON' ? sum + (d.now_watts ?? d.rated_watt) : sum), 0);
+  }
+
+  // DashboardRepository::devices: what an ON device draws now, its latest reading of the day so far, else its rated watts.
+  function nowWatts(data, device, minute) {
+    if (device.state !== 'ON') return device.rated_watt;
+    const reading = eventsBetween(data, 'events', -1, minute).filter((e) => e.type === 'reading' && e.target === device.name).at(-1);
+    return reading === undefined ? device.rated_watt : Math.round(reading.value);
   }
 
   async function load() {
@@ -155,6 +162,7 @@ const Api = (() => {
         device.state = base;
         if (autoOffNow(data, device, PILOT.id, minute, onSinceRecorded(data, device.id, minute))) device.state = 'OFF';
       }
+      device.now_watts = nowWatts(data, device, minute);
     }
     return devices;
   }
@@ -1517,9 +1525,10 @@ const Api = (() => {
       zones_occupied: rooms.filter((z) => z.occupied).length,
       zones_total: rooms.length,
       carbon_intensity_g_per_kwh: entryAt(data, minute).dashboard.kpis.grid_carbon.g_per_kwh, // the scenario's, as on the dashboard
-      saved_kwh: run === null ? null : round(Number(run.baseline_kwh) - Number(run.automated_kwh), 3),
+      saved_kwh: run === null ? null : round(Number(run.saved_kwh), 3), // without the car charging held back, as SavingsCalculator::savedInRow
       saved_co2_kg: run === null ? null : round(Number(run.co2_saved_kg), 2),
       saved_bdt: run === null ? null : round(Number(run.bdt_saved), 2),
+      held_back_kwh: run?.held_back?.kwh ?? null,
       leaderboard: scored.slice(0, 3).map((s, i) => ({ rank: i + 1, zone: s.zone, kwh_per_occupied_hour: s.score })),
     };
   }

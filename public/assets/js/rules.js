@@ -91,6 +91,7 @@ async function load() {
 function render() {
   const canWrite = isOperator();
   $('rule-add').hidden = !canWrite;
+  $('rule-how').hidden = !canWrite;
   $('rules-read-only').hidden = canWrite; // SCRUM-129: say why an Admin/Operator sees no Add or Edit
   $('rule-rows').replaceChildren(...rules.map((rule) => {
     const li = el('li', `rule-card${rule.enabled ? '' : ' off'}`);
@@ -170,7 +171,7 @@ $('rule-form').addEventListener('submit', async (event) => {
   const priority = Number($('rule-priority').value);
   const grace = Number($('rule-grace').value);
   const name = $('rule-name').value.trim();
-  if (name === '') return showMessage('Rule name is required.', true);
+  if (name === '') return Fields.fail($('rule-name'), 'Enter a name for the rule.');
   if (!Number.isInteger(priority) || $('rule-priority').value === '' || priority < 1 || priority > 100) {
     return showMessage('Priority must be a whole number from 1 to 100.', true);
   }

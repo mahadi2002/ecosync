@@ -37,6 +37,7 @@ final class ManagerMail
     public function newReport(User $from, string $subject): void
     {
         $subject = (string) preg_replace('/\s+/u', ' ', $subject); // a line of its own could pass for one of ours
+        $subject = (string) preg_replace('~\S*(?:://|www\.)\S*~iu', '(link)', $subject); // EcoSync's own mail carries nobody else's link
         $this->tell('problem_reports', "EcoSync problem report: $subject",
             "{$from->fullName} ({$from->email}) reported a problem: $subject\n\nRead it and answer here:\n"
             . PhpMailer::appUrl() . '/users.html#reports');

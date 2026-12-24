@@ -74,7 +74,7 @@
 
     renderSpark(Array.isArray(d.load_today) ? d.load_today : [], d.building_time, d.active_load_kw);
     const live = d.mode === 'live';
-    if (!live) $('foot-source').textContent = 'a simulated day, not meters';
+    $('foot-source').textContent = live ? 'EcoSync meters and room check-ins' : 'a simulated day, not meters';
     $('power-meta').textContent = live
       ? `EcoSync meters · updated ${hhmm(d.generated_at)}`
       : `EcoSync, simulated day · building clock ${hhmm(d.building_time)}`;
@@ -263,6 +263,7 @@
     const list = $('greenest');
     list.replaceChildren();
     list.hidden = rows.length === 0;
+    $('greenest-title').hidden = list.hidden;
     for (const row of rows) {
       const item = document.createElement('li');
       const zone = document.createElement('span');
@@ -288,7 +289,7 @@
     count('saved-bdt', d.saved_bdt, fixed(2));
     $('save-meta').textContent = d.saved_kwh === null
       ? 'EcoSync savings report'
-      : `Latest savings report${d.saved_at ? ` (${Format.date(d.saved_at)})` : ''}: one weekday replayed with the rules off and on`;
+      : `Latest savings report${d.saved_at ? ` (${Format.date(d.saved_at)})` : ''}: one weekday on the pilot floor, not the whole campus, replayed with the rules off and on.${d.held_back_kwh > 0 ? ` Car charging held back (${fixed(2)(d.held_back_kwh)} kWh) is not counted.` : ''}`;
   }
 
   function render(d) {
@@ -303,6 +304,7 @@
 
   function setStatus(ok, d) {
     const status = $('status');
+    status.classList.remove('connecting');
     status.classList.toggle('stale', !ok);
     status.classList.toggle('replay', ok && d && d.mode !== 'live');
     if (ok) {
