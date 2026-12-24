@@ -10,8 +10,8 @@ use App\Repositories\AccountEventRepository;
 use App\Repositories\AnnouncementRepository;
 use App\Services\AnnouncementService;
 
-// Announcements to every User, for the Super Admin and Admins. Users read them in the bell (api/notifications.php).
-// GET: the ones shown now. POST {message (1-300), days (1-30)}: a new one. DELETE ?id=N: remove one.
+// Announcements from the Super Admin and Admins. The people they are for read them in the bell (api/notifications.php).
+// GET: the ones shown now. POST {message (1-300), days (1-30), audience: EVERYONE|USERS|ADMINS}: a new one. DELETE ?id=N: remove one.
 require __DIR__ . '/../../src/bootstrap.php';
 
 Guard::method('GET', 'POST', 'DELETE');

@@ -74,5 +74,12 @@ const ActivityFeed = (() => {
     schedule();
   }
 
-  return { start };
+  // After Reset: what the list shows belongs to the day before, so it is loaded again.
+  function restart() {
+    document.getElementById('feed-list').replaceChildren();
+    since = null;
+    poll();
+  }
+
+  return { start, restart };
 })();

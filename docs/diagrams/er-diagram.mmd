@@ -47,10 +47,12 @@ erDiagram
     string status
     int announcement_seen_id
     int monthly_budget_bdt
+    bool notify_email
   }
   announcements {
     int id PK
     string message
+    enum audience
     int created_by FK
     datetime created_at
     datetime ends_at

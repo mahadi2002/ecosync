@@ -10,17 +10,48 @@ function showMessage(text, isError) {
   $('message').hidden = text === '';
 }
 
+const WORK = [
+  ['Sign-ups approved', ['APPROVE']], ['Reports resolved', ['REPORT_RESOLVE']], ['Replies sent', ['REPORT_REPLY']],
+  ['Reset links sent', ['RESET_LINK']], ['Messages sent', ['ANNOUNCE']],
+];
+
 function render(user) {
+  const first = [...user.full_name][0]?.toUpperCase() ?? '';
   $('who').textContent = user.full_name;
   $('role').textContent = ROLE_NAMES[user.role];
+  $('me-avatar').textContent = first;
+  $('avatar').textContent = first;
+  $('me-name').textContent = user.full_name;
+  $('me-role').textContent = ROLE_NAMES[user.role];
+  $('fact-email').textContent = user.email;
+  $('fact-username').textContent = user.username ?? 'None yet';
+  $('fact-since').textContent = Format.date(user.created_at);
+  $('fact-last').textContent = Format.dateTime(user.last_login_at, 'Never');
+  $('full-name').value = user.full_name;
   $('username').value = user.username ?? '';
-  $('email-line').textContent = `${user.email} (${user.email_verified ? 'confirmed' : 'not confirmed'})`;
   const noMail = /\.(local|localhost|test|invalid|example)$/i.test(user.email);
+  $('checks').replaceChildren(...[
+    [!noMail, 'Your email can receive mail', 'Your email cannot receive mail'],
+    [user.email_verified && !noMail, 'Your email is confirmed', 'Your email is not confirmed'],
+    [Boolean(user.username), 'You have a user name', 'You have no user name yet'],
+  ].map(([ok, yes, no]) => Object.assign(document.createElement('li'), { className: ok ? 'ok' : 'todo', textContent: ok ? yes : no })));
   $('email-warning').textContent = noMail
-    ? 'This address cannot receive email, so a forgotten password could not be reset. Add a real address below.'
+    ? 'A forgotten password could not be reset. Add a real address under Change email.'
     : 'Confirm this address, so you can be sure to get back in if you forget your password.';
   $('email-warning').hidden = user.email_verified && !noMail;
   $('resend').hidden = user.email_verified || noMail;
+  if (user.work === undefined) return; // not a manager, or an answer without it
+  const tiles = WORK.map(([name, actions]) => [name, actions.reduce((sum, action) => sum + (user.work[action] ?? 0), 0)]).filter(([, n]) => n > 0);
+  $('work-empty').hidden = tiles.length > 0;
+  $('work-tiles').replaceChildren(...tiles.map(([name, n]) => {
+    const tile = document.createElement('div');
+    tile.append(Object.assign(document.createElement('dt'), { textContent: name }), Object.assign(document.createElement('dd'), { textContent: n }));
+    return tile;
+  }));
+  $('notify-email').checked = user.notify_email;
+  $('notify-hint').textContent = user.email_verified && !noMail
+    ? `They go to ${user.email}. The bell shows everything either way.`
+    : 'They need a real email that you have confirmed. Until then, only the bell tells you.';
 }
 
 async function run(button, work) {
@@ -32,7 +63,6 @@ async function run(button, work) {
     showMessage(error.message, true);
   } finally {
     button.disabled = false;
-    $('message').scrollIntoView({ block: 'center' });
   }
 }
 
@@ -48,6 +78,22 @@ const linkSent = (sent, email) => {
   if (!sent) throw new Error('The email could not be sent. You can ask for 3 links an hour; if it still fails, report a problem.');
   return `A link is on its way to ${email}. It works once, for 24 hours. Look in the spam folder too.`;
 };
+
+onSubmit('name-form', async () => {
+  render(await change({ action: 'name', full_name: $('full-name').value }));
+  return 'Name saved.';
+});
+
+$('notify-email').addEventListener('change', async (event) => {
+  const box = event.target;
+  try {
+    box.checked = (await change({ action: 'notify', on: box.checked })).notify_email;
+    showMessage(box.checked ? 'You get an email about new sign-ups and reports.' : 'No more emails about sign-ups and reports.', false);
+  } catch (error) {
+    box.checked = !box.checked;
+    showMessage(error.message, true);
+  }
+});
 
 onSubmit('username-form', async () => {
   render(await change({ action: 'username', username: $('username').value }));
@@ -123,7 +169,9 @@ $('logout').addEventListener('click', async () => {
   const me = await Api.me();
   const manager = me.role !== 'USER';
   $('users-link').hidden = !manager;
-  if (manager) document.querySelectorAll('.nav a:not(#users-link, #team-reports-link)').forEach((link) => { link.hidden = true; });
+  $('work').hidden = !manager;
+  $('notify').hidden = !manager;
+  if (manager) document.querySelectorAll('.nav a:not(#home-link, #users-link, #team-reports-link)').forEach((link) => { link.hidden = true; });
   document.querySelector('.brand').href = manager ? 'users.html' : './';
   const stays = me.role === 'SUPER_ADMIN' || me.operator === true;
   $('leave').hidden = (await Api.session()).is_demo === true;

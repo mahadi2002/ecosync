@@ -65,6 +65,7 @@ CREATE TABLE users (
     last_login_at    DATETIME NULL DEFAULT NULL COMMENT 'CR-002: the last successful sign-in, for the Users page',
     announcement_seen_id INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'the newest announcement this User has seen',
     monthly_budget_bdt INT UNSIGNED NULL DEFAULT NULL COMMENT 'the User set it for their own monthly report; managers never see it',
+    notify_email TINYINT(1) NOT NULL DEFAULT 1 COMMENT 'a manager gets an email about new sign-ups and reports',
     PRIMARY KEY (id),
     UNIQUE KEY uk_users_email (email),
     UNIQUE KEY uk_users_username (username),
@@ -661,6 +662,7 @@ CREATE TABLE account_events (
 CREATE TABLE announcements (
     id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
     message    VARCHAR(300) NOT NULL,
+    audience   ENUM('EVERYONE', 'USERS', 'ADMINS') NOT NULL DEFAULT 'USERS' COMMENT 'whose bell shows it',
     created_by INT UNSIGNED NULL DEFAULT NULL COMMENT 'the Super Admin or Admin who wrote it',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     ends_at    DATETIME NOT NULL COMMENT 'not shown after this',

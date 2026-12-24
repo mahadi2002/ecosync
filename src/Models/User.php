@@ -31,6 +31,8 @@ final class User
         public readonly bool $emailVerified = false,
         /** Not in toArray(): only the User sees it (api/auth/me.php, api/account.php). */
         public readonly ?int $monthlyBudgetBdt = null,
+        /** A manager's own choice (My account): an email about new sign-ups and reports. */
+        public readonly bool $notifyEmail = true,
     ) {
     }
 
@@ -49,6 +51,7 @@ final class User
             isset($row['username']) ? (string) $row['username'] : null,
             isset($row['email_verified_at']),
             isset($row['monthly_budget_bdt']) ? (int) $row['monthly_budget_bdt'] : null,
+            (int) ($row['notify_email'] ?? 1) === 1,
         );
     }
 

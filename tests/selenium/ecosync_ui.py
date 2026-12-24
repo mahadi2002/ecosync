@@ -197,10 +197,20 @@ def sign_up(driver, base_url, full_name, email, password):
 
 def wait_for_users(driver):
     wait(driver).until(EC.url_contains("users.html"))
-    wait(driver).until(EC.visibility_of_element_located((By.ID, "table")))
+    # The panel opens on its overview; the accounts are loaded when the first tile has a number.
+    wait(driver).until(lambda d: d.find_element(By.ID, "total-all").text.strip().isdigit())
+
+
+def open_tab(driver, name):
+    """Opens one tab of the account panel: approvals, reports, accounts, admins or messages."""
+    tab = driver.find_element(By.ID, f"tab-{name}")
+    driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", tab)
+    tab.click()
+    wait(driver).until(EC.visibility_of_element_located((By.ID, name)))
 
 
 def _row(driver, table_body, email):
+    open_tab(driver, {"rows": "accounts", "pending-rows": "approvals"}[table_body])
     # Pending approvals has a column for the email; All accounts shows it under the name, before the user name.
     literal = _xpath_literal(email)
     xpath = f"//tbody[@id='{table_body}']/tr[td[starts-with(normalize-space(.), {literal})] or td//span[starts-with(normalize-space(.), {literal})]]"
