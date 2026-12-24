@@ -226,7 +226,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-v
 .bar-track { height: 22px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
 .bar { display: block; height: 100%; border-radius: 999px; transform-origin: left center; animation: growx 1.4s cubic-bezier(.2,.7,.2,1); }
 .bar-off { width: 100%; background: var(--grid-fill); }
-.bar-on { width: 85%; background: var(--primary); }
+.bar-on { width: 68.9%; background: var(--primary); }
 .bar-row .mono { text-align: right; }
 .result-cards { display: grid; gap: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 20px; }
 .result-cards .num { font-size: 34px; display: block; }

@@ -24,7 +24,7 @@ try {
 const base = (process.argv[2] || 'http://127.0.0.1:8098/').replace(/\/?$/, '/');
 const shots = process.argv[3] || null;
 const TOKEN_301 = 'demo0000000000000000000000000001';
-const SAFETY_MESSAGE = 'Safety-critical devices can only be switched off by the Super Admin';
+const SAFETY_MESSAGE = 'Safety-critical devices can only be switched off by the owner of their Space';
 const BAD_TOKEN = 'This QR code is not valid. Scan the code on the room door again.';
 
 const problems = [];
@@ -162,7 +162,7 @@ try {
   const reports = await open();
   await reports.goto(`${base}demo/reports.html`, { waitUntil: 'networkidle' });
   await reports.locator('#kpi-kwh').filter({ hasText: 'kWh' }).waitFor();
-  check((await reports.locator('#kpi-kwh').textContent()).trim() === '30.99 kWh', 'reports show the recorded 30.99 kWh saved');
+  check((await reports.locator('#kpi-kwh').textContent()).trim() === '63.61 kWh', 'reports show the recorded 63.61 kWh saved');
   const extras = await (await reports.request.get(`${base}demo/data/extras.json`)).json();
   check((await reports.locator('#rule-rows tr').count()) === extras.rules.length, 'the split lists every rule, also those that saved nothing');
   check((await reports.locator('#updated').textContent()) === 'Updated at 00:00', 'reports "Updated at" is the simulated clock');
@@ -176,17 +176,17 @@ try {
   const planner = await open();
   await planner.goto(`${base}demo/planner.html`, { waitUntil: 'networkidle' });
   await planner.locator('#rule-list input').first().waitFor();
-  check((await planner.locator('#rule-list input').count()) === 8, 'planner lists the 8 rules to tick');
+  check((await planner.locator('#rule-list input').count()) === 12, 'planner lists the 12 rules to tick');
   check(await planner.locator('#apply-row').isHidden(), 'no "Turn these rules on" for the demo Operator');
   await planner.click('#compare');
   await planner.locator('#kpi-kwh').filter({ hasText: 'kWh' }).waitFor();
-  check((await planner.locator('#kpi-kwh').textContent()).trim() === '30.99 kWh', 'planner: all rules save what the savings run says');
+  check((await planner.locator('#kpi-kwh').textContent()).trim() === '63.61 kWh', 'planner: all rules save what the savings run says');
   check((await planner.locator('#vs').textContent()).includes('rules that are on now'), 'planner says these are the current rules');
   await planner.locator('#rule-list input').evaluateAll((boxes) => boxes.forEach((b, i) => { b.checked = i === 0; }));
   await planner.click('#compare');
   await planner.locator('#kpi-kwh', { hasText: '27.20 kWh' }).waitFor({ timeout: 5000 }).catch(() => {});
   check((await planner.locator('#kpi-kwh').textContent()).trim() === '27.20 kWh', 'planner: rule 1 alone');
-  check((await planner.locator('#vs').textContent()).includes('−3.79 kWh'), `planner compares with the current rules: "${await planner.locator('#vs').textContent()}"`);
+  check((await planner.locator('#vs').textContent()).includes('−36.41 kWh'), `planner compares with the current rules: "${await planner.locator('#vs').textContent()}"`);
   check((await planner.locator('#rule-rows tr').count()) === 1, 'planner chart and table show the one ticked rule');
   await planner.locator('#rule-list input').evaluateAll((boxes) => boxes.forEach((b, i) => { b.checked = i < 2; }));
   await planner.click('#compare');
@@ -198,7 +198,7 @@ try {
   await planner.selectOption('#scenario', { label: 'UIU exam week' });
   await planner.click('#compare');
   await planner.locator('#result-what', { hasText: 'UIU exam week' }).waitFor({ timeout: 5000 }).catch(() => {});
-  check((await planner.locator('#kpi-kwh').textContent()).trim() === '25.23 kWh', `planner: the exam week saves its own figure (${await planner.locator('#kpi-kwh').textContent()})`);
+  check((await planner.locator('#kpi-kwh').textContent()).trim() === '38.71 kWh', `planner: the exam week saves its own figure (${await planner.locator('#kpi-kwh').textContent()})`);
   await planner.selectOption('#scenario', { label: 'UIU holiday' });
   await planner.click('#compare');
   await planner.locator('#result-what', { hasText: 'UIU holiday' }).waitFor({ timeout: 5000 }).catch(() => {});
@@ -208,7 +208,7 @@ try {
   // Rules list the recorded rules; alerts list the recorded day and mark read in memory.
   const rules = await open();
   await rules.goto(`${base}demo/rules.html`, { waitUntil: 'networkidle' });
-  check((await rules.locator('#rule-rows > li').count()) === 8, 'rules page lists the 8 recorded rules');
+  check((await rules.locator('#rule-rows > li').count()) === 12, 'rules page lists the 12 recorded rules');
   const sentences = await rules.locator('.rule-sentence').allTextContents();
   check(sentences.every((t) => !/\s[.,]/.test(t)), 'no space opens before a comma or full stop in a rule sentence');
   await shot(rules, 'rules-1280');

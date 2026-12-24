@@ -5,7 +5,7 @@ and the campus grounds), 172 rooms and areas and about 1,300 devices, next to th
 
 - Data: `database/uiu-building.sql` (run after the schema, the seed and migration 024; safe to run twice, deletes nothing).
 - Day: `scenarios/uiu-building.csv`, scenario "UIU building": the pilot weekday plus who is in every other room, hour by hour.
-- The published savings (204.332 to 173.341 kWh, 30.991 kWh saved) use the pilot floor and the "UIU weekday" scenario.
+- The published savings (204.332 to 140.724 kWh, 63.608 kWh saved) use the pilot floor and the "UIU weekday" scenario.
   They do not change when the building is loaded: only devices with readings in that scenario are counted.
 
 ## Published by UIU

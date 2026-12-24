@@ -122,7 +122,7 @@ function renderSplit(run) {
   }));
   $('split-note').textContent = split.combined
     ? 'Combined effects: devices that more than one rule changed. Their saving is not split between the rules.'
-    : 'Each device saving belongs to the one rule that changed it.';
+    : 'Each device saving belongs to the rule that changed it.';
 
   // SCRUM-126: the chart shows only the rules that saved something, with short names, as the planner
   // does; with every rule on a 200 px chart the library skipped most labels. All rows stay in the table.
