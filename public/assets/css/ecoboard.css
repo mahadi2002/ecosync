@@ -5,10 +5,10 @@
    "cut wire". All transform/opacity, all off with the Pause button or reduced motion (app.css). */
 
 .ecoboard {
-  --g-always: var(--text); --g-ev: var(--primary); --g-cool: #3E74D6; --g-light: var(--text-3); --g-it: var(--save); --g-other: var(--surface-3);
+  --g-always: var(--text); --g-ev: var(--primary); --g-cool: #0E7490; --g-light: var(--text-3); --g-it: #3E74D6; /* green is kept for savings */ --g-other: var(--surface-3);
   min-height: 100vh;
 }
-[data-theme="dark"] .ecoboard { --g-cool: #7FA8F0; }
+[data-theme="dark"] .ecoboard { --g-cool: #67C7D6; --g-it: #7FA8F0; }
 .board { display: flex; flex-direction: column; gap: clamp(12px, 1.4vw, 24px); min-height: 100vh; margin: 0 auto; padding: clamp(14px, 1.8vw, 36px); max-width: 2400px; }
 
 /* Header: brand (back to the site), title and place, status, pause and theme */
@@ -81,7 +81,7 @@
 
 /* Air: AQI, category chip, the US EPA scale with a marker, particles, advice */
 .air-now { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.aqi-chip { margin: 0; padding: 5px 14px; border-radius: 999px; color: #000000; font-weight: 700; font-size: clamp(.9375rem, .95vw, 1.25rem); }
+.aqi-chip { margin: 0; padding: 5px 14px; border-radius: 999px; color: #000000; font-weight: 700; font-size: clamp(1.0625rem, 1.5vw, 2rem); }
 /* US EPA category colours; text colour chosen for at least 4.5:1 on each. */
 .c-good, .b-good { background: #00E400; } .c-moderate, .b-moderate { background: #FFFF00; } .c-sensitive, .b-sensitive { background: #FF7E00; }
 .c-unhealthy, .b-unhealthy { background: #FF0000; } .c-very-unhealthy, .b-very-unhealthy { background: #8F3F97; } .c-hazardous, .b-hazardous { background: #7E0023; }
