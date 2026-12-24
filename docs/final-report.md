@@ -194,14 +194,14 @@ All diagrams are in `docs/diagrams/`. The `.mmd` Mermaid sources sit next to the
 |---|---|---|
 | Use case | `docs/diagrams/use-case.mmd` | FR-01 to FR-29 with the five kinds of user of §2.1 |
 | Class | `docs/diagrams/class-diagram.mmd` | The main classes and their public methods, with the energy flow, account roles, problem reports, place plans and account recovery |
-| ER | `docs/diagrams/er-diagram.mmd` | All 30 tables of `database/schema.sql` (migrations 001 to 028) with their main columns |
+| ER | `docs/diagrams/er-diagram.mmd` | All 31 tables of `database/schema.sql` (migrations 001 to 033) with their main columns |
 | Device state | `docs/diagrams/device-state.mmd` | Which source may make each change, as `DeviceStateMachine::TRANSITIONS` allows it |
 
 The sources were updated on 23 December 2026 (SCRUM-149) and the pictures rendered from them. A script compared the class names, methods and parameters with `src/`, and the tables and columns with `database/schema.sql`. The class and ER pictures are large: open the files to read them.
 
 Tables and columns that the later migrations added (`database/schema.sql` has them all; an existing database gets them from the migration):
 
-**Table 7.** Database migrations 014 to 030
+**Table 7.** Database migrations 014 to 033
 
 | Migration | Ticket | Adds |
 |---|---|---|
@@ -221,6 +221,9 @@ Tables and columns that the later migrations added (`database/schema.sql` has th
 | `028_announcements_budget.sql` | Account panel | table `announcements`; `users.announcement_seen_id` and `users.monthly_budget_bdt`; audit action `RESET_LINK` |
 | `029_delete_account.sql` | Audit | `account_events.target_name` keeps the name of a deleted account; audit action `DELETE` |
 | `030_audit_fixes.sql` | Audit | audit actions for rejected sign-ups, announcements, and people who close or delete their own account |
+| `031_empty_room_ac_and_place_rules.sql` | Audit | rules 11 and 12 (the ACs of empty rooms); `sites.auto_rules`: the owner lets the rules run in a place |
+| `032_energy_hours.sql` | Audit | table `device_energy_hours`: the readings added up per device and hour, for the reports |
+| `033_state_log_sim_time.sql` | Audit | an index on `device_state_log`, so the check of every tick stays fast as the log grows |
 
 ![Use case](diagrams/use-case.png)
 

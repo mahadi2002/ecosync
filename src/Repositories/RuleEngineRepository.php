@@ -13,8 +13,8 @@ class RuleEngineRepository
      * SQL for an AC `d` in a room whose running safety-critical IT devices draw 500 W or more together (server racks,
      * not a camera or a switch): they need that AC, with or without people in the room.
      */
-    public const COOLS_EQUIPMENT_SQL = "(d.category = 'HVAC' AND COALESCE((SELECT SUM(e.rated_watt) FROM devices e
-        WHERE e.zone_id = d.zone_id AND e.category = 'IT_LOAD' AND e.safety_critical = 1 AND e.state = 'ON'), 0) >= 500)";
+    public const COOLS_EQUIPMENT_SQL = "(d.category = 'HVAC' AND d.zone_id IN (SELECT e.zone_id FROM devices e
+        WHERE e.category = 'IT_LOAD' AND e.safety_critical = 1 AND e.state = 'ON' GROUP BY e.zone_id HAVING SUM(e.rated_watt) >= 500))";
 
     /** The rooms whose devices the rules act on: a condition on zones z. */
     private readonly string $places;
