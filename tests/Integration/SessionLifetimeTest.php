@@ -24,15 +24,34 @@ final class SessionLifetimeTest extends HttpApiTestCase
         self::assertFileExists($file);
         self::assertStringNotContainsString('/public/', str_replace('\\', '/', $file));
 
-        touch($file, time() - 6 * 3600);
-        self::assertSame('43200', $this->idleLimitAfterCleanUp($folder));
-        self::assertFileExists($file, 'a clean-up keeps a session that was idle for 6 hours');
+        touch($file, time() - 6 * 86400);
+        self::assertSame('604800', $this->idleLimitAfterCleanUp($folder));
+        self::assertFileExists($file, 'a clean-up keeps a session that was idle for 6 days');
         [$status] = $this->call('GET', 'api/zones.php');
         self::assertSame(200, $status);
 
-        touch($file, time() - 13 * 3600);
+        touch($file, time() - 8 * 86400);
         $this->idleLimitAfterCleanUp($folder);
-        self::assertFileDoesNotExist($file, 'a session idle for 13 hours is removed');
+        self::assertFileDoesNotExist($file, 'a session idle for 8 days is removed');
+    }
+
+    /** The cookie outlives the browser window, and the server decides when the sign-in ends: later for a User than for a manager. */
+    public function testASignInSurvivesClosingTheBrowserButNotForEver(): void
+    {
+        foreach (['USER' => [6 * 86400, 8 * 86400, 31 * 86400], 'ADMIN' => [23 * 3600, 25 * 3600, 8 * 86400]] as $role => [$short, $long, $total]) {
+            $this->pdo()->exec("UPDATE users SET role = '$role' WHERE email = '" . self::EMAIL . "'");
+            foreach ([['seen', $short, true], ['seen', $long, false], ['since', $total, false]] as [$key, $age, $in]) {
+                $this->cookie = '';
+                [, $headers] = $this->call('POST', 'api/auth/login.php', ['email' => self::EMAIL, 'password' => 'Long#Pass123'], $this->csrf());
+                self::assertMatchesRegularExpression('/Set-Cookie: ecosync_session=[^;]+;[^\r\n]*Max-Age=2592000[^\r\n]*HttpOnly/i', $headers);
+                $file = dirname(__DIR__, 2) . '/var/sessions/sess_' . substr($this->cookie, strlen('ecosync_session='));
+                $data = (string) file_get_contents($file);
+                $aged = preg_replace_callback("/(?<=$key\\|i:)\\d+/", static fn (array $m): string => (string) ((int) $m[0] - $age), $data);
+                self::assertNotSame($data, $aged);
+                file_put_contents($file, $aged);
+                self::assertSame($in ? 200 : 401, $this->call('GET', 'api/account.php')[0], "$role, $key, $age seconds");
+            }
+        }
     }
 
     /** Runs PHP's session clean-up with the app's settings in a process of its own. */
