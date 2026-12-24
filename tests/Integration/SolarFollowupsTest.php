@@ -5,6 +5,7 @@ namespace Tests\Integration;
 
 use App\Energy\FlowDays;
 use App\Exceptions\ValidationException;
+use App\Energy\Prices;
 use App\Repositories\DashboardRepository;
 use App\Repositories\SensorRepository;
 use App\Repositories\SettingsRepository;
@@ -37,7 +38,6 @@ final class SolarFollowupsTest extends DatabaseTestCase
         $pdo->exec('UPDATE devices SET sensor_seen_at = NULL');
         $pdo->exec('UPDATE sites SET solar_kw = 2.00, battery_kwh = NULL WHERE id = 1');
         $pdo->exec("UPDATE settings SET setting_value = '0.55' WHERE setting_key = 'carbon_factor_kg_per_kwh'");
-        $pdo->exec("UPDATE settings SET setting_value = '8' WHERE setting_key = 'tariff_bdt_per_kwh'");
         $pdo->exec("UPDATE sim_state SET sim_time = '2026-12-23 09:00:00', scenario_id = (SELECT id FROM scenarios WHERE csv_path = 'uiu-weekday.csv') WHERE id = 1");
     }
 
@@ -45,7 +45,7 @@ final class SolarFollowupsTest extends DatabaseTestCase
     {
         $pdo = $this->pdo();
         return new MonthlyReportService(
-            new WeeklyReportService(new WeeklyReportRepository($pdo), new SettingsRepository($pdo), new SimulationRepository($pdo)),
+            new WeeklyReportService(new WeeklyReportRepository($pdo), new SettingsRepository($pdo), new SimulationRepository($pdo), Prices::create($pdo)),
             new SimulationRepository($pdo),
             new SolarReportService(new SolarRepository($pdo), FlowDays::create($pdo)),
         );
@@ -105,8 +105,7 @@ final class SolarFollowupsTest extends DatabaseTestCase
 
         $year = (new YearlyReportService($this->monthly(), new SimulationRepository($this->pdo())))->report('2026');
         self::assertEqualsWithDelta(0.2, $year['solar']['totals']['solar_kwh'], 1e-9);
-        self::assertSame(8.0, $year['tariff_bdt_per_kwh'], 'every month uses 8 BDT');
-        self::assertFalse($year['tariff_varies']);
+        self::assertSame('', $year['price_note'], 'no energy used, no price to tell');
         self::assertSame(0.55, $year['carbon_factor_kg_per_kwh']);
         self::assertFalse($year['carbon_factor_varies']);
     }

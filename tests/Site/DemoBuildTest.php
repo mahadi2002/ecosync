@@ -151,7 +151,9 @@ final class DemoBuildTest extends TestCase
         $this->assertSame(\App\Services\SetupService::PLACE_TYPES, $data['options']['place_types']);
         $this->assertSame(\App\Services\ZoneService::ALLOWED_TYPES, $data['options']['room_types']);
         $this->assertSame((new \App\Devices\ApplianceCatalogue())->toArray(), $data['catalogue']);
-        $this->assertSame(8.0, (float) $data['tariff_bdt_per_kwh']);
+        $this->assertSame(\App\Services\SetupService::PLACE_TYPES, array_values(array_intersect(\App\Services\SetupService::PLACE_TYPES, array_keys($data['tariffs']))));
+        $this->assertEquals(['code' => 'LT-A', 'flat' => 8, 'off_peak' => 8, 'peak' => 8], $data['tariffs']['HOME']);
+        $this->assertSame(['start' => '17:00', 'end' => '23:00'], $data['peak']);
         $this->assertSame(0.55, (float) $data['carbon_factor_kg_per_kwh']);
     }
 

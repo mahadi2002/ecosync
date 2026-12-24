@@ -67,7 +67,7 @@ classDiagram
       +automationAvailable() bool
       +run() array
       +history(limit) array
-      +compare(baselineKwh, automatedKwh, carbonFactor, tariff, co2SavedKg)$ array
+      +compare(baselineKwh, automatedKwh, carbonFactor, bdtSaved, co2SavedKg)$ array
     }
   }
 
@@ -221,7 +221,7 @@ classDiagram
     class EnergyFlow {
       +minute(solarW, loadW, socWh, capacityWh, peak, exports, topUpW)$ array
       +totals(minutes)$ array
-      +money(totals, tariff, peakTariff, exportRate)$ array
+      +money(totals, prices, siteId)$ array
       +isPeak(time, start, end)$ bool
     }
     class EnergyRecorder {

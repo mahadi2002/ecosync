@@ -73,7 +73,7 @@ final class EcoBoardService
      *
      * @return array{generated_at: string, active_load_kw: float, devices_on: int, devices_total: int,
      *               zones_occupied: int, zones_total: int, carbon_intensity_g_per_kwh: int|null,
-     *               saved_kwh: float|null, saved_co2_kg: float|null, saved_bdt: float|null,
+     *               saved_kwh: float|null, saved_co2_kg: float|null, saved_bdt: float|null, saved_price_note: string|null,
      *               leaderboard: list<array{rank: int, zone: string, kwh_per_occupied_hour: float}>,
      *               mode: string, building_time: string, load_now: list<array{key: string, label: string, kw: float}>,
      *               load_today: list<array{t: string, kw: float}>, saved_at: string|null, indoor_pm2_5: float|null,
@@ -101,6 +101,7 @@ final class EcoBoardService
             'saved_kwh' => $saved['saved_kwh'] ?? null,
             'saved_co2_kg' => $saved === null ? null : round($saved['co2_saved_kg'], 2),
             'saved_bdt' => $saved['bdt_saved'] ?? null,
+            'saved_price_note' => $run === null ? null : ($run['price_note'] ?? SavingsCalculator::OLD_PRICE),
             'held_back_kwh' => $saved['held_back']['kwh'] ?? null,
             'leaderboard' => $leaderboard,
             // live: the building's clock is the real clock; simulation: a replayed pilot day

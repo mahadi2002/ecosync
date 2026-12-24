@@ -74,18 +74,18 @@ restart a charger into the peak. Safety-critical devices and manual overrides ke
 | Setting | Default | Where |
 |---|---|---|
 | Peak hours | 17:00 to 23:00 | `settings.peak_start`, `peak_end` |
-| Peak price | BDT 12/kWh | `settings.peak_tariff_bdt_per_kwh` |
-| Normal price | BDT 8/kWh | `settings.tariff_bdt_per_kwh` (existing) |
+| Off-peak and peak price | by place type: campus BDT 11.32 and 15.72, office 13.82 and 18.43, home 8.00 all day | table `tariffs` (migration 038) |
 | Export rate | BDT 6/kWh | `settings.export_rate_bdt_per_kwh` |
 | Exports to grid | yes | `sites.exports_to_grid` |
 | Peak grid limit | none (pilot: 6 kW) | `sites.peak_grid_limit_kw` |
 | Pilot floor | 30 kW solar, 15 kWh battery | `sites` row 1 (seed and migration 019) |
 
-The prices and the peak window are **assumptions to be set from the place's own bill and agreement**.
+The prices and the peak window are those of the BERC retail tariff order 2026/22 (June 2026) for the usual class of each
+place type; until migration 038 they were assumptions, BDT 8 and 12 for every place. **Check them against the place's own
+bill**: the class depends on its meter and connected load.
 Bangladesh's Net Metering Guideline (SREDA, July 2018, amended 2019) lets a consumer export rooftop
 solar and be credited, but the sources found disagree on how exports are valued (retail credit or a
 lower rate) and on later amendments, so no rate is claimed as official; the export rate is a setting.
-Reported time-of-use rates (peak around BDT 12 to 14) vary by date and consumer class.
 
 ### What visitors and users see
 
@@ -99,7 +99,7 @@ Reported time-of-use rates (peak around BDT 12 to 14) vary by date and consumer 
 ## Limits, stated plainly
 
 - **The top-up saves money, not energy.** The battery loses 5% of what it takes in, so a bought kWh is worth it only
-  because the peak price is higher (BDT 12 against 8 in the default settings). It counts as grid power, never as
+  because the peak price is higher. A home pays one price all day, so its battery never tops up from the grid. It counts as grid power, never as
   solar: "covered without the grid" leaves it out. The monthly report's battery stores solar only.
 - **The savings comparison (43.21 kWh on the weekday) does not include CR-003.** Its replays run
   without the energy view, so the two new rules never act there and the device-energy comparison is

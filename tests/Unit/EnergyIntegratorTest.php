@@ -21,12 +21,14 @@ final class EnergyIntegratorTest extends TestCase
             ['device_id' => 7, 'second' => 13 * $hour, 'state' => 'ON', 'rule_id' => 12], // still at 26 C
             ['device_id' => 7, 'second' => 15 * $hour, 'state' => 'ON', 'category' => 'HVAC', 'setpoint_c' => 24.0, 'rule_id' => 7],
         ];
-        $saved = EnergyIntegrator::savedByRule($readings, $changes, [12 * $hour => 0.7], 0.5);
-        self::assertEqualsWithDelta(['kwh' => 4.0, 'kg' => 3 * 0.5 + 0.7], $saved[7][11], 1e-9);
-        self::assertEqualsWithDelta(['kwh' => 0.48, 'kg' => 0.24 * 0.5 + 0.24 * 0.7], $saved[7][2], 1e-9);
+        $saved = EnergyIntegrator::savedByRule($readings, $changes, [12 * $hour => 0.7], 0.5, [7 => [0 => 10.0, 12 * $hour => 15.0]]);
+        self::assertEqualsWithDelta(['kwh' => 4.0, 'kg' => 3 * 0.5 + 0.7, 'bdt' => 3 * 10.0 + 15.0], $saved[7][11], 1e-9);
+        self::assertEqualsWithDelta(['kwh' => 0.48, 'kg' => 0.24 * 0.5 + 0.24 * 0.7, 'bdt' => 0.24 * 10.0 + 0.24 * 15.0], $saved[7][2], 1e-9);
         self::assertSame([11, 2], array_keys($saved[7]), 'a rule that gives back saves nothing itself');
         $kwh = EnergyIntegrator::kwhByDevice($readings, $changes)[7];
         self::assertEqualsWithDelta(24.0 - 4.48, $kwh, 1e-9, 'the parts add up to the saving');
+        $bdt = EnergyIntegrator::bdtByDevice($readings, $changes, [], [7 => [0 => 10.0, 12 * $hour => 15.0]])[7];
+        self::assertEqualsWithDelta(12 * 10.0 + 12 * 15.0 - $saved[7][11]['bdt'] - $saved[7][2]['bdt'], $bdt, 1e-9, 'and so does the money');
     }
 
     private const H = 3600;

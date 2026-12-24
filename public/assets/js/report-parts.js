@@ -38,7 +38,7 @@ function renderNet(report, period) {
     + (net.bdt < 0 ? '. A minus means the grid owes you' : '');
   if (missing > 0) {
     $('net-note').textContent = `${missing} ${missing === 1 ? 'day has' : 'days have'} no energy flow data, so ${missing === 1 ? 'it counts' : 'they count'} `
-      + `in the net bill at the normal price, before solar: ${dateList(net.days_missing)}.`;
+      + `in the net bill with all their energy, before solar: ${dateList(net.days_missing)}.`;
     $('net-note').hidden = false;
   }
 }

@@ -5,13 +5,10 @@ namespace App\Services;
 
 use App\AppMode;
 use App\Energy\EnergyFlow;
-use App\Energy\EnergyRecorder;
-use App\Energy\FlowDays;
+use App\Energy\Prices;
 use App\Models\User;
 use App\Repositories\EnergyFlowRepository;
-use App\Repositories\SettingsRepository;
 use App\Repositories\SimulationRepository;
-use App\Simulation\SimulationEngineFactory;
 use PDO;
 
 /**
@@ -25,8 +22,7 @@ final class EnergyFlowService
     public function __construct(
         private readonly EnergyFlowRepository $flows,
         private readonly SimulationRepository $simulation,
-        private readonly SettingsRepository $settings,
-        private readonly EnergyRecorder $recorder,
+        private readonly Prices $prices,
     ) {
     }
 
@@ -35,8 +31,7 @@ final class EnergyFlowService
         return new self(
             new EnergyFlowRepository($pdo),
             new SimulationRepository($pdo),
-            new SettingsRepository($pdo),
-            SimulationEngineFactory::energy($pdo),
+            Prices::create($pdo),
         );
     }
 
@@ -52,13 +47,14 @@ final class EnergyFlowService
         $day = substr($now, 0, 10);
         // A live server's clock is the real time, so it always runs.
         $running = AppMode::isLive() || ($state['running'] ?? false);
-        [$peakStart, $peakEnd] = $this->recorder->peakWindow();
-        $prices = FlowDays::pricesFrom($this->settings->all());
+        [$peakStart, $peakEnd] = $this->prices->window();
+        $topUp = false;
         $sites = [];
         foreach ($this->flows->sites() as $site) {
             if ($scope !== null ? !$scope->includes($site['id']) : !SiteService::canManage($viewer, $site['created_by'])) {
                 continue;
             }
+            $topUp = $topUp || ($site['battery_kwh'] > 0 && $this->prices->peakCostsMore($site['id']));
             $minutes = $this->flows->minutes($site['id'], "$day 00:00:00", $now);
             $totals = EnergyFlow::totals($minutes);
             $last = $minutes === [] ? null : $minutes[array_key_last($minutes)];
@@ -74,18 +70,19 @@ final class EnergyFlowService
                 'peak_limit_kw' => $site['peak_limit_kw'],
                 'now' => $last === null ? null : self::now($last, $site['battery_kwh']),
                 'totals' => $totals,
-                'money' => EnergyFlow::money($totals, $prices['tariff'], $prices['peak_tariff'], $prices['export_rate']),
+                'money' => EnergyFlow::money($totals, $this->prices, $site['id']),
+                'price_note' => $this->prices->note([$site['id']]),
                 'hours' => self::hours($minutes),
             ];
         }
         return [
             'sim_time' => $now,
             'running' => $running,
-            // When a battery the sun has not filled tops up from the grid; null where peak power costs no more.
-            'top_up_from' => $this->recorder->peakCostsMore()
+            // When a battery the sun has not filled tops up from the grid; null where no battery pays a dearer peak.
+            'top_up_from' => $topUp
                 ? gmdate('H:i', (EnergyFlow::minutesUntil('00:00', $peakStart) * 60 + 86400 - EnergyFlow::TOP_UP_HOURS * 3600) % 86400) : null,
             'peak' => ['start' => $peakStart, 'end' => $peakEnd, 'now' => EnergyFlow::isPeak(substr($now, 11, 5), $peakStart, $peakEnd)],
-            'prices' => $prices,
+            'prices' => ['export_rate' => $this->prices->exportRate()],
             'battery' => ['reserve_share' => EnergyFlow::RESERVE_SHARE, 'c_rate' => EnergyFlow::C_RATE, 'efficiency' => EnergyFlow::CHARGE_EFFICIENCY],
             'sites' => $sites,
         ];
@@ -108,7 +105,7 @@ final class EnergyFlowService
             $site['battery_kwh'] * 1000,
             (bool) $last['peak'],
             $site['exports'],
-            $this->recorder->peakCostsMore() ? EnergyFlow::topUpW((float) $last['soc_wh'], $site['battery_kwh'] * 1000,
+            $this->prices->peakCostsMore($site['id']) ? EnergyFlow::topUpW((float) $last['soc_wh'], $site['battery_kwh'] * 1000,
                 EnergyFlow::minutesUntil(substr((string) $last['minute_at'], 11, 5), $peakStart)) : 0.0,
         );
         return ['minute_at' => $last['minute_at'], 'peak' => $last['peak'], 'soc_wh' => $last['soc_wh']] + $flow;

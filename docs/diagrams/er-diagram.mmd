@@ -188,6 +188,7 @@ erDiagram
     float automated_kwh
     float co2_saved_kg
     float bdt_saved
+    string price_note
   }
   external_cache {
     string source PK
@@ -198,6 +199,15 @@ erDiagram
   settings {
     string setting_key PK
     string setting_value
+  }
+  tariffs {
+    string place_type PK
+    string class_code
+    decimal flat_bdt
+    decimal off_peak_bdt
+    decimal peak_bdt
+    date effective_from
+    string source
   }
   login_attempts {
     int id PK

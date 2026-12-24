@@ -56,7 +56,7 @@ final class ReadingsGrowthTest extends DatabaseTestCase
     {
         $pdo = $this->pdo();
         $flows = FlowDays::create($pdo);
-        $weekly = new WeeklyReportService(new WeeklyReportRepository($pdo), new SettingsRepository($pdo), new SimulationRepository($pdo), $flows, live: true);
+        $weekly = new WeeklyReportService(new WeeklyReportRepository($pdo), new SettingsRepository($pdo), new SimulationRepository($pdo), \App\Energy\Prices::create($pdo), $flows, live: true);
         $monthly = new MonthlyReportService($weekly, new SimulationRepository($pdo), new SolarReportService(new SolarRepository($pdo), $flows));
         $yearly = new YearlyReportService($monthly, new SimulationRepository($pdo));
         $all = [];
