@@ -99,6 +99,12 @@ final class Session
         return $_SESSION['user_id'] ?? null;
     }
 
+    /** This browser, for a QR check-in without an account (SEC-02). Only the digest leaves the session. */
+    public static function visitor(): string
+    {
+        return hash('sha256', $_SESSION['visitor'] ??= bin2hex(random_bytes(16)));
+    }
+
     public static function csrfToken(): string
     {
         return $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));

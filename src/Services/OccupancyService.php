@@ -3,9 +3,11 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\ForbiddenException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\TooManyRequestsException;
 use App\Exceptions\ValidationException;
+use App\Models\User;
 use App\Repositories\OccupancyRepository;
 use Closure;
 use DateTimeImmutable;
@@ -14,10 +16,16 @@ use DateTimeImmutable;
  * QR check-in (FR-13, SCRUM-32). A room's QR code opens checkin.html?token=...
  * on a phone, with no login: the 32-character token is the secret. A wrong token
  * and an unknown token get the same answer, so the page gives nothing away.
+ * Anybody with the code may say that they use the room. Only who may switch its devices can mark it empty; everybody
+ * else ends their own check-in, from the same browser (SEC-02): a photographed code never puts somebody in the dark.
  */
 final class OccupancyService
 {
     public const BAD_TOKEN = 'This QR code is not valid. Scan the code on the room door again.';
+
+    public const ANY = 'ANY';
+    public const OWN = 'OWN';
+    public const NOT_YOURS = 'You can only end your own check-in, from the phone or browser that made it. The owner of this place can mark the room empty.';
 
     /** More than people at a door need; a script with a photographed code is stopped. */
     public const MAX_CHECK_INS_PER_MINUTE = 10;
@@ -31,8 +39,12 @@ final class OccupancyService
         $this->clock = $clock ?? static fn (): DateTimeImmutable => new DateTimeImmutable();
     }
 
-    /** @return array{zone: array{name: string, floor: string, floor_name: ?string, occupied: bool}} */
-    public function lookup(mixed $token): array
+    /**
+     * @param string $visitor this browser (Session::visitor)
+     * @return array{zone: array{name: string, floor: string, floor_name: ?string, occupied: bool}, leave: ?string}
+     *         leave: ANY for who may mark the room empty, OWN for a browser with its own check-in, else null
+     */
+    public function lookup(mixed $token, string $visitor = '', ?User $viewer = null): array
     {
         $zone = $this->zone($token);
         // Same answer as the dashboard and the rules: the log at the simulated time.
@@ -40,16 +52,18 @@ final class OccupancyService
         if ($simTime !== null) {
             $zone['occupied'] = $this->repo->occupiedAt($zone['id'], $simTime) ?? false;
         }
-        return ['zone' => self::publicZone($zone)];
+        return ['zone' => self::publicZone($zone), 'leave' => $this->mayLeave($zone, $visitor, $viewer)];
     }
 
     /**
-     * Marks the room in use (occupied true) or empty (false). The log row carries the
-     * simulated time, so the simulation and the rules see the check-in.
+     * Marks the room in use (occupied true) or empty (false), see the class. The log row carries the
+     * simulated time, so the simulation and the rules see the check-in. The room stays in use after a visitor left
+     * while somebody else, its sensor or the scenario says so.
      *
-     * @return array{zone: array{name: string, floor: string, floor_name: ?string, occupied: bool}, sim_time: string}
+     * @return array{zone: array{name: string, floor: string, floor_name: ?string, occupied: bool}, leave: ?string, sim_time: string}
+     * @throws ForbiddenException 403 for "empty" without an own check-in
      */
-    public function checkIn(mixed $token, mixed $occupied): array
+    public function checkIn(mixed $token, mixed $occupied, string $visitor = '', ?User $viewer = null): array
     {
         if (!is_bool($occupied)) {
             throw new ValidationException('occupied must be true or false');
@@ -58,12 +72,32 @@ final class OccupancyService
         if ($this->repo->recentCheckIns($zone['id']) >= self::MAX_CHECK_INS_PER_MINUTE) {
             throw new TooManyRequestsException('This room was changed many times just now. Try again in a minute', 60);
         }
-        $simTime = $this->repo->checkIn($zone['id'], $occupied, ($this->clock)()->format('Y-m-d H:i:s'));
+        $now = ($this->clock)()->format('Y-m-d H:i:s');
+        $may = $this->mayLeave($zone, $visitor, $viewer);
+        if (!$occupied && $may === null) {
+            throw new ForbiddenException(self::NOT_YOURS);
+        }
+        if (!$occupied && $may === self::OWN) {
+            ['at' => $simTime, 'occupied' => $occupied] = $this->repo->leave($zone['id'], $visitor, $now);
+            $may = null;
+        } else {
+            $simTime = $this->repo->checkIn($zone['id'], $occupied, $now, $visitor === '' ? null : $visitor);
+            $may ??= $visitor === '' ? null : self::OWN;
+        }
         $zone['occupied'] = $occupied;
-        return ['zone' => self::publicZone($zone), 'sim_time' => $simTime];
+        return ['zone' => self::publicZone($zone), 'leave' => $may, 'sim_time' => $simTime];
     }
 
-    /** @return array{id: int, name: string, floor: string, floor_name: ?string, occupied: bool} */
+    /** @param array{id: int, owner_id: ?int, is_default: bool} $zone */
+    private function mayLeave(array $zone, string $visitor, ?User $viewer): ?string
+    {
+        if ($viewer !== null && SiteService::canSwitch($viewer, $zone['owner_id'], $zone['is_default'])) {
+            return self::ANY;
+        }
+        return $visitor !== '' && $this->repo->hasCheckIn($zone['id'], $visitor) ? self::OWN : null;
+    }
+
+    /** @return array{id: int, name: string, floor: string, floor_name: ?string, occupied: bool, owner_id: ?int, is_default: bool} */
     private function zone(mixed $token): array
     {
         if (!is_string($token) || preg_match('/^[A-Za-z0-9]{32}$/', $token) !== 1) {
