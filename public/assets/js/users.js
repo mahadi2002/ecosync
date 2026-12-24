@@ -242,7 +242,7 @@ function deactivateButton(user) {
   button.type = 'button';
   button.setAttribute('aria-label', `Deactivate ${user.full_name}`);
   button.addEventListener('click', () => confirmThen(
-    `Deactivate ${user.full_name} (${user.email})? They are signed out at once and cannot sign in until you reactivate the account. Nothing is deleted.${user.operator ? ' This account runs the UIU building and its clock: they stop until you reactivate it.' : ''}`,
+    `Deactivate ${user.full_name} (${user.email})? They are signed out at once and cannot sign in until you reactivate the account. Nothing is deleted.`,
     () => act(button, patchUser(user, 'deactivate'), `${user.full_name} was deactivated.`),
     null,
     true,
@@ -285,6 +285,7 @@ async function showDetails(user) {
 }
 
 const statusButton = (user) => {
+  if (user.operator && user.status === 'ACTIVE') return el('span', 'no-action'); // it runs the building and its clock; the server refuses it too
   const { action, label, done } = ACTIONS[user.status];
   return action === 'deactivate' ? deactivateButton(user)
     : actionButton(label, '', `${label} ${user.full_name}`, patchUser(user, action), `${user.full_name} was ${done}.`);
