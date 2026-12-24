@@ -172,10 +172,12 @@ textarea { display: block; min-height: 7.5rem; resize: vertical; }
 /* signup.html before its script runs: its own form, not the sign-in one. */
 [data-mode="signup"] #panel-signin { visibility: hidden; }
 [data-mode="signup"] #panel-signup[hidden] { visibility: visible; }
+.auth-code { grid-area: 1 / 1; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.auth-code[hidden] { display: none; }
 .auth-panels form { display: flex; flex: 1; flex-direction: column; }
 .auth-panels form button[type="submit"] { margin-top: calc(var(--g) * 1.5); }
 #panel-signin { justify-content: center; } /* the shorter form sits in the middle of the card */
-#panel-signin form { flex: none; }
+#panel-signin form, .auth-code form { flex: none; }
 .auth-panels label { margin: var(--g) 0 4px; }
 .auth-panels .switch { margin: var(--g) 0 0; font-size: .875rem; text-align: center; }
 /* A message floats over the page instead of making the card taller. */
@@ -1427,6 +1429,10 @@ button.kpi:hover { border-color: var(--border-strong); background: var(--surface
 .account-side h3 { margin: 20px 0 0; }
 #notify .check { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; }
 #notify .check input { flex: none; width: 22px; height: 22px; min-height: 0; margin: 0; }
+.code-setup { display: grid; grid-template-columns: 168px minmax(0, 1fr); align-items: center; gap: 20px; margin: 14px 0; }
+.code-setup .qr { border-radius: 8px; }
+.code-setup .mono, .recovery-codes { font-size: 1rem; font-weight: 600; letter-spacing: .02em; overflow-wrap: anywhere; user-select: all; }
+.recovery-codes { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 4px 16px; margin: 12px 0 0; padding: 14px 16px; border-radius: 14px; background: var(--surface-2); list-style: none; }
 .check-list li { position: relative; padding: 4px 0 4px 26px; font-size: .9375rem; }
 .check-list li::before { content: ""; position: absolute; top: 9px; left: 3px; width: 12px; height: 12px; border: 2px solid var(--mid); border-radius: 50%; }
 .check-list li.ok::before { top: 8px; left: 5px; width: 6px; height: 11px; border-width: 0 3px 3px 0; border-color: var(--save); border-radius: 0; transform: rotate(45deg); }
@@ -1447,6 +1453,8 @@ button.kpi:hover { border-color: var(--border-strong); background: var(--surface
   .me-card .me-text p { flex: 1 0 100%; margin: 0; }
   .me-card .me-avatar { width: 44px; height: 44px; font-size: 1.125rem; }
   .form-pair { grid-template-columns: minmax(0, 1fr); }
+  .code-setup { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+  .code-setup .qr { width: 200px; }
 }
 
 /* ---------- Second audit, 24 December 2026: one leading figure, pictures, and one left edge ---------- */

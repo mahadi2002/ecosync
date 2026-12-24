@@ -13,6 +13,7 @@ final class LoginThrottle
     private const MAX_PER_EMAIL = 5;
     /** Higher, because a whole lab can share one campus IP. */
     private const MAX_PER_IP = 30;
+    private const MAX_CODES = 10;
 
     public function __construct(private readonly LoginAttemptRepository $attempts)
     {
@@ -35,13 +36,34 @@ final class LoginThrottle
         );
         if ($perEmail['count'] > self::MAX_PER_EMAIL || $perIp['count'] > self::MAX_PER_IP) {
             $this->attempts->remove($id); // a refused try must not make the wait longer
-            $wait = max(1, $wait);
-            $minutes = (int) ceil($wait / 60);
-            throw new TooManyRequestsException(
-                "Too many login attempts. Try again in $minutes " . ($minutes === 1 ? 'minute' : 'minutes'),
-                $wait
-            );
+            $this->refuse('Too many login attempts', $wait);
         }
+    }
+
+    /**
+     * Call before checking a sign-in code (SEC-12). Counted for the account from every address: whoever gets here has the
+     * password, and a million codes must not be tried from a thousand addresses.
+     */
+    public function attemptCode(int $userId, string $ip): void
+    {
+        $hash = self::hash("code:$userId");
+        $id = $this->attempts->add($hash, $ip);
+        $recent = $this->attempts->recentAnywhere($hash, self::WINDOW_MINUTES);
+        if ($recent['count'] > self::MAX_CODES) {
+            $this->attempts->remove($id);
+            $this->refuse('Too many codes tried', $recent['wait']);
+        }
+    }
+
+    public function clearCode(int $userId, string $ip): void
+    {
+        $this->clear("code:$userId", $ip);
+    }
+
+    private function refuse(string $why, int $wait): never
+    {
+        $minutes = (int) ceil(max(1, $wait) / 60);
+        throw new TooManyRequestsException("$why. Try again in $minutes " . ($minutes === 1 ? 'minute' : 'minutes'), max(1, $wait));
     }
 
     /** Call after a successful login. */

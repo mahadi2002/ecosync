@@ -16,6 +16,7 @@ final class Session
      */
     private const USER_LIMITS = [604800, 2592000];
     private const MANAGER_LIMITS = [86400, 604800];
+    private const CODE_SECONDS = 600;
 
     public static function start(): void
     {
@@ -57,6 +58,33 @@ final class Session
         session_regenerate_id(true);
         $_SESSION = ['user_id' => $user->id, 'password_stamp' => self::passwordStamp($user->passwordHash), 'since' => time(), 'seen' => time(),
             'manager' => $user->isAccountManager(), 'version' => $user->sessionVersion];
+    }
+
+    /** The password was right and the account has a sign-in code: nobody is signed in until the code comes, within 10 minutes. */
+    public static function awaitCode(User $user): void
+    {
+        self::start();
+        session_regenerate_id(true);
+        $_SESSION = ['csrf_token' => self::csrfToken(), 'code_for' => $user->id, 'code_until' => time() + self::CODE_SECONDS,
+            'password_stamp' => self::passwordStamp($user->passwordHash), 'version' => $user->sessionVersion];
+    }
+
+    /** The account whose code this session waits for, or null. */
+    public static function codeFor(): ?int
+    {
+        return ($_SESSION['code_until'] ?? 0) >= time() ? $_SESSION['code_for'] ?? null : null;
+    }
+
+    /** Keeps the new authenticator key until a code shows that the app has it. $key null: forgets it. */
+    public static function keepCodeKey(?string $key): void
+    {
+        $_SESSION['code_key'] = $key === null ? null : [$key, time() + self::CODE_SECONDS];
+    }
+
+    public static function codeKey(): ?string
+    {
+        [$key, $until] = $_SESSION['code_key'] ?? [null, 0];
+        return $until >= time() ? $key : null;
     }
 
     /** False for a session from before the account was switched off (AUS-02). One from before this check counts as version 0. */

@@ -138,6 +138,13 @@ final class AccountService
         }
     }
 
+    public function tellCodeOff(User $user, string $why): void
+    {
+        $this->mailer->send($user->email, 'Your EcoSync sign-in code was turned off', self::greeting($user)
+            . "Signing in to your EcoSync account no longer asks for a code of your authenticator app. $why\n"
+            . "If this was not you, tell the EcoSync team at once.\n\nEcoSync\n");
+    }
+
     /** Somebody signed up with an address that has an account (SEC-11). The page does not say so; its owner reads it here. */
     public function tellSignupAgain(string $email): void
     {
@@ -354,7 +361,7 @@ final class AccountService
         return [$user, $row['email']];
     }
 
-    private function checkPassword(User $user, mixed $password): void
+    public function checkPassword(User $user, mixed $password): void
     {
         if (!is_string($password) || str_contains($password, "\0") || !password_verify($password, $user->passwordHash)) {
             throw new ForbiddenException('Your current password is not right');

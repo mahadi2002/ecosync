@@ -189,7 +189,9 @@ final class AuthService
         if (password_needs_rehash($user->passwordHash, PASSWORD_DEFAULT, self::HASH_OPTIONS)) {
             $this->users->updatePassword($user->email, self::hashPassword($password));
         }
-        $this->users->recordLogin($user->id);
+        if (!$user->codeOn) { // otherwise login.php does it, after the code
+            $this->users->recordLogin($user->id);
+        }
         // The session is stamped with the hash (Session::logIn), so it must get the new one, not the old.
         return $this->users->findByEmail($user->email) ?? $user;
     }
@@ -209,7 +211,7 @@ final class AuthService
             if ($viewer->isSuperAdmin() || $user->role === User::USER) {
                 $rows[] = $user->toArray() + ($counts[$user->id] ?? ['spaces' => 0, 'rooms' => 0])
                     + ['deletable' => $viewer->isSuperAdmin() && !$user->isSuperAdmin() && $user->id !== $operator,
-                        'operator' => $user->id === $operator];
+                        'operator' => $user->id === $operator, 'code_on' => $viewer->isSuperAdmin() && $user->codeOn];
             }
         }
         return $rows;

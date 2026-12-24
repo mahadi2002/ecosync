@@ -111,7 +111,8 @@ one link, **Home**; everything else is in the panel's tabs, each showing only it
     offered for an account without a real email address.
   - **Delete** (Super Admin only) removes the account for good, with its places, rooms, devices and history. Type the
     account's email to confirm. The Super Admin and the UIU account cannot be deleted.
-  - **Details** shows the email, user name, dates, how many places and rooms the account has, and what was done to it.
+  - **Details** shows the email, user name, dates, how many places and rooms the account has, and what was done to it. The
+    Super Admin also turns off an Admin's sign-in code there.
     Nothing from inside a place is shown.
 - **Messages.** Choose who it is for (**Everyone**, **Only users** or **Only admins**), write up to 300 characters and
   choose how many days to show it. Those people see it in the bell. An Admin removes their own; the Super Admin removes
@@ -178,6 +179,15 @@ which account you are in. It works for every role.
   the same name.
 - **User name.** 3 to 30 letters, numbers, dots, hyphens or underscores.
 - **Password.** Needs the current one, and signs out your other devices.
+- **Sign-in code** (Super Admin and Admins). Off until you turn it on. Type your password, scan the QR code with an
+  authenticator app (or type the key), and type the six digits the app shows. From then on, signing in asks for a code
+  after the password, and every other device is signed out.
+  - Save the ten **recovery codes** it shows. Each one signs you in once when you do not have your phone.
+  - Turning it off needs your password and a code.
+  - An Admin who lost both asks the Super Admin: **Details**, then **Turn off sign-in code**. For the Super Admin's own
+    account, run this in the database: `UPDATE users SET totp_secret = NULL WHERE role = 'SUPER_ADMIN';`
+  - The keys are stored encrypted. The app makes its own key for that in `var/app.key`; keep that file when you move the
+    app to another server. Without it only the recovery codes and the two ways above work.
 - **Emails about your work** (Super Admin and Admins). Switches the emails about sign-ups and reports on or off.
 - **Close or delete my account.** Both ask for your current password.
   - **Close it for now** signs you out and stops the sign-in. Your places and history stay, and the EcoSync team can

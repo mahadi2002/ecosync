@@ -11,7 +11,7 @@ use PDOException;
 
 class UserRepository
 {
-    private const COLUMNS = 'id, full_name, email, password_hash, role, status, created_at, last_login_at, username, email_verified_at, monthly_budget_bdt, notify_email, session_version';
+    private const COLUMNS = 'id, full_name, email, password_hash, role, status, created_at, last_login_at, username, email_verified_at, monthly_budget_bdt, notify_email, session_version, totp_secret IS NOT NULL AS code_on';
 
     public function __construct(private readonly PDO $pdo)
     {

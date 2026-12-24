@@ -44,6 +44,20 @@ class LoginAttemptRepository
         return ['count' => (int) $row['n'], 'wait' => (int) $row['wait']];
     }
 
+    /**
+     * The same for one account from every address.
+     *
+     * @return array{count: int, wait: int}
+     */
+    public function recentAnywhere(string $emailHash, int $minutes): array
+    {
+        $stmt = $this->pdo->prepare('SELECT COUNT(*) AS n, TIMESTAMPDIFF(SECOND, NOW(), MIN(attempted_at) + INTERVAL ? MINUTE) AS wait
+            FROM login_attempts WHERE email_hash = ? AND attempted_at > NOW() - INTERVAL ? MINUTE');
+        $stmt->execute([$minutes, $emailHash, $minutes]);
+        $row = $stmt->fetch();
+        return ['count' => (int) $row['n'], 'wait' => (int) $row['wait']];
+    }
+
     /** Forgets this email's attempts from this IP, and everybody's expired ones. */
     public function clear(string $emailHash, string $ip, int $minutes): void
     {
