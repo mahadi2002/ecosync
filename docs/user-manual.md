@@ -644,7 +644,7 @@ comparison (section 4.9) does not include these two rules; the Energy flow card 
 rules saved.
 
 1. Pause the simulation first (the report refuses while the clock runs).
-2. Click **Run savings comparison** (the UIU account only; other accounts see just the weekly, monthly and yearly summaries). It takes a few seconds.
+2. Click **Run savings comparison** (the UIU account only; other accounts see just the weekly, monthly and yearly summaries). It takes 5 to 20 seconds, longest with the whole building loaded.
 
 ![Reports, with Run savings comparison boxed](user-manual/26-reports.png)
 
@@ -716,7 +716,7 @@ The **Planner** answers "what if we used these rules on this kind of day?" witho
    set.
 3. Choose the **Kind of day**.
    The page says how many of the building's devices that day has readings for; only those are counted.
-4. Click **Compare**. It takes a few seconds.
+4. Click **Compare**. It takes 5 to 20 seconds.
 
 ![The Planner, with Compare boxed](user-manual/31-planner.png)
 

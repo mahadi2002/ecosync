@@ -111,7 +111,7 @@ final class RuleEngine implements RuleRunner
         foreach ($deviceRows as $d) {
             $byId[(int) $d['id']] = $d;
         }
-        $context = ['now' => $now, 'devices' => $deviceRows, 'levels' => null, 'energy' => null, 'empty_minutes' => []];
+        $context = ['now' => $now, 'devices' => $deviceRows, 'levels' => null, 'energy' => null, 'empty_minutes' => [], 'occupied' => null, 'empty' => null];
 
         $owned = ['state' => [], 'setpoint' => []];
         $keptOn = $this->keptOn === null ? [] : array_fill_keys(($this->keptOn)($now), true);
@@ -156,7 +156,7 @@ final class RuleEngine implements RuleRunner
      * for (null entry list means "everywhere" for the global conditions).
      *
      * @param array<string, mixed> $rule
-     * @param array{now: string, devices: list<array<string, mixed>>, levels: array{carbon: string, solar: string, temperature_c: float|null, carbon_g: int|null, solar_w: float|null}|null, energy: array<int, array{zones: list<int>, surplus_covers_chargers: bool, peak_over_limit: bool}>|null, empty_minutes: array<int, int>} $context
+     * @param array{now: string, devices: list<array<string, mixed>>, levels: array{carbon: string, solar: string, temperature_c: float|null, carbon_g: int|null, solar_w: float|null}|null, energy: array<int, array{zones: list<int>, surplus_covers_chargers: bool, peak_over_limit: bool}>|null, empty_minutes: array<int, int>, occupied: list<int>|null, empty: array<int, string>|null} $context
      * @return list<int>|true|null
      */
     private function condition(array $rule, array &$context): array|bool|null
@@ -174,11 +174,11 @@ final class RuleEngine implements RuleRunner
                 if ($temperature === null || $temperature < self::HOT_C) {
                     return null;
                 }
-                $zones = $this->rules->occupiedZoneIds($context['now']);
+                $zones = $context['occupied'] ??= $this->rules->occupiedZoneIds($context['now']);
                 return $zones === [] ? null : $zones;
             case 'ZONE_EMPTY':
                 $zones = [];
-                foreach ($this->rules->emptySince($context['now']) as $zoneId => $since) {
+                foreach (($context['empty'] ??= $this->rules->emptySince($context['now'])) as $zoneId => $since) {
                     $minutes = (strtotime($context['now']) - strtotime($since)) / 60;
                     if ($minutes >= $rule['grace_minutes']) {
                         $zones[] = $zoneId;
@@ -187,7 +187,7 @@ final class RuleEngine implements RuleRunner
                 }
                 return $zones === [] ? null : $zones;
             case 'ZONE_OCCUPIED':
-                $zones = $this->rules->occupiedZoneIds($context['now']);
+                $zones = $context['occupied'] ??= $this->rules->occupiedZoneIds($context['now']);
                 return $zones === [] ? null : $zones;
             case 'SOLAR_SURPLUS':
                 $zones = $this->energyZones($context, 'surplus_covers_chargers');
@@ -203,7 +203,7 @@ final class RuleEngine implements RuleRunner
     /**
      * The rooms of the places where $flag holds now (CR-003), read once per run.
      *
-     * @param array{now: string, devices: list<array<string, mixed>>, levels: array{carbon: string, solar: string, temperature_c: float|null, carbon_g: int|null, solar_w: float|null}|null, energy: array<int, array{zones: list<int>, surplus_covers_chargers: bool, peak_over_limit: bool}>|null, empty_minutes: array<int, int>} $context
+     * @param array{now: string, devices: list<array<string, mixed>>, levels: array{carbon: string, solar: string, temperature_c: float|null, carbon_g: int|null, solar_w: float|null}|null, energy: array<int, array{zones: list<int>, surplus_covers_chargers: bool, peak_over_limit: bool}>|null, empty_minutes: array<int, int>, occupied: list<int>|null, empty: array<int, string>|null} $context
      * @return list<int>
      */
     private function energyZones(array &$context, string $flag): array
@@ -222,7 +222,7 @@ final class RuleEngine implements RuleRunner
     }
 
     /**
-     * @param array{now: string, devices: list<array<string, mixed>>, levels: array{carbon: string, solar: string, temperature_c: float|null, carbon_g: int|null, solar_w: float|null}|null, energy: array<int, array{zones: list<int>, surplus_covers_chargers: bool, peak_over_limit: bool}>|null, empty_minutes: array<int, int>} $context
+     * @param array{now: string, devices: list<array<string, mixed>>, levels: array{carbon: string, solar: string, temperature_c: float|null, carbon_g: int|null, solar_w: float|null}|null, energy: array<int, array{zones: list<int>, surplus_covers_chargers: bool, peak_over_limit: bool}>|null, empty_minutes: array<int, int>, occupied: list<int>|null, empty: array<int, string>|null} $context
      * @return array{carbon: string, solar: string, temperature_c: float|null, carbon_g: int|null, solar_w: float|null} read once per run, with the dashboard's thresholds.
      * A value the scenario sets at this simulated time wins over the live cache (SCRUM-89).
      */
