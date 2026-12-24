@@ -86,7 +86,7 @@ Window 1, tab 1 (Dashboard). Press F5 once so Room 303 shows.
 
 1. **Manual switch** (15 s). In Room 302, turn **AC-302** on.
    Audience sees "AC-302 switched ON. Rules leave it alone until 09:15." Active load becomes
-   **11.85 kW, 5 of 14 devices on** (14 because AC-303 was just added; the idle EV charger counts at its rated 7 kW).
+   **3.26 kW, 5 of 14 devices on** (14 because AC-303 was just added; the EV charger is on but draws nothing without a car).
 2. **Safety** (15 s). Point at **Server Rack** (Lab 4) and its **Safety-critical** label. Do not click its switch: the
    owner may switch it off by hand, so it would really go off.
    Say: "No rule, schedule or after-hours timer can switch this off; if a rule tries, the Alerts page gets a critical
@@ -102,7 +102,7 @@ Window 1, tab 1 (Dashboard). Press F5 once so Room 303 shows.
    "Room 302, Now: Empty". Tap **I am using this room**.
    Phone shows "Thank you. The room is marked as in use." The dashboard's Room 302 card
    turns **Occupied** within about a second.
-5. Click **Pause**. Status shows Paused (about 09:01). Active load: **14.11 kW, 9 of 14 devices on**
+5. Click **Pause**. Status shows Paused (about 09:01). Active load: **6.92 kW, 9 of 14 devices on**
    (the Faculty Office lights came back on at 09:00).
 
 Fallbacks:

@@ -106,6 +106,7 @@ try {
   const users = await adminCtx.newPage();
   await login(users, SA);
   await users.waitForURL(/users/);
+  await users.goto(`${BASE}users.html#approvals`);
   await users.getByRole('button', { name: 'Approve Demo Visitor' }).first().click();
   seen.approved = await message(users, /approved/);
   await login(op, OP);
@@ -160,6 +161,7 @@ try {
   seen.ac302 = await message(uiu, /AC-302 switched ON/);
   await uiu.locator('#kpi-load-sub', { hasText: '5 of 14' }).waitFor({ timeout: 5000 }).catch(() => {});
   seen.load_after_ac302 = `${await text(uiu, '#kpi-load')}, ${await text(uiu, '#kpi-load-sub')}`;
+  check(seen.load_after_ac302.startsWith('3.26 kW, 5 of 14'), `after AC-302 the active load reads "${seen.load_after_ac302}"`);
   // Safety: the rack carries its label, and nobody outside the Space sees the room at all.
   const rack = uiu.locator('.device', { hasText: 'Server Rack' });
   await rack.locator('.badge.safety').first().waitFor({ timeout: 10000 }).catch(() => problems.push('Server Rack has no Safety-critical label'));
@@ -190,6 +192,7 @@ try {
   await uiu.locator('#sim-status', { hasText: /paused/i }).waitFor();
   seen.paused_at = await text(uiu, '#sim-clock');
   seen.load_paused = `${await text(uiu, '#kpi-load')}, ${await text(uiu, '#kpi-load-sub')}`;
+  check(seen.load_paused.startsWith('6.92 kW, 9 of 14'), `at the pause the active load reads "${seen.load_paused}"`);
   seen.feed = (await uiu.locator('#feed-list li').allTextContents()).slice(0, 5);
   lap(`QR: "${seen.checkin}"; paused at ${seen.paused_at}`);
 
@@ -211,8 +214,8 @@ try {
   await reports.locator('#run-savings').waitFor();
   await reports.click('#run-savings');
   seen.savings_msg = await message(reports, /Saved/, '#message', 60000);
-  await reports.locator('#kpi-kwh', { hasText: '63.32' }).waitFor({ timeout: 10000 }) // the figure counts up
-    .catch(() => problems.push('the energy saved never reached 63.32 kWh'));
+  await reports.locator('#kpi-kwh', { hasText: '42.92' }).waitFor({ timeout: 10000 }) // the figure counts up
+    .catch(() => problems.push('the energy saved never reached 42.92 kWh'));
   seen.savings = `${await text(reports, '#kpi-kwh')} | ${await text(reports, '#kpi-co2')} | ${await text(reports, '#kpi-bdt')}`;
   await uiu.reload();
   await uiu.locator('#kpi-saved').filter({ hasText: /\d/ }).waitFor();
@@ -231,7 +234,7 @@ try {
   await weekly.goto(`${BASE}weekly.html`);
   await weekly.locator('#savings-summary').filter({ hasText: /\d/ }).waitFor();
   seen.weekly = await text(weekly, '#savings-summary');
-  check(seen.weekly.includes('63.32 kWh'), `weekly report savings line is "${seen.weekly}"`);
+  check(seen.weekly.includes('42.92 kWh'), `weekly report savings line is "${seen.weekly}"`);
   // The leaderboard ranks rooms in use for at least an hour today: step until the clock is past 09:30.
   // On a fast machine the pause is at 09:01 and this takes two steps.
   const clock = async () => (await text(uiu, '#sim-clock')).match(/\d{2}:\d{2}/)[0];
