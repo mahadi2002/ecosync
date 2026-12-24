@@ -792,6 +792,7 @@ $('skip').addEventListener('click', () => {
 
 async function loadOptions() {
   [options, { appliances: catalogue }] = await Promise.all([Api.get('api/setup.php'), Api.get('api/appliances.php')]);
+  $('next').disabled = false; // before the lists are in, opening step 1 would throw somebody back from step 2
 }
 
 $('refresh').addEventListener('click', () => {
