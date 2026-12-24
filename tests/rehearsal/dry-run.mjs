@@ -101,7 +101,7 @@ try {
   await op.click('#signup-form button[type=submit]');
   seen.signup = await message(op, /Account created/, '#signup-done');
   await login(op, OP);
-  seen.inactive = await message(op, /not active/i);
+  seen.inactive = await message(op, /waiting for approval/i);
   const adminCtx = await context();
   const users = await adminCtx.newPage();
   await login(users, SA);
@@ -149,7 +149,7 @@ try {
   await zones.getByRole('button', { name: 'Delete Lab 4' }).click();
   seen.delete_lab4 = await message(zones, /Cannot delete/i);
   await zones.getByRole('button', { name: 'QR code of Room 302' }).click();
-  const qrHref = await zones.locator('#qr-link').getAttribute('href');
+  const qrHref = await zones.locator('#qr-link[href*="token="]').getAttribute('href');
   await zones.click('#qr-close');
   lap(`zones: "${seen.zone_saved}" / "${seen.device_saved}" / "${seen.delete_lab4}"`);
 
@@ -158,7 +158,7 @@ try {
   await uiu.reload();
   await uiu.getByRole('switch', { name: 'AC-302 power' }).check();
   seen.ac302 = await message(uiu, /AC-302 switched ON/);
-  await uiu.locator('#kpi-load-sub', { hasText: '5 of 13' }).waitFor({ timeout: 5000 }).catch(() => {});
+  await uiu.locator('#kpi-load-sub', { hasText: '5 of 14' }).waitFor({ timeout: 5000 }).catch(() => {});
   seen.load_after_ac302 = `${await text(uiu, '#kpi-load')}, ${await text(uiu, '#kpi-load-sub')}`;
   // Safety: the rack carries its label, and nobody outside the Space sees the room at all.
   const rack = uiu.locator('.device', { hasText: 'Server Rack' });
@@ -211,8 +211,8 @@ try {
   await reports.locator('#run-savings').waitFor();
   await reports.click('#run-savings');
   seen.savings_msg = await message(reports, /Saved/, '#message', 60000);
-  await reports.locator('#kpi-kwh', { hasText: '30.95' }).waitFor({ timeout: 10000 }) // the figure counts up
-    .catch(() => problems.push('the energy saved never reached 30.95 kWh'));
+  await reports.locator('#kpi-kwh', { hasText: '63.32' }).waitFor({ timeout: 10000 }) // the figure counts up
+    .catch(() => problems.push('the energy saved never reached 63.32 kWh'));
   seen.savings = `${await text(reports, '#kpi-kwh')} | ${await text(reports, '#kpi-co2')} | ${await text(reports, '#kpi-bdt')}`;
   await uiu.reload();
   await uiu.locator('#kpi-saved').filter({ hasText: /\d/ }).waitFor();
@@ -225,13 +225,13 @@ try {
   check(seen.feed.some((row) => row.includes('changed AC-302: OFF to ON') && row.endsWith('08:15')),
     `the manual switch is not at the simulated 08:15: ${JSON.stringify(seen.feed)}`);
   seen.split = (await reports.locator('#rule-rows tr').allInnerTexts()).map((s) => s.replace(/\s+/g, ' ').trim());
-  check(seen.split.some((row) => row.startsWith('Pause EV chargers at high carbon') && row.includes('20.40')) && seen.split.some((row) => row.startsWith('Raise AC setpoint at high carbon') && row.includes('2.19')),
+  check(seen.split.some((row) => row.startsWith('Pause EV chargers at high carbon') && row.includes('20.40')) && seen.split.some((row) => row.startsWith('AC off in empty zones') && row.includes('33.58')),
     `per-rule split shows ${JSON.stringify(seen.split)}`);
   const weekly = await uiu.context().newPage();
   await weekly.goto(`${BASE}weekly.html`);
   await weekly.locator('#savings-summary').filter({ hasText: /\d/ }).waitFor();
   seen.weekly = await text(weekly, '#savings-summary');
-  check(seen.weekly.includes('30.95 kWh'), `weekly report savings line is "${seen.weekly}"`);
+  check(seen.weekly.includes('63.32 kWh'), `weekly report savings line is "${seen.weekly}"`);
   // The leaderboard ranks rooms in use for at least an hour today: step until the clock is past 09:30.
   // On a fast machine the pause is at 09:01 and this takes two steps.
   const clock = async () => (await text(uiu, '#sim-clock')).match(/\d{2}:\d{2}/)[0];

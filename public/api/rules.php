@@ -8,7 +8,7 @@ use App\Http\Request;
 use App\Http\Response;
 use App\Services\RuleService;
 
-// CR-002: the rules are the UIU building's (they act on the UIU Space only), so only the building operator, the
+// CR-002: the rules are the UIU building's (another Space only borrows them, when its owner switches them on), so only the building operator, the
 // owner of the UIU Space, reads and changes them (writes checked again in RuleService). Everyone else: 403.
 // PATCH ?id=N takes {enabled} and/or {priority}. No DELETE: rules the log points at stay.
 Guard::method('GET', 'POST', 'PUT', 'PATCH');

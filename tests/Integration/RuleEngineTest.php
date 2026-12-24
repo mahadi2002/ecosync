@@ -760,13 +760,14 @@ final class RuleEngineTest extends DatabaseTestCase
         self::assertTrue($result['automation_available']);
         self::assertGreaterThan(0, $result['rule_decisions']);
         // Checked by hand from scenarios/uiu-weekday.csv: ACs draw 56.902 kWh in empty rooms, 50.494 of it after the
-        // 30 minutes' wait. The raised setpoint then has only the ACs of occupied rooms left (0.390 instead of 2.191).
-        self::assertSame([204.332, 124.648, 79.684], [$result['baseline_kwh'], $result['automated_kwh'], $result['saved_kwh']]);
+        // 30 minutes' wait, and 16.670 of that is AC-Lab4, which stays on for the Server Rack. The raised setpoint then has
+        // only the running ACs left (0.984 instead of 2.191).
+        self::assertSame([204.332, 140.724, 63.608], [$result['baseline_kwh'], $result['automated_kwh'], $result['saved_kwh']]);
         $byAction = array_column($result['by_rule']['rules'], 'kwh', 'name');
-        self::assertSame(50.494, $byAction['AC off in empty zones']);
+        self::assertSame(33.824, $byAction['AC off in empty zones']);
         self::assertSame(20.4, $byAction['Pause EV chargers at high carbon']);
         self::assertSame(8.4, $byAction['Lights off in empty zones']);
-        self::assertSame(0.39, $byAction['Raise AC setpoint at high carbon']);
+        self::assertSame(0.984, $byAction['Raise AC setpoint at high carbon']);
         self::assertNull($result['by_rule']['combined'], 'an AC two rules acted on is split between them');
 
         $pdo->exec("UPDATE rules SET enabled = 0 WHERE action_key IN ('AC_OFF_EMPTY', 'AC_ON_RETURN')");

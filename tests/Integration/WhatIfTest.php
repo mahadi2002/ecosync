@@ -69,7 +69,7 @@ final class WhatIfTest extends DatabaseTestCase
         }
         // on its own the raise also reaches the ACs of empty rooms, which the full run has off already
         self::assertSame(2.191, $this->whatIf([$this->ruleId('RAISE_AC_SETPOINT_2C'), $this->ruleId('RESTORE_AC_SETPOINT')])['saved_kwh']);
-        self::assertSame(0.39, $share[$this->ruleId('RAISE_AC_SETPOINT_2C')]);
+        self::assertSame(0.984, $share[$this->ruleId('RAISE_AC_SETPOINT_2C')]);
         self::assertGreaterThan($share[$this->ruleId('PAUSE_EV_CHARGERS')], $this->whatIf([$this->ruleId('PAUSE_EV_CHARGERS')])['saved_kwh'],
             'without the resume the charger stays paused all evening');
     }
