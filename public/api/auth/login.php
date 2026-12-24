@@ -13,6 +13,7 @@ use App\Http\Guard;
 use App\Http\Request;
 use App\Http\Response;
 use App\Http\Session;
+use App\Repositories\LoginAddressRepository;
 use App\Repositories\LoginAttemptRepository;
 use App\Repositories\UserRepository;
 use App\Services\AuthService;
@@ -27,6 +28,7 @@ $input = Request::json();
 $ip = $_SERVER['REMOTE_ADDR'];
 $throttle = new LoginThrottle(new LoginAttemptRepository(Database::connection()));
 $users = new UserRepository(Database::connection());
+$places = new LoginAddressRepository(Database::connection());
 
 if (isset($input['code'])) {
     $waiting = Session::codeFor();
@@ -34,12 +36,13 @@ if (isset($input['code'])) {
     if ($user === null || !$user->isActive() || !Session::matchesPassword($user->passwordHash) || !Session::matchesVersion($user)) {
         throw new ForbiddenException('That took too long. Sign in with your password again');
     }
-    $throttle->attemptCode($user->id, $ip);
+    $throttle->attemptCode($user->id, $ip, $places->knows($user->id, $ip));
     if (!SignInCodeService::create()->accept($user, $input['code'])) {
         throw new UnauthorizedException('That code is not right, or it was used already. Wait for the next one');
     }
     $throttle->clearCode($user->id, $ip);
     $users->recordLogin($user->id);
+    $places->remember($user->id, $ip);
     Session::logIn($user);
     Response::ok(['user' => $user->toArray(), 'csrf_token' => Session::csrfToken()]);
 }
@@ -48,14 +51,16 @@ $email = is_string($input['email'] ?? null) ? $input['email'] : '';
 $password = is_string($input['password'] ?? null) ? $input['password'] : '';
 
 // CR-006: one allowance per account, whichever name is typed; an unknown name counts under itself.
-$account = $users->findByLogin($email)->email ?? $email;
-$throttle->attempt($account, $ip);
+$found = $users->findByLogin($email);
+$account = $found->email ?? $email;
+$throttle->attempt($account, $ip, $found !== null && $places->knows($found->id, $ip));
 $user = (new AuthService($users))->login($email, $password);
 $throttle->clear($account, $ip);
 if ($user->codeOn) {
     Session::awaitCode($user);
     Response::ok(['code_needed' => true]);
 }
+$places->remember($user->id, $ip);
 Session::logIn($user);
 
 Response::ok(['user' => $user->toArray(), 'csrf_token' => Session::csrfToken()]);

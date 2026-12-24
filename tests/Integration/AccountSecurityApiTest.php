@@ -9,6 +9,7 @@ namespace Tests\Integration;
  */
 final class AccountSecurityApiTest extends HttpApiTestCase
 {
+
     private const PASSWORD = 'Secure@Api2026';
     private const SUPER = 'superadmin@ecosync.local';
     private string $mail = '';
@@ -267,5 +268,38 @@ final class AccountSecurityApiTest extends HttpApiTestCase
             $this->call('POST', 'api/auth/signup.php', ['full_name' => 'Some Body', 'email' => $email, 'password' => 'Another@Pass26'], $csrf);
             self::assertGreaterThan(0.99, microtime(true) - $started, $email);
         }
+    }
+
+    /** X4 through the real sign-in: strangers guess from 20 addresses; the owner's own place, and a reset link, still work. */
+    public function testTheOwnerSignsInWhileOthersGuess(): void
+    {
+        $signIn = function (string $email, string $password): int {
+            $this->cookie = '';
+            return $this->call('POST', 'api/auth/login.php', ['email' => $email, 'password' => $password], $this->csrf())[0];
+        };
+        $attack = function (string $email): void {
+            $this->pdo()->exec('DELETE FROM login_attempts');
+            for ($i = 1; $i <= 20; $i++) {
+                $this->pdo()->prepare('INSERT INTO login_attempts (email_hash, ip) VALUES (?, ?)')->execute([hash('sha256', $email), "198.51.100.$i"]);
+            }
+        };
+        self::assertSame(200, $signIn('user@secure.test', self::PASSWORD), 'before the attack');
+        $attack('user@secure.test');
+        self::assertSame(200, $signIn('user@secure.test', self::PASSWORD), 'the owner, from a place they used before');
+
+        $this->pdo()->exec('DELETE FROM login_addresses');
+        $attack('user@secure.test');
+        self::assertSame(429, $signIn('user@secure.test', self::PASSWORD), 'a new place, even with the right password');
+        self::assertSame(0, (int) $this->pdo()->query('SELECT COUNT(*) FROM login_addresses')->fetchColumn());
+        $attack('nobody@secure.test');
+        self::assertSame(429, $signIn('nobody@secure.test', self::PASSWORD), 'the same for a name without an account');
+
+        $attack('user@secure.test');
+        file_put_contents($this->mail, '');
+        $this->cookie = '';
+        $this->call('POST', 'api/auth/recover.php', ['action' => 'request', 'login' => 'user@secure.test'], $this->csrf());
+        self::assertSame(1, preg_match('/#reset=([0-9a-f]{64})/', (string) file_get_contents($this->mail), $found));
+        self::assertSame(200, $this->call('POST', 'api/auth/recover.php', ['action' => 'reset', 'token' => $found[1], 'password' => 'Another@Pass2026'], $this->csrf())[0]);
+        self::assertSame(200, $signIn('user@secure.test', 'Another@Pass2026'), 'after the reset link');
     }
 }
