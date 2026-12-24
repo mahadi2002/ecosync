@@ -55,14 +55,20 @@ function render(user) {
     : 'They need a real email that you have confirmed. Until then, only the bell tells you.';
 }
 
-// SEC-12: the sign-in code, for the Super Admin and Admins. An answer without code_on is about something else.
+// The whole account. Only this answer tells whether there is a sign-in code: an Admin who became a User has none to set up.
+async function reload() {
+  const user = await Api.get('api/account.php');
+  $('code-card').hidden = user.code_on === undefined;
+  render(user);
+}
+
+// SEC-12: the sign-in code, for the Super Admin and Admins. The answer to one changed field comes without code_on.
 function showCodePart(part) {
   ['code-start', 'code-confirm', 'code-recovery', 'code-off'].forEach((id) => { $(id).hidden = id !== part; });
 }
 
 function renderCode(user) {
   if (user.code_on === undefined) return;
-  $('code-card').hidden = false;
   const left = user.recovery_codes_left;
   $('code-state').textContent = user.code_on
     ? `On. Signing in asks for a code of your authenticator app after the password. ${left} recovery ${left === 1 ? 'code is' : 'codes are'} left.${left < 3 ? ' For ten new ones, turn it off and set it up again.' : ''}`
@@ -173,7 +179,7 @@ onSubmit('code-confirm', async () => {
   $('code-key').textContent = '';
   $('code-list').replaceChildren(...codes.map((code) => Object.assign(document.createElement('li'), { textContent: code })));
   showCodePart('code-recovery');
-  render(await Api.get('api/account.php'));
+  await reload();
   $('code-recovery').focus();
   return 'The sign-in code is on. Your other devices are signed out.';
 });
@@ -183,7 +189,7 @@ const closeCodeSetup = async () => {
   $('code-key').textContent = '';
   $('code-list').replaceChildren();
   showCodePart(null);
-  render(await Api.get('api/account.php'));
+  await reload();
 };
 $('code-cancel').addEventListener('click', () => closeCodeSetup().catch((error) => showMessage(error.message, true)));
 $('code-saved').addEventListener('click', () => closeCodeSetup().catch((error) => showMessage(error.message, true)));
@@ -199,7 +205,7 @@ $('code-copy').addEventListener('click', async () => {
 onSubmit('code-off', async () => {
   await change({ action: 'code_off', current_password: $('code-off-password').value, code: $('code-off-code').value });
   $('code-off').reset();
-  render(await Api.get('api/account.php'));
+  await reload();
   return 'The sign-in code is off. Your password alone signs you in.';
 });
 
@@ -271,5 +277,5 @@ $('logout').addEventListener('click', async () => {
   $('leave-refused').textContent = me.role === 'SUPER_ADMIN'
     ? 'The Super Admin account cannot be closed or deleted here: nobody else could manage the accounts.'
     : 'This account runs the UIU building and its simulation, so it cannot be closed or deleted.';
-  render(await Api.get('api/account.php'));
+  await reload();
 })().catch((error) => showMessage(error.message, true));
