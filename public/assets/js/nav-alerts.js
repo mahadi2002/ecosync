@@ -8,7 +8,8 @@
 // "ecosync:after-hours-answered" so the page reloads.
 // It is one slim line ("N devices still on after working hours · Review"); Review opens the list. More than a few
 // questions are grouped by floor and room, closed, and one button answers a whole floor or room. On the Alerts page
-// it is a part of the page and starts open; the choice to show or hide it is kept for the browser tab.
+// it is a part of the page and starts open, unless it was hidden there in this browser tab. On other pages it covers
+// the page, so it starts closed and Escape closes it.
 // Report a problem: when the EcoSync team answers a report, its link shows a number and every other page a one-line
 // notice, until the User opens that page.
 // The notices sit in a dock at the bottom of the window, over the page: they come after the page is drawn, and
@@ -24,10 +25,7 @@ const NavAlerts = (() => {
   // Cloudflare Pages serves alerts.html as /alerts (308), so the extension is optional.
   const onAlertsPage = () => /(^|\/)alerts(\.html)?$/.test(window.location.pathname);
 
-  function isOpen() {
-    const stored = sessionStorage.getItem(OPEN_KEY);
-    return stored === null ? onAlertsPage() : stored === '1';
-  }
+  let listOpen = onAlertsPage() && sessionStorage.getItem(OPEN_KEY) !== '0';
 
   // What each kind of alert is called on screen.
   const KINDS = {
@@ -203,6 +201,7 @@ const NavAlerts = (() => {
   // After an answer the list is drawn again: a keyboard user stays at it instead of falling back to the page's top.
   async function answered(detail) {
     document.dispatchEvent(new CustomEvent('ecosync:after-hours-answered', { detail }));
+    justAnswered = true;
     await refresh();
     if (document.activeElement === document.body) document.querySelector('.after-hours-toggle')?.focus();
   }
@@ -211,8 +210,8 @@ const NavAlerts = (() => {
     buttons.forEach((b) => { b.disabled = true; });
     status.textContent = '';
     try {
-      await Api.post('api/after-hours.php', { alert_id: item.id, ...body });
-      result = '';
+      const done = await Api.post('api/after-hours.php', { alert_id: item.id, ...body });
+      result = done.keep_until ? `${item.device} stays on until ${Format.dateTime(done.keep_until)}.` : `${item.device} is off.`;
       await answered({ id: item.id });
     } catch (error) {
       status.textContent = error.message;
@@ -221,7 +220,8 @@ const NavAlerts = (() => {
   }
 
   // One button for every question of a floor or a room. The server leaves safety-critical devices on and names them.
-  let result = ''; // what the last such answer did
+  let result = ''; // what the last answer did
+  let justAnswered = false; // and it has not been shown yet
   function resultText(done, name) {
     const parts = [];
     if (done.turned_off > 0) parts.push(`${name}: ${done.turned_off} ${done.turned_off === 1 ? 'device' : 'devices'} turned off.`);
@@ -376,14 +376,47 @@ const NavAlerts = (() => {
     sessionStorage.setItem(NOTIFIED_KEY, JSON.stringify([...seen].slice(-200)));
   }
 
+  function clearBanner(box) {
+    box.hidden = true;
+    box.classList.remove('open');
+    box.replaceChildren();
+    result = '';
+  }
+
+  function resultNode() {
+    const done = node('p', 'after-hours-result', result);
+    done.id = 'after-hours-result';
+    done.setAttribute('role', 'status');
+    return done;
+  }
+
+  // The last question was answered: what it did stays until a later check, and as long as the keyboard is in it.
+  function renderDone(box) {
+    const close = node('button', 'secondary after-hours-toggle', 'Close');
+    close.type = 'button';
+    close.addEventListener('click', () => {
+      clearBanner(box);
+      document.getElementById('main')?.focus({ preventScroll: true });
+    });
+    const head = node('div', 'after-hours-head');
+    const tools = node('div', 'after-hours-tools');
+    tools.append(close);
+    head.append(resultNode(), tools);
+    box.classList.remove('open');
+    box.replaceChildren(head);
+    box.hidden = false;
+    if (document.activeElement === document.body) close.focus();
+  }
+
   function renderBanner(items) {
     const box = banner();
     if (!box) return;
+    const wasAnswered = justAnswered;
+    justAnswered = false;
     if (items.length === 0) {
-      box.hidden = true;
       box.dataset.ids = '';
-      box.replaceChildren();
-      result = '';
+      if (wasAnswered) renderDone(box);
+      else if (box.querySelector('#after-hours-list') || !box.contains(document.activeElement)) clearBanner(box);
       return;
     }
     // Keep a typed time and the open or closed list when the same alerts come back on the next poll.
@@ -404,11 +437,11 @@ const NavAlerts = (() => {
         toggle.textContent = open ? 'Hide' : 'Review';
       };
       toggle.addEventListener('click', () => {
-        const open = list.hidden;
-        sessionStorage.setItem(OPEN_KEY, open ? '1' : '0');
-        show(open);
+        listOpen = list.hidden;
+        if (onAlertsPage()) sessionStorage.setItem(OPEN_KEY, listOpen ? '1' : '0');
+        show(listOpen);
       });
-      show(isOpen());
+      show(listOpen);
       const tools = node('div', 'after-hours-tools');
       tools.append(toggle);
       head.append(tools);
@@ -419,10 +452,7 @@ const NavAlerts = (() => {
         perm.append(ask);
         list.append(perm);
       }
-      const done = node('p', 'after-hours-result', result);
-      done.id = 'after-hours-result';
-      done.setAttribute('role', 'status');
-      box.replaceChildren(head, done, list);
+      box.replaceChildren(head, resultNode(), list);
       box.dataset.ids = items.map((i) => i.id).join(',');
     }
     box.hidden = false;
@@ -565,6 +595,14 @@ const NavAlerts = (() => {
         return;
       }
     }
+    // Escape closes the list where it covers the page; an open bell list goes first.
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !listOpen || onAlertsPage() || !document.getElementById('bell-list').hidden) return;
+      const toggle = document.querySelector('.after-hours-toggle[aria-expanded="true"]');
+      const inside = toggle?.closest('.after-hours-banner').contains(document.activeElement);
+      toggle?.click();
+      if (inside) toggle.focus();
+    });
     bellEvents();
     refresh();
     refreshNews();
