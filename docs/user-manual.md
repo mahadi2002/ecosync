@@ -252,7 +252,7 @@ The estimate comes from the label watts and your hours. Sensors replace it with 
 
 ### 3.4a My place: set up a whole building, or change your plan
 
-Open **Rooms**, then **Change plan or add floors** (a new user can also press **Set up a building** on the
+Open **Rooms**, then **Plan, floors and energy rules** (a new user can also press **Set up a building** on the
 set-up page).
 
 - **Set up a building.** Give it a name, the number of floors, the rooms on each floor and the kind of rooms
@@ -345,7 +345,7 @@ The 12 rules that come with EcoSync:
 | 5 | Lights on when a zone fills | Switches back on the lights rule 3 switched off |
 | 6 | Resume EV chargers when carbon is normal | Restarts the chargers rule 1 paused |
 | 7 | Restore AC setpoint when carbon is normal | Puts the ACs back to 24 °C |
-| 8 | AC on when an occupied room is hot | Turns the AC on in a room in use when it is 28 °C or more outside |
+| 8 | AC on when an occupied room is hot | Turns the AC on in a room in use when it is 28 °C or more outside, even one that a person switched off more than 60 minutes ago |
 | 9 | Run EV chargers on surplus solar | Restarts paused chargers when the place's own solar can run them |
 | 10 | AC off in empty zones | ACs off after a room has been empty for 30 minutes; the AC of a room with a running server rack stays on |
 | 11 | AC back on when a zone fills | Switches back on the ACs rule 10 switched off |

@@ -110,7 +110,8 @@ const keyed = (node, id) => {
 const patchUser = (user, action) => () => Api.patch(`api/users.php?id=${user.id}`, { action });
 
 // The confirm step. With `email`, it must be typed first (deleting an account cannot be undone).
-function confirmThen(text, run, email = null) {
+// careful: the keyboard starts on Cancel, so Enter pressed twice changes nothing.
+function confirmThen(text, run, email = null, careful = false) {
   $('confirm-text').textContent = text;
   $('confirm-typed').hidden = email === null;
   $('confirm-email').value = '';
@@ -125,7 +126,7 @@ function confirmThen(text, run, email = null) {
   };
   $('confirm-no').onclick = () => $('confirm-panel').close();
   $('confirm-panel').showModal();
-  (email === null ? $('confirm-yes') : $('confirm-email')).focus();
+  $(email !== null ? 'confirm-email' : careful ? 'confirm-no' : 'confirm-yes').focus();
 }
 
 function renderPending() {
@@ -241,8 +242,10 @@ function deactivateButton(user) {
   button.type = 'button';
   button.setAttribute('aria-label', `Deactivate ${user.full_name}`);
   button.addEventListener('click', () => confirmThen(
-    `Deactivate ${user.full_name} (${user.email})? They are signed out at once and cannot sign in until you reactivate the account. Nothing is deleted.`,
+    `Deactivate ${user.full_name} (${user.email})? They are signed out at once and cannot sign in until you reactivate the account. Nothing is deleted.${user.operator ? ' This account runs the UIU building and its clock: they stop until you reactivate it.' : ''}`,
     () => act(button, patchUser(user, 'deactivate'), `${user.full_name} was deactivated.`),
+    null,
+    true,
   ));
   return button;
 }
@@ -420,13 +423,13 @@ async function loadReports() {
 function eventWords(e) {
   const target = e.target ? `${e.target}${e.target_email ? ` (${e.target_email})` : ''}` : 'a removed account';
   const alone = ALONE_EVENTS.includes(e.action); // somebody did it to their own account, or to nobody's
-  const who = e.actor ?? (alone && e.target ? e.target : 'A removed account');
+  const who = e.actor ? `${e.actor}${e.actor_email ? ` (${e.actor_email})` : ''}` : (alone && e.target ? e.target : 'A removed account');
   return `${who} ${EVENT_WORDS[e.action] ?? e.action}${alone ? '' : ` ${target}`}`;
 }
 
 async function loadEvents() {
   const events = await Api.get('api/users.php?view=events');
-  $('event-list').replaceChildren(...events.slice(0, 10).map((e) => el('li', '', `${Format.dateTime(e.created_at)}: ${eventWords(e)}`)));
+  $('event-list').replaceChildren(...events.map((e) => el('li', '', `${Format.dateTime(e.created_at)}: ${eventWords(e)}`)));
   $('events-note').textContent = events.length === 0 ? 'No account actions yet.' : '';
 }
 
@@ -457,7 +460,18 @@ $('approve-all').addEventListener('click', () => {
   const pending = accounts.filter((u) => u.status === 'PENDING');
   const names = pending.slice(0, 5).map((u) => u.full_name).join(', ');
   confirmThen(`Approve all ${pending.length} accounts: ${names}${pending.length > 5 ? ` and ${pending.length - 5} more` : ''}? They can sign in at once.`,
-    () => act($('approve-all'), async () => { for (const user of pending) await patchUser(user, 'approve')(); }, `${count(pending.length, 'account')} approved.`));
+    () => act($('approve-all'), async () => {
+      // Another manager may have handled one of them already: the rest are still approved.
+      let approved = 0;
+      let refused = '';
+      for (const user of pending) {
+        try {
+          await patchUser(user, 'approve')();
+          approved += 1;
+        } catch (error) { refused = error.message; }
+      }
+      if (approved === 0) throw new Error(refused);
+    }, 'The waiting accounts were approved. One that somebody handled before you kept that decision.'));
 });
 
 const TABS = ['overview', 'approvals', 'reports', 'accounts', 'messages'];

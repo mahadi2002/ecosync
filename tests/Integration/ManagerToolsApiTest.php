@@ -91,7 +91,7 @@ final class ManagerToolsApiTest extends HttpApiTestCase
         [$status] = $this->call('POST', 'api/auth/signup.php', ['full_name' => 'Rafi Ahmed', 'email' => 'new@manager.test', 'password' => self::PASSWORD], $this->csrf());
         self::assertSame(201, $status);
         $csrf = $this->as('user@manager.test');
-        self::assertSame(201, $this->call('POST', 'api/problems.php', ['subject' => "Fan\r\nBcc: x@manager.test", 'message' => 'My private words'], $csrf)[0]);
+        self::assertSame(201, $this->call('POST', 'api/problems.php', ['subject' => "Fan https://evil.test/login\r\nBcc: x@manager.test", 'message' => 'My private words'], $csrf)[0]);
 
         $mail = (string) file_get_contents($this->mail);
         self::assertSame(1, substr_count($mail, 'New EcoSync account waiting: Rafi Ahmed'));
@@ -99,6 +99,7 @@ final class ManagerToolsApiTest extends HttpApiTestCase
         self::assertStringContainsString('http://127.0.0.1/users.html#reports', $mail);
         self::assertStringNotContainsString('My private words', $mail, 'the message itself stays in the panel');
         self::assertStringNotContainsString("\nBcc:", $mail);
+        self::assertStringNotContainsString('evil.test', $mail, 'no foreign link in our own mail');
         self::assertStringNotContainsString('second@manager.test', $mail);
         self::assertStringNotContainsString(self::PASSWORD, $mail);
     }

@@ -70,7 +70,7 @@ final class EcoBoardOutsideTest extends TestCase
     {
         // scenarios/fallback-external.json is stored with its own old recorded_at and ok = 0
         $sample = EcoBoardService::carbonBlock(self::row(['carbonIntensity' => 550, 'isEstimated' => true], '2026-12-17 12:00:00', 0), self::now());
-        self::assertSame(['status' => 'STALE', 'fetched_at' => '2026-12-17 12:00:00', 'g_per_kwh' => null, 'estimated' => null], $sample);
+        self::assertSame(['status' => 'NO_DATA', 'fetched_at' => null, 'g_per_kwh' => null, 'estimated' => null], $sample);
 
         $live = EcoBoardService::carbonBlock(self::row(['carbonIntensity' => 612, 'isEstimated' => false], '2026-12-22 14:58:00'), self::now());
         self::assertSame(['status' => 'LIVE', 'fetched_at' => '2026-12-22 14:58:00', 'g_per_kwh' => 612, 'estimated' => false], $live);

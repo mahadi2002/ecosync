@@ -11,12 +11,13 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261232">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261233">
   <script src="assets/js/api.js" defer></script>
   <script src="assets/js/format.js?v=20261232" defer></script>
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
-  <script src="assets/js/account.js" defer></script>
+  <script src="assets/js/fields.js" defer></script>
+  <script src="assets/js/account.js?v=20261232" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -143,8 +144,8 @@
           <form id="leave-form" novalidate>
             <fieldset class="leave-choice">
               <legend class="sr-only">What to do with the account</legend>
-              <label><input type="radio" name="leave" value="close" checked> <span><strong>Close it for now.</strong> You are signed out and cannot sign in. Your places and history stay, and the EcoSync team can open the account again.</span></label>
-              <label><input type="radio" name="leave" value="delete"> <span><strong>Delete it for good.</strong> Your account, places, rooms, devices, reports and energy history are removed. Nobody can bring them back.</span></label>
+              <label><input type="radio" name="leave" value="close" checked> <span><strong>Close it for now.</strong> <span id="close-what">You are signed out and cannot sign in. Your places and history stay, and the EcoSync team can open the account again.</span></span></label>
+              <label><input type="radio" name="leave" value="delete"> <span><strong>Delete it for good.</strong> <span id="delete-what">Your account, places, rooms, devices, reports and energy history are removed. Nobody can bring them back.</span></span></label>
             </fieldset>
             <label for="leave-password">Current password</label>
             <input id="leave-password" type="password" autocomplete="current-password" required>
