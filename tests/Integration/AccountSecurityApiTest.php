@@ -226,4 +226,46 @@ final class AccountSecurityApiTest extends HttpApiTestCase
         }
         self::assertSame('ACTIVE', $this->pdo()->query("SELECT status FROM users WHERE email = 'yes@secure.test'")->fetchColumn());
     }
+
+    /** SEC-11: the sign-up page never tells who has an account. Its owner hears of it, at most once an hour. */
+    public function testSigningUpWithAKnownAddressLooksLikeANewOne(): void
+    {
+        $signUp = function (string $email): array {
+            $this->cookie = '';
+            $started = microtime(true);
+            [$status, , $body] = $this->call('POST', 'api/auth/signup.php', ['full_name' => 'Some Body', 'email' => $email, 'password' => 'Another@Pass26'], $this->csrf());
+            return [$status, array_diff_key($body['data'], ['email' => 1]), array_keys($body['data']), (int) round(microtime(true) - $started)];
+        };
+        $hash = fn (): string => (string) $this->pdo()->query("SELECT CONCAT(full_name, password_hash, status) FROM users WHERE email = 'user@secure.test'")->fetchColumn();
+        $before = $hash();
+        $new = $signUp('fresh@secure.test');
+        self::assertSame([201, ['status' => 'PENDING', 'verification_sent' => true]], [$new[0], $new[1]]);
+        file_put_contents($this->mail, '');
+        self::assertSame(array_slice($new, 0, 3), array_slice($signUp(' User@Secure.test'), 0, 3));
+        self::assertSame(array_slice($new, 0, 3), array_slice($signUp('user@secure.test'), 0, 3));
+        self::assertSame($before, $hash(), 'the account is as it was');
+        $mail = (string) file_get_contents($this->mail);
+        self::assertSame(1, substr_count($mail, 'To: '), 'one email an hour');
+        self::assertStringContainsString("To: user@secure.test\nSubject: You already have an EcoSync account", $mail);
+        self::assertStringNotContainsString('Some Body', $mail, 'no words of the stranger');
+
+        // The notice a stranger caused leaves room for the team's decision.
+        $signUp('fresh@secure.test');
+        file_put_contents($this->mail, '');
+        self::assertSame(200, $this->change('fresh@secure.test', 'approve', $this->as(self::SUPER))[0]);
+        self::assertStringContainsString('was approved', (string) file_get_contents($this->mail));
+        self::assertSame(409, $this->call('POST', 'api/auth/signup.php', ['full_name' => 'Boss Two', 'email' => 'user@secure.test', 'password' => 'Another@Pass26', 'role' => 'SUPER_ADMIN'], $this->csrf())[0]);
+    }
+
+    /** SEC-11: neither does the time it takes: every answer comes on a whole second. */
+    public function testBothSignUpsTakeAWholeNumberOfSeconds(): void
+    {
+        foreach (['fresh@secure.test', 'user@secure.test'] as $email) {
+            $this->cookie = '';
+            $csrf = $this->csrf();
+            $started = microtime(true);
+            $this->call('POST', 'api/auth/signup.php', ['full_name' => 'Some Body', 'email' => $email, 'password' => 'Another@Pass26'], $csrf);
+            self::assertGreaterThan(0.99, microtime(true) - $started, $email);
+        }
+    }
 }

@@ -146,6 +146,9 @@ waiting for approval".
 
 ![The message after signing up](user-manual/02-sign-up-done.png)
 
+The page says the same when the email already has an account, so nobody can use it to find out who has one. The owner of
+that address gets an email instead, and nothing changes.
+
 ### 3.2 Log in
 
 Go to the app's address, type your email and password, and click **Sign in**. After 5 wrong passwords for one email,

@@ -138,6 +138,21 @@ final class AccountService
         }
     }
 
+    /** Somebody signed up with an address that has an account (SEC-11). The page does not say so; its owner reads it here. */
+    public function tellSignupAgain(string $email): void
+    {
+        $user = $this->users->findByEmail($email);
+        if ($user === null || DemoAccountService::isDemo($user)) {
+            return;
+        }
+        $this->notice($user, 'You already have an EcoSync account', "Somebody signed up at EcoSync with this email address, which already has an account. Nothing was changed.\n\n"
+            . match ($user->status) {
+                User::ACTIVE => "If it was you, sign in, or choose a new password here:\n" . PhpMailer::appUrl() . '/recover.html',
+                User::PENDING => 'If it was you, there is no need to sign up again: the account is waiting for the EcoSync team to approve it.',
+                default => 'If it was you, the account is closed. Ask the EcoSync team to open it again.',
+            } . "\n\nIf it was not you, ignore this email.", 1);
+    }
+
     /** Sends the link that confirms the account's own address. True if one was sent. */
     public function sendVerification(User $user, ?string $newEmail = null): bool
     {
@@ -314,12 +329,13 @@ final class AccountService
 
     /**
      * An email that only tells something, counted like the links, so nobody can flood a mailbox with it. It never throws:
-     * whatever it is about has already happened.
+     * whatever it is about has already happened. $most an hour: a notice that a stranger can cause keeps to one, so it never
+     * uses up the place of a decision.
      */
-    private function notice(User $user, string $subject, string $text): void
+    private function notice(User $user, string $subject, string $text, int $most = self::MAX_LINKS_PER_HOUR): void
     {
         try {
-            if ($this->link($user, AccountTokenRepository::NOTICE, $user->email, 0) !== null) {
+            if ($this->tokens->recentCount($user->id, AccountTokenRepository::NOTICE) < $most && $this->link($user, AccountTokenRepository::NOTICE, $user->email, 0) !== null) {
                 $this->mailer->send($user->email, $subject, self::greeting($user) . "$text\n\nEcoSync\n");
             }
         } catch (Throwable $e) {

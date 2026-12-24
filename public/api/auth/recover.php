@@ -10,6 +10,7 @@ require __DIR__ . '/../../../src/bootstrap.php';
 
 use App\Database;
 use App\Exceptions\ValidationException;
+use App\Http\EvenTime;
 use App\Http\Guard;
 use App\Http\Request;
 use App\Http\Response;
@@ -27,6 +28,7 @@ $service = AccountService::create();
 switch ($input['action'] ?? null) {
     case 'request':
         $service->requestReset(TextInput::get($input, 'login'));
+        EvenTime::toWholeSecond(); // sending an email takes longer than sending none
         Response::ok(['requested' => true]);
     case 'reset':
         $service->resetPassword(TextInput::get($input, 'token'), $input['password'] ?? null);

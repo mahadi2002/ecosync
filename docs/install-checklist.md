@@ -121,5 +121,5 @@ rehearsal shows up again when the clock passes that time.
 | Phone cannot open the check-in page | Classroom Wi-Fi often blocks phone-to-laptop traffic. Turn on Windows **Mobile hotspot**, connect the phone to it, run `ipconfig` again (hotspot address is usually `192.168.137.1`) and use that address. If it still fails, open the Check-in page in a laptop tab instead. |
 | Room badge did not change after a check-in | If the simulation is paused, press F5 on the dashboard (the Refresh button does not reload simulated occupancy). |
 | Simulation panel shows an error or the day is over | Reset, then park at 08:15 again (step 4 above). |
-| "Email already registered" or "zone already exists" | Cleanup was skipped. Use `visitor2@ecosync.local` or `Room 304`. |
+| The new sign-up does not show under Users, or "zone already exists" | Cleanup was skipped. Use `visitor2@ecosync.local` or `Room 304`. |
 | Using `php -S` instead of Apache | Start it as `C:\xampp\php\php.exe -S 0.0.0.0:8090 -t public` so the phone can reach it, and use port 8090 in the phone link without `/ecosync/public`. |

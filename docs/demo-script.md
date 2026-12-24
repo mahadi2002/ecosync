@@ -62,7 +62,8 @@ Show: Window 1, tab 1 (dashboard). Point at the banner, the zone cards and the L
    **Skip for now**. It opens an empty dashboard with the role badge **User**: a visitor sees only their own places.
 
 Fallbacks:
-- "This email is already registered": the cleanup was skipped. Use `visitor2@ecosync.local` and carry on.
+- Step 2 signs in at once, or no new row shows in window 3: the cleanup was skipped (the sign-up page never says that an
+  email is taken). Sign up again with `visitor2@ecosync.local` and carry on.
 - "Too many login attempts. Try again in N minutes": in phpMyAdmin run `DELETE FROM login_attempts;`.
   Keep windows 1 and 3 signed in from the start so this never blocks the demo.
 
