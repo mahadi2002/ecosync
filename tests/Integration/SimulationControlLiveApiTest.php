@@ -14,6 +14,9 @@ final class SimulationControlLiveApiTest extends HttpApiTestCase
     protected function setUp(): void
     {
         $this->pdo()->exec('DELETE FROM login_attempts');
+        // Three minutes ago, not midnight: the first tick replays every minute it missed, so late in the day
+        // the request would outlast the client's timeout.
+        $this->pdo()->prepare('UPDATE sim_state SET sim_time = ?')->execute([date('Y-m-d H:i:00', max((int) strtotime('today'), time() - 180))]);
         $this->startServer();
     }
 
