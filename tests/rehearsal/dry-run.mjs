@@ -149,7 +149,7 @@ try {
   await zones.getByRole('button', { name: 'Delete Lab 4' }).click();
   seen.delete_lab4 = await message(zones, /Cannot delete/i);
   await zones.getByRole('button', { name: 'QR code of Room 302' }).click();
-  const qrHref = await zones.locator('#qr-link').getAttribute('href');
+  const qrHref = await zones.locator('#qr-link[href*="token="]').getAttribute('href');
   await zones.click('#qr-close');
   lap(`zones: "${seen.zone_saved}" / "${seen.device_saved}" / "${seen.delete_lab4}"`);
 

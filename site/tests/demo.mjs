@@ -24,7 +24,7 @@ try {
 const base = (process.argv[2] || 'http://127.0.0.1:8098/').replace(/\/?$/, '/');
 const shots = process.argv[3] || null;
 const TOKEN_301 = 'demo0000000000000000000000000001';
-const SAFETY_MESSAGE = 'Safety-critical devices can only be switched off by the Super Admin';
+const SAFETY_MESSAGE = 'Safety-critical devices can only be switched off by the owner of their Space';
 const BAD_TOKEN = 'This QR code is not valid. Scan the code on the room door again.';
 
 const problems = [];
@@ -208,7 +208,7 @@ try {
   // Rules list the recorded rules; alerts list the recorded day and mark read in memory.
   const rules = await open();
   await rules.goto(`${base}demo/rules.html`, { waitUntil: 'networkidle' });
-  check((await rules.locator('#rule-rows > li').count()) === 8, 'rules page lists the 8 recorded rules');
+  check((await rules.locator('#rule-rows > li').count()) === 12, 'rules page lists the 12 recorded rules');
   const sentences = await rules.locator('.rule-sentence').allTextContents();
   check(sentences.every((t) => !/\s[.,]/.test(t)), 'no space opens before a comma or full stop in a rule sentence');
   await shot(rules, 'rules-1280');
