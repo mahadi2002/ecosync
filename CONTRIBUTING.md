@@ -78,7 +78,7 @@ Also, depending on what you changed:
 | The demo flow | `node tests/rehearsal/dry-run.mjs http://127.0.0.1:8090/` (see `docs/demo-script.md`) |
 | Schema | A fresh database from `schema.sql` + `seed.sql`, then run your migration twice on an old one: no error the second time |
 
-CI runs the same tests on PHP 8.1 and 8.2 for every PR. A red CI means the PR is not reviewed yet.
+CI runs the same tests on PHP 8.1 and 8.2 for every PR to `main`, except one that changes only documents or pictures. A red CI means the PR is not reviewed yet.
 
 ## 6. Pull requests
 

@@ -181,7 +181,7 @@ src/Repositories      the only place with SQL, prepared statements only
 MariaDB               schema.sql + seed.sql + migrations/
 ```
 
-CI (GitHub Actions) runs PHPUnit on PHP 8.1 and 8.2 with MariaDB for every pull request, plus a coverage job and PHPStan (§8.5).
+CI (GitHub Actions) runs PHPUnit on PHP 8.1 and 8.2 with MariaDB for pull requests to `main` that change more than documents or pictures, plus a coverage job and PHPStan (§8.5).
 
 The platform features follow the same layers. Schedules: `api/schedules.php`, `ScheduleService`, `ScheduleRepository`, with `ScheduleRunner`, `ScheduleWindow` and `SunTimes` in `src/Schedules`; each tick runs them before the rules (`SchedulesThenRules`). After-hours alerts: `api/after-hours.php`, `AfterHoursService`, `AfterHoursRepository` and `WorkingHours` (`src/AfterHours`), called from `AlertService` on each tick. Solar and the yearly report: `api/solar.php`, `api/solar-readings.php`, `api/reports/yearly.php`, `SolarService`, `SolarReportService`, `YearlyReportService`, `SolarRepository` and `SolarMath` (`src/Solar`). New pages: `yearly.html`; the schedule form, the after-hours banner and the solar panel are parts of the existing pages.
 
@@ -351,7 +351,7 @@ For PR #141 (evening of 24 December 2026) CI could not start either. On the same
 | 23 December 2026 | Account roles, UIU building, place plans, account recovery and the sign-in fixes (7d94869) | 51251223088 | 1,544 | 9,205 | 90.53% (5442 / 6011) |
 | 23 December 2026 | Notification bell, announcements, room off and monthly budget (PR #132 before its merge, b2100cb) | 51273897050 | 1,552 | 9,299 | 89.10% (5453 / 6120) |
 
-- The tests run in CI on every pull request, on PHP 8.1 and 8.2 with MariaDB.
+- The tests run in CI on PHP 8.1 and 8.2 with MariaDB, for pull requests to `main` that change more than documents or pictures. Until 24 December 2026 they ran on every pull request and every push to `main`. Since that morning the runs cannot start because of the billing limit (§7).
 - Every new feature is merged with a regression proof: the new test was shown to fail with the change removed.
 
 ```
@@ -658,7 +658,7 @@ Two GitHub Actions workflows run the checks.
 
 | Workflow | Job | Runs on | What it does |
 |---|---|---|---|
-| CI (`ci.yml`) | PHPUnit (PHP 8.1) and PHPUnit (PHP 8.2) | every pull request, every push to `main` | `composer install`, then `vendor/bin/phpunit` against a MariaDB 10.11 service with `TEST_DB_REQUIRED=1`, so a missing database fails the run |
+| CI (`ci.yml`) | PHPUnit (PHP 8.1) and PHPUnit (PHP 8.2) | pull requests to `main`, except those that change only documents or pictures; manual runs. Until 24 December 2026: every pull request and every push to `main` (PR #135) | `composer install`, then `vendor/bin/phpunit` against a MariaDB 10.11 service with `TEST_DB_REQUIRED=1`, so a missing database fails the run |
 | | Coverage (PHP 8.2, PCOV) | same | `composer coverage`; `bin/coverage-gate.php` fails below 85% of lines, or when `RuleEngine` or `DeviceStateMachine` loses a covered line; uploads the HTML and Clover report |
 | | PHPStan | same | `composer analyse`: level 6 on `src/` and `public/api/` (`phpstan.neon`), no baseline |
 | Site (`site.yml`) | Build and test | pull requests and pushes to `main` that touch `site/`, `public/`, `docs/demo-script.md`, `docs/diagrams/`, `composer.json` or the workflow; manual runs | records the progress page from merged PRs, builds the site, runs the Playwright smoke and demo tests, uploads `site/dist` |
