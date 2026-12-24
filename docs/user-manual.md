@@ -424,7 +424,8 @@ fan turns, a bulb lights. The green ring is the device's share of the power in t
 slows or pauses the device. With reduced motion set on your computer, nothing moves.
 
  A switch you change wins over the
-rules for 60 minutes. The message at the top says until when.
+rules for 60 minutes. The message at the top says until when. To end that hour early, press **Give back to the rules**
+under the device's **Manual until** label.
 
 ![A room card, with the Projector-301 switch boxed](user-manual/22-switch-device.png)
 

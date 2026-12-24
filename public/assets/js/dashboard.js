@@ -116,7 +116,16 @@ function deviceRow(device, zone) {
   const name = el('span', 'device-name', device.name);
   info.append(name, el('span', 'muted', `${CATEGORY_NAMES[device.category] ?? device.category}, ${watts(device.rated_watt)}`));
   if (device.safety_critical) info.append(el('span', 'badge safety', 'Safety-critical'), el('span', 'muted', 'Rules never switch this off'));
-  if (device.override_until) info.append(el('span', 'badge manual', `Manual until ${time(device.override_until)}`));
+  if (device.override_until) {
+    info.append(el('span', 'badge manual', `Manual until ${time(device.override_until)}`));
+    if (!device.safety_critical && device.can_manage !== false) {
+      const back = el('button', 'link-button', 'Give back to the rules');
+      back.type = 'button';
+      back.setAttribute('aria-label', `Give back to the rules: ${device.name}`);
+      back.addEventListener('click', () => handBack(device, back));
+      info.append(back);
+    }
+  }
   // CR-001: a real sensor reported in the last 10 minutes (live mode); the others follow the scenario.
   if (device.source === 'SENSOR') info.append(el('span', 'badge active', 'Sensor'));
   // SCRUM-121: the device's schedule, and the button to set one where this user may.
@@ -414,6 +423,21 @@ async function toggle(device, input) {
     input.disabled = false;
     showMessage(`${device.name} switched ${state}, but the page could not refresh: ${error.message}`, true, true);
   });
+}
+
+// UX-02: ends the manual hour early. The device stays as it is until a rule or a schedule wants something else.
+async function handBack(device, button) {
+  button.disabled = true;
+  try {
+    await Api.post(`api/devices/hand-back.php?id=${device.id}`);
+  } catch (error) {
+    button.disabled = false;
+    showMessage(error.message, true);
+    return;
+  }
+  refocusDevice = String(device.id); // the pressed button goes away with the badge
+  showMessage(`${device.name} is given back: rules and schedules may switch it again.`, false);
+  await refreshForSim();
 }
 
 // Everything in one room except safety-critical devices, each like a switch by hand (logged, 1-hour override).

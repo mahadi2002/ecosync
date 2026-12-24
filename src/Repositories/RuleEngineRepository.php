@@ -126,7 +126,7 @@ class RuleEngineRepository
     public function lastSetpointSource(int $deviceId): ?string
     {
         $stmt = $this->pdo->prepare(
-            'SELECT source FROM device_state_log WHERE device_id = ? AND from_state = to_state
+            'SELECT source FROM device_state_log WHERE device_id = ? AND from_state = to_state AND ' . DeviceStateRepository::A_CHANGE_SQL . '
              ORDER BY id DESC LIMIT 1'
         );
         $stmt->execute([$deviceId]);

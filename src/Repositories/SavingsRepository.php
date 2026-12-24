@@ -62,7 +62,7 @@ class SavingsRepository
             'sim_state' => ['1 = 1', []],
             'devices' => ['1 = 1', []],
             // The latest state change and the latest setpoint change of each device: the comfort rules ask who made them.
-            'device_state_log' => ['id IN (SELECT MAX(id) FROM device_state_log GROUP BY device_id, from_state = to_state)', []],
+            'device_state_log' => ['id IN (SELECT MAX(id) FROM device_state_log WHERE ' . DeviceStateRepository::A_CHANGE_SQL . ' GROUP BY device_id, from_state = to_state)', []],
             'occupancy_log' => ["sim_time <= ? AND NOT (source = 'SCENARIO' AND sim_time >= ?)", [$dayEnd, $dayStart]],
             'climate_readings' => null,
             'energy_readings' => null,
