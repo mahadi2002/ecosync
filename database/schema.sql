@@ -10,6 +10,8 @@ SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS announcements;
+DROP TABLE IF EXISTS login_addresses;
+DROP TABLE IF EXISTS recovery_codes;
 DROP TABLE IF EXISTS account_tokens;
 DROP TABLE IF EXISTS account_events;
 DROP TABLE IF EXISTS problem_reports;
@@ -66,6 +68,9 @@ CREATE TABLE users (
     announcement_seen_id INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'the newest announcement this User has seen',
     monthly_budget_bdt INT UNSIGNED NULL DEFAULT NULL COMMENT 'the User set it for their own monthly report; managers never see it',
     notify_email TINYINT(1) NOT NULL DEFAULT 1 COMMENT 'a manager gets an email about new sign-ups and reports',
+    session_version INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'raised to end every open session of the account',
+    totp_secret VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin NULL DEFAULT NULL COMMENT 'a manager''s authenticator-app key, encrypted; NULL = off',
+    totp_last_step INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'the time step of the last code used, so no code works twice',
     PRIMARY KEY (id),
     UNIQUE KEY uk_users_email (email),
     UNIQUE KEY uk_users_username (username),
@@ -83,7 +88,7 @@ CREATE TABLE users (
 CREATE TABLE account_tokens (
     id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
     user_id    INT UNSIGNED NOT NULL,
-    purpose    ENUM('RESET', 'VERIFY') NOT NULL,
+    purpose    ENUM('RESET', 'VERIFY', 'NOTICE') NOT NULL COMMENT 'NOTICE: an email without a link, counted for the hourly limit',
     email      VARCHAR(190) NOT NULL COMMENT 'the address the link was sent to',
     token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     expires_at DATETIME NOT NULL,
@@ -93,6 +98,23 @@ CREATE TABLE account_tokens (
     UNIQUE KEY uk_account_tokens_hash (token_hash),
     KEY idx_account_tokens_user (user_id, purpose, created_at),
     CONSTRAINT fk_account_tokens_user FOREIGN KEY (user_id) REFERENCES users (id)
+        ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE recovery_codes (
+    user_id   INT UNSIGNED NOT NULL,
+    code_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'SHA-256 of a random code; the row goes when it is used',
+    PRIMARY KEY (user_id, code_hash),
+    CONSTRAINT fk_recovery_codes_user FOREIGN KEY (user_id) REFERENCES users (id)
+        ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE login_addresses (
+    user_id INT UNSIGNED NOT NULL,
+    ip      VARCHAR(45) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'the owner signed in from here, so an attack from elsewhere does not lock them out',
+    seen_at DATETIME NOT NULL,
+    PRIMARY KEY (user_id, ip),
+    CONSTRAINT fk_login_addresses_user FOREIGN KEY (user_id) REFERENCES users (id)
         ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -644,7 +666,9 @@ CREATE TABLE account_events (
     actor_name     VARCHAR(100) NULL DEFAULT NULL COMMENT 'kept when the account of the actor is deleted',
     action         ENUM('APPROVE', 'DEACTIVATE', 'REACTIVATE', 'PROMOTE_ADMIN', 'DEMOTE_ADMIN',
                         'REPORT_RESOLVE', 'REPORT_REOPEN', 'REPORT_REPLY', 'RESET_LINK', 'DELETE',
-                        'REJECT', 'ANNOUNCE', 'ANNOUNCE_REMOVE', 'SELF_CLOSE', 'SELF_DELETE') NOT NULL,
+                        'REJECT', 'ANNOUNCE', 'ANNOUNCE_REMOVE', 'SELF_CLOSE', 'SELF_DELETE',
+                        'RENAME', 'CODE_ON', 'CODE_OFF', 'CODE_RESET') NOT NULL,
+    detail         VARCHAR(500) NULL DEFAULT NULL COMMENT 'the old and new name, a removed message, or the masked email of a deleted account',
     report_id      INT UNSIGNED NULL DEFAULT NULL,
     created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
