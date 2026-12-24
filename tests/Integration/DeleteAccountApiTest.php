@@ -172,4 +172,36 @@ final class DeleteAccountApiTest extends HttpApiTestCase
             }
         }
     }
+
+    public function testALongHistoryIsDeletedAndTheNeighboursStays(): void
+    {
+        $mine = $this->place($this->id('leaving@delete.test'));
+        $other = $this->place($this->id('staying@delete.test'));
+        $device = fn (int $site): int => (int) $this->pdo()->query("SELECT d.id FROM devices d JOIN zones z ON z.id = d.zone_id WHERE z.site_id = $site LIMIT 1")->fetchColumn();
+        [$gone, $stays] = [$device($mine), $device($other)];
+        foreach ([$gone => 12000, $stays => 20] as $id => $rows) {
+            $this->pdo()->exec("INSERT INTO energy_readings (device_id, watts, sim_time) SELECT $id, 100, '2025-01-01' + INTERVAL seq MINUTE FROM seq_1_to_$rows");
+        }
+        $csrf = $this->logIn('leaving@delete.test', self::PASSWORD);
+        self::assertSame(200, $this->call('PATCH', 'api/account.php', ['action' => 'delete', 'current_password' => self::PASSWORD, 'confirm' => 'leaving@delete.test'], $csrf)[0]);
+        self::assertSame(0, $this->rows("energy_readings WHERE device_id = $gone"));
+        self::assertGreaterThanOrEqual(20, $this->rows("energy_readings WHERE device_id = $stays"));
+        $this->pdo()->exec("DELETE FROM energy_readings WHERE device_id = $stays AND sim_time < '2025-02-01'");
+    }
+
+    public function testAFailedDeleteLeavesTheAccountInUse(): void
+    {
+        $id = $this->id('leaving@delete.test');
+        $this->place($id);
+        $this->pdo()->exec("ALTER TABLE account_events MODIFY action ENUM('APPROVE', 'DEACTIVATE', 'REACTIVATE', 'PROMOTE_ADMIN', 'DEMOTE_ADMIN', 'REPORT_RESOLVE', 'REPORT_REOPEN', 'REPORT_REPLY', 'RESET_LINK', 'DELETE', 'REJECT', 'ANNOUNCE', 'ANNOUNCE_REMOVE', 'SELF_CLOSE') NOT NULL");
+        try {
+            (new \App\Repositories\UserRepository($this->pdo()))->deleteWithPlaces($id);
+            self::fail('the audit line cannot be written, so nothing may be deleted');
+        } catch (\PDOException) {
+            self::assertSame(1, $this->rows("users WHERE id = $id AND status = 'ACTIVE'"));
+            self::assertGreaterThan(0, $this->rows("sites WHERE created_by = $id"));
+        } finally {
+            $this->pdo()->exec((string) preg_replace('/^--.*$/m', '', (string) file_get_contents(dirname(__DIR__, 2) . '/database/migrations/030_audit_fixes.sql')));
+        }
+    }
 }

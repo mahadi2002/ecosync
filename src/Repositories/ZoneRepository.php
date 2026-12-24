@@ -262,6 +262,14 @@ final class ZoneRepository
         return array_map(intval(...), $stmt->fetchAll(PDO::FETCH_COLUMN));
     }
 
+    /** @return list<int> the sites that hold what is set aside from the places $userId owns (CR-005) */
+    public function setAsideSiteIds(int $userId): array
+    {
+        $stmt = $this->pdo->prepare('SELECT p.id FROM sites p JOIN sites s ON s.id = p.parked_for WHERE s.created_by = ? ORDER BY p.id');
+        $stmt->execute([$userId]);
+        return array_map(intval(...), $stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+
     /**
      * Where a room on floor $floor of a place goes: the unit most of that floor's rooms are in, else the floor's first
      * unit, else a new floor ("Ground floor" or "Floor N") with one unit of the same name.

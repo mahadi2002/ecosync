@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration;
 
+use App\Energy\FlowDays;
 use App\Exceptions\ValidationException;
 use App\Repositories\DashboardRepository;
 use App\Repositories\SensorRepository;
@@ -46,7 +47,7 @@ final class SolarFollowupsTest extends DatabaseTestCase
         return new MonthlyReportService(
             new WeeklyReportService(new WeeklyReportRepository($pdo), new SettingsRepository($pdo), new SimulationRepository($pdo)),
             new SimulationRepository($pdo),
-            new SolarReportService(new SolarRepository($pdo)),
+            new SolarReportService(new SolarRepository($pdo), FlowDays::create($pdo)),
         );
     }
 

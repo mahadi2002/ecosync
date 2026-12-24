@@ -116,6 +116,14 @@ final class PlacePlanRepository
         return (int) $stmt->fetchColumn();
     }
 
+    /** Every device of the account, rooms set aside included. */
+    public function countDevices(int $userId): int
+    {
+        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM devices d JOIN zones z ON z.id = d.zone_id JOIN sites s ON s.id = z.site_id WHERE s.created_by = ?');
+        $stmt->execute([$userId]);
+        return (int) $stmt->fetchColumn();
+    }
+
     /** Real devices (MQTT) in a site's rooms: the ones EcoSync could not simply stop watching. */
     public function realDevices(int $siteId): int
     {

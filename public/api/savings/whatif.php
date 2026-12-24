@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 // POST {"rule_ids": [1, 3], "scenario": "uiu-weekday.csv"}: what these rules would save on that
 // scenario day, against the same day with automation off (SCRUM-83). Nothing is stored, and the
-// devices and the clock are put back afterwards. The building operator only (CR-002), for the Planner
-// page (SCRUM-84): the two replays briefly use the shared simulation and the UIU scenario day. 400 for unknown rules or a scenario file that is not
+// two replays run on a private copy of the tables, so nobody else sees them. The building operator only (CR-002),
+// for the Planner page (SCRUM-84). 400 for unknown rules or a scenario file that is not
 // in the scenarios table; 409 while the simulation plays or another run is going.
 require __DIR__ . '/../../../src/bootstrap.php';
 

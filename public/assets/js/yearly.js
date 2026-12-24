@@ -84,11 +84,13 @@ function renderMonths(report) {
       cell('num', fmt(m.kwh, 3), 'kWh'),
       cell('num', fmt(m.co2_kg, 3), 'CO2 kg'),
       cell('num', fmt(m.bdt, 2), 'BDT'),
+      netCell(m),
     );
     return row;
   }));
   const t = report.totals;
-  $('month-total').replaceChildren(totalRow('Year', [cell('num', fmt(t.kwh, 3), 'kWh'), cell('num', fmt(t.co2_kg, 3), 'CO2 kg'), cell('num', fmt(t.bdt, 2), 'BDT')]));
+  $('month-total').replaceChildren(totalRow('Year', [cell('num', fmt(t.kwh, 3), 'kWh'), cell('num', fmt(t.co2_kg, 3), 'CO2 kg'), cell('num', fmt(t.bdt, 2), 'BDT'),
+    netCell({ kwh: t.kwh, net_bdt: report.net ? report.net.bdt : null })]));
   const b = report.energy_basis;
   $('basis-summary').textContent = b.measured_kwh > 0
     ? `${fmt(b.measured_kwh, 2)} kWh measured by sensors, ${fmt(b.estimated_kwh, 2)} kWh estimated from rated watts.`
@@ -131,6 +133,7 @@ function renderSolar(report) {
 function render(report) {
   lastReport = report;
   $('report').hidden = false;
+  renderNet(report, 'year');
   $('range').textContent = `January to December ${report.year}`;
   $('year').value = report.year;
   $('empty').hidden = report.has_data;
@@ -141,11 +144,11 @@ function render(report) {
     $('kpi-co2').textContent = `${fmt(report.totals.co2_kg, 2)} kg`;
     $('kpi-co2-sub').textContent = report.carbon_factor_varies
       ? 'Carbon factor varies by month'
-      : `At ${fmt(report.carbon_factor_kg_per_kwh, 2)} kg per kWh`;
+      : `At ${fmt(report.carbon_factor_kg_per_kwh, 2)} kg per kWh for all energy used, before solar`;
     $('kpi-bdt').textContent = `BDT ${fmt(report.totals.bdt, 2)}`;
     $('kpi-bdt-sub').textContent = report.tariff_varies
       ? 'Tariff varies by month'
-      : `At BDT ${fmt(report.tariff_bdt_per_kwh, 2)} per kWh`;
+      : `At BDT ${fmt(report.tariff_bdt_per_kwh, 2)} per kWh for all energy used, before solar`;
     renderMonths(report);
     renderChart(report);
   } else if (chart) {
@@ -157,12 +160,15 @@ function render(report) {
 
 async function load(year) {
   const query = year ? `?year=${encodeURIComponent(year)}` : '';
+  setBusy(true);
   try {
     render(await Api.get(`api/reports/yearly.php${query}`));
     showMessage('', false);
   } catch (error) {
     showMessage(error.message, true);
+    if (!lastReport) $('report').hidden = true;
   }
+  setBusy(false);
 }
 
 document.addEventListener('themechange', () => {
@@ -206,6 +212,9 @@ $('logout').addEventListener('click', async () => {
     showMessage(error.message, true);
   }
 });
+
+placeholderRows('month-rows', 12, 5);
+placeholderRows('month-total', 1, 5);
 
 (async () => {
   const me = await Api.me();

@@ -20,6 +20,7 @@ final class MonthlyReportApiTest extends HttpApiTestCase
         $insert = $pdo->prepare('INSERT INTO energy_readings (device_id, watts, sim_time) VALUES (?, 6000, ?)');
         $insert->execute([$device, '2026-12-02 10:00:00']);
         $insert->execute([$device, '2026-12-22 10:00:00']);
+        $this->rollUpReadings();
         $this->addUser(self::EMAIL, self::PASSWORD);
         $this->startServer();
     }

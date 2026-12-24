@@ -12,6 +12,7 @@ erDiagram
   zones ||--o{ occupancy_log : "occupancy over time"
   devices ||--o{ device_state_log : "state changes"
   devices ||--o{ energy_readings : "watts per sim minute"
+  devices ||--o{ device_energy_hours : "the readings added up per hour"
   devices |o--o{ alerts : "about (NULL for API alerts)"
   rules |o--o{ device_state_log : "caused (rule_id)"
   scenarios ||--o| sim_state : "running day"
@@ -138,6 +139,11 @@ erDiagram
     int device_id FK
     int watts
     datetime sim_time
+  }
+  device_energy_hours {
+    datetime hour_start PK
+    int device_id PK
+    decimal watt_minutes
   }
   occupancy_log {
     bigint id PK
