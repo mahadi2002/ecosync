@@ -256,7 +256,8 @@ final class EcoBoardService
     public static function carbonBlock(?array $row, DateTimeImmutable $now): array
     {
         $value = DashboardService::carbonIntensity($row['payload'] ?? null);
-        $f = self::freshness($row, $now, $value !== null);
+        // The offline sample (scenarios/fallback-external.json) names no zone; a real answer does. It was never a reading.
+        $f = self::freshness($row, $now, $value !== null && is_string($row['payload']['zone'] ?? null));
         $est = is_array($row['payload'] ?? null) ? ($row['payload']['isEstimated'] ?? null) : null;
         return [
             'status' => $f['status'],
