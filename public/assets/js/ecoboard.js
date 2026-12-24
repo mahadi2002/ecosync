@@ -263,6 +263,7 @@
     const list = $('greenest');
     list.replaceChildren();
     list.hidden = rows.length === 0;
+    $('greenest-title').hidden = list.hidden;
     for (const row of rows) {
       const item = document.createElement('li');
       const zone = document.createElement('span');

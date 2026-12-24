@@ -171,7 +171,7 @@ $('rule-form').addEventListener('submit', async (event) => {
   const priority = Number($('rule-priority').value);
   const grace = Number($('rule-grace').value);
   const name = $('rule-name').value.trim();
-  if (name === '') return showMessage('Rule name is required.', true);
+  if (name === '') return Fields.fail($('rule-name'), 'Enter a name for the rule.');
   if (!Number.isInteger(priority) || $('rule-priority').value === '' || priority < 1 || priority > 100) {
     return showMessage('Priority must be a whole number from 1 to 100.', true);
   }
