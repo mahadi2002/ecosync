@@ -72,12 +72,34 @@ final class SavingsMathTest extends TestCase
         self::assertSame(82.0, $row['bdt_saved']);
     }
 
+    public function testAPausedChargerIsReportedAsChargeHeldBackAndNotAsASaving(): void
+    {
+        $row = SavingsCalculator::runRow([
+            'id' => '6', 'scenario_id' => '1', 'scenario_name' => 'UIU weekday', 'created_at' => '2026-12-24 10:31:31',
+            'baseline_kwh' => '204.332', 'automated_kwh' => '140.724', 'co2_saved_kg' => '39.597', 'bdt_saved' => '508.87',
+            'by_rule' => '{"rules":[{"rule_id":11,"name":"AC","decisions":4,"kwh":33.824,"kg":20.074,"bdt":270.59},'
+                . '{"rule_id":1,"name":"EV","decisions":1,"kwh":20.4,"kg":13.872,"bdt":163.2}],"combined":null}',
+            'pause_rules' => '1,9',
+        ]);
+
+        self::assertSame([43.208, 25.725, 345.67], [$row['saved_kwh'], $row['co2_saved_kg'], $row['bdt_saved']]);
+        self::assertSame(['kwh' => 20.4, 'kg' => 13.872, 'bdt' => 163.2], $row['held_back']);
+        self::assertSame([204.332, 140.724], [$row['baseline_kwh'], $row['automated_kwh']], 'the replays themselves do not change');
+    }
+
+    public function testARunWithoutASplitKeepsItsTotal(): void
+    {
+        $saved = SavingsCalculator::savedAndHeldBack(['baseline_kwh' => 10.0, 'automated_kwh' => 8.0, 'co2_saved_kg' => 1.1, 'bdt_saved' => 16.0], null, [1]);
+
+        self::assertSame([2.0, 0.0], [$saved['saved_kwh'], $saved['held_back']['kwh']]);
+    }
+
     public function testCarbonSavedCardIsEmptyUntilTheFirstRun(): void
     {
         self::assertSame(['kg' => null, 'run_at' => null], DashboardService::carbonSaved(null));
         self::assertSame(
             ['kg' => 7.01, 'run_at' => '2026-12-17 10:00:00'],
-            DashboardService::carbonSaved(['co2_saved_kg' => '7.013', 'created_at' => '2026-12-17 10:00:00'])
+            DashboardService::carbonSaved(['baseline_kwh' => '20', 'automated_kwh' => '10', 'bdt_saved' => '80', 'co2_saved_kg' => '7.013', 'created_at' => '2026-12-17 10:00:00'])
         );
     }
 }

@@ -762,7 +762,9 @@ final class RuleEngineTest extends DatabaseTestCase
         // Checked by hand from scenarios/uiu-weekday.csv: ACs draw 56.902 kWh in empty rooms, 50.494 of it after the
         // 30 minutes' wait, and 16.670 of that is AC-Lab4, which stays on for the Server Rack. The raised setpoint then has
         // only the running ACs left (0.984 instead of 2.191).
-        self::assertSame([204.332, 140.724, 63.608], [$result['baseline_kwh'], $result['automated_kwh'], $result['saved_kwh']]);
+        // The paused EV charger holds back 20.4 kWh of charge: reported on its own, not as a saving.
+        self::assertSame([204.332, 140.724, 43.208], [$result['baseline_kwh'], $result['automated_kwh'], $result['saved_kwh']]);
+        self::assertSame(20.4, $result['held_back']['kwh']);
         $byAction = array_column($result['by_rule']['rules'], 'kwh', 'name');
         self::assertSame(33.824, $byAction['AC off in empty zones']);
         self::assertSame(20.4, $byAction['Pause EV chargers at high carbon']);
@@ -772,7 +774,7 @@ final class RuleEngineTest extends DatabaseTestCase
 
         $pdo->exec("UPDATE rules SET enabled = 0 WHERE action_key IN ('AC_OFF_EMPTY', 'AC_ON_RETURN')");
         $without = $calculator->run();
-        self::assertSame([204.332, 173.341, 30.991], [$without['baseline_kwh'], $without['automated_kwh'], $without['saved_kwh']], 'the other rules decide as before');
+        self::assertSame([204.332, 173.341, 10.591], [$without['baseline_kwh'], $without['automated_kwh'], $without['saved_kwh']], 'the other rules decide as before');
         fwrite(STDERR, sprintf("\nsavings: baseline %.3f kWh, automated %.3f kWh, saved %.3f kWh\n", $result['baseline_kwh'], $result['automated_kwh'], $result['saved_kwh']));
     }
 }

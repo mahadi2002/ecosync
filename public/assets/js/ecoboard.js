@@ -288,7 +288,7 @@
     count('saved-bdt', d.saved_bdt, fixed(2));
     $('save-meta').textContent = d.saved_kwh === null
       ? 'EcoSync savings report'
-      : `Latest savings report${d.saved_at ? ` (${Format.date(d.saved_at)})` : ''}: one weekday replayed with the rules off and on`;
+      : `Latest savings report${d.saved_at ? ` (${Format.date(d.saved_at)})` : ''}: one weekday replayed with the rules off and on.${d.held_back_kwh > 0 ? ` Car charging held back (${fixed(2)(d.held_back_kwh)} kWh) is not counted.` : ''}`;
   }
 
   function render(d) {

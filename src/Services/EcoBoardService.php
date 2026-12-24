@@ -84,6 +84,7 @@ final class EcoBoardService
         $devices = $this->dashboard->devices();
         $zones = $this->dashboard->zones();
         $run = $this->dashboard->latestSavingsRun();
+        $saved = $run === null ? null : SavingsCalculator::savedInRow($run);
         $cache = $this->dashboard->externalCache();
         $carbon = $cache['CARBON'] ?? null;
         $leaderboard = $this->leaderboard($now);
@@ -97,9 +98,10 @@ final class EcoBoardService
             'zones_occupied' => count(array_filter($zones, static fn (array $z): bool => (int) $z['occupied'] === 1)),
             'zones_total' => count($zones),
             'carbon_intensity_g_per_kwh' => DashboardService::carbonIntensity($carbon['payload'] ?? null),
-            'saved_kwh' => $run === null ? null : round((float) $run['baseline_kwh'] - (float) $run['automated_kwh'], 3),
-            'saved_co2_kg' => $run === null ? null : round((float) $run['co2_saved_kg'], 2),
-            'saved_bdt' => $run === null ? null : round((float) $run['bdt_saved'], 2),
+            'saved_kwh' => $saved['saved_kwh'] ?? null,
+            'saved_co2_kg' => $saved === null ? null : round($saved['co2_saved_kg'], 2),
+            'saved_bdt' => $saved['bdt_saved'] ?? null,
+            'held_back_kwh' => $saved['held_back']['kwh'] ?? null,
             'leaderboard' => $leaderboard,
             // live: the building's clock is the real clock; simulation: a replayed pilot day
             'mode' => AppMode::isLive() ? AppMode::LIVE : AppMode::SIMULATION,

@@ -100,7 +100,7 @@ class WeeklyReportRepository
         }
         $stmt = $this->pdo->prepare(
             'SELECT r.id, r.scenario_id, c.name AS scenario_name, r.baseline_kwh, r.automated_kwh,
-                    r.co2_saved_kg, r.bdt_saved, r.by_rule, r.created_at
+                    r.co2_saved_kg, r.bdt_saved, r.by_rule, r.created_at, ' . SavingsRepository::PAUSE_RULES_SQL . ' AS pause_rules
              FROM savings_runs r JOIN scenarios c ON c.id = r.scenario_id
              ORDER BY r.created_at DESC, r.id DESC LIMIT 1'
         );

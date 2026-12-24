@@ -130,13 +130,13 @@ function renderSavings(savings) {
     return;
   }
   $('savings-summary').textContent = `Latest savings comparison, run on ${latest.created_at.slice(0, 10)}: `
-    + `saved ${fmt(latest.saved_kwh, 2)} kWh, ${fmt(latest.co2_saved_kg, 2)} kg CO2 and BDT ${fmt(latest.bdt_saved, 2)}.`;
+    + `saved ${fmt(latest.saved_kwh, 2)} kWh, ${fmt(latest.co2_saved_kg, 2)} kg CO2 and BDT ${fmt(latest.bdt_saved, 2)}. ${Format.heldBack(latest.held_back)}`.trim();
   const split = latest.by_rule;
   if (!split) {
     $('savings-summary').textContent += ' The per-rule split is not available for this run.';
     return;
   }
-  const rows = split.rules.map((r) => ({ name: r.name, decisions: String(r.decisions), kwh: r.kwh, kg: r.kg, bdt: r.bdt }));
+  const rows = split.rules.map((r) => ({ name: r.name, decisions: String(r.decisions), kwh: r.kwh, kg: r.kg, bdt: r.bdt, held: r.held_back }));
   if (split.combined) rows.push({ name: 'Combined effects', decisions: '-', ...split.combined });
   if (rows.length === 0) {
     $('savings-summary').textContent += ' No rule acted in that run.';
@@ -145,7 +145,7 @@ function renderSavings(savings) {
   $('rule-rows').replaceChildren(...rows.map((r) => {
     const row = el('tr');
     row.append(
-      el('td', '', r.name),
+      el('td', '', r.held ? `${r.name} ${Format.HELD_BACK}` : r.name),
       cell('num', r.decisions, 'Decisions'),
       cell('num', fmt(r.kwh, 3), 'Saved kWh'),
       cell('num', fmt(r.kg, 3), 'CO2 saved kg'),
