@@ -261,16 +261,19 @@ final class AccountSecurityApiTest extends HttpApiTestCase
         self::assertSame(409, $this->call('POST', 'api/auth/signup.php', ['full_name' => 'Boss Two', 'email' => 'user@secure.test', 'password' => 'Another@Pass26', 'role' => 'SUPER_ADMIN'], $this->csrf())[0]);
     }
 
-    /** SEC-11: neither does the time it takes: every answer comes on a whole second. */
-    public function testBothSignUpsTakeAWholeNumberOfSeconds(): void
+    /** SEC-11: neither does the time it takes. */
+    public function testBothSignUpsTakeTheSameTime(): void
     {
+        $took = [];
         foreach (['fresh@secure.test', 'user@secure.test'] as $email) {
             $this->cookie = '';
             $csrf = $this->csrf();
             $started = microtime(true);
             $this->call('POST', 'api/auth/signup.php', ['full_name' => 'Some Body', 'email' => $email, 'password' => 'Another@Pass26'], $csrf);
-            self::assertGreaterThan(0.99, microtime(true) - $started, $email);
+            $took[] = microtime(true) - $started;
         }
+        self::assertGreaterThan(1.99, min($took));
+        self::assertLessThan(0.4, abs($took[0] - $took[1]), implode(' and ', $took));
     }
 
     /** X4 through the real sign-in: strangers guess from 20 addresses; the owner's own place, and a reset link, still work. */

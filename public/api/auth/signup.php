@@ -39,5 +39,5 @@ try {
     $accounts->tellSignupAgain($email);
 }
 // SEC-11: a known address and a new one get the same answer after the same time.
-EvenTime::toWholeSecond();
+EvenTime::hold();
 Response::created(['email' => $email, 'status' => $status, 'verification_sent' => PhpMailer::fromEnv()->canReach($email)]);
