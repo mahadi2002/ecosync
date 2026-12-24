@@ -178,6 +178,7 @@ cPanel, **Cron Jobs**. The PHP path is shown on that page or in **MultiPHP Manag
 | Once (see below) | `php /home/<you>/ecosync-app/bin/create-demo-account.php` | Creates the demo account, only if `DEMO_EMAIL` is set |
 | `* * * * *` | `php /home/<you>/ecosync-app/bin/sim-tick.php > /dev/null 2>> /home/<you>/ecosync-app/sim-tick-errors.log` | Keeps the simulated day playing with no dashboard open (see "How the simulated devices move"). Only errors are logged |
 | `0 3 * * *` | `php /home/<you>/ecosync-app/bin/demo-reset.php` | Puts the demo floor back every night at 03:00 |
+| `30 3 * * *` | `php /home/<you>/ecosync-app/bin/backup-database.php >> /home/<you>/ecosync-app/backup.log 2>&1` | Copies the database every night at 03:30 (see "Backups") |
 | `*/5 * * * *` | `php /home/<you>/ecosync-app/bin/refresh-external.php` | Optional: live weather every 5 minutes |
 
 For "once": add it with every-minute timing (`* * * * *`), wait two minutes, check the demo button signs in,
@@ -240,5 +241,35 @@ slower than its speed; open dashboards still move it at full speed.
 or a column can stay. If the clock was Reset on the old code after 032, import 032 again and press **Reset** once after
 you return to the new code, or that day's old hours stay in the reports. Restore the export only if data was damaged, because that loses everything written since.
 
-**Backups between updates.** `deploy/backup.sh` is for a VPS and does not run here. Export the database by hand before
-the show and before any account is deleted, since a deleted account cannot be brought back in the app.
+## Backups
+
+The cron job `bin/backup-database.php` (step 7) copies the whole database every night into
+`/home/<you>/ecosync-backups/ecosync-<date>_<time>.sql.gz`, outside the web folder and readable by your account only.
+PHP writes the copy itself, so it works on a plan without `mysqldump` or `exec()`, and the password never stands in a
+command. The script reads the file back and compares it with what it wrote before it gives the file its name, then
+deletes its own copies older than 14 days. It touches no other file in that folder. Each run adds one line to
+`backup.log`: `backup ok` with the number of tables and rows, or `BACKUP FAILED` with the reason. For another folder set
+`BACKUP_DIR=/home/<you>/<folder>` in `.env`; a folder inside `public/` or `public_html` is refused.
+
+After adding the job, check the next morning that `backup.log` says `backup ok` and that the file is there.
+
+**The copies are on the same server as the database.** If the account or the server is lost, they are lost too. Download
+the newest one from File Manager now and then, and always before the show and before an account is deleted. The file holds
+names, email addresses and password hashes: keep it private.
+
+**Restore:**
+
+1. Restore into a **new, empty** database first (MySQL Databases, for example `<you>_restore`), so nothing is lost if you
+   picked the wrong file.
+2. phpMyAdmin, select that database, **Import**, choose the `.sql.gz` file as it is. If it is larger than the limit
+   phpMyAdmin shows, use cPanel's Terminal instead; it asks for the password:
+
+   ```bash
+   gunzip -c ~/ecosync-backups/ecosync-<date>_<time>.sql.gz | mysql -u <you>_ecosync -p <you>_restore
+   ```
+3. The last line of the file says how many tables and rows it holds (`-- complete: ...`). Compare the number of tables
+   with what phpMyAdmin shows.
+4. Pause the `sim-tick` cron job, give the database user **ALL PRIVILEGES** on the restored database, and put its name
+   in `DB_NAME` in `.env`. Log in and look at the dashboard, then switch the cron job on again. The way back is the old
+   name in `DB_NAME`.
+5. If the copy is older than the newest file in `database/migrations/`, import the missing migrations in number order.
