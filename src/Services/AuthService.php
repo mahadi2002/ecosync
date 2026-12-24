@@ -97,6 +97,20 @@ final class AuthService
         return $password;
     }
 
+    /** The rule for a person's name, at sign-up and in My account. */
+    public static function validName(mixed $name): string
+    {
+        $name = is_string($name) ? trim($name) : '';
+        if (mb_strlen($name) < 2 || mb_strlen($name) > 100) {
+            throw new ValidationException('Name must be 2 to 100 characters');
+        }
+        // The name greets its owner in an email, which a stranger may have asked for with someone else's address.
+        if (preg_match('~[\p{Cc}]|://|www\.~iu', $name) !== 0) {
+            throw new ValidationException('Enter a name without links or line breaks');
+        }
+        return $name;
+    }
+
     public static function hashPassword(string $password): string
     {
         return password_hash($password, PASSWORD_DEFAULT, self::HASH_OPTIONS);
@@ -113,17 +127,10 @@ final class AuthService
      */
     public function signup(array $input): User
     {
-        $fullName = self::text($input, 'full_name');
+        $fullName = self::validName($input['full_name'] ?? null);
         $email = strtolower(self::text($input, 'email'));
         $role = $input['role'] ?? User::USER;
 
-        if (mb_strlen($fullName) < 2 || mb_strlen($fullName) > 100) {
-            throw new ValidationException('Name must be 2 to 100 characters');
-        }
-        // The name greets its owner in an email, which a stranger may have asked for with someone else's address.
-        if (preg_match('~[\p{Cc}]|://|www\.~iu', $fullName) !== 0) {
-            throw new ValidationException('Enter a name without links or line breaks');
-        }
         if (strlen($email) > 190 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             throw new ValidationException('Enter a valid email address');
         }

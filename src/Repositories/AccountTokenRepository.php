@@ -50,6 +50,15 @@ class AccountTokenRepository
         return ['user_id' => (int) $row['user_id'], 'email' => (string) $row['email']];
     }
 
+    /** @return array{user_id: int, email: string}|null whose link this is, used or not; null if it is unknown */
+    public function owner(string $token, string $purpose): ?array
+    {
+        $stmt = $this->pdo->prepare('SELECT user_id, email FROM account_tokens WHERE token_hash = ? AND purpose = ?');
+        $stmt->execute([hash('sha256', $token), $purpose]);
+        $row = $stmt->fetch();
+        return $row === false ? null : ['user_id' => (int) $row['user_id'], 'email' => (string) $row['email']];
+    }
+
     /** Every open link of the account stops working. */
     public function revokeAll(int $userId): void
     {

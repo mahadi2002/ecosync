@@ -11,7 +11,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261228">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261230">
   <script src="assets/vendor/chartjs/chart.umd.js" defer></script>
   <script src="assets/js/api.js" defer></script>
   <script src="assets/js/format.js" defer></script>
@@ -62,18 +62,25 @@
       <svg class="i-stroke" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
   </header>
+  <nav class="here-bar" aria-label="You are here">
+    <span aria-hidden="true">You are here</span>
+    <ol><li><a href="./">Home</a></li><li><a href="reports.html">Reports</a></li><li><strong id="here" aria-current="location">Monthly</strong></li></ol>
+  </nav>
 
   <main id="main" class="page" tabindex="-1">
     <div class="no-print weekly-controls">
       <h1>Monthly summary</h1>
+      <nav class="report-tabs no-print" aria-label="Reports">
+        <a class="button secondary" id="savings-link" href="reports.html">Savings report</a>
+        <a class="button secondary" id="weekly-link" href="weekly.html">Weekly summary</a>
+        <a class="button secondary" href="monthly.html" aria-current="page">Monthly summary</a>
+        <a class="button secondary" href="yearly.html">Yearly summary</a>
+      </nav>
       <p class="weekly-pick">
         <label for="month">Month</label>
         <input type="month" id="month" min="2020-01" max="2100-12" placeholder="2026-12" pattern="\d{4}-\d{2}">
         <button type="button" id="print">Print or save as PDF</button>
-        <button type="button" class="secondary" id="csv" disabled>Download for Excel (CSV)</button>
-        <a class="button secondary" id="weekly-link" href="weekly.html">Weekly summary</a>
-        <a class="button secondary" href="yearly.html">Yearly summary</a>
-        <a class="button secondary" href="reports.html">Savings report</a>
+        <button type="button" class="secondary" id="csv">Download for Excel (CSV)</button>
       </p>
       <p class="message" id="message" role="status" hidden></p>
     </div>
@@ -98,7 +105,7 @@
         <p class="report-range" id="range">1 Dec 2026 to 31 Dec 2026</p>
       </header>
 
-      <p class="message" id="empty" hidden>No data for this month.</p>
+      <p class="message" id="empty" hidden>No energy is recorded for your places in this month yet. It fills in while the simulated day plays.</p>
 
       <div id="energy">
         <section class="kpis report-kpis" aria-label="Totals for the month">

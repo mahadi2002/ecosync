@@ -27,7 +27,7 @@ const Api = (() => {
     }
   }
 
-  async function request(method, url, body) {
+  async function request(method, url, body, again = false) {
     const headers = { Accept: 'application/json' };
     if (method !== 'GET') {
       if (csrfToken === null) await session();
@@ -60,6 +60,17 @@ const Api = (() => {
         csrfToken = null; // the next try asks for the new session's token
         if (method !== 'GET') result.error = 'You are signed out: after a long break, a new password, or because the account was closed. Sign in again in a new tab, then come back and press the button again. What you entered here is still on this page.';
         if (signedInAs !== null) saySignedOut();
+      }
+      // The page was open for long, or somebody signed in in another tab: the session has a new form token. The server
+      // refused before doing anything, so get the token and send the same thing once more; nobody has to reload and type again.
+      if (response.status === 403 && method !== 'GET' && !again && result.error.startsWith('Your form expired')) {
+        csrfToken = null;
+        const { user } = await session();
+        if (signedInAs !== null && user && user.id !== signedInAs) { // never send one person's form as another
+          reopen();
+          return new Promise(() => {});
+        }
+        return request(method, url, body, true);
       }
       if (response.status === 403 && signedInAs !== null) checkSameUser(); // a changed role: open the page that fits it
       throw Object.assign(new Error(result.error), { status: response.status });
@@ -224,3 +235,24 @@ const Api = (() => {
     activity,
   };
 })();
+
+// Every page's message can be closed. The pages set the message's text, which also takes the old button away, so the
+// button is put back whenever the text changes.
+document.addEventListener('DOMContentLoaded', () => {
+  const box = document.querySelector('p.message#message');
+  if (!box) return;
+  const addClose = () => {
+    if (box.textContent.trim() === '' || box.querySelector('.message-close')) return;
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'message-close';
+    close.setAttribute('aria-label', 'Close this message');
+    close.addEventListener('click', () => {
+      box.hidden = true;
+      box.textContent = '';
+    });
+    box.append(close);
+  };
+  new MutationObserver(addClose).observe(box, { childList: true });
+  addClose();
+});

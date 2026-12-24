@@ -11,7 +11,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261228">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261230">
   <script src="assets/js/api.js" defer></script>
   <script src="assets/js/format.js" defer></script>
   <script src="assets/js/menu.js" defer></script>
@@ -60,66 +60,103 @@
       <svg class="i-stroke" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
   </header>
+  <nav class="here-bar" aria-label="You are here">
+    <span aria-hidden="true">You are here</span>
+    <ol><li><a href="./">Home</a></li><li><strong id="here" aria-current="location">My account</strong></li></ol>
+  </nav>
 
   <main id="main" class="page" tabindex="-1">
     <h1>My account</h1>
-    <p class="muted">How you sign in, and how you get back in if you forget your password.</p>
-    <p class="message" id="message" role="status" hidden></p>
+    <p class="message sticky" id="message" role="status" hidden></p>
 
-    <section class="panel" aria-labelledby="email-title">
-      <h2 id="email-title">Email</h2>
-      <form class="card-form" id="email-form" novalidate>
-        <p id="email-line"></p>
+    <div class="account-layout">
+      <aside class="card-form account-side" aria-labelledby="me-name">
+        <span class="me-avatar" id="me-avatar" aria-hidden="true"></span>
+        <h2 id="me-name"></h2>
+        <p class="details-tags"><span class="badge role" id="me-role"></span></p>
+        <dl class="facts">
+          <dt>Email</dt><dd id="fact-email"></dd>
+          <dt>User name</dt><dd id="fact-username"></dd>
+          <dt>Member since</dt><dd id="fact-since"></dd>
+          <dt>Last sign-in</dt><dd id="fact-last"></dd>
+        </dl>
+        <h3>Getting back in</h3>
+        <ul class="check-list" id="checks"></ul>
         <p class="hint" id="email-warning" hidden></p>
-        <label for="email">New email</label>
-        <input id="email" type="email" maxlength="190" autocomplete="email" required>
-        <label for="email-password">Current password</label>
-        <input id="email-password" type="password" autocomplete="current-password" required>
-        <p class="hint">We send a link to the new address. Your email changes when you open it.</p>
-        <div class="row-actions"><button type="submit">Send the link</button> <button type="button" class="secondary" id="resend" hidden>Confirm my current email</button></div>
-      </form>
-    </section>
+        <button type="button" class="secondary" id="resend" hidden>Confirm my current email</button>
+      </aside>
 
-    <section class="panel" aria-labelledby="username-title">
-      <h2 id="username-title">User name</h2>
-      <form class="card-form" id="username-form" novalidate>
-        <label class="sr-only" for="username">User name</label>
-        <input id="username" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-        <p class="hint">Sign in with this or your email. 3 to 30 letters, numbers, dots, hyphens or underscores.</p>
-        <div class="row-actions"><button type="submit">Save user name</button></div>
-      </form>
-    </section>
+      <div class="account-forms">
+        <section class="card-form" id="work" aria-labelledby="work-title" hidden>
+          <h2 id="work-title">Your work</h2>
+          <dl class="work-tiles" id="work-tiles"></dl>
+          <p class="muted" id="work-empty" hidden>Nothing yet. What you approve and answer is counted here.</p>
+          <div class="row-actions"><a class="button secondary" href="users.html">Open the account panel</a></div>
+        </section>
 
-    <section class="panel" aria-labelledby="password-title">
-      <h2 id="password-title">Password</h2>
-      <form class="card-form" id="password-form" novalidate>
-        <label for="current">Current password</label>
-        <input id="current" type="password" autocomplete="current-password" required>
-        <label for="new">New password</label>
-        <input id="new" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
-        <p class="hint">At least 8 characters. Every other device is signed out.</p>
-        <div class="row-actions"><button type="submit">Change password</button></div>
-      </form>
-    </section>
+        <section class="card-form" id="notify" aria-labelledby="notify-title" hidden>
+          <h2 id="notify-title">Emails about your work</h2>
+          <label class="check"><input type="checkbox" id="notify-email"> <span>Email me when somebody signs up or reports a problem</span></label>
+          <p class="hint" id="notify-hint"></p>
+        </section>
 
-    <section class="panel" id="leave" aria-labelledby="leave-title" hidden>
-      <h2 id="leave-title">Close or delete my account</h2>
-      <p id="leave-refused" class="hint" hidden></p>
-      <form class="card-form" id="leave-form" novalidate>
-        <fieldset class="leave-choice">
-          <legend class="sr-only">What to do with the account</legend>
-          <label><input type="radio" name="leave" value="close" checked> <span><strong>Close it for now.</strong> You are signed out and cannot sign in. Your places and history stay, and the EcoSync team can open the account again.</span></label>
-          <label><input type="radio" name="leave" value="delete"> <span><strong>Delete it for good.</strong> Your account, places, rooms, devices, reports and energy history are removed. Nobody can bring them back.</span></label>
-        </fieldset>
-        <label for="leave-password">Current password</label>
-        <input id="leave-password" type="password" autocomplete="current-password" required>
-        <div id="leave-confirm-row" hidden>
-          <label for="leave-confirm">Type your email to confirm</label>
-          <input id="leave-confirm" type="email" autocomplete="off" autocapitalize="none" spellcheck="false">
-        </div>
-        <div class="row-actions"><button type="submit" class="danger" id="leave-button">Close my account</button></div>
-      </form>
-    </section>
+        <section class="card-form" aria-labelledby="profile-title">
+          <h2 id="profile-title">Name and user name</h2>
+          <form class="form-row" id="name-form" novalidate>
+            <div class="grow"><label for="full-name">Full name</label><input id="full-name" maxlength="100" autocomplete="name" required></div>
+            <button type="submit">Save name</button>
+          </form>
+          <form class="form-row" id="username-form" novalidate>
+            <div class="grow"><label for="username">User name</label><input id="username" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="username-hint" required></div>
+            <button type="submit">Save user name</button>
+          </form>
+          <p class="hint" id="username-hint">Sign in with your user name or your email. 3 to 30 letters, numbers, dots, hyphens or underscores.</p>
+        </section>
+
+        <section class="card-form" aria-labelledby="email-title">
+          <h2 id="email-title">Change email</h2>
+          <form id="email-form" novalidate>
+            <div class="form-pair">
+              <div><label for="email">New email</label><input id="email" type="email" maxlength="190" autocomplete="email" required></div>
+              <div><label for="email-password">Current password</label><input id="email-password" type="password" autocomplete="current-password" required></div>
+            </div>
+            <p class="hint">We send a link to the new address. Your email changes when you open it.</p>
+            <div class="row-actions"><button type="submit">Send the link</button></div>
+          </form>
+        </section>
+
+        <section class="card-form" aria-labelledby="password-title">
+          <h2 id="password-title">Change password</h2>
+          <form id="password-form" novalidate>
+            <div class="form-pair">
+              <div><label for="current">Current password</label><input id="current" type="password" autocomplete="current-password" required></div>
+              <div><label for="new">New password</label><input id="new" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></div>
+            </div>
+            <p class="hint">At least 8 characters. Every other device is signed out.</p>
+            <div class="row-actions"><button type="submit">Change password</button></div>
+          </form>
+        </section>
+
+        <section class="card-form" id="leave" aria-labelledby="leave-title" hidden>
+          <h2 id="leave-title">Close or delete my account</h2>
+          <p id="leave-refused" class="hint" hidden></p>
+          <form id="leave-form" novalidate>
+            <fieldset class="leave-choice">
+              <legend class="sr-only">What to do with the account</legend>
+              <label><input type="radio" name="leave" value="close" checked> <span><strong>Close it for now.</strong> You are signed out and cannot sign in. Your places and history stay, and the EcoSync team can open the account again.</span></label>
+              <label><input type="radio" name="leave" value="delete"> <span><strong>Delete it for good.</strong> Your account, places, rooms, devices, reports and energy history are removed. Nobody can bring them back.</span></label>
+            </fieldset>
+            <label for="leave-password">Current password</label>
+            <input id="leave-password" type="password" autocomplete="current-password" required>
+            <div id="leave-confirm-row" hidden>
+              <label for="leave-confirm">Type your email to confirm</label>
+              <input id="leave-confirm" type="email" autocomplete="off" autocapitalize="none" spellcheck="false">
+            </div>
+            <div class="row-actions"><button type="submit" class="danger" id="leave-button">Close my account</button></div>
+          </form>
+        </section>
+      </div>
+    </div>
   </main>
 </body>
 </html>

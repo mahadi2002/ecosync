@@ -33,18 +33,36 @@ final class SharedHeaderTest extends TestCase
         }
     }
 
-    /** CR-002: the Users page is the account managers' only page, so its nav holds the Users link alone and its bell shows team news. */
-    public function testTheUsersPageHeaderHasOnlyTheUsersLink(): void
+    /** CR-002: the Users page is the account managers' only page, so its nav holds Home, its tabs the rest, and its bell shows team news. */
+    public function testTheUsersPageHeaderHasOnlyTheManagersLinks(): void
     {
         $header = self::header('users');
-        self::assertSame(1, preg_match_all('~<a href="[^"]+\.html"~', $header), 'one page link');
-        self::assertStringContainsString('<a href="users.html" id="users-link" aria-current="page">Users <span class="badge count" id="users-count" hidden></span></a>', $header);
+        self::assertSame(1, preg_match_all('~<nav class="nav".*?</nav>~s', $header, $nav));
+        self::assertSame(1, substr_count($nav[0][0], '<a '), 'the tabs below lead to everything else, so nothing is listed twice');
+        self::assertStringContainsString('<a href="users.html#overview" id="home-link" aria-current="page">Home</a>', $header);
         foreach (['who', 'role', 'profile', 'refresh', 'logout', 'menu-toggle', 'topbar-menu', 'bell', 'bell-count', 'bell-list'] as $id) {
             self::assertStringContainsString('id="' . $id . '"', $header, $id);
         }
         $plain = static fn (string $h): string => (string) preg_replace('~<nav class="nav".*?</nav>~s', '', $h);
         self::assertSame($plain(self::header('dashboard')), (string) preg_replace('~\s*<!--.*?-->~s', '', $plain($header)), 'the rest of the header is the shared one');
         self::assertStringContainsString('nav-alerts.js', (string) file_get_contents(__DIR__ . '/../../public/users.html'));
+    }
+
+    /** People asked which page they were on: under every header one highlighted name says it. */
+    public function testEveryPageSaysWhereYouAre(): void
+    {
+        $names = [];
+        foreach (glob(__DIR__ . '/../../public/*.html') ?: [] as $file) {
+            $html = (string) file_get_contents($file);
+            if (!str_contains($html, '<header class="topbar">')) {
+                continue; // the sign-in, landing and public pages have one title and no menu
+            }
+            $page = basename($file, '.html');
+            self::assertSame(1, preg_match('~</header>\s*<nav class="here-bar" aria-label="You are here">.*?<strong id="here" aria-current="location">([^<]+)</strong>~s', $html, $m), $page);
+            $names[$page] = $m[1];
+        }
+        self::assertGreaterThanOrEqual(14, count($names));
+        self::assertSame($names, array_unique($names), 'no two pages have the same name');
     }
 
     public function testTheHeaderHoldsWhatEveryPageScriptExpects(): void

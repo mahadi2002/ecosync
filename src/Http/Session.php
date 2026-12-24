@@ -3,13 +3,17 @@ declare(strict_types=1);
 
 namespace App\Http;
 
+use App\Models\User;
+
 final class Session
 {
-    /** A sign-in ends after 12 idle hours, or when the browser closes. PHP's default is 24 minutes. */
-    private const IDLE_SECONDS = 43200;
-
-    /** Whatever happens, a sign-in ends after 7 days: a stolen or forgotten session does not live for ever. */
-    private const MAX_SECONDS = 604800;
+    /**
+     * [idle seconds, seconds in all]: a User's sign-in ends after 7 days without use and after 30 days whatever happens.
+     * It survives closing the browser, which a phone does by itself all day. The Super Admin and Admins can change
+     * other people's accounts, so theirs is shorter: 24 idle hours, 7 days in all.
+     */
+    private const USER_LIMITS = [604800, 2592000];
+    private const MANAGER_LIMITS = [86400, 604800];
 
     public static function start(): void
     {
@@ -19,7 +23,8 @@ final class Session
         session_name('ecosync_session');
         $folder = self::folder();
         session_start(($folder === null ? [] : ['save_path' => $folder]) + [
-            'gc_maxlifetime' => self::IDLE_SECONDS,
+            'gc_maxlifetime' => self::USER_LIMITS[0],
+            'cookie_lifetime' => self::USER_LIMITS[1], // the limits above end a sign-in, not the cookie
             'gc_probability' => 1,              // shared hosts switch PHP's own clean-up off
             'gc_divisor' => 100,
             'use_strict_mode' => true,          // refuse session IDs the server did not create
@@ -43,11 +48,12 @@ final class Session
         return is_dir($folder) && is_writable($folder) ? $folder : null;
     }
 
-    public static function logIn(int $userId, string $passwordHash): void
+    public static function logIn(User $user): void
     {
         // New ID at login, so an ID planted before login is useless (session fixation).
         session_regenerate_id(true);
-        $_SESSION = ['user_id' => $userId, 'password_stamp' => self::passwordStamp($passwordHash), 'since' => time()];
+        $_SESSION = ['user_id' => $user->id, 'password_stamp' => self::passwordStamp($user->passwordHash), 'since' => time(), 'seen' => time(),
+            'manager' => $user->isAccountManager()];
     }
 
     /**
@@ -74,9 +80,15 @@ final class Session
 
     public static function userId(): ?int
     {
-        // A session from before this limit has no start time: it counts from now.
-        if (isset($_SESSION['user_id']) && time() - ($_SESSION['since'] ??= time()) > self::MAX_SECONDS) {
-            self::logOut();
+        if (isset($_SESSION['user_id'])) {
+            // A session from before these limits has no times: they count from now.
+            [$idle, $max] = ($_SESSION['manager'] ?? true) ? self::MANAGER_LIMITS : self::USER_LIMITS;
+            $now = time();
+            if ($now - ($_SESSION['since'] ??= $now) > $max || $now - ($_SESSION['seen'] ?? $now) > $idle) {
+                self::logOut();
+            } else {
+                $_SESSION['seen'] = $now;
+            }
         }
         return $_SESSION['user_id'] ?? null;
     }

@@ -141,7 +141,7 @@ final class DemoBuildTest extends TestCase
     {
         $this->assertSame([], $this->build());
         $html = $this->out('demo/ecoboard.html');
-        $this->assertMatchesRegularExpression('~<script src="assets/demo-api\.js" defer></script>\s*<script src="assets/js/ecoboard\.js(\?v=\w+)?" defer></script>~', $html);
+        $this->assertMatchesRegularExpression('~<script src="assets/demo-api\.js" defer></script>\s*(?:<script src="assets/js/format\.js" defer></script>\s*)?<script src="assets/js/ecoboard\.js(\?v=\w+)?" defer></script>~', $html);
     }
 
     public function testSetUpDataComesFromTheAppClasses(): void

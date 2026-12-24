@@ -8,7 +8,7 @@ import ecosync_ui as ui
 def test_super_admin_lands_on_the_account_panel(browser, base_url, super_admin):
     ui.log_in_as_manager(browser, base_url, super_admin["email"], super_admin["password"])
 
-    assert browser.current_url.endswith("users.html")
+    assert "/users.html" in browser.current_url  # with #overview, the open tab
     assert browser.find_element(By.ID, "role").get_attribute("textContent").strip() == ui.ROLE_NAMES["SUPER_ADMIN"]
     assert browser.find_element(By.ID, "who").get_attribute("textContent").strip() != ""
     # Account managers never see inside a Space: the dashboard sends them back to the panel.

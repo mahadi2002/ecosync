@@ -55,7 +55,7 @@ final class AnnouncementsAndToolsApiTest extends HttpApiTestCase
         self::assertSame([true, false], array_column($list['data'], 'can_remove'));
         $second = (int) $list['data'][0]['id'];
         self::assertSame(403, $this->call('DELETE', "api/announcements.php?id=$first", null, $csrf)[0], "not the Super Admin's");
-        self::assertSame(403, $this->call('GET', 'api/notifications.php')[0], 'managers have no bell');
+        self::assertSame([], $this->call('GET', 'api/notifications.php')[2]['data']['announcements'], 'these are for Users');
 
         // A User reads them in the bell, and only a User's own look clears them.
         $csrf = $this->as('rafi@tools.test');

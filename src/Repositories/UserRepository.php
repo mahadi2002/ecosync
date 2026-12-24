@@ -10,7 +10,7 @@ use PDOException;
 
 class UserRepository
 {
-    private const COLUMNS = 'id, full_name, email, password_hash, role, status, created_at, last_login_at, username, email_verified_at, monthly_budget_bdt';
+    private const COLUMNS = 'id, full_name, email, password_hash, role, status, created_at, last_login_at, username, email_verified_at, monthly_budget_bdt, notify_email';
 
     public function __construct(private readonly PDO $pdo)
     {
@@ -46,6 +46,16 @@ class UserRepository
         $stmt->execute([$login]);
         $row = $stmt->fetch();
         return $row ? User::fromRow($row) : null;
+    }
+
+    public function updateName(int $id, string $name): void
+    {
+        $this->pdo->prepare('UPDATE users SET full_name = ? WHERE id = ?')->execute([$name, $id]);
+    }
+
+    public function setNotifyEmail(int $id, bool $on): void
+    {
+        $this->pdo->prepare('UPDATE users SET notify_email = ? WHERE id = ?')->execute([(int) $on, $id]);
     }
 
     public function updateUsername(int $id, string $username): void

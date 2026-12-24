@@ -88,30 +88,35 @@ files in `database/migrations/` instead.
 
 ### 3.0 The Account panel (Super Admin and Admin)
 
-After signing in, the Super Admin and Admins land on the **Account panel** (`users.html`); it is their only page.
-The **Users** link in the menu shows a red count: sign-ups waiting plus reported problems still open.
+After signing in, the Super Admin and Admins land on the **Account panel** (`users.html`). The menu has
+one link, **Home**; everything else is in the panel's tabs, each showing only its own work. The panel has five tabs:
 
-- **Admins** (Super Admin only). To add an Admin, the person first signs up and is approved as a normal User. Type the
-  email of that active account and click **Add admin**, then **Confirm**. **Remove admin** (with a confirm step) makes
-  them a User again. An account that owns a Space cannot become an Admin: use a separate account.
-- **Pending approvals.** **Approve** lets the person sign in; **Reject** turns the sign-up down (the account becomes
-  inactive). Admins see sign-ups of Users only.
-- **Reported problems.** Choose Open, Resolved or All. Each report shows who sent it, when, and the message. Write a
-  reply (optional) and click **Mark resolved** or **Send reply**; **Reopen** brings a report back. The User reads the
-  reply on their **Report a problem** page. Admins see reports from Users only.
-- **Delete** (Super Admin only, under **All accounts**) removes an account for good, with its places, rooms, devices and
-  history. Type the account's email to confirm. **Deactivate** blocks an account and keeps everything, so use that when in
-  doubt. The Super Admin and the UIU account cannot be deleted. The recent actions keep the deleted person's name.
-- **Announcements.** Write a short message (up to 300 characters), choose how many days to show it, and click **Send to
-  all users**. Every User sees it in the bell. An Admin removes their own; the Super Admin removes any.
-- **All accounts.** The totals at the top count accounts, sign-ups waiting, people who signed in during the last 7 days,
-  and open reports. Search by name or email, and filter by status or last sign-in. **Send reset link** emails the person
-  a link to choose a new password; you never see the link or the password. It is not offered for an account without a
-  real email address. **Deactivate** signs an account out at once; **Reactivate** brings it
-  back. Nobody changes the Super Admin, nobody changes their own account here, and an Admin never changes an Admin.
-  The list shows how many Spaces and rooms each account owns, never what is in them.
-- **Recent account actions.** The last 20 approvals, rejections, deactivations, reactivations, Admin changes and
-  report actions: who did what to whom, and when. An Admin sees the actions they took.
+- **Overview.** How many accounts there are, how many wait for approval, open reports, and who signed in during the last
+  7 days; click a number to open its list. **Needs you now** lists what waits, the longest wait first. **Recent account
+  actions** shows who did what to whom, and when. An Admin sees the actions they took.
+- **Approvals.** **Approve** lets the person sign in; **Reject** turns the sign-up down (the account becomes inactive).
+  **Approve all** appears when two or more wait.
+- **Reports.** Choose Open, Resolved or All. Write a reply (optional) and click **Mark resolved** or **Send reply**;
+  **Reopen** brings a report back. The User reads the reply on their **Report a problem** page. Admins see reports from
+  Users only.
+- **Accounts.** Search by name, email or user name, and filter by role, status or last sign-in. **Download list** saves
+  the shown accounts for a spreadsheet. Every option for an account is in its row, side by side:
+  - **Deactivate** signs the account out at once and keeps everything; **Reactivate** brings it back.
+  - **Make admin** and **Remove admin** (Super Admin only). The person signs up and is approved first. An account that
+    owns a place cannot become an Admin: use a separate account.
+  - **Reset link** emails the person a link to choose a new password; you never see the link or the password. It is not
+    offered for an account without a real email address.
+  - **Delete** (Super Admin only) removes the account for good, with its places, rooms, devices and history. Type the
+    account's email to confirm. The Super Admin and the UIU account cannot be deleted.
+  - **Details** shows the email, user name, dates, how many places and rooms the account has, and what was done to it.
+    Nothing from inside a place is shown.
+- **Messages.** Choose who it is for (**Everyone**, **Only users** or **Only admins**), write up to 300 characters and
+  choose how many days to show it. Those people see it in the bell. An Admin removes their own; the Super Admin removes
+  any.
+
+**Emails to managers.** The Super Admin and Admins get an email when somebody signs up or reports a problem, with a link
+to the right tab. It needs a real, confirmed email address, and **My account** switches it off. After 10 of one kind in an
+hour the emails pause and only the bell counts on.
 
 **Report a problem (Users).** Every app page has **Report a problem** in the menu. Write a subject (up to 120
 characters) and what happened (up to 2,000), then **Send report**. At most 5 reports an hour. Nothing from your Space
@@ -120,8 +125,11 @@ is attached. Replies show under **Your reports**. When the team answers, **Repor
 **The bell (Users).** The bell at the top of every page counts what is new and lists it: announcements from the EcoSync
 team, answered reports, devices still on after hours, and the newest groups of unread alerts. Click an item to open its page.
 
-**The bell (Super Admin and Admins).** It lists the open problem reports and the accounts waiting for approval, and counts
-them. A new one appears within about 20 seconds, in the bell and on the account panel, without pressing Refresh.
+**The bell (Super Admin and Admins).** It lists messages for admins, the open problem reports and the accounts waiting for
+approval, and counts them. A new one appears within about 20 seconds, in the bell and on the account panel, without pressing Refresh.
+
+**Where am I?** The bar under the menu names the page you are on in yellow, on every page and every screen size, with
+links back to the pages above it, for example Home > Reports > Monthly. It stays at the top while you scroll.
 
 ### 3.1 A new user signs up
 
@@ -160,8 +168,10 @@ which account you are in. It works for every role.
 
 - **Email.** Shows whether your address is confirmed. To change it, type the new address and your current password,
   then open the link we send there. The old address stays until you do, and gets a notice afterwards.
+- **Full name.** Change it at any time.
 - **User name.** 3 to 30 letters, numbers, dots, hyphens or underscores.
 - **Password.** Needs the current one, and signs out your other devices.
+- **Emails about your work** (Super Admin and Admins). Switches the emails about sign-ups and reports on or off.
 - **Close or delete my account.** Both ask for your current password.
   - **Close it for now** signs you out and stops the sign-in. Your places and history stay, and the EcoSync team can
     open the account again.
@@ -394,7 +404,7 @@ device, or a room filling up.
 ### 4.2 Run the simulation (the UIU account)
 
 On the lab laptop, EcoSync replays a recorded day. Its clock is at the top of the dashboard. Other users see
-the clock but not the buttons.
+the clock but not the buttons, and a line under it says who moves it.
 
 ![The simulation controls, boxed](user-manual/21-simulation.png)
 
@@ -402,7 +412,7 @@ the clock but not the buttons.
 - **Play** runs the clock, and **Pause** stops it.
 - **1x, 10x, 60x** set the speed. At 60x a whole day takes about 24 minutes.
 - **Step 15 min** moves the clock on 15 minutes at once.
-- **Reset** goes back to 00:00 and puts every device back.
+- **Reset** goes back to 00:00 and puts every device back, and marks the day's old alerts as read.
 
 On a live server the clock is the real time, and these buttons are not shown.
 
@@ -658,12 +668,14 @@ from the rule it undoes.
 
 ![Saved by rule](user-manual/28-savings-per-rule.png)
 
-For a one-page summary, open **Weekly summary** from the link under the button. Choose the **Week** and click
+For a one-page summary, open **Weekly summary**. The same four buttons (savings, weekly, monthly, yearly) stand at the top of
+every report, and the one you are on is yellow. In your own account the first one says **All reports**, because the savings
+comparison is made for the UIU building only. Choose the **Week** and click
 **Print or save as PDF**.
 
 ![Weekly summary, with Week and Print or save as PDF boxed](user-manual/29-weekly.png)
 
-The **Monthly summary** (the button next to Weekly summary) does the same for a whole month: the energy, CO2 and
+The **Monthly summary** does the same for a whole month: the energy, CO2 and
 cost, a row for each week and each day, the busiest day, and the energy per device. A device's energy is marked
 **measured** when its sensor reported in that period, and **estimated** (from its label watts) otherwise. On a phone,
 days with no energy are left out of the day list, with a note saying how many; the chart above it still shows every
@@ -673,13 +685,14 @@ Beside **Electricity cost** (all energy used, before solar) every summary shows 
 costs at the normal and the peak price, minus the solar you sold, the same as the Energy flow card. A day with no energy
 flow data says so and counts at the normal price. Without solar or a battery both are the same.
 
-A large building prints its floors and its 20 largest rooms instead of every device; the page on screen, and the monthly
-CSV file, have them all.
+A large building prints its floors and its 20 largest rooms instead of every device; the page on screen, and the CSV
+file, have them all.
 
 **Monthly budget.** Write what you want to spend in BDT and click **Save budget**. A bar shows how much of it the month on
 the page has used, from the net bill when there is one, and turns red when you are over. Only you see your budget.
 
-**Download for Excel (CSV)** saves the month's days and devices as a spreadsheet file.
+**Download for Excel (CSV)**, on every report, saves its figures as a spreadsheet file and says the file's name; look in your
+Downloads folder. When no energy is recorded for that time yet, it says so instead.
 
 ![Monthly summary, with Month and Print or save as PDF boxed](user-manual/30-monthly.png)
 
@@ -687,8 +700,8 @@ When a place has rooftop solar, the monthly summary also has a **Rooftop solar**
 
 ### 4.10 The yearly summary
 
-The **Yearly summary** shows a whole year, month by month. Open it from the link on **Reports**, or the **Yearly
-summary** button on the weekly or monthly summary.
+The **Yearly summary** shows a whole year, month by month. Open it with the **Yearly summary** button on
+any report.
 
 1. Type the **Year**. It starts at the year of the simulated day.
 2. Read the report, or click **Print or save as PDF**.
@@ -739,6 +752,8 @@ Next to "Updated at", a badge says where the outside data comes from:
 - **APIs live:** fresh weather and carbon.
 - **Weather and carbon: last known values:** the internet data could not be fetched just now, so the latest saved values are used.
   Everything still works.
+- **Weather: read 24 Dec 2026, 11:41. Carbon: simulated:** on the simulated day only the weather comes from the internet, read
+  at that time. The carbon value belongs to the simulated day and changes as its clock moves.
 - **APIs: no data:** nothing has been fetched yet.
 
 ![The theme button and the APIs badge, boxed](user-manual/33-theme-and-api-status.png)
@@ -784,7 +799,7 @@ leave, scan again and tap **The room is empty now**.
 | **Weather and carbon: last known values** | Nothing to fix. The internet weather or carbon data could not be fetched, so EcoSync uses the latest saved values. It retries by itself. |
 | "Your form expired. Reload the page and try again" (403) | Reload the page (F5) and do it again. This happens after a long time on one page or after logging in on another tab. |
 | The wrong person's name at the top | The browser is still signed in as that person. One browser holds one sign-in for all its tabs, and may fill in a saved email. **Sign out**, then type your own email or user name. Use a second browser or a private window for a second account. If another account signs in in a second window, the first window opens again for that account and says so. |
-| "Please sign in" or "Your sign-in ended" | You signed out, were away for more than 12 hours, the password was changed, or an admin deactivated your account. In a form, sign in again in a new tab, come back and press the button again: what you typed is still there. |
+| "Please sign in" or "Your sign-in ended" | You signed out, did not use EcoSync for 7 days (24 hours for the Super Admin and Admins), the password was changed, or an admin deactivated your account. In a form, sign in again in a new tab, come back and press the button again: what you typed is still there. |
 | Forgot your password | On the sign-in page, open the password reset link and enter your user name or email. It needs a real email on your account (**My account**). |
 | "Too many login attempts. Try again in 15 minutes" | Wait 15 minutes, or ask the Super Admin to unblock it. |
 | "Pause the simulation before running the savings report" | Click **Pause** on the dashboard, then run the report again. |

@@ -5,24 +5,25 @@ namespace App\Repositories;
 
 use PDO;
 
-/** SQL for announcements (migration 028): written by account managers, shown to every User until they end. */
+/** SQL for announcements (migrations 028 and 034): written by account managers, shown to their audience until they end. */
 class AnnouncementRepository
 {
     public function __construct(private readonly PDO $pdo)
     {
     }
 
-    public function create(string $message, int $by, int $days): int
+    public function create(string $message, int $by, int $days, string $audience): int
     {
-        $this->pdo->prepare('INSERT INTO announcements (message, created_by, ends_at) VALUES (?, ?, NOW() + INTERVAL ? DAY)')->execute([$message, $by, $days]);
+        $this->pdo->prepare('INSERT INTO announcements (message, created_by, ends_at, audience) VALUES (?, ?, NOW() + INTERVAL ? DAY, ?)')
+            ->execute([$message, $by, $days, $audience]);
         return (int) $this->pdo->lastInsertId();
     }
 
-    /** @return list<array{id: int, message: string, created_by: ?int, author: ?string, created_at: string, ends_at: string}> not ended yet, newest first */
+    /** @return list<array{id: int, message: string, audience: string, created_by: ?int, author: ?string, created_at: string, ends_at: string}> not ended yet, newest first */
     public function active(int $limit): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT n.id, n.message, n.created_by, u.full_name AS author, n.created_at, n.ends_at
+            'SELECT n.id, n.message, n.audience, n.created_by, u.full_name AS author, n.created_at, n.ends_at
              FROM announcements n LEFT JOIN users u ON u.id = n.created_by
              WHERE n.ends_at > NOW() ORDER BY n.id DESC LIMIT ?'
         );
@@ -31,6 +32,7 @@ class AnnouncementRepository
         return array_map(static fn (array $r): array => [
             'id' => (int) $r['id'],
             'message' => (string) $r['message'],
+            'audience' => (string) $r['audience'],
             'created_by' => $r['created_by'] === null ? null : (int) $r['created_by'],
             'author' => $r['author'] === null ? null : (string) $r['author'],
             'created_at' => (string) $r['created_at'],

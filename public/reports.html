@@ -11,12 +11,13 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261228">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261230">
   <script src="assets/vendor/chartjs/chart.umd.js" defer></script>
   <script src="assets/js/api.js" defer></script>
   <script src="assets/js/format.js" defer></script>
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
+  <script src="assets/js/report-parts.js" defer></script>
   <script src="assets/js/reports.js" defer></script>
 </head>
 <body>
@@ -61,17 +62,26 @@
       <svg class="i-stroke" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
   </header>
+  <nav class="here-bar" aria-label="You are here">
+    <span aria-hidden="true">You are here</span>
+    <ol><li><a href="./">Home</a></li><li>Reports</li><li><strong id="here" aria-current="location">Savings</strong></li></ol>
+  </nav>
 
   <main id="main" class="page" tabindex="-1">
     <h1 id="title">Savings report</h1>
+    <nav class="report-tabs no-print" aria-label="Reports">
+      <a class="button secondary" id="savings-link" href="reports.html" aria-current="page">Savings report</a>
+      <a class="button secondary" id="weekly-link" href="weekly.html">Weekly summary</a>
+      <a class="button secondary" href="monthly.html">Monthly summary</a>
+      <a class="button secondary" href="yearly.html">Yearly summary</a>
+    </nav>
     <p class="muted" id="updated"></p>
     <p id="run-row" hidden>
       <button type="button" id="run-savings">Run savings comparison</button>
       <span class="muted">Replays the scenario day with and without automation. <span id="day-coverage"></span> Can take 20 seconds.</span>
     </p>
     <p id="own-reports" hidden>The energy your places used and what it cost, by week, month and year.</p>
-    <!-- SCRUM-129: the printable summaries as buttons, not links inside a sentence. -->
-    <p class="report-links" id="report-links"><span class="muted">Summaries to print or save as PDF:</span> <a class="button secondary" id="weekly-link" href="weekly.html">Weekly summary</a> <a class="button secondary" href="monthly.html">Monthly summary</a> <a class="button secondary" href="yearly.html">Yearly summary</a></p>
+    <p id="csv-row" hidden><button type="button" class="secondary" id="csv">Download for Excel (CSV)</button></p>
     <p class="message" id="message" role="status" hidden></p>
     <p class="message" id="note" hidden></p>
 

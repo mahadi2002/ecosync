@@ -1,9 +1,10 @@
 'use strict';
 
 // CR-002: the account panel. The Super Admin and Admins manage accounts, never what is inside a place.
-//   Super Admin: Admins (add by email, remove), pending approvals, every reported problem, all accounts,
-//                and the last 20 account actions of everyone.
-//   Admin:       pending approvals, the problems Users reported, User accounts, and the actions they took.
+//   Super Admin: sign-ups, Admins (made and removed in the list of accounts), every reported problem, all accounts, messages, and the
+//                last 20 account actions of everyone.
+//   Admin:       sign-ups, the problems Users reported, User accounts, messages, and the actions they took.
+// One tab shows at a time; the part after # in the address names it (#approvals, #reports ...).
 // Every rule is checked again on the server; text from accounts and reports is shown with textContent only.
 
 const $ = (id) => document.getElementById(id);
@@ -21,11 +22,12 @@ const EVENT_WORDS = {
   RESET_LINK: 'sent a password reset link to',
   DELETE: 'deleted the account of',
   REJECT: 'rejected the sign-up of',
-  ANNOUNCE: 'posted an announcement',
-  ANNOUNCE_REMOVE: 'removed an announcement',
+  ANNOUNCE: 'sent a message',
+  ANNOUNCE_REMOVE: 'removed a message',
   SELF_CLOSE: 'closed their own account',
   SELF_DELETE: 'deleted their own account',
 };
+const AUDIENCE_NAMES = { EVERYONE: 'everyone', USERS: 'users', ADMINS: 'admins' };
 const ALONE_EVENTS = ['ANNOUNCE', 'ANNOUNCE_REMOVE', 'SELF_CLOSE', 'SELF_DELETE'];
 // The one status action that fits each status in the accounts list.
 const ACTIONS = {
@@ -36,6 +38,7 @@ const ACTIONS = {
 
 let me = null;
 let accounts = [];
+let openReports = [];
 const drafts = new Map(); // report id: a reply being written, kept while the list is drawn again (A-5)
 
 function showMessage(text, isError) {
@@ -125,27 +128,12 @@ function confirmThen(text, run, email = null) {
   (email === null ? $('confirm-yes') : $('confirm-email')).focus();
 }
 
-function renderAdmins() {
-  const admins = accounts.filter((u) => u.role === 'ADMIN');
-  $('admin-rows').replaceChildren(...admins.map((user) => {
-    const remove = el('button', 'danger', 'Remove admin');
-    remove.type = 'button';
-    remove.setAttribute('aria-label', `Remove admin: ${user.full_name}`);
-    remove.addEventListener('click', () => confirmThen(
-      `Remove ${user.full_name} (${user.email}) as Admin? They become a User again.`,
-      () => act(remove, patchUser(user, 'make_user'), `${user.full_name} is a User again.`),
-    ));
-    const row = keyed(el('tr'), user.id);
-    row.append(cell(user.full_name), cell(user.email), cell(badge(user.status)), cell(Format.date(user.created_at)), cell(remove));
-    return row;
-  }));
-}
-
 function renderPending() {
   const pending = accounts.filter((u) => u.status === 'PENDING');
   setCount('pending-count', pending.length);
   $('pending-empty').hidden = pending.length > 0;
   $('pending-table').hidden = pending.length === 0;
+  $('approve-all').hidden = pending.length < 2;
   $('pending-rows').replaceChildren(...pending.map((user) => {
     const box = el('div', 'row-actions');
     box.append(
@@ -163,13 +151,49 @@ function daysSince(stamp) {
   return stamp ? (Date.now() - new Date(stamp.replace(' ', 'T')).getTime()) / 86400000 : null;
 }
 
+const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+function ago(stamp) {
+  const days = Math.floor(daysSince(stamp));
+  return days <= 0 ? 'today' : `${count(days, 'day')} ago`;
+}
+
 function renderTotals() {
+  const pending = accounts.filter((u) => u.status === 'PENDING').sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const active = accounts.filter((u) => u.status === 'ACTIVE').length;
+  const fresh = accounts.filter((u) => daysSince(u.created_at) <= 7).length;
   $('total-all').textContent = String(accounts.length);
-  $('total-pending').textContent = String(accounts.filter((u) => u.status === 'PENDING').length);
+  $('total-split').textContent = `${active} active, ${accounts.length - active} not`;
+  $('total-pending').textContent = String(pending.length);
+  $('oldest-pending').textContent = pending.length ? `Oldest: ${ago(pending[0].created_at)}` : 'Nobody is waiting';
+  $('total-new').textContent = `${count(fresh, 'new sign-up')}`;
   $('total-recent').textContent = String(accounts.filter((u) => u.last_login_at && daysSince(u.last_login_at) <= 7).length);
 }
 
+// What waits for a manager, the longest wait first.
+function renderTodo() {
+  const items = [
+    ...accounts.filter((u) => u.status === 'PENDING').map((u) => ({ at: u.created_at, tab: 'approvals', key: u.id, title: u.full_name, text: `Signed up ${ago(u.created_at)}`, go: 'Review' })),
+    ...openReports.map((r) => ({ at: r.created_at, tab: 'reports', key: r.id, title: r.subject, text: `${r.user_name}, ${ago(r.created_at)}`, go: 'Answer' })),
+  ].sort((a, b) => a.at.localeCompare(b.at));
+  $('todo-empty').hidden = items.length > 0;
+  $('todo-list').replaceChildren(...items.slice(0, 6).map((item) => {
+    const li = el('li');
+    const words = el('div', 'account-who');
+    words.append(el('strong', '', item.title), el('span', 'muted', item.text));
+    const go = el('button', 'secondary', item.go);
+    go.type = 'button';
+    go.setAttribute('aria-label', `${item.go}: ${item.title}`);
+    go.addEventListener('click', () => openTab(item.tab, item.key));
+    li.append(words, go);
+    return li;
+  }));
+  if (items.length > 6) $('todo-list').append(el('li', 'muted', `and ${items.length - 6} more`));
+  $('total-reports').textContent = String(openReports.length);
+  $('oldest-report').textContent = openReports.length ? `Oldest: ${ago(openReports.reduce((a, r) => (r.created_at < a ? r.created_at : a), openReports[0].created_at))}` : 'All answered';
+}
+
 function matchesFilters(user) {
+  if ($('filter-role').value !== '' && user.role !== $('filter-role').value) return false;
   const status = $('filter-status').value;
   const days = daysSince(user.last_login_at);
   const seen = { '': true, recent: days !== null && days <= 7, old: days !== null && days > 30, never: days === null }[$('filter-seen').value];
@@ -180,10 +204,10 @@ function renderNews(items) {
   $('news-empty').hidden = items.length > 0;
   $('news-list').replaceChildren(...items.map((item) => {
     const box = keyed(el('div', 'card-form'), item.id);
-    box.append(el('p', 'report-message', item.message), el('p', 'muted', `${item.author ?? 'A removed account'}, ${Format.dateTime(item.created_at)}. Shown until ${Format.dateTime(item.ends_at)}.`));
+    box.append(el('p', 'report-message', item.message), el('p', 'muted', `To ${AUDIENCE_NAMES[item.audience]}, from ${item.author ?? 'a removed account'}, ${Format.dateTime(item.created_at)}. Shown until ${Format.dateTime(item.ends_at)}.`));
     if (item.can_remove) {
       const row = el('div', 'row-actions');
-      row.append(actionButton('Remove', 'secondary', `Remove the announcement: ${item.message.slice(0, 60)}`, () => Api.delete(`api/announcements.php?id=${item.id}`), 'The announcement was removed.'));
+      row.append(actionButton('Remove', 'secondary', `Remove the message: ${item.message.slice(0, 60)}`, () => Api.delete(`api/announcements.php?id=${item.id}`), 'The message was removed.'));
       box.append(row);
     }
     return box;
@@ -223,27 +247,118 @@ function deactivateButton(user) {
   return button;
 }
 
-function renderAccounts() {
-  const query = $('account-search').value.trim().toLowerCase();
-  const shown = accounts.filter(matchesFilters).filter((u) => query === '' || u.full_name.toLowerCase().includes(query) || u.email.toLowerCase().includes(query) || (u.username ?? '').includes(query));
-  $('rows').replaceChildren(...shown.map((user) => {
-    const action = el('div', 'row-actions');
-    if (user.role !== 'SUPER_ADMIN' && user.id !== me.id) {
-      const { action: name, label, done } = ACTIONS[user.status];
-      if (name === 'deactivate') action.append(deactivateButton(user));
-      else action.append(actionButton(label, '', `${label} ${user.full_name}`, patchUser(user, name), `${user.full_name} was ${done}.`));
-      if (user.status === 'ACTIVE' && !user.email.endsWith('.local')) {
-        action.append(actionButton('Send reset link', 'secondary', `Send reset link to ${user.full_name}`, patchUser(user, 'send_reset'), `A link to choose a new password was sent to ${user.email}. It works for 60 minutes.`));
-      }
-      if (user.deletable) action.append(deleteButton(user));
+// Everything about one account. An event about it is a line of its history; nothing from inside its places is here.
+async function showDetails(user) {
+  const box = $('details-body');
+  const title = el('h2', '', user.full_name);
+  title.id = 'details-name';
+  const head = el('div', 'details-head');
+  const tags = el('p', 'details-tags');
+  tags.append(el('span', 'badge role', ROLE_NAMES[user.role] ?? user.role), ' ', badge(user.status));
+  const words = el('div');
+  words.append(title, tags);
+  head.append(el('span', 'me-avatar', [...user.full_name][0]?.toUpperCase() ?? ''), words);
+  const facts = el('dl', 'facts');
+  [['Email', `${user.email} (${user.email_verified ? 'confirmed' : 'not confirmed'})`], ['User name', user.username ?? 'None'],
+    ['Signed up', Format.dateTime(user.created_at)], ['Last sign-in', Format.dateTime(user.last_login_at, 'Never')],
+    ['Places', user.spaces > 0 ? `${count(user.spaces, 'place')} with ${count(user.rooms, 'room')}` : 'None']]
+    .forEach(([name, value]) => facts.append(el('dt', '', name), el('dd', '', value)));
+  const history = el('ul', 'event-list');
+  history.append(el('li', 'muted', 'Loading...'));
+  const actions = el('div', 'row-actions');
+  const close = el('button', 'secondary', 'Close');
+  close.type = 'button';
+  close.addEventListener('click', () => $('details').close());
+  actions.append(close);
+  box.replaceChildren(head, facts, el('h3', '', 'History'), history, actions);
+  $('details').showModal();
+  try {
+    const events = await Api.get(`api/users.php?view=events&user=${user.id}`);
+    history.replaceChildren(...(events.length === 0 ? [el('li', 'muted', 'No account actions yet.')]
+      : events.map((e) => el('li', '', `${Format.dateTime(e.created_at)}: ${eventWords(e)}`))));
+  } catch (error) {
+    history.replaceChildren(el('li', 'muted', error.message));
+  }
+}
+
+const statusButton = (user) => {
+  const { action, label, done } = ACTIONS[user.status];
+  return action === 'deactivate' ? deactivateButton(user)
+    : actionButton(label, '', `${label} ${user.full_name}`, patchUser(user, action), `${user.full_name} was ${done}.`);
+};
+
+// An Admin has no place of their own, so an account with one is refused here with the reason (and again on the server).
+function adminButton(user) {
+  const isAdmin = user.role === 'ADMIN';
+  const button = el('button', 'secondary', isAdmin ? 'Remove admin' : 'Make admin');
+  button.type = 'button';
+  button.setAttribute('aria-label', `${button.textContent}: ${user.full_name}`);
+  button.addEventListener('click', () => {
+    if (!isAdmin && user.spaces > 0) {
+      showMessage(`${user.full_name} has a place with ${count(user.rooms, 'room')}, so this account cannot be an Admin. Use a separate account.`, true);
+      return;
     }
+    confirmThen(
+      isAdmin ? `Remove ${user.full_name} (${user.email}) as Admin? They become a User again.`
+        : `Make ${user.full_name} (${user.email}) an Admin? Admins approve User accounts and answer their reports, and cannot have a place of their own.`,
+      () => act(button, patchUser(user, isAdmin ? 'make_user' : 'make_admin'), `${user.full_name} is ${isAdmin ? 'a User again' : 'now an Admin'}.`),
+    );
+  });
+  return button;
+}
+
+// Every option for one account, side by side and in the same order in each row. One that does not fit this account
+// leaves its place empty, so the others stay in their columns.
+function accountActions(user) {
+  const mine = user.role === 'SUPER_ADMIN' || user.id === me.id;
+  const gap = () => el('span', 'no-action');
+  const active = user.status === 'ACTIVE';
+  const reset = () => actionButton('Reset link', 'secondary', `Send reset link to ${user.full_name}`, patchUser(user, 'send_reset'), `A link to choose a new password was sent to ${user.email}. It works for 60 minutes.`);
+  const more = el('button', 'secondary', 'Details');
+  more.type = 'button';
+  more.setAttribute('aria-label', `Details of ${user.full_name}`);
+  more.addEventListener('click', () => showDetails(user));
+  const superAdmin = me.role === 'SUPER_ADMIN';
+  return [
+    mine ? gap() : statusButton(user),
+    ...(superAdmin ? [!mine && active ? adminButton(user) : gap()] : []),
+    !mine && active && !user.email.endsWith('.local') ? reset() : gap(),
+    ...(superAdmin ? [user.deletable ? deleteButton(user) : gap()] : []),
+    more,
+  ];
+}
+
+function shownAccounts() {
+  const query = $('account-search').value.trim().toLowerCase();
+  return accounts.filter(matchesFilters).filter((u) => query === '' || u.full_name.toLowerCase().includes(query) || u.email.toLowerCase().includes(query) || (u.username ?? '').includes(query));
+}
+
+// The shown accounts as a file for a spreadsheet. A cell that starts like a formula gets a quote before it.
+function download() {
+  const safe = (value) => {
+    const text = String(value ?? '');
+    return `"${(/^[=+\-@\t\r]/.test(text) ? `'${text}` : text).replaceAll('"', '""')}"`;
+  };
+  const lines = [['Name', 'Email', 'Email confirmed', 'User name', 'Role', 'Status', 'Signed up', 'Last sign-in', 'Places', 'Rooms'],
+    ...shownAccounts().map((u) => [u.full_name, u.email, u.email_verified ? 'Yes' : 'No', u.username, ROLE_NAMES[u.role], STATUS_NAMES[u.status], u.created_at, u.last_login_at, u.spaces, u.rooms])];
+  const link = el('a');
+  link.href = URL.createObjectURL(new Blob([`\ufeff${lines.map((line) => line.map(safe).join(',')).join('\r\n')}\r\n`], { type: 'text/csv' }));
+  link.download = 'ecosync-accounts.csv';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+function renderAccounts() {
+  const shown = shownAccounts();
+  $('rows').replaceChildren(...shown.map((user) => {
+    const action = el('div', `account-actions${me.role === 'SUPER_ADMIN' ? ' all' : ''}`);
+    action.append(...accountActions(user));
     const row = keyed(el('tr'), user.id);
     const who = el('div', 'account-who');
     who.append(el('strong', '', user.full_name), el('span', 'muted', user.username ? `${user.email} · ${user.username}` : user.email));
     const seen = el('span', 'nowrap', Format.dateTime(user.last_login_at, 'Never'));
     seen.title = `Signed up ${Format.date(user.created_at)}`;
-    row.append(cell(who), cell(ROLE_NAMES[user.role] ?? user.role), cell(badge(user.status)), cell(seen),
-      cell(user.spaces > 0 ? `${user.rooms} in ${user.spaces} ${user.spaces === 1 ? 'place' : 'places'}` : 'None'), cell(action));
+    row.append(cell(who), cell(ROLE_NAMES[user.role] ?? user.role), cell(badge(user.status)), cell(seen), cell(action));
     return row;
   }));
   $('table').hidden = false;
@@ -302,47 +417,112 @@ async function loadReports() {
   $('report-list').replaceChildren(...reports.map(reportItem));
 }
 
+function eventWords(e) {
+  const target = e.target ? `${e.target}${e.target_email ? ` (${e.target_email})` : ''}` : 'a removed account';
+  const alone = ALONE_EVENTS.includes(e.action); // somebody did it to their own account, or to nobody's
+  const who = e.actor ?? (alone && e.target ? e.target : 'A removed account');
+  return `${who} ${EVENT_WORDS[e.action] ?? e.action}${alone ? '' : ` ${target}`}`;
+}
+
 async function loadEvents() {
   const events = await Api.get('api/users.php?view=events');
-  $('event-list').replaceChildren(...events.map((e) => {
-    const target = e.target ? `${e.target}${e.target_email ? ` (${e.target_email})` : ''}` : 'a removed account';
-    const alone = ALONE_EVENTS.includes(e.action); // somebody did it to their own account, or to nobody's
-    const who = e.actor ?? (alone && e.target ? e.target : 'A removed account');
-    return el('li', 'feed-item', `${Format.dateTime(e.created_at)}: ${who} ${EVENT_WORDS[e.action] ?? e.action}${alone ? '' : ` ${target}`}`);
-  }));
+  $('event-list').replaceChildren(...events.slice(0, 10).map((e) => el('li', '', `${Format.dateTime(e.created_at)}: ${eventWords(e)}`)));
   $('events-note').textContent = events.length === 0 ? 'No account actions yet.' : '';
 }
 
-async function loadCounts() {
-  const counts = await Api.get('api/users.php?view=counts');
-  setCount('reports-count', counts.open_reports);
-  $('total-reports').textContent = String(counts.open_reports);
+async function loadOpenReports() {
+  openReports = await Api.get('api/problems.php?status=OPEN');
+  setCount('reports-count', openReports.length);
+  renderTodo();
 }
 
 async function loadAll() {
   accounts = await Api.get('api/users.php');
-  if (me.role === 'SUPER_ADMIN') renderAdmins();
   renderPending();
   renderTotals();
   renderAccounts();
-  await Promise.all([loadReports(), loadEvents(), loadCounts(), NavAlerts.refreshTeam(true), Api.get('api/announcements.php').then(renderNews)]);
+  await Promise.all([loadReports(), loadEvents(), loadOpenReports(), NavAlerts.refreshTeam(true), Api.get('api/announcements.php').then(renderNews)]);
 }
 
 $('account-search').addEventListener('input', () => renderAccounts());
-['filter-status', 'filter-seen'].forEach((id) => $(id).addEventListener('change', () => renderAccounts()));
+['filter-role', 'filter-status', 'filter-seen'].forEach((id) => $(id).addEventListener('change', () => renderAccounts()));
+// The button says who gets it, and the line under the box how much room is left.
+function newsForm() {
+  $('news-send').textContent = `Send to ${AUDIENCE_NAMES[document.querySelector('input[name=audience]:checked').value]}`;
+  $('news-left').textContent = `${count(300 - $('news-message').value.length, 'character')} left`;
+}
+$('news-form').addEventListener('input', newsForm);
+$('download').addEventListener('click', download);
+$('approve-all').addEventListener('click', () => {
+  const pending = accounts.filter((u) => u.status === 'PENDING');
+  const names = pending.slice(0, 5).map((u) => u.full_name).join(', ');
+  confirmThen(`Approve all ${pending.length} accounts: ${names}${pending.length > 5 ? ` and ${pending.length - 5} more` : ''}? They can sign in at once.`,
+    () => act($('approve-all'), async () => { for (const user of pending) await patchUser(user, 'approve')(); }, `${count(pending.length, 'account')} approved.`));
+});
+
+const TABS = ['overview', 'approvals', 'reports', 'accounts', 'messages'];
+const OLD_LINKS = { 'pending-title': 'approvals', 'reports-title': 'reports', 'accounts-title': 'accounts', 'admins-title': 'accounts', 'news-title': 'messages', 'events-title': 'overview' };
+const openTabs = () => TABS.filter((name) => !$(`tab-${name}`).hidden);
+
+// key: the account or report to go to inside the tab.
+function openTab(name, key = null) {
+  const tab = openTabs().includes(name) ? name : 'overview';
+  TABS.forEach((other) => {
+    $(other).hidden = other !== tab;
+    $(`tab-${other}`).setAttribute('aria-selected', String(other === tab));
+    $(`tab-${other}`).tabIndex = other === tab ? 0 : -1;
+  });
+  // The page bar names the tab.
+  $('here').textContent = $(`tab-${tab}`).firstChild.textContent.trim();
+  if (window.location.hash !== `#${tab}`) window.history.replaceState(null, '', `#${tab}`);
+  const row = key === null ? null : $(tab).querySelector(`[data-key="${key}"]`);
+  if (!row) return;
+  row.tabIndex = -1;
+  row.focus({ preventScroll: true });
+  row.scrollIntoView({ block: 'center' });
+}
+function tabFromAddress() {
+  const name = window.location.hash.slice(1);
+  openTab(OLD_LINKS[name] ?? name);
+}
+TABS.forEach((name) => $(`tab-${name}`).addEventListener('click', () => openTab(name)));
+window.addEventListener('hashchange', tabFromAddress);
+$('tabs').addEventListener('keydown', (event) => {
+  const names = openTabs();
+  const at = names.indexOf(document.activeElement.id.replace('tab-', ''));
+  const to = { ArrowRight: at + 1, ArrowLeft: at - 1 + names.length, Home: 0, End: names.length - 1 }[event.key];
+  if (at < 0 || to === undefined) return;
+  event.preventDefault();
+  const next = names[to % names.length];
+  openTab(next);
+  $(`tab-${next}`).focus();
+});
+document.querySelectorAll('[data-open]').forEach((tile) => tile.addEventListener('click', () => {
+  if (tile.dataset.open === 'accounts') {
+    $('account-search').value = '';
+    $('filter-role').value = '';
+    $('filter-status').value = '';
+    $('filter-seen').value = tile.dataset.seen ?? '';
+    renderAccounts();
+  }
+  openTab(tile.dataset.open);
+}));
+
 $('news-form').addEventListener('submit', async (event) => {
   event.preventDefault();
-  const button = event.target.querySelector('button');
+  const button = $('news-send');
+  const audience = document.querySelector('input[name=audience]:checked').value;
   if ($('news-message').value.trim() === '') {
-    Fields.fail($('news-message'), 'Write the announcement first.');
+    Fields.fail($('news-message'), 'Write the message first.');
     return;
   }
   button.disabled = true;
   try {
-    await Api.post('api/announcements.php', { message: $('news-message').value, days: Number($('news-days').value) });
+    await Api.post('api/announcements.php', { message: $('news-message').value, days: Number($('news-days').value), audience });
     $('news-message').value = '';
+    newsForm();
     await loadAll();
-    showMessage('The announcement is in every User\'s bell.', false);
+    showMessage(`The message is in the bell of ${{ EVERYONE: 'everyone', USERS: 'every user', ADMINS: 'every other admin' }[audience]}.`, false);
   } catch (error) {
     showMessage(error.message, true);
   } finally {
@@ -350,25 +530,6 @@ $('news-form').addEventListener('submit', async (event) => {
   }
 });
 $('report-filter').addEventListener('change', () => loadReports().catch((error) => showMessage(error.message, true)));
-
-$('add-admin').addEventListener('submit', (event) => {
-  event.preventDefault();
-  const email = $('admin-email').value.trim();
-  if (email === '') {
-    Fields.fail($('admin-email'), 'Enter the email of an active User account.');
-    return;
-  }
-  confirmThen(`Make the account ${email} an Admin? Admins approve User accounts and handle their reported problems, and cannot have a place of their own.`, async () => {
-    try {
-      const user = await Api.post('api/users.php', { action: 'make_admin', email });
-      $('admin-email').value = '';
-      await loadAll();
-      showMessage(`${user.full_name} is now an Admin.`, false);
-    } catch (error) {
-      showMessage(error.message, true);
-    }
-  });
-});
 
 // A new report or sign-up came in while the page is open. A reply being written is never thrown away.
 document.addEventListener('ecosync:team-news', () => {
@@ -400,14 +561,14 @@ $('logout').addEventListener('click', async () => {
     return;
   }
   const superAdmin = me.role === 'SUPER_ADMIN';
-  $('admins-section').hidden = !superAdmin;
-  $('admins-jump').hidden = !superAdmin;
+  $('admin-note').hidden = !superAdmin;
+  $('role-filter').hidden = !superAdmin;
+  $('me-avatar').textContent = [...me.full_name][0]?.toUpperCase() ?? '';
   $('scope-note').textContent = superAdmin
-    ? 'You manage every account: add and remove Admins, approve or reject sign-ups, deactivate, reactivate or delete accounts, and answer reported problems. You never see what is inside a place.'
-    : 'You manage User accounts: approve or reject sign-ups, deactivate or reactivate Users, and answer the problems they report. You never see what is inside a place.';
+    ? `Signed in as ${me.full_name}, Super Admin. You manage every account; you never see what is inside a place.`
+    : `Signed in as ${me.full_name}, Admin. You manage User accounts and answer their reports; you never see what is inside a place.`;
   $('events-title').textContent = superAdmin ? 'Recent account actions' : 'Your recent account actions';
   mayManage = true;
+  tabFromAddress();
   await loadAll();
-  const target = /^#(reports|pending|accounts|admins|news|events)-title$/.test(window.location.hash) ? $(window.location.hash.slice(1)) : null;
-  if (target) target.scrollIntoView(); // the lists above it have just grown
 })().catch((error) => showMessage(error.message, true));

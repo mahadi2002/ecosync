@@ -58,6 +58,47 @@ function placeholderRows(id, count, columns) {
   }));
 }
 
+// A report's figures as a CSV file, made in the browser. A leading =, +, - or @ in a device's name is kept as text,
+// so a spreadsheet never runs it as a formula.
+function csvField(value) {
+  if (typeof value === 'number') return String(value);
+  const text = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return `"${text.replaceAll('"', '""')}"`;
+}
+
+function downloadCsv(name, rows) {
+  const link = document.createElement('a');
+  // The first mark tells Excel that the file is UTF-8.
+  link.href = URL.createObjectURL(new Blob([`\uFEFF${rows.map((row) => row.map(csvField).join(',')).join('\r\n')}\r\n`], { type: 'text/csv;charset=utf-8' }));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  showMessage(`Your report is saved as ${name}. Look in your Downloads folder.`, false);
+}
+
+// The button never sits grey without a reason: with nothing to save it says so.
+function csvButton(period, report, rows) {
+  $('csv').addEventListener('click', () => {
+    const now = report();
+    if (!now) return;
+    if (!now.has_data) showMessage(`There is nothing to download: no energy is recorded for this ${period} yet.`, false);
+    else downloadCsv(`ecosync-${now[period]}.csv`, rows(now));
+  });
+}
+
+const csvTotals = (report) => [
+  ['Energy used (kWh)', report.totals.kwh],
+  ['CO2 (kg)', report.totals.co2_kg],
+  ['Cost of all energy used (BDT)', report.totals.bdt],
+  ...(report.net ? [['Net bill (BDT)', report.net.bdt ?? 'Not known']] : []),
+];
+const csvNet = (row) => row.net_bdt ?? (row.kwh > 0 ? 'No flow data' : '');
+
+// The savings comparison belongs to the UIU building: for everyone else the first link is the list of reports.
+function nameSavingsLink(me) {
+  if (me.operator === false) $('savings-link').textContent = 'All reports';
+}
+
 function setBusy(busy) {
   document.querySelectorAll('.report-sheet, .budget').forEach((node) => node.setAttribute('aria-busy', String(busy)));
 }

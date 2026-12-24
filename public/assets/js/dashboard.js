@@ -42,8 +42,15 @@ const time = (dateTime) => (dateTime ? dateTime.slice(11, 16) : '');
 const watts = (w) => (w >= 1000 ? `${(w / 1000).toFixed(2)} kW` : `${w} W`);
 const orDash = (value, unit) => (value === null || value === undefined ? '-' : `${value}${unit}`);
 
-function renderStatus(status) {
+function renderStatus(status, carbon) {
   const badge = $('api-status');
+  if (carbon.source === 'scenario') { // the simulated day sets the carbon, so only the weather comes from the internet
+    const { status: now, fetched_at: read } = status.weather;
+    badge.className = `badge status-${now.toLowerCase()}`;
+    badge.textContent = `${{ LIVE: 'Weather: live', STALE: `Weather: read ${read ? Format.dateTime(read) : 'earlier'}`, NO_DATA: 'Weather: no data' }[now]}. Carbon: simulated`;
+    badge.title = 'The weather is read from the internet again every few minutes. The carbon value comes from the simulated day and changes as its clock moves.';
+    return;
+  }
   badge.className = `badge status-${status.overall.toLowerCase()}`;
   badge.textContent = { LIVE: 'Weather and carbon: live', STALE: 'Weather and carbon: last known values', NO_DATA: 'Weather and carbon: no data' }[status.overall];
   badge.title = `Carbon: ${STATUS_NAMES[status.carbon.status]} ${time(status.carbon.fetched_at)}. `
@@ -421,7 +428,7 @@ function onSimTick(state, changed) {
 
 async function refresh() {
   const data = await Api.get('api/dashboard.php');
-  renderStatus(data.api_status);
+  renderStatus(data.api_status, data.kpis.grid_carbon);
   renderBanner(data.banner, data.api_status, data.kpis.grid_carbon);
   renderKpis(data.kpis, data.api_status);
   renderBestWindow(data.best_window ?? null);
@@ -453,17 +460,22 @@ $('logout').addEventListener('click', async () => {
   $('users-link').hidden = me.role !== 'SUPER_ADMIN';
   // SCRUM-112: add another place later. Stays hidden where the set-up API is not there.
   Api.get('api/setup.php').then(() => { $('setup-link').hidden = false; }).catch(() => {});
+  // The clock first and beside the rest, so its panel is not blank until every device is drawn.
+  const clock = SimPanel.start({ onTick: onSimTick });
+  clock.catch(() => {}); // awaited below, where a failure is shown
   // SCRUM-121: schedules first, so the first drawing has their badges. A server without the
   // schedules API (an older copy, the recorded demo) just shows no Schedule buttons.
   if (typeof Schedules !== 'undefined') await Schedules.load().catch(() => {});
-  await refresh();
+  refreshing = true; // a tick meanwhile waits for this first load
+  try {
+    await refresh();
+  } finally {
+    refreshing = false;
+  }
   ActivityFeed.start();
-  await SimPanel.start({
-    onTick: onSimTick,
-  }).then((state) => {
-    simMinute = state.sim_time.slice(0, 16); // the first refresh above is for this minute
-    onSimTick(state, false); // reloads only if occupancy moved since the first refresh
-  });
+  const state = await clock;
+  if (!refreshAgain) simMinute = state.sim_time.slice(0, 16); // the first load above is for this minute
+  onSimTick(state, refreshAgain); // reloads if the clock or the rooms moved during the first load
 })().catch((error) => {
   // A panel still reserving never got its data: hide it, so no empty gap is left. A filled one stays.
   ['banner', 'simulation'].forEach((id) => { if ($(id).classList.contains('reserving')) $(id).hidden = true; });

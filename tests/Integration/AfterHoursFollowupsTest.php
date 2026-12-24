@@ -178,6 +178,30 @@ final class AfterHoursFollowupsTest extends DatabaseTestCase
         self::assertSame(1, $result['raised'], 'the replay asks about the light again');
     }
 
+    public function testTheSuggestedKeepOnTimeIsTwoHoursFromNowNotFromTheAlert(): void
+    {
+        $lights = (int) $this->pdo()->query("SELECT id FROM devices WHERE name = 'Lights-301'")->fetchColumn();
+        $this->pdo()->prepare("INSERT INTO alerts (device_id, type, severity, message, action_status, sim_time)
+            VALUES (?, 'AFTER_HOURS', 'INFO', 'x', 'PENDING', ?)")->execute([$lights, self::DAY . ' 00:15:00']);
+        $this->setTime('03:15:00');
+        $rows = $this->service()->pending($this->superAdmin);
+        self::assertSame(['05:15'], array_column($rows, 'suggested_until'));
+        $this->setTime('23:30:00');
+        self::assertSame('01:30', $this->service()->pending($this->superAdmin)[0]['suggested_until']);
+    }
+
+    public function testResetMarksTheReplayedDaysAlertsAsReadButNotThoseOfRealEquipment(): void
+    {
+        $add = $this->pdo()->prepare("INSERT INTO alerts (type, severity, message, sim_time) VALUES (?, 'WARNING', ?, ?)");
+        $add->execute(['LONG_RUNTIME', 'today', self::DAY . ' 09:00:00']);
+        $add->execute(['LONG_RUNTIME', 'yesterday', '2026-12-20 09:00:00']);
+        $add->execute(['SENSOR_SILENT', 'sensor', self::DAY . ' 09:00:00']);
+        SimulationEngineFactory::create($this->pdo())->reset();
+        $unread = $this->pdo()->query('SELECT message FROM alerts WHERE is_read = 0 ORDER BY message')->fetchAll(PDO::FETCH_COLUMN);
+        self::assertSame(['sensor', 'yesterday'], $unread);
+        self::assertSame(3, (int) $this->pdo()->query('SELECT COUNT(*) FROM alerts')->fetchColumn(), 'kept as history');
+    }
+
     public function testResetClearsManualOverridesSetInTheReplayedDay(): void
     {
         // A person switched Lights-301 at 17:00 in the earlier run: the override runs to 18:00 of the same day.

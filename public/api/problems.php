@@ -13,8 +13,10 @@ use App\Database;
 use App\Http\Guard;
 use App\Http\Request;
 use App\Http\Response;
+use App\Mail\PhpMailer;
 use App\Repositories\AccountEventRepository;
 use App\Repositories\ProblemReportRepository;
+use App\Services\ManagerMail;
 use App\Services\ProblemReportService;
 
 Guard::method('GET', 'POST', 'PATCH');
@@ -28,7 +30,9 @@ if ($method === 'GET') {
 }
 Guard::requireCsrf();
 if ($method === 'POST') {
-    Response::created($service->create(Request::json(), $user));
+    $report = $service->create(Request::json(), $user);
+    (new ManagerMail($pdo, PhpMailer::fromEnv()))->newReport($user, (string) $report['subject']);
+    Response::created($report);
 }
 if (!$user->isAccountManager() && !isset($_GET['id']) && (Request::json()['read'] ?? null) === true) {
     $service->markRead($user);
