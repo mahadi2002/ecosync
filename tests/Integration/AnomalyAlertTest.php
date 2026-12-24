@@ -130,6 +130,18 @@ final class AnomalyAlertTest extends DatabaseTestCase
         self::assertCount(1, $this->anomalies(), 'switched on by hand it is compared at once');
     }
 
+    /** A comfort rule that switches an AC on again and again kept it out of the check for good when it had an hour to settle. */
+    public function testADeviceItsRuleSwitchedOnFifteenMinutesAgoIsCompared(): void
+    {
+        $id = $this->acLab4(1400, array_fill(0, 15, 2240));
+        $this->pdo()->prepare("INSERT INTO device_state_log (device_id, from_state, to_state, source, sim_time) VALUES (?, 'OFF', 'ON', 'COMFORT', ?)")
+            ->execute([$id, self::DAY . ' 14:00:00']);
+        $this->service()->scan(self::DAY . ' 14:14:00');
+        self::assertSame([], $this->anomalies(), 'still settling');
+        $this->service()->scan(self::DAY . ' 14:15:00');
+        self::assertCount(1, $this->anomalies());
+    }
+
     public function testALightLeftOnForAMinuteAtMidnightIsNotLeftOnOvernight(): void
     {
         $id = $this->on('Projector-301');
