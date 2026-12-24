@@ -1,4 +1,4 @@
-%% SCRUM-14 use case diagram, updated for SCRUM-149 with the account roles (CR-002) and FR-26 to FR-29. Source of docs/diagrams/use-case.png.
+%% SCRUM-14 use case diagram, updated for SCRUM-149 with the account roles (CR-002) and FR-26 to FR-30. Source of docs/diagrams/use-case.png.
 %% Mermaid has no use-case type, so actors are slanted nodes and use cases are stadium nodes.
 %% The UIU account is a User that owns the UIU campus, so it can do all a User can. The Super Admin and Admins never see a Space.
 flowchart LR
@@ -18,6 +18,7 @@ flowchart LR
     subgraph ACC["Every signed-in account"]
       UC02(["Sign in / sign out<br/>FR-02"])
       UC29(["My account: user name,<br/>email, password<br/>FR-29"])
+      UC30(["Close or delete<br/>my account<br/>FR-30"])
     end
     subgraph SPACE["Own Spaces only"]
       UC21(["Set up a place<br/>with the wizard<br/>FR-21"])
@@ -31,12 +32,13 @@ flowchart LR
       UC24(["Set rooftop solar<br/>and battery size<br/>FR-24"])
       UC25(["Monthly and yearly report<br/>FR-20, FR-25"])
       UC27(["Report a problem,<br/>read the reply<br/>FR-27"])
+      UCsk(["Connect a sensor<br/>with a key"])
+      UCar(["Let the energy rules<br/>run in my place<br/>FR-10"])
     end
     subgraph BLD["Running the building"]
       UC12(["Run the simulation:<br/>play, pause, speed,<br/>step, reset<br/>FR-12"])
       UC11(["Manage the rules<br/>FR-11"])
       UC16(["Savings run and<br/>what-if planner<br/>FR-16"])
-      UCsk(["Sensor keys"])
       UC10(["Run the rule engine,<br/>12 rules<br/>FR-10"])
       UC13s(["Occupancy from<br/>the scenario<br/>FR-13"])
       UC17(["Record energy readings<br/>FR-17"])
@@ -45,6 +47,7 @@ flowchart LR
       UC03(["Approve, reject, deactivate,<br/>reactivate Users<br/>FR-03, FR-26"])
       UC27m(["Answer and resolve<br/>problem reports<br/>FR-27"])
       UC26(["Add and remove Admins<br/>FR-26"])
+      UC30d(["Delete an account<br/>FR-30"])
     end
     UC09(["Fetch weather, air quality<br/>and carbon, with fallback<br/>FR-09"])
   end
@@ -53,13 +56,13 @@ flowchart LR
   EM[("Electricity Maps<br/>grid carbon")]
 
   VI --- UC01 & UC13q & UC18 & UC29r
-  US --- UC02 & UC29
-  US --- UC21 & UC28 & UC19 & UC06 & UC07 & UC22 & UC23 & UC14 & UC24 & UC25 & UC27
+  US --- UC02 & UC29 & UC30
+  US --- UC21 & UC28 & UC19 & UC06 & UC07 & UC22 & UC23 & UC14 & UC24 & UC25 & UC27 & UCsk & UCar
   OP -->|is a| US
-  OP --- UC12 & UC11 & UC16 & UCsk
-  AD --- UC02 & UC29 & UC03 & UC27m
+  OP --- UC12 & UC11 & UC16
+  AD --- UC02 & UC29 & UC30 & UC03 & UC27m
   SA -->|does all an Admin does| AD
-  SA --- UC26
+  SA --- UC26 & UC30d
   UC12 -.->|includes| UC10
   UC12 -.->|includes| UC13s
   UC12 -.->|includes| UC17

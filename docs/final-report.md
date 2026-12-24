@@ -192,12 +192,12 @@ All diagrams are in `docs/diagrams/`. The `.mmd` Mermaid sources sit next to the
 
 | Diagram | File | Shows |
 |---|---|---|
-| Use case | `docs/diagrams/use-case.mmd` | FR-01 to FR-29 with the five kinds of user of §2.1 |
+| Use case | `docs/diagrams/use-case.mmd` | FR-01 to FR-30 with the five kinds of user of §2.1 |
 | Class | `docs/diagrams/class-diagram.mmd` | The main classes and their public methods, with the energy flow, account roles, problem reports, place plans and account recovery |
 | ER | `docs/diagrams/er-diagram.mmd` | All 31 tables of `database/schema.sql` (migrations 001 to 033) with their main columns |
 | Device state | `docs/diagrams/device-state.mmd` | Which source may make each change, as `DeviceStateMachine::TRANSITIONS` allows it |
 
-The sources were updated on 23 December 2026 (SCRUM-149) and the pictures rendered from them. A script compared the class names, methods and parameters with `src/`, and the tables and columns with `database/schema.sql`. The class and ER pictures are large: open the files to read them.
+The sources were updated on 24 December 2026 (SCRUM-149) and the pictures rendered from them. A script compared the class names, methods and parameters with `src/`, and the tables and columns with `database/schema.sql`. The class and ER pictures are large: open the files to read them.
 
 Tables and columns that the later migrations added (`database/schema.sql` has them all; an existing database gets them from the migration):
 

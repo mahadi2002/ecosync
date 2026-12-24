@@ -1,4 +1,4 @@
-%% SCRUM-149 ER diagram, from database/schema.sql and migrations 001-027: SCRUM-45's version plus solar and grid minutes (CR-003),
+%% SCRUM-149 ER diagram, from database/schema.sql and migrations 001-033: SCRUM-45's version plus solar and grid minutes (CR-003),
 %% account events and problem reports (CR-002), parked places (CR-005) and account links (CR-006). Source of er-diagram.png.
 erDiagram
   users ||--o{ device_state_log : "switches (user_id)"
@@ -65,6 +65,7 @@ erDiagram
     bool exports_to_grid
     float peak_grid_limit_kw
     int parked_for FK
+    bool auto_rules
     int created_by FK
   }
   floors {

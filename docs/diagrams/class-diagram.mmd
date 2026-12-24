@@ -44,7 +44,7 @@ classDiagram
       +assertAllowed(device, to, source) void
     }
     class DeviceToggleService {
-      +toggle(user, deviceId, state) array
+      +toggle(user, deviceId, state, mayStopSafetyCritical) array
       +roomOff(user, zoneId) array
       +checkManualChange(from, to, safetyCritical, isOwner, category)$ void
     }
@@ -54,7 +54,7 @@ classDiagram
       +activeLoadWatts(devices)$ int
     }
     class ExternalDataService {
-      +refreshIfDue(now) array
+      +refreshIfDue(now, budgetSeconds) array
       +isDue(state, now)$ bool
       +normalizeWeather(data)$ array
       +normalizeCarbon(data)$ array
@@ -134,15 +134,16 @@ classDiagram
       +wantedOnAt(now) array
     }
     class AfterHoursService {
-      +tick(simTime) array
+      +tick(simTime, scheduled) array
       +pending(viewer) array
       +answer(alertId, action, until, user) array
+      +answerTogether(where, action, until, upTo, user) array
       +saveSiteHours(siteId, input, actor) array
       +setAutoOff(deviceId, autoOff, actor) void
     }
     class AlertService {
       +scan(simTime) int
-      +list(limit, unreadOnly, viewer) array
+      +list(limit, unreadOnly, viewer, group) array
       +markRead(ids, by) int
     }
     class ComfortService {
@@ -160,7 +161,7 @@ classDiagram
       +recordReading(sensors, authorization, input, now) array
     }
     class SensorService {
-      +createKey(input) array
+      +createKey(input, siteId) array
       +revokeKey(id, now) void
       +record(authorization, input, now) array
     }
@@ -218,7 +219,7 @@ classDiagram
 
   namespace Energy {
     class EnergyFlow {
-      +minute(solarW, loadW, socWh, capacityWh, peak, exports)$ array
+      +minute(solarW, loadW, socWh, capacityWh, peak, exports, topUpW)$ array
       +totals(minutes)$ array
       +money(totals, tariff, peakTariff, exportRate)$ array
       +isPeak(time, start, end)$ bool
@@ -240,7 +241,7 @@ classDiagram
       +revokeAll(userId) void
     }
     class AccountEventRepository {
-      +record(actorId, targetId, action, reportId) void
+      +record(actorId, targetId, action, reportId, targetName) void
       +recent(limit, actorId) array
     }
     class AnnouncementRepository {
@@ -311,8 +312,8 @@ classDiagram
     }
     class SavingsRepository {
       +acquireLock() bool
-      +snapshot(dayStart, dayEnd) array
-      +restore(snapshot, dayStart, dayEnd) void
+      +beginPrivateCopy(dayStart, dayEnd) void
+      +endPrivateCopy() void
       +insertRun(scenarioId, baselineKwh, automatedKwh, co2SavedKg, bdtSaved, byRule) int
       +recentRuns(limit) array
     }
