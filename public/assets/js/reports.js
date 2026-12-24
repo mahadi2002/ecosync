@@ -176,24 +176,17 @@ function renderChart(runs) {
   });
 }
 
-// The simulated clock, so "Updated at" reads like the dashboard; the device clock if it cannot be read.
-async function clockText() {
-  try {
-    return (await Api.get('api/simulation/control.php')).sim_time.slice(11, 16);
-  } catch {
-    return new Date().toTimeString().slice(0, 5);
-  }
-}
+// The real time, as on the dashboard: when the figures were read, not where the simulated day is.
+const clockText = () => new Date().toTimeString().slice(0, 5);
 
 async function refresh() {
   if (!savings) {
-    $('updated').textContent = `Updated at ${await clockText()}`;
+    $('updated').textContent = `Updated at ${clockText()}`;
     return;
   }
-  const [data, rules, clock] = await Promise.all([
+  const [data, rules] = await Promise.all([
     Api.get('api/savings.php'),
     Api.get('api/rules.php').catch(() => []), // the split still shows without them
-    clockText(),
   ]);
   lastRules = Array.isArray(rules) ? rules : [];
   const note = $('note');
@@ -216,7 +209,7 @@ async function refresh() {
     renderChart(data.runs);
     renderTable(data.runs);
   }
-  $('updated').textContent = `Updated at ${clock}`;
+  $('updated').textContent = `Updated at ${clockText()}`;
 }
 
 // Redraw the charts with the other theme's colours (theme.js dispatches 'themechange').

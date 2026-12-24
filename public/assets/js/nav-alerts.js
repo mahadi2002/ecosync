@@ -332,7 +332,7 @@ const NavAlerts = (() => {
     const time = node('input');
     time.type = 'time';
     time.id = timeId;
-    time.value = item.sim_time ? laterThan(item.sim_time, 2) : '21:00';
+    time.value = item.suggested_until || (item.sim_time ? laterThan(item.sim_time, 2) : '21:00');
     const keep = node('button', 'secondary', 'Keep on');
     keep.type = 'button';
     keep.setAttribute('aria-label', `Keep on: ${item.device}, until the chosen time`);

@@ -402,7 +402,7 @@ the clock but not the buttons.
 - **Play** runs the clock, and **Pause** stops it.
 - **1x, 10x, 60x** set the speed. At 60x a whole day takes about 24 minutes.
 - **Step 15 min** moves the clock on 15 minutes at once.
-- **Reset** goes back to 00:00 and puts every device back.
+- **Reset** goes back to 00:00 and puts every device back, and marks the day's old alerts as read.
 
 On a live server the clock is the real time, and these buttons are not shown.
 

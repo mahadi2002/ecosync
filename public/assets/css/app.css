@@ -797,7 +797,7 @@ dialog.schedule-dialog .edit-row input[type="time"] { flex: 0 0 8.5rem; }
 .form-message { min-height: 1.25em; margin: 12px 0 0; color: var(--high); }
 .form-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .small-note { font-size: .875rem; }
-.device-info .link-button { padding: 0; border: 0; background: none; color: var(--text-2); font-size: .875rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.device-info .link-button { min-height: 24px; padding: 0; border: 0; background: none; color: var(--text-2); font-size: .875rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .device-info .link-button:hover { color: var(--text); }
 .device-info .link-button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 4px; }
 .badge.schedule { max-width: 100%; border-radius: 10px; background: var(--surface-2); white-space: normal; }
@@ -819,7 +819,7 @@ dialog.schedule-dialog .edit-row input[type="time"] { flex: 0 0 8.5rem; }
 .after-hours-actions input[type="time"] { width: auto; }
 .after-hours-banner .form-message { min-height: 0; margin: 6px 0 0; color: var(--high); }
 .after-hours-banner .form-message:empty { display: none; }
-.after-hours-banner .link-button { padding: 0; border: 0; background: none; color: var(--text-2); font-size: .875rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.after-hours-banner .link-button { min-height: 24px; padding: 0; border: 0; background: none; color: var(--text-2); font-size: .875rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .alert-answer { margin: 4px 0 0; font-size: .875rem; font-weight: 600; }
 .work-days { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 14px 0 0; padding: 0; border: 0; }
 .work-days legend { margin-bottom: 4px; padding: 0; font-weight: 600; }
@@ -1083,6 +1083,7 @@ li.just-saved::after, tr.just-saved > td::after { content: ""; position: absolut
 .feed .panel-head { margin-bottom: 0; }
 .feed .panel-head h2 { margin: 0; margin-right: auto; }
 .feed-more { font-size: .875rem; font-weight: 600; }
+.feed-more, .kpi .sub a { display: inline-block; min-height: 24px; } /* a finger needs 24 px (WCAG 2.5.8) */
 
 /* Rules: a numbered priority on the left, the switch on the right, the sentence's parts marked by a soft
    underline instead of a yellow block; switching a rule off dims its card (opacity, 240 ms). */

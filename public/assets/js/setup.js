@@ -767,6 +767,7 @@ $('logout').addEventListener('click', async () => {
   await loadOptions();
   $('skip').textContent = options.needs_setup ? 'Skip for now' : 'Cancel';
   goTo(1, false);
+  $('sample').disabled = false; // it needs the appliance list, which is in now
   if (new URLSearchParams(window.location.search).get('sample') === '1') loadSample();
 })().catch((error) => showMessage(error.message, true));
 

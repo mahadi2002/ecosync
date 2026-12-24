@@ -320,10 +320,6 @@ class SimulationRepository
     }
 
     /**
-     * On a simulation reset (SCRUM-122): closes the unanswered AFTER_HOURS alerts as RESOLVED and ends
-     * every Keep on that runs past $at, so the replay from $at starts with no alert left over.
-     */
-    /**
      * Ends the manual overrides that reach past $at (audit M7): after a reset the clock is back at
      * 00:00, and an override set later in the earlier run would keep the rules, schedules and comfort
      * off the device for most of the replayed day.
@@ -344,6 +340,22 @@ class SimulationRepository
         $this->pdo->prepare('UPDATE device_state_log SET sim_time = NULL WHERE sim_time >= ?')->execute([$at]);
     }
 
+    /**
+     * On a simulation reset: the replay raises the day's alerts again, so the ones an earlier replay left unread are
+     * marked as read and stay in the list as history. Alerts about real equipment and services are left alone.
+     */
+    public function readAlertsFrom(string $at): void
+    {
+        $this->pdo->prepare(
+            "UPDATE alerts SET is_read = 1 WHERE is_read = 0 AND sim_time >= ?
+                AND type NOT IN ('API_DOWN', 'DEVICE_UNREACHABLE', 'SENSOR_SILENT')"
+        )->execute([$at]);
+    }
+
+    /**
+     * On a simulation reset (SCRUM-122): closes the unanswered AFTER_HOURS alerts as RESOLVED and ends
+     * every Keep on that runs past $at, so the replay from $at starts with no alert left over.
+     */
     public function endAfterHoursAlerts(string $at): void
     {
         $this->pdo->exec("UPDATE alerts SET action_status = 'RESOLVED' WHERE type = 'AFTER_HOURS' AND action_status = 'PENDING'");

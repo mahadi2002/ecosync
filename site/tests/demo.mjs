@@ -165,7 +165,7 @@ try {
   check((await reports.locator('#kpi-kwh').textContent()).trim() === '63.61 kWh', 'reports show the recorded 63.61 kWh saved');
   const extras = await (await reports.request.get(`${base}demo/data/extras.json`)).json();
   check((await reports.locator('#rule-rows tr').count()) === extras.rules.length, 'the split lists every rule, also those that saved nothing');
-  check((await reports.locator('#updated').textContent()) === 'Updated at 00:00', 'reports "Updated at" is the simulated clock');
+  check(/^Updated at \d\d:\d\d$/.test(await reports.locator('#updated').textContent()), 'reports say when they were read');
   check((await reports.getByText('Need it on paper').count()) === 0, 'the demo reports page has no weekly report line');
   check((await reports.locator('#rows tr').count()) >= 1, 'reports list the recorded run');
   check(await reports.evaluate(() => typeof window.Chart === 'function'), 'Chart.js loads from assets/lib');

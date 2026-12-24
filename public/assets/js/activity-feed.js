@@ -14,7 +14,8 @@ const ActivityFeed = (() => {
   const list = () => document.getElementById('feed-list');
 
   function describe(item) {
-    const when = item.sim_time ? item.sim_time.slice(11, 16) : item.at.slice(11, 16);
+    // A switch from before the last Reset has no place in the day that plays now, so it shows no clock time.
+    const when = item.sim_time ? item.sim_time.slice(11, 16) : 'Before Reset';
     const li = document.createElement('li');
     // A schedule (SCRUM-121) or an after-hours switch-off (SCRUM-122) is automatic like a rule, so it shares the rule style.
     li.className = `feed-item feed-${item.kind === 'toggle' ? 'toggle' : 'rule'}`;
