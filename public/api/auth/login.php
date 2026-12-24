@@ -31,6 +31,6 @@ $account = $users->findByLogin($email)->email ?? $email;
 $throttle->attempt($account, $ip);
 $user = (new AuthService($users))->login($email, $password);
 $throttle->clear($account, $ip);
-Session::logIn($user->id, $user->passwordHash);
+Session::logIn($user);
 
 Response::ok(['user' => $user->toArray(), 'csrf_token' => Session::csrfToken()]);
