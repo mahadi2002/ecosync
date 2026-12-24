@@ -168,6 +168,9 @@ final class PlacePlanService
                 throw new ConflictException('One account can have up to ' . self::MAX_ROOMS . ' rooms, set-aside rooms included.');
             }
             $this->plans->addDevices($devices);
+            if ($this->plans->countDevices($user->id) > DeviceService::MAX_PER_ACCOUNT) {
+                throw new ConflictException('One account can have up to ' . number_format(DeviceService::MAX_PER_ACCOUNT) . ' devices. Add fewer rooms, or choose rooms without devices.');
+            }
             $added['devices'] = count($devices);
             return ['place' => $this->describe($this->place($id, $user))] + $added;
         });

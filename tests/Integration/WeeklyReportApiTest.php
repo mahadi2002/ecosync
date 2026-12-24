@@ -24,6 +24,7 @@ final class WeeklyReportApiTest extends DatabaseTestCase
         }
         $device = (int) $pdo->query('SELECT id FROM devices ORDER BY id LIMIT 1')->fetchColumn();
         $pdo->prepare('INSERT INTO energy_readings (device_id, watts, sim_time) VALUES (?, 6000, ?)')->execute([$device, '2026-12-22 10:00:00']);
+        $this->rollUpReadings();
         $pdo->exec("UPDATE users SET status = 'INACTIVE' WHERE role = 'USER' AND email <> 'uiu@ecosync.local'");
         $pdo->exec('DELETE FROM users WHERE email = "weekly-admin@test.local"');
         $pdo->prepare("INSERT INTO users (full_name, email, password_hash, role, status) VALUES ('Weekly Admin', 'weekly-admin@test.local', ?, 'USER', 'ACTIVE')")

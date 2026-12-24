@@ -25,6 +25,7 @@ let zones = [];
 let floorZones = []; // the rooms on screen
 let editingZoneId = null;
 let editingDeviceId = null;
+let editingDeviceName = '';
 // SCRUM-105: devices are grouped under their zone. On a phone a group starts folded and each device
 // shows its name, watts and state, with the rest behind Details; wider screens start unfolded.
 const PHONE = window.matchMedia('(max-width: 560px)');
@@ -101,6 +102,7 @@ function closeForm(formId, fallbackId) {
 function openZoneForm(zone) {
   openers['zone-form'] = document.activeElement;
   editingZoneId = zone ? zone.id : null;
+  Fields.clearAll($('zone-form'));
   $('zone-form-title').textContent = zone ? `Edit ${zone.name}` : 'Add room';
   $('zone-name').value = zone?.name ?? '';
   $('zone-floor').value = zone?.floor ?? '';
@@ -223,7 +225,7 @@ $('zone-form').addEventListener('submit', async (event) => {
   const id = editingZoneId;
   const saved = await run($('zone-save'), () => (id === null
     ? Api.post('api/zones.php', body)
-    : Api.put(`api/zones.php?id=${id}`, body)), `${body.name} was saved.`);
+    : Api.put(`api/zones.php?id=${id}`, body)), `${body.name} was saved.${SensorKeys.renamed('zone', id, id === null ? '' : zoneName(id), body.name)}`);
   if (saved) {
     await reload();
     Floors.showRoom(zones, body.name);
@@ -243,6 +245,8 @@ function openDeviceForm(device) {
     return;
   }
   editingDeviceId = device ? device.id : null;
+  editingDeviceName = device?.name ?? '';
+  Fields.clearAll($('device-form'));
   openers['device-form'] = document.activeElement;
   $('device-form-title').textContent = device ? `Edit ${device.name}` : 'Add device';
   $('device-zone').replaceChildren(...zoneOptions(rooms));
@@ -370,7 +374,7 @@ $('device-form').addEventListener('submit', async (event) => {
   const id = editingDeviceId;
   const saved = await run($('device-save'), () => (id === null
     ? Api.post('api/devices.php', body)
-    : Api.put(`api/devices.php?id=${id}`, body)), `${body.name} was saved.`);
+    : Api.put(`api/devices.php?id=${id}`, body)), `${body.name} was saved.${SensorKeys.renamed('device', id, editingDeviceName, body.name)}`);
   if (saved) {
     await reload(); // device counts change too
     flashRow('device-rows', body.name);

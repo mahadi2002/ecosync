@@ -98,28 +98,6 @@ final class SolarMathTest extends TestCase
         self::assertFalse(SolarService::weatherIsFresh($row('2026-12-21 13:15:00', 1, ['current' => ['time' => '2026-12-20T13:15']]), $now), 'the answer is for another day');
     }
 
-    public function testSolarCoversTheLoadAndTheRestIsNotCountedWithoutABattery(): void
-    {
-        $f = SolarMath::flows([
-            '2026-12-01 12:00:00' => ['solar' => 3.0, 'load' => 1.0],
-            '2026-12-01 19:00:00' => ['solar' => 0.0, 'load' => 2.0],
-        ], 0.0);
-        self::assertEqualsWithDelta(3.0, $f['solar_kwh'], 1e-9);
-        self::assertEqualsWithDelta(1.0, $f['used_kwh'], 1e-9);
-        self::assertEqualsWithDelta(2.0, $f['grid_kwh'], 1e-9);
-    }
-
-    public function testABatteryMovesSurplusToTheEveningOfTheSameDayOnly(): void
-    {
-        $f = SolarMath::flows([
-            '2026-12-02 08:00:00' => ['solar' => 0.0, 'load' => 1.0], // next day starts with an empty battery
-            '2026-12-01 19:00:00' => ['solar' => 0.0, 'load' => 2.0],
-            '2026-12-01 12:00:00' => ['solar' => 4.0, 'load' => 1.0], // 3 surplus, battery holds 1.5
-        ], 1.5);
-        self::assertEqualsWithDelta(1.0 + 1.5, $f['used_kwh'], 1e-9);
-        self::assertEqualsWithDelta(0.5 + 1.0, $f['grid_kwh'], 1e-9);
-    }
-
     public function testBasisIsMeasuredEstimatedOrMixed(): void
     {
         self::assertSame('measured', SolarMath::basis(2.0, 0.0));

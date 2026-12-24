@@ -290,10 +290,9 @@ final class AuthService
         if ($this->users->defaultSiteOwner() === $user->id) {
             throw new ConflictException('This account runs the UIU building and the simulation, so it cannot be deleted');
         }
-        if (!$this->users->deleteWithPlaces($user->id)) {
+        if (!$this->users->deleteWithPlaces($user->id, $actor->id)) {
             throw new NotFoundException('User not found');
         }
-        $this->events?->record($actor->id, null, 'DELETE', null, $user->fullName);
     }
 
     private function changeRole(User $user, string $action, User $actor): User

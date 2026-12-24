@@ -1227,9 +1227,9 @@ table.accounts th, table.accounts td { padding: 12px 10px; }
   .qr-page.single { grid-template-columns: 110mm; grid-template-rows: auto; justify-content: center; }
   .qr-card { box-sizing: border-box; min-width: 0; padding: 4mm; border: 1px solid #999; border-radius: 4mm; overflow: hidden; text-align: center; break-inside: avoid; }
   .qr-card p { margin: 0; }
-  .qr-card .qr-room { max-height: 2.4em; overflow: hidden; font-size: 14pt; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+  .qr-card .qr-room { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 14pt; font-weight: 700; line-height: 1.55; overflow-wrap: anywhere; }
   .qr-card .qr-floor { max-height: 1.4em; overflow: hidden; font-size: 10pt; line-height: 1.4; overflow-wrap: anywhere; }
-  .qr-card .qr { width: 56mm; margin: 1mm auto; }
+  .qr-card .qr { width: 50mm; margin: 1mm auto; }
   .qr-card .qr-hint { font-size: 11pt; font-weight: 600; }
   .qr-page.single .qr { width: 80mm; }
 }
@@ -1306,3 +1306,24 @@ html:has(.notices > :not([hidden])) { scroll-padding-bottom: 130px; }
 .alert-items .read .alert-message { font-weight: 400; }
 .alert-body .link-button { margin-top: 4px; padding: 4px 0; border: 0; background: none; color: var(--text); font-size: .875rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .alert-more { margin-top: 12px; }
+
+/* Reports: the net bill beside the cost, placeholders of the final size while loading, and the short print of a large building. */
+.report-sheet.has-net .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.report-sheet:not(.net-column) .net-col { display: none; }
+.report-sheet.net-column .report-days { grid-template-columns: minmax(0, 1fr); }
+.print-summary { display: none; }
+@keyframes placeholder-pulse { 50% { opacity: .55; } }
+.report-sheet[aria-busy="true"] :is(.report-range, .value, .sub, tbody td, tfoot td, tfoot th, p.muted), .budget[aria-busy="true"] #budget-line {
+  color: transparent; background: linear-gradient(var(--surface-3), var(--surface-3)) 0 50% / min(100%, 12rem) .8em no-repeat; animation: placeholder-pulse 1.4s ease-in-out infinite;
+}
+.report-sheet[aria-busy="true"] :is(tbody, tfoot) td { background-size: 60% .8em; background-position: 14px 50%; }
+.report-sheet[aria-busy="true"] .chart-box { background: var(--surface-3); animation: placeholder-pulse 1.4s ease-in-out infinite; }
+.report-sheet[aria-busy="true"] .chart-box canvas { opacity: 0; }
+@media (max-width: 600px) { .report-sheet.has-net .kpis { grid-template-columns: 1fr; } }
+@media print {
+  .report-sheet.has-net .kpis { grid-template-columns: repeat(4, 1fr); }
+  .report-sheet.has-net .kpi .value { font-size: 13pt; }
+  .print-short > .table-wrap { display: none; }
+  .print-short .print-summary { display: block; }
+  .print-summary table { width: 100%; }
+}

@@ -105,8 +105,8 @@ final class SolarRepository
     }
 
     /**
-     * Each site's energy use per hour from energy_readings (one reading per device per minute, so
-     * kWh = SUM(watts) / 60000, the same as every report).
+     * Each site's energy use per hour from device_energy_hours (the readings added up per
+     * hour, the same as every report).
      *
      * @param list<int> $siteIds only these sites are read
      * @return array<int, array<string, float>> site id => "Y-m-d H:00:00" => kWh
@@ -118,12 +118,12 @@ final class SolarRepository
         }
         $in = implode(', ', array_map('intval', $siteIds));
         $stmt = $this->pdo->prepare(
-            "SELECT z.site_id, DATE_FORMAT(e.sim_time, '%Y-%m-%d %H:00:00') AS hour_start, SUM(e.watts) / 60000 AS kwh
-             FROM energy_readings e
+            "SELECT z.site_id, e.hour_start, SUM(e.watt_minutes) / 60000 AS kwh
+             FROM device_energy_hours e
              JOIN devices d ON d.id = e.device_id
              JOIN zones z ON z.id = d.zone_id
-             WHERE e.sim_time BETWEEN ? AND ? AND z.site_id IN ($in)
-             GROUP BY z.site_id, hour_start"
+             WHERE e.hour_start BETWEEN ? AND ? AND z.site_id IN ($in)
+             GROUP BY z.site_id, e.hour_start"
         );
         $stmt->execute([$from, $to]);
         $out = [];

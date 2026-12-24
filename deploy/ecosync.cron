@@ -3,4 +3,6 @@ SHELL=/bin/sh
 * * * * *  ecosync  php /srv/ecosync/bin/live-tick.php >> /var/log/ecosync/live-tick.log 2>&1
 */5 * * * * ecosync php /srv/ecosync/bin/refresh-external.php >> /var/log/ecosync/external.log 2>&1
 0 3 * * *  ecosync  php /srv/ecosync/bin/demo-reset.php >> /var/log/ecosync/demo-reset.log 2>&1
+# Deletes minute readings older than READINGS_KEEP_DAYS once their hourly sums are kept. Off until the owner decides.
+# 15 3 * * * ecosync  php /srv/ecosync/bin/prune-readings.php >> /var/log/ecosync/prune.log 2>&1
 30 3 * * * root     /srv/ecosync/deploy/backup.sh >> /var/log/ecosync/backup.log 2>&1

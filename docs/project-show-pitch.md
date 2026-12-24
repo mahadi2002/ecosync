@@ -45,7 +45,7 @@ The same owners as the demo video, except Rohana takes the close here so that ev
   **UIU weekday**, not UIU building: the numbers below are the weekday's.
 - **The floor:** the UIU Space is the whole building, 173 rooms, shown one floor at a time. Pick **Floor 4** before the
   pitch: Lab 4 and its Server Rack are there. The choice stays until the tab closes.
-- **Reports:** click **Run savings comparison** once in the UIU window right after the Reset, so the numbers are there (it can take up to a minute once the day has played).
+- **Reports:** click **Run savings comparison** once in the UIU window right after the Reset, so the numbers are there (it takes a few seconds).
 
 ## The script
 
@@ -81,7 +81,7 @@ bill."
 **Do:** in the UIU window (only the UIU account can play the clock), the Dashboard on **Floor 4**.
 (The visitor's **My bedroom** is on the visitor's own dashboard only: each Space is private.) **Play** at 60x from 11:30; about 30 seconds later Live activity shows "Lights off
 in empty zones" switching Lights-Lab4 off. **Pause**. Point at the Server Rack. Then **Reports**, **Run savings
-comparison** only if there is time (up to a minute); otherwise point at the result already on the page, split by rule.
+comparison** only if there is time (a few seconds); otherwise point at the result already on the page, split by rule.
 
 "This is the UIU account, which runs the whole UIU building. My visitor's bedroom is private: even our Super Admin
 cannot open it. When a room has been empty for thirty minutes, rules switch its lights

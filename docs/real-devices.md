@@ -56,9 +56,9 @@ A plug running Tasmota listens on `cmnd/<its MQTT topic>/POWER` and understands 
 
 Switching (above) is one direction. In the other, a meter, a smart plug's power monitor or a room sensor tells EcoSync what is happening:
 
-1. The owner of the place creates a key for one of their devices or rooms on the Rooms page (**Connect a sensor**). It is shown once. A key belongs to that one device or room by its id, so it can never write to another place, even when both have a device of the same name. An account can have 100 working keys and make 30 an hour.
+1. The owner of the place creates a key for one of their devices or rooms on the Rooms page (**Connect a sensor**). It is shown once. A key belongs to that one device or room by its id, so it can never write to another place, even when both have a device of the same name. An account can have 100 working keys and make 30 an hour. The owner also sees and revokes the keys of rooms that are set aside. Keys stop working while the owner's account is not active, and `bin/assign-space-owner.php --replace` revokes them all.
 2. The sensor posts to `api/readings.php` with `Authorization: Bearer <key>`, for example every minute:
-   `{"device": "AC-301", "watts": 1480}` or `{"zone": "Room 301", "occupied": true}`.
+   `{"device": "AC-301", "watts": 1480}` or `{"zone": "Room 301", "occupied": true}`. The name must be the device's or room's name now, so that a key put into the wrong sensor is noticed. After a rename, change it in the sensor too: the Rooms page says so when the renamed one has a key. A room sensor may repeat itself: only a change is logged.
 3. In live mode (`APP_MODE=live`), the device or zone stops following the scenario while its sensor keeps reporting, and the dashboard tags it **Sensor**. Ten minutes of silence raise a warning and hand it back to the simulated day.
 
 **While the shared simulated day runs** (`APP_MODE=simulation`, the public site today) a reading is accepted and stored at its real date and time, but the dashboard and the reports follow the simulated clock. So the reading counts only where the simulated day covers that same date and time; the device is still tagged **Sensor** for ten minutes, and starting the day again removes the readings of its date. The Rooms page says this next to the form.
@@ -74,7 +74,7 @@ Many smart plugs speak MQTT already. `bin/mqtt-bridge.php` subscribes to the bro
 | `ecosync/place-<id>/<device name>/watts` | a number (`1480`), or a Tasmota SENSOR message (`{"ENERGY":{"Power":1480}}`) |
 | `ecosync/place-<id>/<room name>/occupied` | `1`/`0`, `true`/`false` or `ON`/`OFF` |
 
-`place-<id>` is the place's number, because two places can each have an "AC". The Rooms page shows the whole topic with each new key, and so do `php bin/sensor-key.php create device "AC" --place=7` and `list`. The older topics without a place (`ecosync/<device name>/watts`) still work and always mean the UIU building. A name used twice inside one place is refused, never guessed; a name with `/`, `+` or `#` cannot be a topic, so such a device uses the API.
+`place-<id>` is the place's number, because two places can each have an "AC". The Rooms page shows the whole topic with each new key, and so do `php bin/sensor-key.php create device "AC" --place=7` and `list`. The older topics without a place (`ecosync/<device name>/watts`) still work and always mean the UIU building. A name used twice inside one place is refused, never guessed, and a name with `/`, `+` or `#` cannot be a topic: no topic is shown for these, with the reason, and the device uses the API or gets its own name. Readings for a place whose owner is not active are refused.
 
 Anything else is logged and dropped. On the live server the broker gives each sensor its own login on port 8883 (TLS), and the ACL in `deploy/mosquitto/ecosync.acl` lets it publish only to its own topic, so a plug cannot report for another. For a Tasmota plug, set its MQTT host to the server, its login, and a rule that publishes `ENERGY.Power` to `ecosync/place-<id>/<device>/watts` (or point its telemetry topic there). Try it locally:
 

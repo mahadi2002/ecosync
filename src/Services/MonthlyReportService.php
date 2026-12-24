@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Database;
+use App\Energy\FlowDays;
 use App\Exceptions\ValidationException;
 use App\Repositories\SimulationRepository;
 use DateTimeImmutable;
@@ -31,7 +32,8 @@ final class MonthlyReportService
     /** $scope: the Spaces the report covers (CR-002); none means every site. */
     public static function create(?SpaceScope $scope = null): self
     {
-        return new self(WeeklyReportService::create($scope), new SimulationRepository(Database::connection()), SolarReportService::create($scope));
+        $flows = FlowDays::create(Database::connection(), $scope); // one read of the flow data for the net bill and the solar part
+        return new self(WeeklyReportService::create($scope, $flows), new SimulationRepository(Database::connection()), SolarReportService::create($scope, $flows));
     }
 
     /**
@@ -76,7 +78,7 @@ final class MonthlyReportService
         foreach ($period['days'] as $day) {
             $date = new DateTimeImmutable($day['date']);
             $weekday = self::WEEKDAYS[(int) $date->format('N') - 1];
-            $days[] = ['date' => $day['date'], 'weekday' => $weekday, 'kwh' => $day['kwh']];
+            $days[] = ['date' => $day['date'], 'weekday' => $weekday, 'kwh' => $day['kwh'], 'net_bdt' => $day['net_bdt']];
             if ($day['kwh'] > 0 && ($busiest === null || $day['kwh'] > $busiest['kwh'])) {
                 $busiest = ['date' => $day['date'], 'weekday' => $weekday, 'kwh' => $day['kwh']];
             }
@@ -104,6 +106,7 @@ final class MonthlyReportService
             'carbon_factor_kg_per_kwh' => $factor,
             'tariff_bdt_per_kwh' => $tariff,
             'totals' => $period['totals'],
+            'net' => $period['net'],
             'weeks' => $weekRows,
             'days' => $days,
             'busiest_day' => $busiest,
@@ -111,6 +114,8 @@ final class MonthlyReportService
             'alerts' => $period['alerts'],
             'energy_basis' => $period['energy_basis'],
             'by_device' => $period['by_device'],
+            'by_floor' => $period['by_floor'],
+            'by_room' => $period['by_room'],
             // SCRUM-124: added field only
             'solar' => $this->solar?->period($period['start'] . ' 00:00:00', $period['end'] . ' 23:59:59', $tariff, $factor),
         ];

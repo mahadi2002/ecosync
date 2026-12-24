@@ -64,6 +64,7 @@ const Api = (() => {
       if (response.status === 403 && signedInAs !== null) checkSameUser(); // a changed role: open the page that fits it
       throw Object.assign(new Error(result.error), { status: response.status });
     }
+    if (signedInAs !== null) document.getElementById('signed-out')?.remove(); // signed in again in another tab
     if (result.data && result.data.csrf_token) csrfToken = result.data.csrf_token;
     return result.data;
   }
