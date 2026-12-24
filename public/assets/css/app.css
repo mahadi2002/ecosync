@@ -174,7 +174,7 @@ textarea { display: block; min-height: 7.5rem; resize: vertical; }
 #panel-signin { justify-content: center; } /* the shorter form sits in the middle of the card */
 #panel-signin form { flex: none; }
 .auth-panels label { margin: var(--g) 0 4px; }
-.auth-panels .switch { margin: var(--g) 0 0; }
+.auth-panels .switch { margin: var(--g) 0 0; font-size: .875rem; text-align: center; }
 /* A message floats over the page instead of making the card taller. */
 .auth .message { position: fixed; z-index: 10; bottom: 20px; left: 50%; width: max-content; max-width: min(420px, calc(100vw - 32px)); margin: 0; border: 1px solid var(--border-strong); box-shadow: var(--shadow); transform: translateX(-50%); animation: none; }
 /* The room check-in and the 404 page are one centred card, without the forms' layout; their message is in the card. */

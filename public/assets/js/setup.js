@@ -560,16 +560,20 @@ function applianceRow(room, a, i) {
     $(a.keyId).focus();
   });
 
-  // SCRUM-120: type to narrow the list, in English or Bangla. The appliance only changes when one is picked.
+  // SCRUM-120: type to narrow the list. The appliance only changes when one is picked.
   const searchId = uid('appliance-search');
   const search = el('input');
   search.id = searchId;
   search.type = 'search';
   search.autocomplete = 'off';
+  search.placeholder = 'Type a name: fan, light, computer';
   search.setAttribute('aria-controls', a.keyId);
   const found = el('p', 'hint search-count');
   found.setAttribute('aria-live', 'polite');
   const fill = (query) => {
+    // A number typed here is meant as "how many", not as part of a name ("AC (1.5 ton)"): keep the whole list and say so.
+    const isNumber = /^[\d.,\s]+$/.test(query);
+    if (isNumber) query = '';
     const list = query === '' ? catalogue : catalogue.filter((c) => matchesAppliance(c, query));
     const options = [];
     if ((query !== '' || !a.key) && !list.some((c) => c.key === a.key)) {
@@ -585,7 +589,7 @@ function applianceRow(room, a, i) {
     }
     keySelect.replaceChildren(...options);
     keySelect.value = list.some((c) => c.key === a.key) ? a.key : '';
-    found.textContent = query === '' ? '' : list.length === 0
+    found.textContent = isNumber ? 'Type a name here, such as fan or light. The number goes in "How many" below.' : query === '' ? '' : list.length === 0
       ? 'No match. Try another word, or pick "Other".'
       : `${list.length} ${list.length === 1 ? 'match' : 'matches'} in the list below.`;
   };
