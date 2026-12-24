@@ -118,7 +118,7 @@ final class EcoBoardService
 
     /**
      * The load now by group, biggest first; empty groups are left out. The same rule as the active
-     * load: rated watts of every device that is ON.
+     * load: the watts now of every device that is ON.
      *
      * @param list<array<string, mixed>> $devices
      * @return list<array{key: string, label: string, kw: float}>
@@ -137,7 +137,7 @@ final class EcoBoardService
                 'IT_LOAD' => 'it',
                 default => 'other',
             };
-            $watts[$group] += (int) $device['rated_watt'];
+            $watts[$group] += (int) ($device['now_watts'] ?? $device['rated_watt']);
         }
         arsort($watts);
         $out = [];

@@ -68,13 +68,22 @@ class DashboardRepository
         return $access;
     }
 
-    /** @return list<array<string, mixed>> every device, by zone and name */
+    /**
+     * Every device, by zone and name. now_watts is what it draws while it is ON: its latest reading of the
+     * simulated day, else its rated watts, the rule of the clock and of the energy flow
+     * (SimulationRepository::logMinuteReadings, EnergyFlowRepository::loadNow).
+     *
+     * @return list<array<string, mixed>>
+     */
     public function devices(): array
     {
         return $this->pdo->query(
             'SELECT d.id, d.zone_id, d.name, d.category, d.rated_watt, d.watt_source, d.priority, d.safety_critical, d.state,
-                    d.override_until, d.active_hours, d.energy_kwh, d.sensor_seen_at
-             FROM devices d JOIN zones z ON z.id = d.zone_id
+                    d.override_until, d.active_hours, d.energy_kwh, d.sensor_seen_at,
+                    ROUND(COALESCE(IF(d.state = \'ON\', (SELECT r.watts FROM energy_readings r
+                        WHERE r.device_id = d.id AND r.sim_time BETWEEN DATE(s.sim_time) AND s.sim_time
+                        ORDER BY r.sim_time DESC, r.id DESC LIMIT 1), NULL), d.rated_watt)) AS now_watts
+             FROM devices d JOIN zones z ON z.id = d.zone_id LEFT JOIN sim_state s ON s.id = 1
              WHERE ' . $this->scope->sql('z.site_id') . '
              ORDER BY d.zone_id, d.name, d.id'
         )->fetchAll();

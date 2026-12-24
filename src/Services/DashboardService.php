@@ -205,13 +205,13 @@ final class DashboardService
             : ['kg' => round(SavingsCalculator::savedInRow($run)['co2_saved_kg'], 2), 'run_at' => $run['created_at']];
     }
 
-    /** @param list<array{state: string, rated_watt: int}> $devices */
+    /** @param list<array{state: string, rated_watt: int, now_watts?: int|string}> $devices */
     public static function activeLoadWatts(array $devices): int
     {
         $watts = 0;
         foreach ($devices as $device) {
             if ($device['state'] === 'ON') {
-                $watts += (int) $device['rated_watt'];
+                $watts += (int) ($device['now_watts'] ?? $device['rated_watt']);
             }
         }
         return $watts;
@@ -306,6 +306,7 @@ final class DashboardService
             'name' => $row['name'],
             'category' => $row['category'],
             'rated_watt' => (int) $row['rated_watt'],
+            'now_watts' => (int) ($row['now_watts'] ?? $row['rated_watt']), // what it draws while ON
             'priority' => $row['priority'],
             'safety_critical' => (bool) $row['safety_critical'],
             'state' => $row['state'],

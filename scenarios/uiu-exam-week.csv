@@ -8,6 +8,7 @@ sim_time,type,target,value
 00:00,carbon,grid,550
 00:00,solar,sky,0
 00:00,occupancy,Parking EV Bay,0
+00:00,reading,EV-Charger-1,0
 06:00,reading,Server Rack,1120
 07:00,solar,sky,150
 08:00,occupancy,Room 301,1
