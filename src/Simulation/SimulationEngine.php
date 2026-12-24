@@ -385,8 +385,13 @@ final class SimulationEngine
         }
 
         $decisions = $moved ? $this->rules->run(new DateTimeImmutable($s['sim_time'])) : [];
-        if ($moved) {
-            $this->alerts?->scan($s['sim_time']);
+        // One scan at a time: two at once can deadlock on the alerts table, and the next tick looks again anyway.
+        if ($moved && $this->alerts !== null && $this->repo->tryScanLock()) {
+            try {
+                $this->alerts->scan($s['sim_time']);
+            } finally {
+                $this->repo->releaseScanLock();
+            }
         }
         return [
             'mode' => $this->live ? 'live' : 'simulation',

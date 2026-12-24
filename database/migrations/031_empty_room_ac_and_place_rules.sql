@@ -3,9 +3,10 @@
 
 SET NAMES utf8mb4;
 
--- Added only when no rule does this yet, so a renamed or switched-off copy is left as it is.
+-- Added only when no rule does this yet, so a renamed or switched-off copy is left as it is. A name that is taken
+-- by another rule gets "(built in)" behind it.
 INSERT IGNORE INTO rules (name, condition_key, action_key, priority, grace_minutes, enabled, created_by)
-SELECT r.name, r.condition_key, r.action_key, r.priority, r.grace_minutes, 1, (SELECT id FROM users WHERE super_admin_flag = 1)
+SELECT IF(EXISTS (SELECT 1 FROM rules n WHERE n.name = r.name), CONCAT(r.name, ' (built in)'), r.name), r.condition_key, r.action_key, r.priority, r.grace_minutes, 1, (SELECT id FROM users WHERE super_admin_flag = 1)
 FROM (
     SELECT 'AC off in empty zones' AS name, 'ZONE_EMPTY' AS condition_key, 'AC_OFF_EMPTY' AS action_key, 10 AS priority, 30 AS grace_minutes
     UNION ALL SELECT 'AC back on when a zone fills', 'ZONE_OCCUPIED', 'AC_ON_RETURN', 11, 0

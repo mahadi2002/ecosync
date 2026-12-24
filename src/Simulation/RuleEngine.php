@@ -286,8 +286,14 @@ final class RuleEngine implements RuleRunner
                     default => null,
                 },
                 'AC_ON_OCCUPIED' => $isAc && $here ? 'ON' : null,
-                // An AC that cools a running server rack stays on, people or not
-                'AC_OFF_EMPTY' => $isAc && $here && (int) ($d['cools_equipment'] ?? 0) === 0 ? 'OFF' : null,
+                // An AC that cools a running server rack stays on, people or not, and one a rule had switched off
+                // comes back when the rack starts
+                'AC_OFF_EMPTY' => match (true) {
+                    !$isAc || !$here => null,
+                    (int) ($d['cools_equipment'] ?? 0) === 0 => 'OFF',
+                    $d['state'] === 'OFF' && $this->rules->lastChangeSource($id) === 'RULE' => 'ON',
+                    default => null,
+                },
                 // Only an AC a rule switched off (the empty-room rule is the only one that does)
                 'AC_ON_RETURN' => $isAc && $here
                     && ($d['state'] === 'ON' || $this->rules->lastChangeSource($id) === 'RULE') ? 'ON' : null,
@@ -318,7 +324,9 @@ final class RuleEngine implements RuleRunner
             'comfort' => in_array($rule['action_key'], self::COMFORT_ACTIONS, true),
         ];
 
-        $why = self::why($rule['condition_key'], $device, $context);
+        $why = $rule['action_key'] === 'AC_OFF_EMPTY' && $to === 'ON'
+            ? 'a server is running in ' . ($device['zone'] ?? 'the room')
+            : self::why($rule['condition_key'], $device, $context);
         if ($to === 'SETPOINT_RESTORE') {
             if ((bool) $device['safety_critical']
                 || ($device['override_until'] !== null && (string) $device['override_until'] > $now)) {

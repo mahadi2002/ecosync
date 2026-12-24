@@ -128,7 +128,7 @@ $('auto-rules').addEventListener('change', async (event) => {
     } finally {
       if (current === place) box.checked = place.auto_rules;
     }
-    showMessage(on ? `The energy rules now run in ${place.name}.` : `The energy rules no longer run in ${place.name}.`, false);
+    showMessage(on ? `The energy rules now run in ${place.name}.` : `The energy rules no longer run in ${place.name}. Devices they switched off stay off until you switch them on.`, false);
   });
 });
 

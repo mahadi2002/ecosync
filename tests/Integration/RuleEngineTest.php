@@ -571,6 +571,68 @@ final class RuleEngineTest extends DatabaseTestCase
         self::assertSame('OFF', $this->state('AC-Lab4'), 'nothing to cool any more');
     }
 
+    public function testTheAcComesBackWhenTheRackStartsInAnEmptyRoom(): void
+    {
+        $lab = (int) $this->pdo()->query("SELECT id FROM zones WHERE name = 'Lab 4'")->fetchColumn();
+        $this->occupancy($lab, 0, '08:00:00');
+        $this->pdo()->exec("UPDATE devices SET state = 'OFF' WHERE name = 'Server Rack'");
+        $this->engine()->run($this->at('10:00:00'));
+        self::assertSame('OFF', $this->state('AC-Lab4'));
+
+        $this->pdo()->exec("UPDATE devices SET state = 'ON' WHERE name = 'Server Rack'");
+        $this->engine()->run($this->at('12:30:00'));
+        self::assertSame('ON', $this->state('AC-Lab4'), 'nobody comes to a server room, so the rule itself brings it back');
+        $log = $this->log();
+        self::assertSame('a server is running in Lab 4', end($log)['reason']);
+    }
+
+    public function testTwoSmallerRacksTogetherNeedTheAcToo(): void
+    {
+        $this->occupancy(1, 0, '08:00:00');
+        foreach (['Test rack 1', 'Test rack 2'] as $name) {
+            $this->addDevice($name, 'IT_LOAD', 1, 'ON', true);
+        }
+        $this->pdo()->exec("UPDATE devices SET rated_watt = 450 WHERE name LIKE 'Test rack %'");
+        $this->engine()->run($this->at('10:00:00'));
+        self::assertSame('ON', $this->state('AC-301'));
+    }
+
+    public function testComingAndLeavingInTheSameMinuteLeavesTheRoomEmpty(): void
+    {
+        $this->occupancy(1, 1, '08:00:00');
+        $this->occupancy(1, 0, '08:00:00');
+        self::assertSame(self::DAY . ' 08:00:00', (new RuleEngineRepository($this->pdo()))->emptySince(self::DAY . ' 10:00:00')[1] ?? null);
+    }
+
+    public function testASensorThatWentSilentIsNotBelieved(): void
+    {
+        $pdo = $this->pdo();
+        $rules = new RuleEngineRepository($pdo);
+        try {
+            $pdo->exec("INSERT INTO occupancy_log (zone_id, occupied, source, sim_time) VALUES (1, 0, 'SENSOR', '" . self::DAY . " 07:00:00')");
+            $pdo->exec("UPDATE zones SET sensor_seen_at = '" . self::DAY . " 11:55:00' WHERE id = 1");
+            self::assertArrayHasKey(1, $rules->emptySince(self::DAY . ' 12:00:00'), 'it reported five minutes ago');
+            $pdo->exec("UPDATE zones SET sensor_seen_at = '" . self::DAY . " 07:05:00' WHERE id = 1");
+            self::assertArrayNotHasKey(1, $rules->emptySince(self::DAY . ' 12:00:00'), 'silent since 07:05: unknown is not empty');
+            $this->occupancy(1, 0, '11:00:00');
+            self::assertArrayHasKey(1, $rules->emptySince(self::DAY . ' 12:00:00'), 'a later check-out by hand counts');
+        } finally {
+            $pdo->exec('UPDATE zones SET sensor_seen_at = NULL WHERE id = 1');
+        }
+    }
+
+    public function testAKeepOnPressedWhileTheRulesRunIsKept(): void
+    {
+        $id = $this->id('AC-301');
+        $this->pdo()->exec("UPDATE devices SET state = 'ON', override_until = '" . self::DAY . " 11:00:00' WHERE id = $id");
+        $states = new DeviceStateRepository($this->pdo());
+        $off = static fn (string $source, string $time): bool
+            => $states->changeState($id, 'ON', 'OFF', $source, null, null, false, null, self::DAY . " $time");
+        self::assertFalse($off('RULE', '10:59:00'));
+        self::assertFalse($off('COMFORT', '10:59:00'));
+        self::assertTrue($off('RULE', '11:00:00'), 'the hour is over');
+    }
+
     public function testOnlyAnAcARuleSwitchedOffComesBackOn(): void
     {
         $this->occupancy(1, 1, '08:00:00');

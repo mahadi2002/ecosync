@@ -343,4 +343,30 @@ final class SimulationEngineTest extends DatabaseTestCase
 
         self::assertSame(0, (int) $pdo->query("SELECT COUNT(*) FROM energy_readings WHERE device_id = $id AND watts > 0")->fetchColumn(), 'no energy before 01:00');
     }
+
+    public function testATickSkipsTheAlertScanWhileAnotherOneRuns(): void
+    {
+        $pdo = $this->pdo(); // holds the lock, as another dashboard's tick would
+        $pdo->exec('DELETE FROM alerts');
+        $second = new \PDO(
+            sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', getenv('TEST_DB_HOST') ?: '127.0.0.1', getenv('TEST_DB_PORT') ?: '3306', getenv('TEST_DB_NAME') ?: 'ecosync_test'),
+            getenv('TEST_DB_USER') ?: 'root',
+            getenv('TEST_DB_PASS') ?: '',
+            [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION, \PDO::ATTR_DEFAULT_FETCH_MODE => \PDO::FETCH_ASSOC]
+        );
+        $pdo->exec("UPDATE devices SET rated_watt = 1 WHERE name = 'Server Rack'"); // every scan has something to raise
+        $lock = new SimulationRepository($pdo);
+        self::assertTrue($lock->tryScanLock());
+        try {
+            $engine = \App\Simulation\SimulationEngineFactory::create($second);
+            $engine->step(60);
+            self::assertSame(0, $this->rows('SELECT COUNT(*) FROM alerts'));
+        } finally {
+            $lock->releaseScanLock();
+        }
+        $engine->step(1);
+        self::assertGreaterThan(0, $this->rows('SELECT COUNT(*) FROM alerts'), 'the next tick raises them');
+        $pdo->exec("UPDATE devices SET rated_watt = 1200 WHERE name = 'Server Rack'");
+        $pdo->exec('DELETE FROM alerts');
+    }
 }

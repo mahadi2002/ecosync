@@ -26,6 +26,13 @@ if (AppMode::isLive()) {
     exit(0);
 }
 
+// A slow tick may last longer than the minute until the next cron run: that run ends here instead of overlapping.
+$self = fopen(__FILE__, 'r');
+if ($self !== false && !flock($self, LOCK_EX | LOCK_NB)) {
+    echo date('c'), " the tick before this one is still running\n";
+    exit(0);
+}
+
 try {
     $state = SimulationEngineFactory::create(Database::connection())
         ->tick(SimulationEngine::MAX_REAL_SECONDS_PER_CRON_TICK);

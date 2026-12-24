@@ -380,4 +380,15 @@ class SimulationRepository
     {
         return $this->pdo->inTransaction();
     }
+
+    /** False when another tick is raising alerts; it is not waited for. Per database, because lock names are server-wide. */
+    public function tryScanLock(): bool
+    {
+        return (int) $this->pdo->query("SELECT GET_LOCK(CONCAT('ecosync_alert_scan_', MD5(DATABASE())), 0)")->fetchColumn() === 1;
+    }
+
+    public function releaseScanLock(): void
+    {
+        $this->pdo->query("SELECT RELEASE_LOCK(CONCAT('ecosync_alert_scan_', MD5(DATABASE())))");
+    }
 }

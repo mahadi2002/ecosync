@@ -41,13 +41,14 @@ final class ComfortRepository
      * The fans, ACs and heaters, with their zone and who changed them last.
      *
      * @return list<array{id: int, name: string, category: string, state: string, safety_critical: int,
-     *     override_until: ?string, zone_id: int, zone: string, last_source: ?string}>
+     *     override_until: ?string, zone_id: int, zone: string, last_source: ?string, cools_equipment: bool}>
      */
     public function devices(): array
     {
         $rows = $this->pdo->query(
             "SELECT d.id, d.name, d.category, d.state, d.safety_critical, d.override_until, z.id AS zone_id, z.name AS zone,
-                    (SELECT l.source FROM device_state_log l WHERE l.device_id = d.id ORDER BY l.id DESC LIMIT 1) AS last_source
+                    (SELECT l.source FROM device_state_log l WHERE l.device_id = d.id ORDER BY l.id DESC LIMIT 1) AS last_source,
+                    " . RuleEngineRepository::COOLS_EQUIPMENT_SQL . " AS cools_equipment
              FROM devices d JOIN zones z ON z.id = d.zone_id JOIN sites s ON s.id = z.site_id
              WHERE d.category IN ('FAN', 'HVAC', 'HEATER') AND s.parked_for IS NULL ORDER BY z.id, d.id"
         )->fetchAll(PDO::FETCH_ASSOC);
@@ -61,6 +62,7 @@ final class ComfortRepository
             'zone_id' => (int) $r['zone_id'],
             'zone' => (string) $r['zone'],
             'last_source' => $r['last_source'] !== null ? (string) $r['last_source'] : null,
+            'cools_equipment' => (bool) $r['cools_equipment'],
         ], $rows);
     }
 

@@ -3,13 +3,18 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\AppMode;
 use PDO;
 
 /** What the RuleEngine reads: the rules, the devices and how long a zone has been empty (FR-10). */
 class RuleEngineRepository
 {
-    /** A running safety-critical IT device from this size (a server rack, not a camera or a switch) needs its room's AC. */
-    private const NEEDS_COOLING_W = 500;
+    /**
+     * SQL for an AC `d` in a room whose running safety-critical IT devices draw 500 W or more together (server racks,
+     * not a camera or a switch): they need that AC, with or without people in the room.
+     */
+    public const COOLS_EQUIPMENT_SQL = "(d.category = 'HVAC' AND COALESCE((SELECT SUM(e.rated_watt) FROM devices e
+        WHERE e.zone_id = d.zone_id AND e.category = 'IT_LOAD' AND e.safety_critical = 1 AND e.state = 'ON'), 0) >= 500)";
 
     /** The rooms whose devices the rules act on: a condition on zones z. */
     private readonly string $places;
@@ -76,8 +81,7 @@ class RuleEngineRepository
         return $this->pdo->query(
             'SELECT d.id, d.zone_id, z.name AS zone, d.name, d.category, d.setpoint_c, d.safety_critical, d.state, d.override_until,
                     (COALESCE(st.solar_kw, 0) > 0 OR st.id = ' . SiteRepository::DEFAULT_SITE_SQL . ") AS own_solar,
-                    (d.category = 'HVAC' AND EXISTS (SELECT 1 FROM devices e WHERE e.zone_id = d.zone_id AND e.category = 'IT_LOAD'
-                        AND e.safety_critical = 1 AND e.state = 'ON' AND e.rated_watt >= " . self::NEEDS_COOLING_W . ")) AS cools_equipment
+                    " . self::COOLS_EQUIPMENT_SQL . " AS cools_equipment
              FROM devices d JOIN zones z ON z.id = d.zone_id JOIN sites st ON st.id = z.site_id
              WHERE {$this->places}
                AND d.category IN ('LIGHTING', 'HVAC', 'EV_CHARGER')
@@ -133,7 +137,9 @@ class RuleEngineRepository
     /**
      * Since when each empty zone has been empty at $simTime, by zone id. A zone that
      * is occupied or has no occupancy rows yet (nobody ever checked in or out) is left out: unknown is not empty. The latest row at or before $simTime
-     * decides; the empty spell starts at the first "empty" row after the last "occupied" row.
+     * decides; the empty spell starts at the first "empty" row after the last "occupied" row (or at the latest
+     * row, when somebody came and left in the same minute). A sensor that said "empty" and then went silent is not
+     * believed: its room is unknown too.
      * One query for the whole building: two per room took most of a tick at 120 rooms.
      *
      * @return array<int, string>
@@ -141,17 +147,21 @@ class RuleEngineRepository
     public function emptySince(string $simTime): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT z.id, (SELECT MIN(e.sim_time) FROM occupancy_log e
+            'SELECT z.id, COALESCE((SELECT MIN(e.sim_time) FROM occupancy_log e
                            WHERE e.zone_id = z.id AND e.occupied = 0 AND e.sim_time <= ?
                              AND e.sim_time > COALESCE((SELECT MAX(b.sim_time) FROM occupancy_log b
-                                 WHERE b.zone_id = z.id AND b.occupied = 1 AND b.sim_time <= ?), \'1000-01-01\')) AS since
+                                 WHERE b.zone_id = z.id AND b.occupied = 1 AND b.sim_time <= ?), \'1000-01-01\')),
+                           (SELECT MAX(l.sim_time) FROM occupancy_log l WHERE l.zone_id = z.id AND l.sim_time <= ?)) AS since
              FROM zones z
              WHERE (SELECT o.occupied FROM occupancy_log o WHERE o.zone_id = z.id AND o.sim_time <= ?
                     ORDER BY o.sim_time DESC, o.id DESC LIMIT 1) = 0
+               AND NOT (COALESCE(z.sensor_seen_at < ? - INTERVAL ' . AppMode::SENSOR_SILENT_MINUTES . ' MINUTE, 0)
+                    AND (SELECT o.source FROM occupancy_log o WHERE o.zone_id = z.id AND o.sim_time <= ?
+                         ORDER BY o.sim_time DESC, o.id DESC LIMIT 1) = \'SENSOR\')
                AND ' . $this->places . '
              ORDER BY z.id'
         );
-        $stmt->execute([$simTime, $simTime, $simTime]);
+        $stmt->execute(array_fill(0, 6, $simTime));
         $since = [];
         foreach ($stmt->fetchAll() as $row) {
             if ($row['since'] !== null) {
