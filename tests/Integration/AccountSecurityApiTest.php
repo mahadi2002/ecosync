@@ -213,7 +213,7 @@ final class AccountSecurityApiTest extends HttpApiTestCase
         self::assertSame(2, substr_count((string) file_get_contents($this->mail), 'To: '));
     }
 
-    public function testAFailedMailNeverStopsTheApproval(): void
+    public function testAFailedMailNeverStopsTheApprovalOrASignUp(): void
     {
         $this->pending('yes');
         $csrf = $this->as('helper@secure.test');
@@ -221,6 +221,9 @@ final class AccountSecurityApiTest extends HttpApiTestCase
         mkdir($this->mail); // the mail program cannot write
         try {
             self::assertSame(200, $this->change('yes@secure.test', 'approve', $csrf)[0]);
+            $this->cookie = '';
+            $new = ['full_name' => 'Some Body', 'email' => 'fresh@secure.test', 'password' => 'Another@Pass26'];
+            self::assertSame(201, $this->call('POST', 'api/auth/signup.php', $new, $this->csrf())[0]);
         } finally {
             rmdir($this->mail);
             touch($this->mail);

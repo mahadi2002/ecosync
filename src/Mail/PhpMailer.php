@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Mail;
 
 use App\Env;
+use Throwable;
 
 /**
  * Sends through the server's own mail program (PHP mail(), which cPanel hosting provides).
@@ -36,7 +37,21 @@ final class PhpMailer implements Mailer
         return $this->logFile !== '' || (preg_match(self::NO_MAIL, $to) !== 1 && filter_var($this->from, FILTER_VALIDATE_EMAIL) !== false);
     }
 
+    /**
+     * True when the mail program took the message. It never throws: a warning of mail() would otherwise become an
+     * exception, and a page would answer 500 for something it had already done.
+     */
     public function send(string $to, string $subject, string $text): bool
+    {
+        try {
+            return $this->handOver($to, $subject, $text);
+        } catch (Throwable $e) {
+            error_log('EcoSync: an account email could not be sent: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    private function handOver(string $to, string $subject, string $text): bool
     {
         if (filter_var($to, FILTER_VALIDATE_EMAIL) === false) {
             return false;
