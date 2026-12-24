@@ -334,7 +334,9 @@ Not measured: humidity and light level. Each would need a new reading type and a
 ## 5. Testing
 
 ### 5.1 Automated tests (PHPUnit)
-The latest run (PR #132, 23 December 2026) has **1,552 tests and 9,299 assertions, with no failures**; 10 tests are skipped.
+The latest CI run in the table (PR #132, 23 December 2026) has **1,552 tests and 9,299 assertions, with no failures**; 10 tests are skipped.
+
+For PR #138 (24 December 2026) CI could not start (§7). The unit and integration tests were run on a Windows laptop with PHP 8.2 instead: 1,460 tests, of which 1,456 passed, 2 were skipped and 2 failed because they start outside programs in a way that does not work on Windows. One speed test failed while other tests shared the laptop, and passed when run alone. The tests of the showcase build were not run.
 
 **Table 9.** Test totals on `main` over the project
 
@@ -567,9 +569,11 @@ Since 22 December 2026, **https://ecosync.mahadihasantanmay.com** is the real Ec
 - the public Eco Board;
 - the simulated pilot day, kept running by a cron job every minute (ADR-6).
 
-The live site runs commit `b2100cb` of PR #132 (23 December 2026). After CR-003 (`c55d2f9`) came, on 22 and 23 December: the account roles, private Spaces and the Account panel (CR-002); the UIU building; place plans (CR-005); a sign-in page that fits one screen; account recovery (CR-006); the notice that a report was answered; and the notification bell with announcements, room off and the monthly budget. Migrations 019 to 028 were applied to the live database, each after a backup. The domain has SPF and DKIM records since 23 December, and a real reset email reached a Gmail inbox that night. Choosing a new password from that link has been tested on a local copy, not on the live site.
+The live site runs commit `58f34ab` of PR #138 since 24 December 2026. After CR-003 (`c55d2f9`) came, on 22 and 23 December: the account roles, private Spaces and the Account panel (CR-002); the UIU building; place plans (CR-005); a sign-in page that fits one screen; account recovery (CR-006); the notice that a report was answered; and the notification bell with announcements, room off and the monthly budget. The release of 24 December added the fixes from the audit (`AUDIT.md`), the two AC rules for empty rooms, account deletion, room QR codes and sensor keys for every owner. Migrations 019 to 033 were applied to the live database, each after a backup. The domain has SPF and DKIM records since 23 December, and a real reset email reached a Gmail inbox that night. Choosing a new password from that link has been tested on a local copy, not on the live site.
 
 Checked on the live app after each release: protected pages and endpoints refuse visitors; `.env`, `src/` and `database/` cannot be fetched; the security headers are sent and HTTP goes to HTTPS; a new account is refused until it is approved, then the wizard opens and saves a place; a rule switched lights off at 01:27 simulated time with no page open, moved by the cron alone (the clock went from 00:17:55 to 02:26:18 in two real minutes at 60x); the savings run matches §6. The first upload, from PR #116 at `816486b`, was made on 21 December 2026 and the domain switched to it on 22 December; the audit fixes (`317eb8b`) and the landing page with its animations (`808aa19`) followed the same night, each after CI passed. The animations move only `transform` and `opacity` and stop when the visitor's system asks for reduced motion.
+
+**The release of 24 December.** GitHub's checks could not start for PR #138, because of a billing limit on the account, so it was merged on the team lead's decision after the local run in §5.1. That run used PHP 8.2; the server runs PHP 8.1, for which the server code was only checked with PHPStan. After the upload, all 70 page, script and style files on the live site matched the commit, the seven public pages opened without errors at 1366 and 390 px, private endpoints refused visitors, and the hourly energy sums matched the minute readings (8,896.52 kWh). After a clock Reset, the Eco Board showed 17.55 kW at midnight; before it, the old release had left it at 356 kW with no room in use.
 
 ### 7.1 The showcase site, 18 to 21 December 2026
 Before the move, the domain served a showcase on the free Cloudflare Pages tier (ADR-5, approved by the team lead):
