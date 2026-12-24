@@ -155,6 +155,26 @@ final class AccountService
         return $user;
     }
 
+    public function changeName(User $user, mixed $name): User
+    {
+        self::requireOwnAccount($user);
+        $this->users->updateName($user->id, AuthService::validName($name));
+        return $this->fresh($user);
+    }
+
+    /** A manager's emails about new sign-ups and reports. */
+    public function setNotifyEmail(User $user, mixed $on): User
+    {
+        if (!$user->isAccountManager()) {
+            throw new ForbiddenException('Only the Super Admin and Admins get these emails');
+        }
+        if (!is_bool($on)) {
+            throw new ValidationException('on must be true or false');
+        }
+        $this->users->setNotifyEmail($user->id, $on);
+        return $this->fresh($user);
+    }
+
     public function changeUsername(User $user, mixed $username): User
     {
         self::requireOwnAccount($user);

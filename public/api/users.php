@@ -4,7 +4,7 @@ declare(strict_types=1);
 // Account managers only (FR-03, CR-002): the Super Admin manages every account, an Admin the User accounts.
 // GET: the accounts this manager manages, each with status, dates and how many Spaces and rooms it owns.
 // GET ?view=counts: {pending, open_reports} for the header badge. GET ?view=events: recent account actions
-//   (the Super Admin: everyone's last 20; an Admin: their own).
+//   (the Super Admin: everyone's last 20; an Admin: their own). With &user=ID: what was done to that one account.
 // PATCH ?id= {action: approve | reject | deactivate | reactivate | make_admin | make_user}: change one account.
 //   send_reset: email the person a link to choose a new password; the manager never sees it.
 //   make_admin and make_user: the Super Admin only. Nobody changes their own account here.
@@ -14,6 +14,7 @@ declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';
 
 use App\Database;
+use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationException;
 use App\Http\Guard;
 use App\Http\Request;
@@ -39,6 +40,13 @@ if (Request::method() === 'GET' && ($_GET['view'] ?? '') === 'counts') {
     Response::ok(['pending' => $auth->pendingCount($actor), 'open_reports' => $reports->countOpen($actor)]);
 }
 if (Request::method() === 'GET' && ($_GET['view'] ?? '') === 'events') {
+    if (isset($_GET['user'])) {
+        $id = Request::queryId('user');
+        if (!in_array($id, array_column($auth->listUsers($actor), 'id'), true)) {
+            throw new NotFoundException('User not found');
+        }
+        Response::ok($events->recent(20, null, $id));
+    }
     Response::ok($events->recent(20, $actor->isSuperAdmin() ? null : $actor->id));
 }
 if (Request::method() === 'POST') {

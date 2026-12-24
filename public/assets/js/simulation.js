@@ -89,6 +89,7 @@ const SimPanel = (() => {
       const state = await Api.post('api/simulation/control.php', { action, ...body });
       showError('');
       apply(state, true); // buttons are rare: refresh the whole dashboard after each
+      if (action === 'reset') ActivityFeed.restart();
     } catch (error) {
       showError(error.message);
     } finally {

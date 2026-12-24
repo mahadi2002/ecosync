@@ -65,12 +65,18 @@ const NavAlerts = (() => {
   }
 
   function teamItems() {
-    const items = team.reports.map((r) => bellItem('users.html#reports-title', `Report from ${r.user_name}`, r.subject));
+    const items = team.reports.map((r) => bellItem('users.html#reports', `Report from ${r.user_name}`, r.subject));
     if (team.pending > 0) {
-      items.unshift(bellItem('users.html#pending-title', 'Waiting for approval', team.pending === 1 ? '1 new account' : `${team.pending} new accounts`));
+      items.unshift(bellItem('users.html#approvals', 'Waiting for approval', team.pending === 1 ? '1 new account' : `${team.pending} new accounts`));
     }
-    return items;
+    return [...newsItems(), ...items];
   }
+
+  const newsItems = () => announcements.map((a) => {
+    const li = node('li', 'bell-item');
+    li.append(node('strong', '', 'From the EcoSync team'), node('span', '', a.message));
+    return li;
+  });
 
   function renderBellList() {
     if (team !== null) {
@@ -79,11 +85,7 @@ const NavAlerts = (() => {
       document.getElementById('bell-list').replaceChildren(node('h2', '', 'Notifications'), list.children.length ? list : node('p', 'muted', 'Nothing new.'));
       return;
     }
-    const items = announcements.map((a) => {
-      const li = node('li', 'bell-item');
-      li.append(node('strong', '', 'From the EcoSync team'), node('span', '', a.message));
-      return li;
-    });
+    const items = newsItems();
     items.push(...reports.map((r) => bellItem('problems.html', r.reply ? 'Your report was answered' : 'Your report was updated', r.subject)));
     if (waiting.length > 0) items.push(bellItem('alerts.html', 'Turn off or keep on?', waitingText()));
     groups.slice(0, BELL_ALERTS).forEach((g) => items.push(bellItem('alerts.html', g.sim_time ? `Alert, ${Format.dateTime(g.sim_time)}` : 'Alert', title(g))));
@@ -101,7 +103,7 @@ const NavAlerts = (() => {
   function updateBell() {
     const bell = document.getElementById('bell');
     if (!bell) return;
-    const total = team !== null ? team.reports.length + team.pending
+    const total = team !== null ? team.reports.length + team.pending + announcements.filter((a) => a.unread).length
       : alertCount + (waiting.length > 0 ? 1 : 0) + reportCount + announcements.filter((a) => a.unread).length;
     const count = document.getElementById('bell-count');
     count.textContent = total > 99 ? '99+' : String(total);
@@ -534,8 +536,9 @@ const NavAlerts = (() => {
   let teamSeen = null;
   async function refreshTeam(quiet = false) {
     try {
-      const [counts, open] = await Promise.all([Api.get('api/users.php?view=counts'), Api.get('api/problems.php?status=OPEN')]);
+      const [counts, open, news] = await Promise.all([Api.get('api/users.php?view=counts'), Api.get('api/problems.php?status=OPEN'), Api.get('api/notifications.php')]);
       team = { pending: counts.pending, reports: open };
+      announcements = news.announcements;
     } catch {
       return; // offline or signed out: keep what is shown
     }
@@ -548,14 +551,26 @@ const NavAlerts = (() => {
   }
 
   function startTeam() {
+    const users = document.getElementById('users-link');
+    if (!document.getElementById('home-link')) { // My account has the Users' menu: a manager's Home goes before their links
+      const home = node('a', '', 'Home');
+      home.id = 'home-link';
+      home.href = 'users.html#overview';
+      users.before(home);
+      users.href = 'users.html#accounts';
+    }
     const link = node('a', '', 'Problem reports ');
     link.id = 'team-reports-link';
-    link.href = 'users.html#reports-title';
+    link.href = 'users.html#reports';
     const count = node('span', 'badge count');
     count.id = 'team-reports-count';
     count.hidden = true;
     link.append(count);
-    document.getElementById('users-link').after(link);
+    users.after(link);
+    if (window.location.hash === '#reports' && /(^|\/)users(\.html)?$/.test(window.location.pathname)) {
+      document.querySelectorAll('.nav a').forEach((a) => a.removeAttribute('aria-current')); // users.js looked for this link before it was there
+      link.setAttribute('aria-current', 'page');
+    }
     document.querySelector('.topbar').classList.add('team-nav'); // two links only: room for the full name
     team = { pending: 0, reports: [] };
     bellEvents();
