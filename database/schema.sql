@@ -453,6 +453,8 @@ CREATE TABLE occupancy_log (
     source     ENUM('SCENARIO', 'QR', 'SENSOR') NOT NULL,
     sim_time   DATETIME NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    visitor    CHAR(64) NULL DEFAULT NULL COMMENT 'QR check-in: digest of the browser session, so only it can end the check-in',
+    left_at    DATETIME NULL DEFAULT NULL COMMENT 'QR check-in: when that browser ended it (real time)',
     PRIMARY KEY (id),
     KEY idx_occupancy_zone_time (zone_id, sim_time),
     CONSTRAINT fk_occupancy_zone FOREIGN KEY (zone_id) REFERENCES zones (id)
