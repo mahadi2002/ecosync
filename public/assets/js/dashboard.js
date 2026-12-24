@@ -42,8 +42,18 @@ const time = (dateTime) => (dateTime ? dateTime.slice(11, 16) : '');
 const watts = (w) => (w >= 1000 ? `${(w / 1000).toFixed(2)} kW` : `${w} W`);
 const orDash = (value, unit) => (value === null || value === undefined ? '-' : `${value}${unit}`);
 
+// AD-08: a load that failed says so at the badge, which would otherwise go on saying "loading" or "live".
+function showLoadFailed(error) {
+  $('api-status').className = 'badge status-no_data';
+  $('api-status').textContent = 'Weather and carbon: could not be loaded';
+  $('api-status').title = '';
+  $('load-again').hidden = false;
+  showMessage(error.message, true, true);
+}
+
 function renderStatus(status, carbon) {
   const badge = $('api-status');
+  $('load-again').hidden = true;
   if (carbon.source === 'scenario') { // the simulated day sets the carbon, so only the weather comes from the internet
     const { status: now, fetched_at: read } = status.weather;
     badge.className = `badge status-${now.toLowerCase()}`;
@@ -481,7 +491,7 @@ async function refreshForSim() {
   refreshing = true;
   do {
     refreshAgain = false;
-    await refresh().catch((error) => showMessage(error.message, true, true));
+    await refresh().catch(showLoadFailed);
   } while (refreshAgain);
   refreshing = false;
 }
@@ -511,7 +521,29 @@ async function refresh() {
   askForAlerts(); // new alerts come with the clock
 }
 
-$('refresh').addEventListener('click', () => refreshForSim()); // one reload at a time, so an older answer never lands last
+let started = false; // the clock, the feed and the rooms are all running
+
+// After a failed start most of the page never began, so once the server answers again the page opens anew.
+async function loadAgain() {
+  if (started) {
+    await refreshForSim(); // one reload at a time, so an older answer never lands last
+    return;
+  }
+  try {
+    await Api.get('api/dashboard.php');
+    window.location.reload();
+  } catch (error) {
+    showLoadFailed(error);
+  }
+}
+$('refresh').addEventListener('click', loadAgain);
+$('load-again').addEventListener('click', async () => {
+  $('load-again').disabled = true;
+  await loadAgain();
+  $('load-again').disabled = false;
+  if ($('load-again').hidden) $('api-status').focus(); // the pressed button went away
+  else $('load-again').focus();
+});
 // SCRUM-122: Turn off on the after-hours banner changes a device and the load.
 document.addEventListener('ecosync:after-hours-answered', () => refreshForSim());
 
@@ -547,9 +579,10 @@ $('logout').addEventListener('click', async () => {
   ActivityFeed.start();
   const state = await clock;
   if (!refreshAgain) simMinute = state.sim_time.slice(0, 16); // the first load above is for this minute
+  started = true;
   onSimTick(state, refreshAgain); // reloads if the clock or the rooms moved during the first load
 })().catch((error) => {
   // A panel still reserving never got its data: hide it, so no empty gap is left. A filled one stays.
   ['banner', 'simulation'].forEach((id) => { if ($(id).classList.contains('reserving')) $(id).hidden = true; });
-  showMessage(error.message, true, true);
+  showLoadFailed(error);
 });
