@@ -26,9 +26,10 @@ const EVENT_WORDS = {
   ANNOUNCE_REMOVE: 'removed a message',
   SELF_CLOSE: 'closed their own account',
   SELF_DELETE: 'deleted their own account',
+  RENAME: 'changed their name',
 };
 const AUDIENCE_NAMES = { EVERYONE: 'everyone', USERS: 'users', ADMINS: 'admins' };
-const ALONE_EVENTS = ['ANNOUNCE', 'ANNOUNCE_REMOVE', 'SELF_CLOSE', 'SELF_DELETE'];
+const ALONE_EVENTS = ['ANNOUNCE', 'ANNOUNCE_REMOVE', 'SELF_CLOSE', 'SELF_DELETE', 'RENAME'];
 // The one status action that fits each status in the accounts list.
 const ACTIONS = {
   PENDING: { action: 'approve', label: 'Approve', done: 'approved' },
@@ -425,7 +426,7 @@ function eventWords(e) {
   const target = e.target ? `${e.target}${e.target_email ? ` (${e.target_email})` : ''}` : 'a removed account';
   const alone = ALONE_EVENTS.includes(e.action); // somebody did it to their own account, or to nobody's
   const who = e.actor ? `${e.actor}${e.actor_email ? ` (${e.actor_email})` : ''}` : (alone && e.target ? e.target : 'A removed account');
-  return `${who} ${EVENT_WORDS[e.action] ?? e.action}${alone ? '' : ` ${target}`}`;
+  return `${who} ${EVENT_WORDS[e.action] ?? e.action}${alone ? '' : ` ${target}`}${e.detail ? `: ${e.detail}` : ''}`;
 }
 
 async function loadEvents() {

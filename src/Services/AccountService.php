@@ -164,7 +164,17 @@ final class AccountService
     public function changeName(User $user, mixed $name): User
     {
         self::requireOwnAccount($user);
-        $this->users->updateName($user->id, AuthService::validName($name));
+        $name = AuthService::validName($name);
+        if ($name === $user->fullName) {
+            return $user;
+        }
+        if ($user->isAccountManager() && $this->users->managerHasName($name, $user->id)) {
+            throw new ConflictException('Another manager already has this name. Choose one that tells you apart');
+        }
+        $this->inTransaction(function () use ($user, $name): void {
+            $this->users->updateName($user->id, $name);
+            (new AccountEventRepository($this->pdo))->record($user->id, $user->id, 'RENAME', null, null, "\"{$user->fullName}\" to \"$name\"");
+        });
         return $this->fresh($user);
     }
 

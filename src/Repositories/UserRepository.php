@@ -53,6 +53,15 @@ class UserRepository
         $this->pdo->prepare('UPDATE users SET full_name = ? WHERE id = ?')->execute([$name, $id]);
     }
 
+    /** True when an active Super Admin or Admin other than $exceptId has this name; case, spaces and invisible characters do not count. */
+    public function managerHasName(string $name, int $exceptId): bool
+    {
+        $plain = static fn (string $text): string => mb_strtolower((string) preg_replace('/[\p{Z}\s\p{Cf}]+/u', '', $text));
+        $stmt = $this->pdo->prepare("SELECT full_name FROM users WHERE role IN ('SUPER_ADMIN', 'ADMIN') AND status = 'ACTIVE' AND id <> ?");
+        $stmt->execute([$exceptId]);
+        return in_array($plain($name), array_map($plain, $stmt->fetchAll(PDO::FETCH_COLUMN)), true);
+    }
+
     public function setNotifyEmail(int $id, bool $on): void
     {
         $this->pdo->prepare('UPDATE users SET notify_email = ? WHERE id = ?')->execute([(int) $on, $id]);

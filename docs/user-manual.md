@@ -169,7 +169,8 @@ which account you are in. It works for every role.
 
 - **Email.** Shows whether your address is confirmed. To change it, type the new address and your current password,
   then open the link we send there. The old address stays until you do, and gets a notice afterwards.
-- **Full name.** Change it at any time.
+- **Full name.** Change it at any time. The account actions keep the old and the new name, and two managers cannot have
+  the same name.
 - **User name.** 3 to 30 letters, numbers, dots, hyphens or underscores.
 - **Password.** Needs the current one, and signs out your other devices.
 - **Emails about your work** (Super Admin and Admins). Switches the emails about sign-ups and reports on or off.
