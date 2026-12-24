@@ -217,7 +217,9 @@ final class AfterHoursService
         }
 
         if ($action === 'TURN_OFF') {
-            $this->turnOff($alertId, $alert['device_id'], $user);
+            if (!$this->turnOff($alertId, $alert['device_id'], $user, true)) {
+                throw new ConflictException('This alert was answered a moment ago.');
+            }
             return ['id' => $alertId, 'action_status' => 'TURNED_OFF', 'keep_until' => null];
         }
         if ($action !== 'KEEP_ON') {
@@ -234,7 +236,8 @@ final class AfterHoursService
     /**
      * Answers every waiting question of one floor or one room together. Turning off is one device at a time, each like a
      * single answer (logged with the person's name, with the manual override), so one refusal stops nothing else and
-     * the answer names what stays on. A safety-critical device is never switched off here. Keeping on is one statement.
+     * the answer names what stays on; a question already answered in another window is passed over. A safety-critical
+     * device is never switched off here. Keeping on is one statement.
      *
      * @param array{floor_id?: int, zone_id?: int} $where exactly one of the two
      * @param mixed $action TURN_OFF or KEEP_ON
@@ -268,12 +271,13 @@ final class AfterHoursService
         foreach ($this->repo->pendingIn($user->id, $floorId, $zoneId, $upTo) as $p) {
             $left = static fn (string $reason): array => ['device' => $p['device'], 'room' => $p['room'], 'reason' => $reason];
             if ($p['safety_critical']) {
-                $out['left_on'][] = $left('It is safety-critical, so it needs its own switch.');
+                $out['left_on'][] = $left(DeviceToggleService::OWN_SWITCH);
                 continue;
             }
             try {
-                $this->turnOff($p['alert_id'], $p['device_id'], $user);
-                $out['turned_off']++;
+                if ($this->turnOff($p['alert_id'], $p['device_id'], $user, false)) {
+                    $out['turned_off']++;
+                }
             } catch (ConflictException | ForbiddenException | NotFoundException $e) {
                 $out['left_on'][] = $left($e->getMessage());
             }
@@ -281,19 +285,23 @@ final class AfterHoursService
         return $out;
     }
 
-    /** Claims the alert first, so two people answering at once never both act; then switches the device off. */
-    private function turnOff(int $alertId, int $deviceId, User $user): void
+    /**
+     * Claims the alert first, so two people answering at once never both act; then switches the device off.
+     * False when it was already answered, in another window for example.
+     */
+    private function turnOff(int $alertId, int $deviceId, User $user, bool $mayStopSafetyCritical): bool
     {
         $toggle = $this->toggle ?? throw new \LogicException('AfterHoursService needs a DeviceToggleService to switch devices');
         if (!$this->repo->close($alertId, 'TURNED_OFF', $user->id)) {
-            throw new ConflictException('This alert was answered a moment ago.');
+            return false;
         }
         try {
-            $toggle->toggle($user, $deviceId, 'OFF'); // a manual change: the log names $user
+            $toggle->toggle($user, $deviceId, 'OFF', $mayStopSafetyCritical); // a manual change: the log names $user
         } catch (\Throwable $e) {
             $this->repo->reopen($alertId, 'TURNED_OFF'); // the switch was refused: the alert waits again
             throw $e;
         }
+        return true;
     }
 
     /** The simulated time a Keep on answer ends: the next time it is $until, or when work next begins at the site. */

@@ -197,6 +197,29 @@ final class AlertServiceTest extends DatabaseTestCase
         self::assertSame(1, $this->service()->scan(self::DAY . ' 11:30:00'), 'after a reset the day is told afresh');
     }
 
+    public function testAnEmptyRoomIsToldOnceEachTimeItIsLeftEmpty(): void
+    {
+        $id = $this->on('AC-301');
+        $this->stateLog($id, 'ON', '07:00:00');
+        $this->occupancy(1, 0, '08:00:00');
+        self::assertSame(1, $this->emptyRoomAlertsAfter(self::DAY . ' 10:00:00'));
+        $this->occupancy(1, 1, '10:30:00');
+        self::assertSame(1, $this->emptyRoomAlertsAfter(self::DAY . ' 11:00:00'), 'in use');
+        $this->occupancy(1, 0, '13:00:00');
+        self::assertSame(1, $this->emptyRoomAlertsAfter(self::DAY . ' 13:30:00'), 'empty for half an hour');
+        self::assertSame(2, $this->emptyRoomAlertsAfter(self::DAY . ' 14:00:00'), 'used, and empty again for an hour');
+        self::assertSame(2, $this->emptyRoomAlertsAfter(self::DAY . ' 16:30:00'), 'once for this time');
+        self::assertSame(2, $this->emptyRoomAlertsAfter('2026-12-23 09:00:00'), 'nor two days later');
+    }
+
+    /** Scans, reads every alert, and counts the EMPTY_ZONE alerts so far. */
+    private function emptyRoomAlertsAfter(string $simTime): int
+    {
+        $this->service()->scan($simTime);
+        $this->service()->markRead(null);
+        return count(array_keys($this->kinds(), 'EMPTY_ZONE:INFO', true));
+    }
+
     public function testOccupancyIsTheLatestRowAtOrBeforeSimTime(): void
     {
         $id = $this->on('AC-301');

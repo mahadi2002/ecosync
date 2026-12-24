@@ -15,7 +15,8 @@ use App\Repositories\AlertRepository;
  * LONG_RUNTIME, API_DOWN and DEVICE_UNREACHABLE (a real device did not answer, once per device per day) are WARNING, EMPTY_ZONE and AFTER_HOURS are INFO (waste only).
  * An alert is not raised again while an unread one of the same type exists for the device
  * (API_DOWN: for the source). Read it, and the next scan may raise it again; but LONG_RUNTIME and EMPTY_ZONE,
- * once read, wait until the device has been switched off and on, or a day has passed.
+ * once read, wait until the device has been switched off and on. LONG_RUNTIME also comes back after a day, and
+ * EMPTY_ZONE when the room was used and is empty again: once for each time the room is left empty.
  * EMPTY_ZONE and the overnight ANOMALY are for a device left on for nothing: on, in an empty room, for WASTE_SECONDS or
  * more, so the rules have had their turn, and never one that its own schedule keeps on.
  * A safety-critical device (server rack, network switch) is meant to stay ON in an empty room and at
@@ -28,8 +29,9 @@ final class AlertService
     public const LONG_RUNTIME_SECONDS = 12 * 3600;
     /** On in an empty room for this long is waste (the empty-room rules act sooner, after 5 to 30 minutes). */
     public const WASTE_SECONDS = 3600;
-    /** Switched on by one of these less than an hour ago, higher use than usual is only the start of its work. */
+    /** Switched on by one of these less than SETTLE_SECONDS ago, higher use than usual is only the start of its work. */
     private const AUTOMATIC = ['SCHEDULE', 'RULE', 'COMFORT', 'SCENARIO'];
+    private const SETTLE_SECONDS = 900;
     /** SCRUM-91: a reading this many times the usual watts for the hour is a spike... */
     public const SPIKE_FACTOR = 1.5;
     /** ...when this many readings in a row are (one per simulated minute). */
@@ -76,7 +78,7 @@ final class AlertService
         $failed = $this->alerts->failedSources();
         $now = strtotime($simTime);
         $unread = $this->alerts->unreadKeys();
-        $told = $this->alerts->toldInTheLastDay($simTime);
+        $told = $this->alerts->lastTold($simTime);
         $scheduled = $this->afterHours?->scheduledOn($simTime) ?? [];
         $raised = 0;
 
@@ -125,7 +127,7 @@ final class AlertService
      *   schedule keeps on, an EV charging overnight (often the cleanest and cheapest time to charge) or a fridge or freezer.
      * - Spike: its last 3 readings are all over 1.5 times its usual watts for this hour (the median
      *   of the 7 days before; with no earlier day there is no baseline and no spike check). A device that
-     *   its schedule or a rule switched on less than an hour ago is left to settle first.
+     *   its schedule or a rule switched on less than 15 minutes ago is left to settle first.
      * Two queries for all devices (baseline and latest readings), whatever the number of devices.
      *
      * @param list<array<string, mixed>> $devices from AlertRepository::devicesOn()
@@ -148,12 +150,12 @@ final class AlertService
             $message = null;
             $usual = $baseline[$d['id']][$h] ?? null;
             $recent = $latest[$d['id']] ?? [];
-            $onForHour = $now - strtotime($d['on_since']) >= self::WASTE_SECONDS;
-            $justStarted = !$onForHour && in_array($d['switched_by'], self::AUTOMATIC, true);
+            $on = $now - strtotime($d['on_since']);
+            $justStarted = $on < self::SETTLE_SECONDS && in_array($d['switched_by'], self::AUTOMATIC, true);
             if (!$justStarted && $usual !== null && $usual > 0 && count($recent) === self::SPIKE_READINGS
                 && min($recent) > self::SPIKE_FACTOR * $usual) {
                 $message = sprintf('%s is drawing %s kW, usually %s kW at this hour', $d['name'], self::kw($recent[0]), self::kw($usual));
-            } elseif ($night && $onForHour && $d['empty_for_hour'] && !isset($scheduled[$d['id']]) && !in_array($d['category'], self::RUNS_OVERNIGHT, true) && $d['watts'] !== null && $d['watts'] > 0) {
+            } elseif ($night && $on >= self::WASTE_SECONDS && $d['empty_for_hour'] && !isset($scheduled[$d['id']]) && !in_array($d['category'], self::RUNS_OVERNIGHT, true) && $d['watts'] !== null && $d['watts'] > 0) {
                 $message = sprintf('%s has been on overnight in an empty room (%s)', $d['name'], $d['zone_name']);
             }
             if ($message !== null && $this->alerts->insertOncePerSimDay('ANOMALY', $d['id'], 'WARNING', $message, $simTime)) {
