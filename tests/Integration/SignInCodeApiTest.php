@@ -31,6 +31,7 @@ final class SignInCodeApiTest extends HttpApiTestCase
         parent::tearDown();
         unlink($this->mail);
         $this->pdo()->exec("DELETE FROM users WHERE email LIKE '%@code.test'");
+        $this->pdo()->exec('DELETE FROM recovery_codes');
         $this->pdo()->exec("UPDATE users SET totp_secret = NULL WHERE email = '" . self::SUPER . "'");
     }
 
