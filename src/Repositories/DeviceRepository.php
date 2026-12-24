@@ -6,6 +6,7 @@ namespace App\Repositories;
 use App\Database;
 use App\Services\SpaceScope;
 use PDO;
+use Throwable;
 
 final class DeviceRepository
 {
@@ -126,6 +127,20 @@ final class DeviceRepository
         $stmt->execute([$zoneId, $name, $category, $ratedWatt, $wattSource, $priority, $safetyCritical, $state]);
 
         return (int) $this->pdo->lastInsertId();
+    }
+
+    /** Runs $work while no other request can change this device (S-9). @param callable(): void $work */
+    public function whileLocked(int $id, callable $work): void
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $this->pdo->prepare('SELECT id FROM devices WHERE id = ? FOR UPDATE')->execute([$id]);
+            $work();
+            $this->pdo->commit();
+        } catch (Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
     }
 
     public function update(

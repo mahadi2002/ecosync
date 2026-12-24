@@ -37,19 +37,15 @@
   }
 
   async function load() {
-    try {
-      await Schedules.load();
-      render();
-    } catch (error) {
-      showMessage(`Schedules could not be loaded: ${error.message}`, true);
-    }
+    await Schedules.load();
+    render();
   }
 
   function done(text) {
     showMessage(text, false);
-    load();
+    load().catch((error) => showMessage(`Schedules could not be loaded: ${error.message}`, true));
   }
 
-  document.addEventListener('ecosync:floor', render);
-  load();
+  document.addEventListener('ecosync:floor', () => { if (RoomTabs.isOpen('times')) render(); });
+  RoomTabs.whenOpen('times', load);
 })();

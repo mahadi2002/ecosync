@@ -39,7 +39,7 @@ const Floors = (() => {
     return node;
   }
 
-  function floorButton(floor, most, manySites, pick) {
+  function floorButton(floor, most, manySites, pick, mayClose) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'floor';
@@ -61,12 +61,20 @@ const Floors = (() => {
       bar.append(fill);
       b.append(bar);
     }
-    b.addEventListener('click', () => { if (floor.key !== shown.key) { save(floor.key); pick(); } });
+    b.addEventListener('click', () => {
+      if (floor.key !== shown.key) save(floor.key);
+      else if (mayClose) save('');
+      else return;
+      pick();
+    });
     return b;
   }
 
-  /** Draws the picker into holder and returns the rooms to show: one floor's, or all in a small place. */
-  function filter(holder, zones, onPick) {
+  /**
+   * Draws the picker into holder and returns the rooms to show: one floor's, or all in a small place.
+   * mayClose (the dashboard on a phone, D-12): no floor is open until one is pressed, and pressing it again closes it.
+   */
+  function filter(holder, zones, onPick, mayClose = false) {
     if (zones.length <= BIG) {
       holder.hidden = true;
       holder.replaceChildren();
@@ -77,16 +85,16 @@ const Floors = (() => {
     floors.forEach((floor) => { floor.watts = floor.zones.reduce((sum, zone) => sum + (Number(zone.load_watts) || 0), 0); });
     // First visit: the floor of the oldest room, which in the UIU building is the pilot floor.
     const oldest = zones.reduce((a, b) => (b.id < a.id ? b : a));
-    const current = floors.find((floor) => floor.key === saved()) ?? floors.find((floor) => floor.key === keyOf(oldest));
-    shown = { key: current.key, names: new Set(current.zones.map((zone) => zone.name)) };
+    const current = floors.find((floor) => floor.key === saved()) ?? (mayClose ? null : floors.find((floor) => floor.key === keyOf(oldest)));
+    shown = { key: current?.key ?? null, names: new Set((current?.zones ?? []).map((zone) => zone.name)) };
     const focused = document.activeElement?.dataset?.floor;
     const most = Math.max(...floors.map((floor) => floor.watts));
     const manySites = new Set(floors.map((floor) => floor.site)).size > 1;
-    holder.replaceChildren(...floors.map((floor) => floorButton(floor, most, manySites, onPick)));
+    holder.replaceChildren(...floors.map((floor) => floorButton(floor, most, manySites, onPick, mayClose)));
     holder.hidden = false;
     if (focused) [...holder.children].find((b) => b.dataset.floor === focused)?.focus({ preventScroll: true });
     document.dispatchEvent(new CustomEvent('ecosync:floor'));
-    return current.zones;
+    return current?.zones ?? [];
   }
 
   return {

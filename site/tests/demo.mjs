@@ -329,7 +329,13 @@ try {
   const zonesMine = await open(visitorContext);
   await zonesMine.goto(`${base}demo/zones.html`, { waitUntil: 'networkidle' });
   check((await zonesMine.locator('#zone-rows tr').count()) === 6, 'the Zones page lists the pilot rooms and the visitor\'s bedroom');
-  check((await zonesMine.locator('#schedule-rows').textContent()).includes('Projector-301'), 'the Zones page lists the schedule');
+  await zonesMine.getByRole('tab', { name: 'Schedules and after hours' }).click();
+  await zonesMine.locator('#schedule-rows', { hasText: 'Projector-301' }).waitFor({ timeout: 5000 });
+  check(true, 'the Zones page lists the schedule');
+  await zonesMine.getByRole('tab', { name: 'Comfort' }).click();
+  await zonesMine.locator('#note-comfort', { hasText: 'not available here' }).waitFor({ timeout: 5000 });
+  check(true, 'the Comfort tab says that the demo does not have it');
+  await zonesMine.getByRole('tab', { name: 'Sensors and solar' }).click();
   await zonesMine.locator('#solar-settings').waitFor({ state: 'visible', timeout: 5000 });
   await zonesMine.selectOption('#solar-site', { label: 'UIU campus' });
   await zonesMine.fill('#solar-kw', '10');

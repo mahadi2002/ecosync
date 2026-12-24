@@ -22,6 +22,8 @@ final class ZoneService
 {
     /** Room types; the set-up wizard offers them too (SCRUM-112). */
     public const ALLOWED_TYPES = ['CLASSROOM', 'LAB', 'OFFICE', 'HOME_ROOM', 'EV_BAY', 'COMMON'];
+    /** The fields of the edit form, for OpenedWith (S-9). */
+    private const FORM_FIELDS = ['name', 'floor', 'type', 'description'];
     private const MAX_DESCRIPTION_LENGTH = 1000;
 
     private ZoneRepository $zones;
@@ -86,7 +88,8 @@ final class ZoneService
     }
 
     /**
-     * @param array<string, mixed> $input as for create(); without unit_id the zone stays in its unit
+     * @param array<string, mixed> $input as for create(); without unit_id the zone stays in its unit. opened_with
+     *        holds the values the form was opened with: 409 when the room changed since (S-9)
      * @return array<string, mixed>
      */
     public function update(int $id, array $input, ?User $actor = null): array
@@ -96,6 +99,7 @@ final class ZoneService
             throw new NotFoundException('Room not found.');
         }
         $this->requireSiteAccess((int) $existing['site_id'], $actor, 'Room not found.');
+        OpenedWith::check($input, $existing, self::FORM_FIELDS, 'room'); // before placement(), which may add a floor
 
         [$name, $type, $description] = $this->validateInput($input);
         [$siteId, $unitId, $floor] = $this->placement($input, $existing, $actor);
@@ -105,7 +109,11 @@ final class ZoneService
             throw new ConflictException("A room named \"{$name}\" already exists.");
         }
 
-        $this->zones->update($id, $name, $floor, $type, $description, $siteId, $unitId);
+        $this->zones->whileLocked($id, function () use ($id, $input, $name, $floor, $type, $description, $siteId, $unitId): void {
+            $now = $this->zones->findById($id) ?? throw new NotFoundException('Room not found.');
+            OpenedWith::check($input, $now, self::FORM_FIELDS, 'room');
+            $this->zones->update($id, $name, $floor, $type, $description, $siteId, $unitId);
+        });
 
         return $this->zones->findById($id) ?? [];
     }

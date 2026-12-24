@@ -12,6 +12,12 @@ use Throwable;
  */
 class DeviceStateRepository
 {
+    /** The reason on the log row of a device given back to the rules (UX-02). */
+    public const HANDED_BACK = 'Given back to the rules';
+
+    /** Leaves those rows out where the log answers "who changed this device last?": nothing about it changed. */
+    public const A_CHANGE_SQL = "(reason IS NULL OR reason <> '" . self::HANDED_BACK . "')";
+
     public function __construct(private readonly PDO $pdo, private readonly ?StateChangeListener $afterChange = null)
     {
     }
@@ -133,6 +139,35 @@ class DeviceStateRepository
             throw $e;
         }
         $this->afterChange?->stateChanged($deviceId, $to);
+        return true;
+    }
+
+    /**
+     * Ends a manual override that still holds and logs it as a MANUAL row with the state on both sides (UX-02).
+     * False when none holds any more, or the device is safety-critical.
+     */
+    public function endOverride(int $deviceId, int $userId): bool
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $update = $this->pdo->prepare(
+                'UPDATE devices SET override_until = NULL
+                 WHERE id = ? AND safety_critical = 0 AND override_until > COALESCE((SELECT sim_time FROM sim_state WHERE id = 1), NOW())'
+            );
+            $update->execute([$deviceId]);
+            if ($update->rowCount() !== 1) {
+                $this->pdo->rollBack();
+                return false;
+            }
+            $this->pdo->prepare(
+                "INSERT INTO device_state_log (device_id, from_state, to_state, source, user_id, sim_time, reason)
+                 SELECT id, state, state, 'MANUAL', ?, (SELECT sim_time FROM sim_state WHERE id = 1), ? FROM devices WHERE id = ?"
+            )->execute([$userId, self::HANDED_BACK, $deviceId]);
+            $this->pdo->commit();
+        } catch (Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
         return true;
     }
 

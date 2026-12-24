@@ -247,7 +247,7 @@ Carbon levels: LOW below 400 g/kWh, MEDIUM from 400, HIGH from 600. A source is 
 
 The dashboard reads `external_cache.payload` as the API sent it: Electricity Maps `{ "zone": "BD", "carbonIntensity": 642 }` and Open-Meteo `{ "current": { "temperature_2m": 24.1, "cloud_cover": 35, "shortwave_radiation": 410 } }`. Flat keys (`carbon_intensity`, `temperature_2m` at the top) also work.
 
-`POST api/devices/toggle.php?id=` with `{ "state": "ON" | "OFF" }` (the place's owner) switches a device, sets `override_until` to now + `override_minutes`, and logs a MANUAL row in `device_state_log`. It is refused for a device in somebody else's place, and returns 409 when the state changed in the meantime. Asking for the current state changes nothing.
+`POST api/devices/toggle.php?id=` with `{ "state": "ON" | "OFF" }` (the place's owner) switches a device, sets `override_until` to now + `override_minutes`, and logs a MANUAL row in `device_state_log`. It is refused for a device in somebody else's place, and returns 409 when the state changed in the meantime. Asking for the current state changes nothing. `POST api/devices/hand-back.php?id=` (the same people) ends that hour early: it clears `override_until`, leaves the state as it is and logs a MANUAL row with the reason "Given back to the rules"; 409 for a safety-critical device.
 
 Unit tests for this live in `tests/Unit/` (namespace `Tests\Unit`) and run with the rest of the suite (`vendor/bin/phpunit`).
 

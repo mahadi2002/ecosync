@@ -6,6 +6,7 @@ namespace App\Services;
 use App\Database;
 use App\Exceptions\ValidationException;
 use App\Repositories\ActivityRepository;
+use App\Repositories\DeviceStateRepository;
 
 /**
  * Live activity feed (FR-15).
@@ -122,6 +123,9 @@ final class ActivityService
         } elseif ($source === 'SCENARIO') {
             $kind = 'toggle';
             $text = "Scenario changed $device: $change";
+        } elseif ($row['reason'] === DeviceStateRepository::HANDED_BACK) {
+            $kind = 'hand_back';
+            $text = ($row['user_name'] !== null ? (string) $row['user_name'] : 'Someone') . " gave $device back to the rules";
         } else {
             $kind = 'toggle';
             $who = $row['user_name'] !== null ? (string) $row['user_name'] : 'Someone';

@@ -388,6 +388,15 @@ const Api = (() => {
     return output();
   }
 
+  // POST api/devices/hand-back.php?id=<device>: the switch by hand is forgotten, so the recorded day decides again.
+  function handBack(data, query) {
+    const id = Number(query.get('id'));
+    toggles.delete(id);
+    const device = allDevicesAt(data, clockMinute()).find((d) => d.id === id);
+    if (!device) throw fail(404, 'Device not found');
+    return { id, zone_id: device.zone_id, name: device.name, state: device.state, safety_critical: device.safety_critical, override_until: device.override_until };
+  }
+
   function zoneForToken(data, token) {
     const name = typeof token === 'string' ? data.checkin.tokens[token] : undefined;
     if (name === undefined) throw fail(data.checkin.bad_token.status, data.checkin.bad_token.message);
@@ -1588,6 +1597,8 @@ const Api = (() => {
         return roomOff(data, query);
       case 'POST api/devices/toggle.php':
         return toggle(data, query, body ?? {});
+      case 'POST api/devices/hand-back.php':
+        return handBack(data, query);
       case 'GET api/occupancy.php':
       case 'POST api/occupancy.php':
         return occupancyApi(data, method, query, body ?? {});
