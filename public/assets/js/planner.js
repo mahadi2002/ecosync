@@ -229,10 +229,12 @@ document.addEventListener('themechange', () => {
   $('who').textContent = me.full_name;
   $('role').textContent = ROLE_NAMES[me.role];
   $('users-link').hidden = me.role !== 'SUPER_ADMIN';
-  await load();
   if (me.operator === false) {
-    // CR-002: the what-if replays the UIU scenario day on the shared clock, so it is the building operator's.
-    $('compare').disabled = true;
-    showMessage('Only the building operator (the UIU account) can run a what-if: it replays the UIU scenario day.', false);
+    // CR-002: the what-if replays the UIU building's scenario day, so it is the building operator's. No form that cannot work.
+    $('planner').hidden = true;
+    $('refresh').hidden = true;
+    showMessage('Only the UIU building\'s account can compare rules here: the planner replays that building\'s day. Your own energy is under Reports.', false);
+    return;
   }
+  await load();
 })().catch((error) => showMessage(error.message, true));
