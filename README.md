@@ -65,7 +65,7 @@ Space with `php bin/assign-space-owner.php <email>` (see "Roles" below).
 | Super Admin (one) | Every account: Admins (add by email, remove), approvals, deactivation, reported problems | The Account panel: accounts, their counts of Spaces and rooms, reports, recent account actions. No Space data |
 | Admin | User accounts: approve or reject, deactivate or reactivate, answer their reports | The same for Users only. No Space data |
 | User | Their own Spaces: rooms, appliances, schedules, comfort, after-hours hours | Only their own Spaces |
-| Owner of UIU campus (the UIU account) | Also the building controls: simulation clock and scenario, rules (they act on the UIU Space only), Planner what-if, savings run | The UIU Space |
+| Owner of UIU campus (the UIU account) | Also the building controls: simulation clock and scenario, rules (they also act in another Space when its owner switches them on), Planner what-if, savings run | The UIU Space |
 
 Every Space endpoint filters by owner in its query (`SpaceScope`) and answers 403 to the Super Admin and Admins.
 The public Eco Board and QR check-in stay public. The demo account (CR-001) watches and switches the UIU Space
@@ -290,13 +290,15 @@ Rules run after every tick in `priority` order, lowest number first. The first r
 | 7 | Restore AC setpoint when carbon is normal (SCRUM-90) | carbon LOW or MEDIUM | put back to 24 °C the setpoints a rule raised |
 | 8 | AC on when an occupied room is hot (SCRUM-90) | zone in use and 28 °C or more outside | switch on the zone's ACs |
 | 9 | Run EV chargers on surplus solar (CR-003) | own surplus solar covers 80% of a charger | restart the chargers a rule paused |
+| 10 | AC off in empty zones | zone empty for 30 min | switch the zone's ACs off, except in a room with a running server rack |
+| 11 | AC back on when a zone fills | zone in use | switch back on the ACs a rule switched off |
 
-- **Saving rules (1 to 4) and comfort rules (5 to 8).** The comfort rules have the higher numbers, so the saving rules win when both want the same device.
+- **Saving rules (1 to 4 and 10) and comfort rules (5 to 8 and 11).** The first ones wait at the higher numbers, so a saving rule wins when both want the same device; 10 and 11 never want the same room, because one acts on empty rooms and the other on rooms in use.
 - **What comfort rules undo.** They only undo what a rule did (the device's last change is a RULE row), never a person's change.
 - **Unknown carbon.** With no carbon data, the carbon is not "normal", so nothing is restarted on a guess.
 - **Temperature.** Rule 8 uses the outdoor temperature from the weather API, standing in for a room sensor.
 - **Savings split.** A comfort rule's effect is netted into the saving rule that changed the same device (`StateTrackingRunner`).
-- **Seeding.** New installs get the rules from `seed.sql`; existing databases from migrations `008_rule5_lights_on.sql`, `010_comfort_rules.sql` and `019_solar_grid.sql`.
+- **Seeding.** New installs get the rules from `seed.sql`; existing databases from migrations `008_rule5_lights_on.sql`, `010_comfort_rules.sql`, `019_solar_grid.sql` and `031_empty_room_ac_and_place_rules.sql`.
 
 **Scenario picker (SCRUM-84).** For the UIU account, the simulation panel has a "Kind of day" dropdown (the scenarios from `GET /api/scenarios.php`). Picking another day asks to confirm, then sends `reset` with its `scenario_id`: the clock goes back to 00:00, pauses, and the day replays that scenario. With one scenario the dropdown is shown but disabled.
 
@@ -388,9 +390,9 @@ How a run works:
 - A reading counts from its time until that device's next reading or midnight. OFF and PAUSED draw nothing; a device that goes ON again draws its last reading. THROTTLED (EV chargers only) counts as half.
 - Afterwards the device states and overrides, the clock, and the day's readings and scenario occupancy are put back as they were. Rule log rows written during the replays are removed, since those decisions never happened.
 
-`SavingsCalculatorFactory` passes the `RuleEngine` to the automated replay. On the seeded `uiu-weekday.csv` day with the 10 seeded rules (the two CR-003 rules do not act in a replay), a run saves 30.99 kWh (204.33 baseline, 173.34 automated), 20.34 kg CO2 and BDT 247.92. CO2 is counted at the grid carbon the scenario sets at each moment (680 g/kWh from 17:00 to 20:00), so the evening EV pause weighs more than a noon saving; the `carbon_factor_kg_per_kwh` setting is used only where the scenario sets no carbon. Money is one tariff all day. The Reports page has the **Run savings comparison** button for the Super Admin.
+`SavingsCalculatorFactory` passes the `RuleEngine` to the automated replay. On the seeded `uiu-weekday.csv` day with the 12 seeded rules (the two CR-003 rules do not act in a replay), a run saves 63.61 kWh (204.33 baseline, 140.72 automated), 39.60 kg CO2 and BDT 508.87. The baseline is the recorded day with every device on all day: nobody switches anything off by hand. CO2 is counted at the grid carbon the scenario sets at each moment (680 g/kWh from 17:00 to 20:00), so the evening EV pause weighs more than a noon saving; the `carbon_factor_kg_per_kwh` setting is used only where the scenario sets no carbon. Money is one tariff all day. The Reports page has the **Run savings comparison** button for the Super Admin.
 
-**Saving per rule (SCRUM-78).** Each run also stores `by_rule` (`savings_runs.by_rule`, migration `004_savings_by_rule.sql`): `{ rules: [{rule_id, name, decisions, kwh, kg, bdt}], combined }`, biggest saving first. A device's saving (baseline kWh minus automated kWh) belongs to the one rule that changed it during the automated replay. A device that two rules changed goes to `combined`, shown as "Combined effects", so the rows always add up to the total. On the seeded weekday, the split of 30.99 kWh is: "Pause EV chargers at high carbon" 20.40 kWh, "Lights off in empty zones" 8.40 kWh and "Raise AC setpoint at high carbon" 2.19 kWh (`docs/final-report.md` §6). Runs stored before this change have `by_rule: null`, and the Reports page says the split is not available for them.
+**Saving per rule (SCRUM-78).** Each run also stores `by_rule` (`savings_runs.by_rule`, migration `004_savings_by_rule.sql`): `{ rules: [{rule_id, name, decisions, kwh, kg, bdt}], combined }`, biggest saving first. A device's saving (baseline kWh minus automated kWh) belongs to the rule that changed it during the automated replay. An AC that two rules changed at different times (switched off in an empty room, set warmer at high carbon) is split by time between them (`EnergyIntegrator::savedByRule`). What cannot be told apart goes to `combined`, shown as "Combined effects", so the rows always add up to the total. On the seeded weekday, the split of 63.61 kWh is: "AC off in empty zones" 33.82 kWh, "Pause EV chargers at high carbon" 20.40 kWh, "Lights off in empty zones" 8.40 kWh and "Raise AC setpoint at high carbon" 0.98 kWh (`docs/final-report.md` §6). Runs stored before this change have `by_rule: null`, and the Reports page says the split is not available for them.
 
 The dashboard's carbon-saved card (`kpis.carbon_saved`) now shows `{ kg, run_at }` of the latest run, and `kg: null` before the first run.
 
@@ -402,7 +404,7 @@ What a chosen set of rules would save on a chosen scenario day, before anyone tu
 |---|---|---|
 | `POST /api/savings/whatif.php` | SA, AO (not the demo account) | Body `{ "rule_ids": [1, 3], "scenario": "uiu-weekday.csv" }`. Returns 200 with `{ baseline_kwh, automated_kwh, saved_kwh, kg, bdt, by_rule, scenario: { id, name, file } }` |
 
-- `rule_ids`: a list of 0 to 10 ids of existing rules. An empty list saves nothing.
+- `rule_ids`: a list of 0 to 100 ids of existing rules. An empty list saves nothing.
 - `scenario`: a `csv_path` stored in the `scenarios` table, exactly. The table is the allowlist, so a path such as `../../etc/passwd` is refused.
 - `by_rule` has the same shape as a savings run's.
 - Errors: 400 for bad `rule_ids` or an unknown scenario; 409 while the simulation plays or another savings run or what-if is going (they share one lock); 401 logged out; 403 for any other account or without the CSRF token.

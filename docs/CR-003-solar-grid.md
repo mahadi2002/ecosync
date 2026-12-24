@@ -101,7 +101,7 @@ Reported time-of-use rates (peak around BDT 12 to 14) vary by date and consumer 
 - **The top-up saves money, not energy.** The battery loses 5% of what it takes in, so a bought kWh is worth it only
   because the peak price is higher (BDT 12 against 8 in the default settings). It counts as grid power, never as
   solar: "covered without the grid" leaves it out. The monthly report's battery stores solar only.
-- **The savings comparison (30.99 kWh on the weekday) does not include CR-003.** Its replays run
+- **The savings comparison (63.61 kWh on the weekday) does not include CR-003.** Its replays run
   without the energy view, so the two new rules never act there and the device-energy comparison is
   unchanged; the solar and grid results are reported by the Energy flow instead.
 - Solar is estimated from size and sunlight; inverter readings are not yet used in the minute flow.

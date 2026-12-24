@@ -73,7 +73,7 @@ Two names changed during the project. Until 22 December 2026 an ordinary account
 | Super Admin (one) | Manages every account: adds and removes Admins, approves, rejects, deactivates and reactivates, answers reported problems, and sees the audit trail. Gets 403 for every Space: no rooms, devices, readings or alerts. |
 | Admin | The same for User accounts only. No Space data. |
 | User | Owns private Spaces and sees only those: rooms, devices, schedules, comfort limits, working hours, solar, alerts and reports. Sends problem reports. The owner is the only person who can switch off a safety-critical device by hand. |
-| UIU account (a User that owns the UIU campus) | Also runs the building: the simulation clock and scenario, the rules (they act on the UIU Space only), the planner's what-if and the savings run. |
+| UIU account (a User that owns the UIU campus) | Also runs the building: the simulation clock and scenario, the rules (they also act in another Space when its owner switches them on), the planner's what-if and the savings run. |
 | Visitor (no login) | Sees the public Eco Board (no private data) and checks in to a room with its QR code. |
 
 ### 2.2 Functional requirements
@@ -129,9 +129,9 @@ Two names changed during the project. Until 22 December 2026 an ordinary account
 | NFR-06 | Test coverage of at least 80% on the rule engine and state machine. | PHPUnit + PCOV | §5.2 |
 | NFR-07 | Runs on one laptop with XAMPP. No paid service needed. | Plain PHP 8 + MariaDB | `docs/install-checklist.md` |
 
-### 2.4 The ten rules
+### 2.4 The twelve rules
 
-**Table 5.** The ten rules, as seeded
+**Table 5.** The twelve rules, as seeded
 
 | No. | Rule | Priority | Condition | Action |
 |---|---|---|---|---|
@@ -145,8 +145,12 @@ Two names changed during the project. Until 22 December 2026 an ordinary account
 | 8 | AC on when an occupied room is hot | 8 | zone in use and 28 °C or more outside | switch on the zone's ACs |
 | 9 | Keep peak grid use under the limit | 2 | peak hours and the grid import is above the place's limit | pause the place's EV chargers |
 | 10 | Run EV chargers on surplus solar | 9 | the place's own surplus solar covers 80% of a charger | restart the chargers a rule paused |
+| 11 | AC off in empty zones | 10 | zone empty for 30 min | switch the zone's ACs off, except in a room with a running server rack |
+| 12 | AC back on when a zone fills | 11 | zone in use again | switch back on the ACs a rule switched off (never a person's OFF) |
 
 Rules 1 to 4 save energy; rules 5 to 8 give comfort back once the reason for a saving is gone (SCRUM-77, SCRUM-90). The comfort rules have the higher priority numbers, so a saving rule wins when both want a device, and they only undo what a rule did, never a person's change. With no carbon data, carbon does not count as normal, so nothing is restarted on a guess.
+
+Rules 11 and 12 were added on 23 December 2026, after the audit. Rule 11 is a saving rule: it switches off the ACs of a room that has been empty for 30 minutes. It leaves an AC on when a safety-critical IT device of 500 W or more is running in the same room, so the Lab 4 AC keeps cooling the Server Rack. A manual switch, a running schedule and a comfort setting win over it. Rule 12 is its comfort rule.
 
 Rules 9 and 10 (CR-003, `docs/CR-003-solar-grid.md`) manage solar and the grid. While the peak rule holds, rule 6 cannot restart a charger, and rule 1 does not pause a charger that runs on the place's own surplus solar.
 
@@ -319,7 +323,7 @@ Not measured: humidity and light level. Each would need a new reading type and a
 - **Savings.** The scenario day is replayed twice in a throwaway copy: once with no rules (baseline) and once with the rules. `EnergyIntegrator` turns the watt readings into kWh. CO2 is counted by time of day: each kWh, in both replays, at the grid carbon the scenario sets at that moment (550 g/kWh, 680 from 17:00 to 20:00, 560 after on the weekday), the same values the rules act on; 0.55 kg/kWh from `settings` is used only where the scenario sets none. Money = kWh x 8 BDT/kWh. Both factors are in `settings`, and the sources are discussed in `docs/research-figures.md`.
 - **Public pages** (Eco Board, check-in) show no emails, tokens or device names. A test checks the Eco Board JSON for each of these.
 - **Scenario-driven carbon and sunshine** (SCRUM-89). A scenario row such as `17:00,carbon,grid,680` wins over the live API while the simulation runs. The value is read from the file at the simulated time, so nothing is stored and Reset clears it.
-- **Savings per rule** (SCRUM-78). Each device's saving goes to the one rule that changed it in the automated replay; a device changed by two rules is reported as "Combined effects" instead of being guessed, so the rows always add up to the total.
+- **Savings per rule** (SCRUM-78). Each device's saving goes to the rule that changed it in the automated replay; an AC that two rules changed is split by time between them, and what cannot be split is reported as "Combined effects" instead of being guessed, so the rows always add up to the total.
 - **Schedules** (SCRUM-121). A schedule says what a device's state should be inside its window, not only when to switch, so a jump of the simulated clock past the on time still ends with the device on. At the end of a window it switches the device off once; `handled_until` keeps a window's switch-off from acting twice. The savings replay and the what-if planner run the rules alone, so schedules are not part of the saving.
 - **After-hours alerts** (SCRUM-122). The after-hours pass takes a database lock, so two dashboards ticking at once raise one alert per device (fix 33a7732). An answer, or the pass that switches off a device nobody answered for, first claims the alert and only then switches the device, so a second answer gets 409; Reset closes unanswered alerts and ends every Keep on, because the simulated clock never passes midnight (fix d6f0969). Turn off is a normal manual switch, so the log names the person.
 - **Solar** (SCRUM-124). Solar power (kW) = size (kW) x sunlight (W/m²) / 1000 x 0.75, the performance ratio for heat, dust, wiring and inverter losses (`SolarMath`). Only solar used on the place counts as grid energy avoided; a battery moves the surplus to the evening of the same day. An inverter reading counts until the next one for at most 10 minutes, and the minutes of an hour that no reading covers are estimated (fix b351c8a). The yearly report calls the monthly report for each month, so every yearly total is the sum of the months.
@@ -482,31 +486,36 @@ One savings run on the seeded "UIU weekday" scenario:
 | | Value |
 |---|---|
 | Baseline (no automation) | 204.332 kWh |
-| With automation | 173.341 kWh |
-| **Saved** | **30.991 kWh (15.2%)** |
-| CO2 avoided | 20.344 kg (at the grid carbon of each hour) |
-| Money saved | BDT 247.92 (at 8 BDT/kWh) |
+| With automation | 140.724 kWh |
+| **Saved** | **63.608 kWh (31.1%)** |
+| CO2 avoided | 39.597 kg (at the grid carbon of each hour) |
+| Money saved | BDT 508.87 (at 8 BDT/kWh) |
 
 What this means:
 
+- The baseline is the recorded day with everything on all day: nobody switches anything off by hand. A floor where people do switch things off would save less. Both sides are simulated on the pilot floor, not metered.
 - The floor is four rooms and one 7 kW EV charger that charges from 16:00 to 21:00.
 - The research summary (`docs/research-figures.md`, section 4) compares this with published occupancy-control savings.
-- Two-thirds of the saving (20.4 kWh) is rule 1 pausing the EV charger from 17:00 to 20:00, when rule 6 restarts it. That moves charging out of the high-carbon evening rather than making it more efficient: the car leaves at 21:00 with less charge.
-- The lights save 8.4 kWh: rule 3 switches them off in empty rooms and rule 5 switches them back on when people return, so they are on whenever a room is in use.
-- **Saving per rule** (SCRUM-78, Reports page): each device's saving goes to the one saving rule that changed it. A comfort rule (5 to 8) gives back part of that saving, so its effect is netted into the saving rule it undoes (SCRUM-90). A device changed by two saving rules is shown as "Combined effects". On the seeded weekday:
+- About half of the saving (33.8 kWh, 53%) is rule 11 switching off the ACs of empty rooms, and rule 12 switches them back on when people return. The ACs use 56.90 kWh in empty rooms. Of that, 16.67 kWh is the Lab 4 AC, which stays on for the Server Rack, and 6.41 kWh is the 30 minutes before each switch-off.
+- About a third (20.4 kWh, 32%) is rule 1 pausing the EV charger from 17:00 to 20:00, when rule 6 restarts it. That moves charging out of the high-carbon evening rather than making it more efficient: the car leaves at 21:00 with less charge.
+- The lights save 8.4 kWh (13%): rule 3 switches them off in empty rooms and rule 5 switches them back on when people return, so they are on whenever a room is in use.
+- The raised setpoint saves 0.98 kWh (2%), an estimate. It saved 2.19 kWh before rule 11; more than half of that was in empty rooms, whose ACs are now off.
+- **Saving per rule** (SCRUM-78, Reports page): each device's saving goes to the saving rule that changed it. A comfort rule (5 to 8 and 12) gives back part of that saving, so its effect is netted into the saving rule it undoes (SCRUM-90). An AC changed by two saving rules is split by time: the hours it was off go to rule 11, the hours it ran warmer to rule 2. What cannot be split is shown as "Combined effects". On the seeded weekday:
 
 **Table 14.** Saving per rule on the UIU weekday
 
 | Rule | Decisions | Saved kWh | CO2 saved kg | BDT saved |
 |---|---|---|---|---|
+| AC off in empty zones (net of rule 12) | 18 | 33.824 | 20.074 | 270.59 |
 | Pause EV chargers at high carbon (net of rule 6) | 1 | 20.400 | 13.872 | 163.20 |
 | Lights off in empty zones (net of rule 5) | 12 | 8.400 | 4.982 | 67.20 |
-| Raise AC setpoint at high carbon (net of rule 7) | 4 | 2.191 | 1.490 | 17.52 |
+| Raise AC setpoint at high carbon (net of rule 7) | 310 | 0.984 | 0.669 | 7.87 |
 | Lights on when a zone fills | 8 | 0 (netted) | | |
 | Resume EV chargers when carbon is normal | 1 | 0 (netted) | | |
-| Restore AC setpoint when carbon is normal | 4 | 0 (netted) | | |
+| Restore AC setpoint when carbon is normal | 310 | 0 (netted) | | |
+| AC back on when a zone fills | 12 | 0 (netted) | | |
 
-  Rule 4 (start delayed loads at high solar) had no delayed load to start, so it saved nothing.
+  Decisions are counted over the whole UIU building; the devices outside the pilot floor have no readings on this day, so they save nothing. Rule 4 (start delayed loads at high solar) had no delayed load to start, so it saved nothing.
 
 **Other kinds of day** (SCRUM-82, with the seeded rules; rules 9 and 10 do not act in a replay, §10; what-if planner, SCRUM-84):
 
@@ -514,11 +523,11 @@ What this means:
 
 | Scenario | Energy without rules | Saved | CO2 avoided |
 |---|---|---|---|
-| UIU weekday | 204.33 kWh | 30.99 kWh (15.2%) | 20.34 kg |
-| UIU exam week | 228.79 kWh | 25.23 kWh (11.0%) | 16.89 kg |
+| UIU weekday | 204.33 kWh | 63.61 kWh (31.1%) | 39.60 kg |
+| UIU exam week | 228.79 kWh | 38.71 kWh (16.9%) | 24.74 kg |
 | UIU holiday | 35.07 kWh | 0.00 kWh | 0.00 kg |
 
-On the holiday only the always-on server rack and network switch draw power, so the rules have nothing to save. That is the expected result, and the tests check that a holiday saves less than an exam week.
+The exam week saves less because its rooms are busy from 08:00 to 21:00: rule 11 saves 13.83 kWh there, the EV pause 20.40, the lights 2.62 and the setpoint 1.86. On the holiday only the always-on server rack and network switch draw power, so the rules have nothing to save. That is the expected result, and the tests check that a holiday saves less than an exam week.
 
 **How the saving changed during the project** (the same recorded weekday, one day):
 
@@ -530,17 +539,18 @@ On the holiday only the always-on server rack and network switch draw power, so 
 | SCRUM-76 (PR #64) | A 7 kW EV charger joins the floor; rule 1 pauses it and rule 2 raises each running AC from 24 to 26 °C | 204.33 kWh | 46.92 kWh (23.0%) | 25.81 kg | BDT 375.36 |
 | SCRUM-77 (PR #68) | Rule 5 switches lights back on when people return; the savings replay keeps the readings of devices that were off | 204.33 kWh | 40.70 kWh (19.9%) | 22.39 kg | BDT 325.60 |
 | SCRUM-90 | Comfort rules: the EV charger restarts at 20:00 when carbon is normal, the ACs go back to 24 °C, and ACs come on in occupied rooms when it is 28 °C or more outside | 204.33 kWh | 30.99 kWh (15.2%) | 17.05 kg | BDT 247.92 |
-| CO2 by hour, now | CO2 is counted at the grid carbon of each hour instead of one 0.55 kg/kWh rate; energy and money are unchanged | 204.33 kWh | 30.99 kWh (15.2%) | 20.34 kg | BDT 247.92 |
+| CO2 by hour (PR #81) | CO2 is counted at the grid carbon of each hour instead of one 0.55 kg/kWh rate; energy and money are unchanged | 204.33 kWh | 30.99 kWh (15.2%) | 20.34 kg | BDT 247.92 |
+| Empty-room AC rules, 23 December 2026, now | Rule 11 switches off the ACs of rooms empty for 30 minutes, except beside a running server rack; rule 12 switches them back on. Without the two rules the result is still 30.99 kWh | 204.33 kWh | 63.61 kWh (31.1%) | 39.60 kg | BDT 508.87 |
 
 - The baseline rose because the EV charger was added, not because the floor uses more energy.
-- SCRUM-77 and SCRUM-90 lowered the saving on purpose: before them, lights counted as off all day even while rooms were in use, and the charger and the ACs never came back from a high-carbon hour. The new figure is the more honest one.
-- Today's 20.34 kg comes from pausing the EV charger in the high-carbon evening (13.87 kg, all at 680 g/kWh), the lights through rules 3 and 5 (4.98 kg) and the AC setpoint from 17:00 to 20:00 (1.49 kg). Until CO2 was counted by hour, one 0.55 kg/kWh rate gave 17.05 kg: it undercounted exactly the savings the carbon rules exist for. The grid carbon values in the scenario are illustrative (`docs/research-figures.md`). The AC figure is an estimate (6% less AC power per °C).
+- SCRUM-77 and SCRUM-90 lowered the saving on purpose: before them, lights counted as off all day even while rooms were in use, and the charger and the ACs never came back from a high-carbon hour. The lower figure was the more honest one. The rise on 23 December comes from the two new rules alone: the day, the baseline and the other rules are the same.
+- Today's 39.60 kg comes from the ACs of empty rooms (20.07 kg), pausing the EV charger in the high-carbon evening (13.87 kg, all at 680 g/kWh), the lights through rules 3 and 5 (4.98 kg) and the AC setpoint from 17:00 to 20:00 (0.67 kg). Until CO2 was counted by hour, one 0.55 kg/kWh rate gave 17.05 kg for the rules of that time instead of 20.34 kg: it undercounted exactly the savings the carbon rules exist for. The grid carbon values in the scenario are illustrative (`docs/research-figures.md`). The AC figure is an estimate (6% less AC power per °C).
 
 The Reports page after this run is in Figure 5. Figure 6 is the lobby Eco Board at 09:31 of the pilot day, with the real outdoor air of 23 December 2026. Room 301 and Lab 4 have been in use for an hour, so they are ranked.
 
 ![Reports page after a savings run](presentation/img/reports.png)
 
-**Figure 5.** The Reports page after a savings run: 30.99 kWh saved
+**Figure 5.** The Reports page after a savings run: 63.61 kWh saved, split per rule
 
 ![Eco Board with the greenest-rooms leaderboard](presentation/img/ecoboard.png)
 
@@ -671,7 +681,7 @@ Status is **Met** when the code is on `main` and a test or check shows it, **Par
 | Track zones and devices | Rooms and devices pages and API, 13 seeded devices in 5 zones, FR-04 to FR-08 below | Met |
 | Show live load and grid carbon | Dashboard with the carbon banner and last-known-value fallback (NFR-05); scenario values in the demo | Partly met: load and weather are live, but carbon uses an estimated sample value because the Electricity Maps API is now paid-only (FR-09) |
 | Run energy-saving rules automatically, never touching safety-critical devices | `RuleEngine` with priority, grace and safety first; 100% line coverage; `BLOCKED_SAFETY` decisions and `SAFETY_BLOCKED` alerts | Met: rules 1 to 8 act on `main` (rules 1 and 2 since PR #64, SCRUM-76; rule 5 since SCRUM-77; rules 6 to 8 since SCRUM-90). Rules 9 and 10 (CR-003) are on `main` since PR #121, 22 December 2026 |
-| Show the saving in energy, CO2 and money against the same day without automation | Savings replay: 30.99 kWh, 20.34 kg CO2 and BDT 247.92 on the recorded weekday, split per rule (§6) | Met |
+| Show the saving in energy, CO2 and money against the same day without automation | Savings replay: 63.61 kWh, 39.60 kg CO2 and BDT 508.87 on the recorded weekday, split per rule (§6) | Met |
 | Make it easy to use | Sentence-style rules, light and dark themes, layouts checked at 390 px (§5.4) | Partly met: in the user trial of 21 December 2026 (SCRUM-43, 5 students) the average SUS score was 74.0, below the target of above 75. The three problems logged were worked on afterwards (§5.7), but not tried again with students. The trial's task record has the limits listed in §5.7 |
 
 ### 9.2 Functional requirements (§2.2)
@@ -737,10 +747,10 @@ In total, 28 of the 29 functional requirements are met and 1 is partly met (FR-0
 
 ## 10. Limitations and future work
 
-- The savings comparison (§6) does not include CR-003: its replays run without the energy view, so the solar and peak rules never act there and the 30.99 kWh weekday result is unchanged; the Energy flow reports their effect. Solar in the minute flow is estimated from size and sunlight, the export rate and peak prices are settings (Bangladesh's net-metering credit terms were not confirmed from an official source), and only EV chargers are flexible loads.
-- **No rule switches an air conditioner off.** On the UIU weekday the ACs use 56.90 kWh in empty rooms, 28% of the baseline, and the rules only raise their setpoint at high carbon. An "AC off in an empty room" rule is the clearest next step. After-hours switch-off can turn off a device its owner has ticked, but it is not part of the comparison.
-- Without the EV charger's part (20.40 kWh, charging held back) the weekday saves 10.59 kWh, 5.2% of the baseline. The baseline assumes that nobody switches anything off by hand, which favours the system.
-- The ten automatic rules act on the UIU pilot building only. Other places get schedules, after-hours switch-off, comfort settings and reports.
+- The savings comparison (§6) does not include CR-003: its replays run without the energy view, so the solar and peak rules never act there and the 63.61 kWh weekday result does not include them; the Energy flow reports their effect. Solar in the minute flow is estimated from size and sunlight, the export rate and peak prices are settings (Bangladesh's net-metering credit terms were not confirmed from an official source), and only EV chargers are flexible loads.
+- **The empty-room AC rule relies on knowing that a room is empty.** On the pilot floor the scenario says so; in a real building check-outs or sensors must. The Lab 4 AC stays on in an empty lab because it also cools the Server Rack, which costs 16.67 kWh on the weekday; a separate cooler for the rack would let that AC go off too.
+- Without the EV charger's part (20.40 kWh, charging held back) the weekday saves 43.21 kWh, 21.1% of the baseline. The baseline assumes that nobody switches anything off by hand, which favours the system.
+- The twelve automatic rules always act on the UIU building. In another place they act only when its owner switches them on (My place), and a room there counts as empty only after a check-out. The savings comparison and the planner cover the UIU pilot floor only.
 - Real devices are supported but not yet installed: sensors can report over HTTPS or MQTT and plugs can be switched over MQTT, tested with a local broker only. The hosted app (ADR-6) accepts sensor readings over HTTPS, but shared hosting allows no long-running process, so the MQTT bridge, and with it switching real plugs, needs a VPS (the kit is in `deploy/` and `site/SERVER.md`). On the host the simulated clock moves in one-minute cron steps between page loads.
 - Rule 2's saving is estimated from the setpoint (6% per °C), not measured. Rule 1's saving is mostly charging moved out of the evening: the car leaves with less charge.
 - Rooms are sensed for occupancy, temperature, CO2 and PM2.5, and devices for power; humidity and light level are not read (§3.5). No real room sensor has been tried: the pilot day's climate comes from the scenario file (SCRUM-123).
