@@ -305,7 +305,7 @@ Each entry is a short architecture decision record (ADR): the context, the decis
 
 ### 3.5 Sensors and data sources
 
-What EcoSync can detect about a room and the grid, and how each value gets in. Readings arrive over HTTPS with a key per sensor (`POST api/readings.php`) or over MQTT (`docs/real-devices.md`). A device or room without a sensor, or one silent for 10 minutes, follows the simulated day.
+What EcoSync can detect about a room and the grid, and how each value gets in. Readings arrive over HTTPS with a key per sensor (`POST api/readings.php`) or over MQTT (`docs/real-devices.md`). A device or room without a sensor follows the simulated day. After 10 minutes of silence a room follows it again, and a device with a meter is shown as silent and counts no energy.
 
 **Table 8.** What EcoSync can read, and how
 

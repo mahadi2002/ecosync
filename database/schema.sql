@@ -26,6 +26,7 @@ DROP TABLE IF EXISTS scenarios;
 DROP TABLE IF EXISTS occupancy_log;
 DROP TABLE IF EXISTS device_energy_hours;
 DROP TABLE IF EXISTS energy_readings;
+DROP TABLE IF EXISTS meter_readings;
 DROP TABLE IF EXISTS alerts;
 DROP TABLE IF EXISTS rules;
 DROP TABLE IF EXISTS device_state_log;
@@ -411,6 +412,21 @@ CREATE TABLE energy_readings (
     CONSTRAINT fk_readings_device FOREIGN KEY (device_id) REFERENCES devices (id)
         ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT chk_readings_watts CHECK (watts >= 0 AND watts <= 30000)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- meter_readings (J3-1): what real meters sent, on the real clock. energy_readings follows the app's clock, which may
+-- be playing a simulated day, so the two are never added together. Migration 037 adds it.
+-- ---------------------------------------------------------------------------
+CREATE TABLE meter_readings (
+    device_id INT UNSIGNED NOT NULL,
+    minute_at DATETIME NOT NULL COMMENT 'real time, on the minute',
+    watts     DECIMAL(8,2) NOT NULL,
+    PRIMARY KEY (device_id, minute_at),
+    KEY idx_meter_readings_minute (minute_at),
+    CONSTRAINT fk_meter_readings_device FOREIGN KEY (device_id) REFERENCES devices (id)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT chk_meter_readings_watts CHECK (watts >= 0 AND watts <= 30000)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------

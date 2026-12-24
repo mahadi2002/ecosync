@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Services\SpaceScope;
+use DateTimeImmutable;
 use PDO;
 
 /**
@@ -87,6 +88,17 @@ class DashboardRepository
              WHERE ' . $this->scope->sql('z.site_id') . '
              ORDER BY d.zone_id, d.name, d.id'
         )->fetchAll();
+    }
+
+    /**
+     * What the real meters of these devices say today, on the real clock (J3-1).
+     *
+     * @param array<int, ?string> $seen device id => sensor_seen_at
+     * @return array<int, array{watts: ?float, last_at: string, silent: bool, kwh_today: float}|null>
+     */
+    public function meters(array $seen, DateTimeImmutable $now): array
+    {
+        return (new MeterRepository($this->pdo))->today($seen, $now);
     }
 
     /**

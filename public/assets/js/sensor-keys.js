@@ -40,7 +40,7 @@ const SensorKeys = (() => {
     row.append(
       cell(who),
       cell(k.kind === 'zone' ? 'In use and climate' : 'Watts', 'Sends'),
-      cell(Format.dateTime(k.last_used_at, 'Never'), 'Last used'),
+      cell(k.meter ? `${Format.dateTime(k.last_used_at, 'Never')}. ${Format.number(k.meter.kwh_today, 3)} kWh measured today${k.meter.silent ? ', silent now' : ''}` : Format.dateTime(k.last_used_at, 'Never'), 'Last used'),
       cell(k.revoked_at ? `Revoked ${Format.dateTime(k.revoked_at)}` : 'Active', 'Status'),
       actions,
     );
@@ -118,8 +118,8 @@ const SensorKeys = (() => {
   async function sayMode() {
     const { mode } = await Api.get('api/simulation/control.php');
     $('key-mode').textContent = mode === 'live'
-      ? 'Readings count as soon as they arrive. After 10 minutes without one, the device or room follows the simulated day again.'
-      : 'EcoSync now plays a simulated day that every place shares. A reading is saved at its real date and time, so it counts in your figures only where the simulated day covers that same date and time. The Dashboard marks the device "Sensor" for 10 minutes after each reading, but the watts it shows stay simulated. Starting the day again removes the readings of its date.';
+      ? 'Readings count as soon as they arrive. After 10 minutes without one the device is shown as silent and no energy is counted for it; a room follows the simulated day again.'
+      : 'EcoSync now plays a simulated day that every place shares. What a real meter measures is counted on the real clock: the Dashboard and the list below show it as "measured today". It is not added to the simulated totals, the rules or the reports. After 10 minutes without a reading the device is shown as silent.';
   }
 
   async function show() {
