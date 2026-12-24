@@ -1167,7 +1167,7 @@ tr.idle td { color: var(--text-3); }
   text-align: left; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
   transition: border-color var(--dur-hover) var(--ease-hover), background-color var(--dur-hover) var(--ease-hover);
 }
-.floor:hover { background: var(--surface-2); border-color: var(--border-strong); }
+.floor:hover { background: var(--surface-2); border-color: var(--border-strong); color: var(--text); }
 .floor[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
 .floor-name { font-weight: 600; min-width: 0; }
 .floor-load { font-variant-numeric: tabular-nums; white-space: nowrap; }
