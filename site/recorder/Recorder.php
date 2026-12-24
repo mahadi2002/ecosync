@@ -280,6 +280,9 @@ final class Recorder
             return $item;
         }, $feed['items']);
 
+        // One savings run at a time per database server: wait here (up to 15 minutes) for another program's run instead
+        // of losing the recorded day. The runs below take the same lock again, which MariaDB allows on one connection.
+        $pdo->query("SELECT GET_LOCK('ecosync_savings_run', 900)")->closeCursor();
         $savings = SavingsCalculatorFactory::create($pdo);
         $savings->run();
         $history = $savings->history();
@@ -299,7 +302,7 @@ final class Recorder
     /**
      * The Planner page (SCRUM-84) in the online demo: the scenarios, and one what-if answer per
      * scenario for every rule, no rule, and each rule alone. Any other set of ticked rules gets the
-     * demo's "not recorded" message: every subset would be 256 replays per scenario.
+     * demo's "not recorded" message: every subset would be thousands of replays per scenario.
      *
      * @param list<int> $ruleIds
      * @return array{scenarios: list<array{id: int, name: string, file: string}>, whatif: list<array{scenario: string, rule_ids: list<int>, answer: array<string, mixed>}>}
