@@ -74,7 +74,7 @@ function flashRow(tbodyId, name) {
 const zoneName = (id) => zones.find((zone) => zone.id === id)?.name ?? `Room ${id}`;
 
 // Runs a write, shows the outcome and keeps the button from being pressed twice.
-async function run(trigger, action, successText) {
+async function run(trigger, action, successText, onError = null) {
   trigger.disabled = true;
   try {
     await action();
@@ -82,6 +82,7 @@ async function run(trigger, action, successText) {
     return true;
   } catch (error) {
     showMessage(error.message, true);
+    await onError?.(error);
     return false;
   } finally {
     trigger.disabled = false;
@@ -96,6 +97,74 @@ function closeForm(formId, fallbackId) {
   const back = openers[formId]?.isConnected ? openers[formId] : $(fallbackId);
   back?.focus();
 }
+
+/* S-9: two pages may have the same edit form open */
+
+// The values each form was opened with. They go along with the save, and the server answers 409 when they are old.
+const FORMS = {
+  zone: {
+    url: 'api/zones.php',
+    fields: { name: ['Name', 'zone-name'], floor: ['Floor', 'zone-floor'], type: ['Type', 'zone-type'], description: ['Description', 'zone-description'] },
+  },
+  device: {
+    url: 'api/devices.php',
+    fields: {
+      zone_id: ['Room', 'device-zone'],
+      name: ['Name', 'device-name'],
+      category: ['Category', 'device-category'],
+      rated_watt: ['Rated watts', 'device-watt'],
+      priority: ['Priority', 'device-priority'],
+      safety_critical: ['Safety-critical', 'device-safety'],
+    },
+  },
+};
+const openedWith = { zone: null, device: null };
+const loadNewValues = {}; // form => what its "Load the new values" does
+
+const asText = (value) => String(typeof value === 'boolean' ? Number(value) : value ?? '').trim();
+const inputText = (input) => asText(input.type === 'checkbox' ? input.checked : input.value);
+
+function rememberOpened(kind, row) {
+  openedWith[kind] = row ? Object.fromEntries(Object.keys(FORMS[kind].fields).map((field) => [field, row[field] ?? ''])) : null;
+  $(`${kind}-conflict`).hidden = true;
+}
+
+function shownValue(input, value) {
+  if (input.type === 'checkbox') return value ? 'yes' : 'no';
+  if (input.id === 'device-zone') return zoneName(value);
+  if (input.tagName === 'SELECT') return [...input.options].find((option) => option.value === asText(value))?.textContent ?? asText(value);
+  return asText(value) === '' ? 'empty' : asText(value);
+}
+
+// After a refused save: says what the other page changed. Another 409 (a name that is taken) has nothing to show here.
+async function showConflict(kind, id, error) {
+  if (error.status !== 409 || id === null) return;
+  const { url, fields } = FORMS[kind];
+  const now = (await Api.get(url).catch(() => [])).find((row) => row.id === id);
+  const old = openedWith[kind];
+  const changed = now ? Object.keys(fields).filter((field) => asText(now[field]) !== asText(old[field])) : [];
+  if (changed.length === 0) return;
+  $(`${kind}-conflict-list`).replaceChildren(...changed.map((field) => {
+    const [label, inputId] = fields[field];
+    const typed = inputText($(inputId));
+    const both = typed !== asText(old[field]) && typed !== asText(now[field]);
+    return el('li', '', `${label} is now: ${shownValue($(inputId), now[field])}${both ? '. You changed it too, and yours stays in the form.' : ''}`);
+  }));
+  loadNewValues[kind] = () => {
+    changed.forEach((field) => {
+      const input = $(fields[field][1]);
+      if (inputText(input) !== asText(old[field])) return; // typed by this person: never taken away
+      if (input.type === 'checkbox') input.checked = Boolean(now[field]);
+      else input.value = asText(now[field]);
+    });
+    rememberOpened(kind, now);
+    showMessage('The new values are in the form. Check them, then save.', false);
+    $(`${kind}-save`).focus();
+  };
+  $(`${kind}-conflict`).hidden = false;
+  $(`${kind}-conflict`).focus();
+}
+['zone', 'device'].forEach((kind) => $(`${kind}-conflict-load`).addEventListener('click', () => loadNewValues[kind]()));
 
 /* Zones */
 
@@ -116,6 +185,7 @@ function openZoneForm(zone) {
     option.value = String(id);
     return option;
   }));
+  rememberOpened('zone', zone);
   $('zone-form').hidden = false;
   $('zone-name').focus();
 }
@@ -226,7 +296,8 @@ $('zone-form').addEventListener('submit', async (event) => {
   if (id !== null) await SensorKeys.known();
   const saved = await run($('zone-save'), () => (id === null
     ? Api.post('api/zones.php', body)
-    : Api.put(`api/zones.php?id=${id}`, body)), `${body.name} was saved.${SensorKeys.renamed('zone', id, id === null ? '' : zoneName(id), body.name)}`);
+    : Api.put(`api/zones.php?id=${id}`, { ...body, opened_with: openedWith.zone })), `${body.name} was saved.${SensorKeys.renamed('zone', id, id === null ? '' : zoneName(id), body.name)}`,
+  (error) => showConflict('zone', id, error));
   if (saved) {
     await reload();
     Floors.showRoom(zones, body.name);
@@ -259,6 +330,7 @@ function openDeviceForm(device) {
   $('device-priority').value = device?.priority ?? 'LOW';
   $('device-safety').checked = Boolean(device?.safety_critical);
   $('safety-field').hidden = !zones.some((zone) => zone.can_manage === true); // CR-002: the owner of the Space decides
+  rememberOpened('device', device);
   $('device-form').hidden = false;
   $('device-name').focus();
 }
@@ -376,7 +448,8 @@ $('device-form').addEventListener('submit', async (event) => {
   if (id !== null) await SensorKeys.known();
   const saved = await run($('device-save'), () => (id === null
     ? Api.post('api/devices.php', body)
-    : Api.put(`api/devices.php?id=${id}`, body)), `${body.name} was saved.${SensorKeys.renamed('device', id, editingDeviceName, body.name)}`);
+    : Api.put(`api/devices.php?id=${id}`, { ...body, opened_with: openedWith.device })), `${body.name} was saved.${SensorKeys.renamed('device', id, editingDeviceName, body.name)}`,
+  (error) => showConflict('device', id, error));
   if (saved) {
     await reload(); // device counts change too
     flashRow('device-rows', body.name);

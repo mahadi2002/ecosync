@@ -1284,6 +1284,11 @@ table.accounts th, table.accounts td { padding: 12px 10px; }
 .key-example { max-width: 100%; margin: 8px 0; padding: 10px 12px; overflow-x: auto; border-radius: 8px; background: var(--surface-2); font-size: .875rem; }
 
 /* D-27: an error that belongs to one field (fields.js). */
+/* S-9: a save refused because another page changed the same room or device. */
+.edit-conflict { margin-top: 16px; padding: 12px 14px; border: 1px solid var(--high); border-radius: 12px; }
+.edit-conflict > p { margin: 0; }
+.edit-conflict ul { margin: 8px 0; padding-left: 20px; }
+.edit-conflict button { margin-top: 10px; }
 .field-error { margin: 4px 0 0; color: var(--high); font-size: .875rem; font-weight: 600; }
 
 /* D-34: jump links on the Users page. */

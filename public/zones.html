@@ -130,6 +130,12 @@
             <input id="zone-description" name="description" maxlength="500">
           </div>
         </div>
+        <div class="edit-conflict" id="zone-conflict" role="group" aria-labelledby="zone-conflict-title" tabindex="-1" hidden>
+          <p id="zone-conflict-title"><strong>Not saved: this room was changed on another page.</strong></p>
+          <ul id="zone-conflict-list"></ul>
+          <p class="hint">What you typed is still in the form. Loading the new values fills in only the fields you have not changed.</p>
+          <button class="secondary" type="button" id="zone-conflict-load">Load the new values</button>
+        </div>
         <div class="actions">
           <button type="submit" id="zone-save">Save room</button>
           <button class="secondary" type="button" id="zone-cancel">Cancel</button>
@@ -198,6 +204,12 @@
             <label class="check"><input type="checkbox" id="device-safety" name="safety_critical"> Safety-critical</label>
             <p class="hint">Rules never switch it off. Only the owner of the place can, after a question.</p>
           </div>
+        </div>
+        <div class="edit-conflict" id="device-conflict" role="group" aria-labelledby="device-conflict-title" tabindex="-1" hidden>
+          <p id="device-conflict-title"><strong>Not saved: this device was changed on another page.</strong></p>
+          <ul id="device-conflict-list"></ul>
+          <p class="hint">What you typed is still in the form. Loading the new values fills in only the fields you have not changed.</p>
+          <button class="secondary" type="button" id="device-conflict-load">Load the new values</button>
         </div>
         <div class="actions">
           <button type="submit" id="device-save">Save device</button>

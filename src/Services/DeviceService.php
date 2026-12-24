@@ -90,7 +90,8 @@ final class DeviceService
     }
 
     /**
-     * @param array<string, mixed> $input
+     * @param array<string, mixed> $input as for create(); opened_with holds the values the form was opened with:
+     *        409 when the device changed since (S-9)
      * @return array<string, mixed>
      */
     public function update(int $id, array $input, User $actor): array
@@ -126,7 +127,11 @@ final class DeviceService
             $safetyCritical = (int) (bool) ($existing['safety_critical'] ?? false);
         }
 
-        $this->devices->update($id, $zoneId, $name, $category, $ratedWatt, $priority, $safetyCritical, $wattSource);
+        $this->devices->whileLocked($id, function () use ($id, $input, $zoneId, $name, $category, $ratedWatt, $priority, $safetyCritical, $wattSource): void {
+            $now = $this->devices->findById($id) ?? throw new NotFoundException('Device not found.');
+            OpenedWith::check($input, $now, ['zone_id', 'name', 'category', 'rated_watt', 'priority', 'safety_critical'], 'device');
+            $this->devices->update($id, $zoneId, $name, $category, $ratedWatt, $priority, $safetyCritical, $wattSource);
+        });
 
         return $this->devices->findById($id) ?? [];
     }
