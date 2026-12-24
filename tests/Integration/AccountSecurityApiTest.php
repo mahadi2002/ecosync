@@ -293,10 +293,15 @@ final class AccountSecurityApiTest extends HttpApiTestCase
         $attack('user@secure.test');
         self::assertSame(200, $signIn('user@secure.test', self::PASSWORD), 'the owner, from a place they used before');
 
+        // As right after the update: no place of anybody is known yet, so nobody is kept out.
         $this->pdo()->exec('DELETE FROM login_addresses');
         $attack('user@secure.test');
+        self::assertSame(200, $signIn('user@secure.test', self::PASSWORD), 'no known place yet');
+
+        $this->pdo()->exec("UPDATE login_addresses SET ip = '192.0.2.1'"); // the owner is somewhere new
+        $attack('user@secure.test');
         self::assertSame(429, $signIn('user@secure.test', self::PASSWORD), 'a new place, even with the right password');
-        self::assertSame(0, (int) $this->pdo()->query('SELECT COUNT(*) FROM login_addresses')->fetchColumn());
+        self::assertSame(1, (int) $this->pdo()->query('SELECT COUNT(*) FROM login_addresses')->fetchColumn());
         $attack('nobody@secure.test');
         self::assertSame(429, $signIn('nobody@secure.test', self::PASSWORD), 'the same for a name without an account');
 

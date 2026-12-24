@@ -25,10 +25,10 @@ final class LoginThrottle
      * Call before checking the password. The attempt is stored first and counted
      * second, so parallel requests cannot all slip in under the limit.
      *
-     * $known: this account signed in from here before (LoginAddressRepository), or is signed in now. Guessing from many
-     * addresses must not lock its owner out, so the limit for the whole account leaves these places alone.
+     * $wholeAccount: also count the wrong passwords from everywhere else. Guessing from many addresses must not lock the
+     * owner out, so the caller asks for it only where the owner has another way in (login.php).
      */
-    public function attempt(string $email, string $ip, bool $known = true): void
+    public function attempt(string $email, string $ip, bool $wholeAccount = false): void
     {
         $hash = self::hash($email);
         $id = $this->attempts->add($hash, $ip);
@@ -43,7 +43,7 @@ final class LoginThrottle
             $this->attempts->remove($id); // a refused try must not make the wait longer
             $this->refuse('Too many login attempts', $wait);
         }
-        $everywhere = $known ? ['count' => 0, 'wait' => 0] : $this->attempts->recentAnywhere($hash, self::WINDOW_MINUTES);
+        $everywhere = $wholeAccount ? $this->attempts->recentAnywhere($hash, self::WINDOW_MINUTES) : ['count' => 0, 'wait' => 0];
         if ($everywhere['count'] > self::MAX_PER_ACCOUNT) {
             $this->attempts->remove($id);
             $this->refuse('Too many login attempts for this account from other places. A password reset link lets you in at once', $everywhere['wait']);
