@@ -283,7 +283,8 @@ A room is any room or area with its own devices: a classroom, a lab, an office o
 
 ![The Add room form, with Save room boxed](user-manual/13-add-zone.png)
 
-**Edit** changes a room, and **Delete** removes it. Only a room with no devices can be
+**Edit** changes a room, and **Delete** removes it. If the same room or device was changed on another page meanwhile, your
+save is refused and the form says what changed; **Load the new values** keeps what you typed. Only a room with no devices can be
 deleted (move or delete its devices first). Only the owner of a place adds, edits and deletes its rooms and devices. A room name can be used once per place. **Devices** shows only that room's devices.
 
 ### 3.6 Add a device
