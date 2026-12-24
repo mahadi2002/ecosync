@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\ConflictException;
 use App\Exceptions\ForbiddenException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\TooManyRequestsException;
@@ -93,9 +94,10 @@ final class ProblemReportService
 
     /**
      * Changes the status and/or the reply. Asking for the status it already has changes nothing (a double click
-     * is harmless) and records no event.
+     * is harmless) and records no event. A reply is saved only over the one the manager saw (seen_reply; left out: none),
+     * so two managers who answer one report never replace each other's words unread.
      *
-     * @param array<string, mixed> $input {status?: OPEN|RESOLVED, reply?: string}
+     * @param array<string, mixed> $input {status?: OPEN|RESOLVED, reply?: string, seen_reply?: string|null}
      * @return array<string, mixed> the report after the change
      */
     public function update(int $id, array $input, User $manager): array
@@ -113,7 +115,11 @@ final class ProblemReportService
         if (array_key_exists('reply', $input)) {
             $reply = self::text($input, 'reply', 'Reply', self::MESSAGE_MAX);
             if ($reply !== $report['reply']) {
-                $this->reports->setReply($id, $reply, $manager->id);
+                $seen = $input['seen_reply'] ?? null;
+                if (!$this->reports->setReply($id, $reply, $manager->id, is_string($seen) ? $seen : null)) {
+                    $who = $this->reports->find($id)['replied_by'] ?? 'Another manager';
+                    throw new ConflictException("$who has already answered this report. Press Refresh to read that answer first. Your text stays in the box");
+                }
                 $this->events->record($manager->id, $report['user_id'], 'REPORT_REPLY', $id);
             }
         }
