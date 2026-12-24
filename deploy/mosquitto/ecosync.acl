@@ -1,10 +1,20 @@
-# EcoSync MQTT access for sensors on port 8883 (CR-001). One block per sensor login.
+# EcoSync MQTT access for sensors and plugs on port 8883 (CR-001). One block per login; copy an example, remove the
+# "# " in front of its lines, then run: systemctl reload mosquitto
 # Create a login:  mosquitto_passwd /etc/mosquitto/ecosync.passwd plug-ac-301
-# The topic names the place (place-1 is the UIU building): the Rooms page shows it with each new key.
-# then add its block and run: systemctl reload mosquitto
+#
+# What each block allows:
+# - topic write ecosync/place-<place>/<name>/watts (or /occupied): its own readings. The Rooms page shows this
+#   topic with each new key (place-1 is the UIU building).
+# - topic read cmnd/ecosync-<device id>/#: the commands EcoSync sends to this one plug. Without this line a plug
+#   never hears ON or OFF. <device id> is devices.id, the same number as in the plug's own Topic
+#   (docs/real-devices.md). Give a login only its own number, never cmnd/# or cmnd/+/...
+# - topic write stat/ecosync-<device id>/#: the plug's answers (optional).
+# A sensor that only reports has no cmnd line.
 #
 # user plug-ac-301
 # topic write ecosync/place-1/AC-301/watts
+# topic read cmnd/ecosync-1/#
+# topic write stat/ecosync-1/#
 #
 # user sensor-room-301
 # topic write ecosync/place-1/Room 301/occupied

@@ -76,7 +76,11 @@ Many smart plugs speak MQTT already. `bin/mqtt-bridge.php` subscribes to the bro
 
 `place-<id>` is the place's number, because two places can each have an "AC". The Rooms page shows the whole topic with each new key, and so do `php bin/sensor-key.php create device "AC" --place=7` and `list`. The older topics without a place (`ecosync/<device name>/watts`) still work and always mean the UIU building. A name used twice inside one place is refused, never guessed, and a name with `/`, `+` or `#` cannot be a topic: no topic is shown for these, with the reason, and the device uses the API or gets its own name. Readings for a place whose owner is not active are refused.
 
-Anything else is logged and dropped. On the live server the broker gives each sensor its own login on port 8883 (TLS), and the ACL in `deploy/mosquitto/ecosync.acl` lets it publish only to its own topic, so a plug cannot report for another. For a Tasmota plug, set its MQTT host to the server, its login, and a rule that publishes `ENERGY.Power` to `ecosync/place-<id>/<device>/watts` (or point its telemetry topic there). Try it locally:
+Anything else is logged and dropped. On the live server the broker gives each sensor its own login on port 8883 (TLS), and the ACL in `deploy/mosquitto/ecosync.acl` lets it publish only to its own topic, so a plug cannot report for another. A plug that is switched too needs one more line, `topic read cmnd/ecosync-<device id>/#`, or it never hears a command; the examples in the file show it.
+
+The bridge keeps running when the database goes away: readings wait in memory with the time they arrived (up to 20,000, one per device and minute), it tries again after 1, 2, 5, 10 and then every 30 seconds, and stores them when the database is back. Readings still waiting when the bridge itself is stopped are lost, and the log says how many.
+
+For a Tasmota plug, set its MQTT host to the server, its login, and a rule that publishes `ENERGY.Power` to `ecosync/place-<id>/<device>/watts` (or point its telemetry topic there). Try it locally:
 
 ```
 mosquitto -p 1883 &

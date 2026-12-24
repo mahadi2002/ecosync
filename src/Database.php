@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace App;
 
 use PDO;
+use PDOException;
+use Throwable;
 
 /** One PDO connection per request. Only Repositories use it. */
 final class Database
@@ -29,5 +31,21 @@ final class Database
             self::$pdo->exec("SET time_zone = '" . date('P') . "'");
         }
         return self::$pdo;
+    }
+    /** A new connection in place of the one that broke: for a script that runs for days (bin/mqtt-bridge.php). */
+    public static function reconnect(): PDO
+    {
+        self::$pdo = null;
+        return self::connection();
+    }
+
+    /**
+     * True when the server, not the statement, was the problem: connection lost or refused, server restarting, too
+     * many connections, or a deadlock or lock wait. The same statement can work a moment later.
+     */
+    public static function isAway(Throwable $e): bool
+    {
+        return $e instanceof PDOException
+            && in_array((int) ($e->errorInfo[1] ?? $e->getCode()), [1040, 1053, 1205, 1213, 1927, 2002, 2003, 2006, 2013], true);
     }
 }

@@ -5,6 +5,7 @@ namespace App\Repositories;
 
 use App\Services\SpaceScope;
 use PDO;
+use PDOException;
 use Throwable;
 
 /** SQL for real sensors (CR-001, SCRUM-99): their keys, and the readings they send. */
@@ -246,7 +247,11 @@ class SensorRepository
             $work();
             $this->pdo->commit();
         } catch (Throwable $e) {
-            $this->pdo->rollBack();
+            try {
+                $this->pdo->rollBack();
+            } catch (PDOException) {
+                // the connection broke, and the server rolled back itself: the first error says why
+            }
             throw $e;
         }
     }
