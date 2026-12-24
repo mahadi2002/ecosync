@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Devices\MqttReading;
+use App\Exceptions\ConflictException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\TooManyRequestsException;
 use App\Exceptions\UnauthorizedException;
@@ -14,8 +16,9 @@ use DateTimeImmutable;
 /**
  * Real sensors (CR-001, SCRUM-99).
  *
- * Keys: the building operator (the UIU account, CR-002) creates one per device (watts) or per zone (occupancy)
- * in their own Spaces and sees it once.
+ * Keys: the owner of a place creates one per device (watts) or per room (occupancy and climate) of that place and
+ * sees it once. A key belongs to one device or room by its id, so it can never write to another place, even when
+ * both have a device of the same name.
  * A key is "esk_" + 64 hex characters (32 random bytes); only its SHA-256 is stored. A key that
  * random cannot be guessed, so a fast hash is enough, and lookup is one index read per request.
  *
@@ -31,6 +34,9 @@ final class SensorService
     public const MAX_AGE_MINUTES = 60;
     public const MAX_AHEAD_SECONDS = 60;
     public const WATTS_FACTOR = 3;
+    /** Per account: keys that work, and new keys in an hour (a revoked key keeps its row). */
+    public const MAX_ACTIVE_KEYS = 100;
+    public const MAX_NEW_KEYS_PER_HOUR = 30;
     private const KEY_PATTERN = '/^esk_[0-9a-f]{64}$/';
 
     /** SCRUM-123: the accepted range of each room climate value (a value outside is a 400). */
@@ -48,29 +54,88 @@ final class SensorService
     }
 
     /**
-     * Creates a key for one device or one zone, by name. Returns the key: it is shown once.
+     * Creates a key for one device or one room. Returns the key: it is shown once. device_id and zone_id are exact;
+     * a name works as long as only one of the user's devices (rooms) has it.
      *
-     * @param array<string, mixed> $input {"device": name} or {"zone": name}
-     * @return array{id: int, key: string, target: string, kind: string}
+     * @param array<string, mixed> $input {"device_id": id}, {"zone_id": id}, {"device": name} or {"zone": name}
+     * @param ?int $siteId look for a name in this place only
+     * @return array{id: int, key: string, target: string, kind: string, site_id: int, topic: ?string, topic_note: ?string} topic_note: why there is no topic
      */
-    public function createKey(array $input): array
+    public function createKey(array $input, ?int $siteId = null): array
     {
-        $device = $input['device'] ?? null;
-        $zone = $input['zone'] ?? null;
-        if (($device === null) === ($zone === null) || !is_string($device ?? $zone)) {
-            throw new ValidationException('Give either a device name or a zone name');
+        $given = array_filter(
+            ['device_id' => $input['device_id'] ?? null, 'zone_id' => $input['zone_id'] ?? null, 'device' => $input['device'] ?? null, 'zone' => $input['zone'] ?? null],
+            static fn (mixed $v): bool => $v !== null
+        );
+        $field = (string) array_key_first($given);
+        $value = $given[$field] ?? null;
+        $byId = str_ends_with($field, '_id');
+        if (count($given) !== 1 || ($byId ? !is_int($value) : !is_string($value))) {
+            throw new ValidationException('Give either a device or a room');
         }
-        $target = is_string($device) ? $this->sensors->deviceByName($device) : $this->sensors->zoneByName((string) $zone);
-        if ($target === null) {
-            throw new ValidationException(is_string($device) ? 'No device with that name' : 'No zone with that name');
+        $isDevice = str_starts_with($field, 'device');
+        $target = $this->target($isDevice, $value, $siteId);
+        if (!$this->sensors->isUnlimited()) {
+            $this->requireRoomForAKey();
         }
         $key = 'esk_' . bin2hex(random_bytes(32));
-        $id = $this->sensors->createKey(
-            is_string($device) ? $target['id'] : null,
-            is_string($device) ? null : $target['id'],
-            hash('sha256', $key)
-        );
-        return ['id' => $id, 'key' => $key, 'target' => $target['name'], 'kind' => is_string($device) ? 'device' : 'zone'];
+        $id = $this->sensors->createKey($isDevice ? $target['id'] : null, $isDevice ? null : $target['id'], hash('sha256', $key));
+        [$topic, $note] = $this->topic($isDevice, $target);
+        return [
+            'id' => $id,
+            'key' => $key,
+            'target' => $target['name'],
+            'kind' => $isDevice ? 'device' : 'zone',
+            'site_id' => $target['site_id'],
+            'topic' => $topic,
+            'topic_note' => $note,
+        ];
+    }
+
+    /**
+     * The MQTT topic of a device or room, or null and the reason. The bridge finds it by its name inside the place, so
+     * a name used twice there (every room of a building can have an "AC 1") has no topic; its key works all the same.
+     *
+     * @param array{id: int, name: string, site_id: int, rated_watt?: int} $target
+     * @return array{?string, ?string}
+     */
+    private function topic(bool $isDevice, array $target): array
+    {
+        $topic = MqttReading::topic($target['site_id'], $target['name'], $isDevice ? 'watts' : 'occupied');
+        if ($topic === null) {
+            return [null, 'the name has a /, + or # in it'];
+        }
+        $same = $isDevice ? $this->sensors->devices($target['name'], $target['site_id']) : $this->sensors->zones($target['name'], $target['site_id']);
+        return count($same) === 1 ? [$topic, null] : [null, 'this place has more than one ' . ($isDevice ? 'device' : 'room') . ' with this name'];
+    }
+
+    /**
+     * The one device or room meant, inside the scope. Another person's gets the same answer as one that is not there.
+     *
+     * @return array{id: int, name: string, site_id: int, rated_watt?: int}
+     */
+    private function target(bool $isDevice, int|string $idOrName, ?int $siteId): array
+    {
+        $found = $isDevice ? $this->sensors->devices($idOrName, $siteId) : $this->sensors->zones($idOrName, $siteId);
+        $word = $isDevice ? 'device' : 'room';
+        if ($found === []) {
+            throw new ValidationException(is_int($idOrName) ? "You have no such $word" : "No $word with that name");
+        }
+        if (count($found) > 1) {
+            throw new ValidationException("More than one $word has that name. Send the {$word}'s id instead");
+        }
+        return $found[0];
+    }
+
+    private function requireRoomForAKey(): void
+    {
+        $count = $this->sensors->countKeys((new DateTimeImmutable('-1 hour'))->format('Y-m-d H:i:s'));
+        if ($count['active'] >= self::MAX_ACTIVE_KEYS) {
+            throw new ConflictException('An account can have ' . self::MAX_ACTIVE_KEYS . ' working sensor keys. Revoke one you no longer use first');
+        }
+        if ($count['recent'] >= self::MAX_NEW_KEYS_PER_HOUR) {
+            throw new TooManyRequestsException('At most ' . self::MAX_NEW_KEYS_PER_HOUR . ' new sensor keys an hour. Try again later', 3600);
+        }
     }
 
     /** @return list<array<string, mixed>> keys without their secret */
@@ -117,7 +182,7 @@ final class SensorService
         }
 
         if (($input['zone'] ?? null) !== $sensor['target']) {
-            throw new UnauthorizedException('This key is not for that zone');
+            throw new UnauthorizedException('This key is not for that room');
         }
         $climate = self::climateValues($input);
         $hasOccupied = array_key_exists('occupied', $input);
@@ -164,27 +229,40 @@ final class SensorService
      * its own login may only publish to its own topic (Mosquitto ACL), so no key is checked here.
      * The same value checks as the API apply; the time is now.
      *
+     * @param ?int $siteId the place in the topic; null for an old topic without one, which means the UIU building
      * @return array{target: string, stored_at: string}
      */
-    public function recordFromBroker(string $kind, string $name, float|bool $value, DateTimeImmutable $now): array
+    public function recordFromBroker(string $kind, string $name, float|bool $value, DateTimeImmutable $now, ?int $siteId = null): array
     {
+        $siteId ??= $this->sensors->defaultSiteId() ?? throw new NotFoundException('There is no place yet');
+        if (!$this->sensors->ownerIsActive($siteId)) {
+            throw new UnauthorizedException("The owner of place $siteId is not active");
+        }
+        $isDevice = $kind === 'device';
+        $found = $isDevice ? $this->sensors->devices($name, $siteId) : $this->sensors->zones($name, $siteId);
+        $word = $isDevice ? 'device' : 'room';
+        if ($found === []) {
+            throw new NotFoundException("No $word named $name in place $siteId");
+        }
+        if (count($found) > 1) {
+            throw new ConflictException("Place $siteId has more than one $word named $name: give each its own name");
+        }
+        $target = $found[0];
         $nowText = $now->format('Y-m-d H:i:s');
-        if ($kind === 'device') {
-            $device = $this->sensors->deviceByName($name) ?? throw new NotFoundException("No device named $name");
-            $max = $device['rated_watt'] * self::WATTS_FACTOR;
+        if ($isDevice) {
+            $max = $target['rated_watt'] * self::WATTS_FACTOR;
             if (!is_float($value) || $value < 0 || $value > $max) {
                 throw new ValidationException("watts must be a number from 0 to $max");
             }
             $minute = $now->format('Y-m-d H:i:00');
-            $this->sensors->storeWatts($device['id'], round($value, 2), $minute, $nowText);
-            return ['target' => $device['name'], 'stored_at' => $minute];
+            $this->sensors->storeWatts($target['id'], round($value, 2), $minute, $nowText);
+            return ['target' => $target['name'], 'stored_at' => $minute];
         }
-        $zone = $this->sensors->zoneByName($name) ?? throw new NotFoundException("No zone named $name");
         if (!is_bool($value)) {
             throw new ValidationException('occupied must be true or false');
         }
-        $this->sensors->storeOccupancy($zone['id'], $value, $nowText, $nowText);
-        return ['target' => $zone['name'], 'stored_at' => $nowText];
+        $this->sensors->storeOccupancy($target['id'], $value, $nowText, $nowText);
+        return ['target' => $target['name'], 'stored_at' => $nowText];
     }
 
     /**

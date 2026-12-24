@@ -180,13 +180,14 @@ function goTo(step, focus = true) {
   if (focus) $(`step-${step}-title`).focus();
 }
 
+// An error of one field sits under that field and the keyboard goes there (fields.js, D-27).
 function fail(text, field) {
-  showMessage(text, true);
-  if (field) {
-    field.setAttribute('aria-invalid', 'true');
-    field.focus();
-    field.addEventListener('input', () => field.removeAttribute('aria-invalid'), { once: true });
+  if (field?.matches('input, select, textarea')) {
+    showMessage('', false);
+    return Fields.fail(field, text);
   }
+  showMessage(text, true);
+  field?.focus();
   return false;
 }
 
@@ -650,7 +651,7 @@ function renderSummary() {
   $('sum-daily').textContent = fmt(daily, 2);
   $('sum-monthly').textContent = fmt(monthly, 1);
   $('sum-monthly-sub').textContent = `kWh over ${Estimate.DAYS_PER_MONTH} days`;
-  $('sum-bill').textContent = `${Math.round(monthly * tariff).toLocaleString('en-US')} BDT`;
+  $('sum-bill').textContent = `${Format.number(Math.round(monthly * tariff))} BDT`;
   $('sum-tariff').textContent = `at ${tariff} BDT per kWh`;
   $('save-note').hidden = options.can_save;
   $('save-note').textContent = options.can_save ? '' : 'The demo account cannot save places. Create your own account to save yours.';
@@ -703,8 +704,8 @@ async function save() {
     $('steps').hidden = true;
     showMessage('', false);
     $('done-line').textContent = `${result.site.name} is saved with ${result.rooms} room${result.rooms === 1 ? '' : 's'} and ${result.devices} appliance${result.devices === 1 ? '' : 's'}. `
-      + `Estimate: ${e.daily_kwh} kWh a day, ${e.monthly_kwh} kWh a month, about ${Number(e.monthly_bdt).toLocaleString('en-US')} BDT a month.`;
-    $('done-sensor-note').hidden = me.operator === true;
+      + `Estimate: ${e.daily_kwh} kWh a day, ${e.monthly_kwh} kWh a month, about ${Format.number(e.monthly_bdt)} BDT a month.`;
+    saved = true;
     $('done').hidden = false;
     $('done-title').focus();
   } catch (error) {
@@ -768,3 +769,9 @@ $('logout').addEventListener('click', async () => {
   goTo(1, false);
   if (new URLSearchParams(window.location.search).get('sample') === '1') loadSample();
 })().catch((error) => showMessage(error.message, true));
+
+// Refresh or Back would lose the answers, so the browser asks first once something was typed or picked.
+let touched = false;
+let saved = false;
+$('wizard').addEventListener('input', () => { touched = true; });
+window.addEventListener('beforeunload', (event) => { if (touched && !saved) event.preventDefault(); });

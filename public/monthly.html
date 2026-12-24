@@ -6,18 +6,22 @@
   <script src="assets/js/theme.js"></script>
   <script src="assets/js/motion.js"></script>
   <title>Monthly summary - EcoSync</title>
-  <meta name="description" content="EcoSync is a building energy management system for electricity: it shows where power goes in each room, switches off what empty rooms do not need, and shows the saving in kWh, CO2 and taka.">
+  <meta name="description" content="One month of energy on EcoSync: kWh, CO2 and taka, day by day and device by device, ready to print.">
+  <meta name="robots" content="noindex">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261226">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261228">
   <script src="assets/vendor/chartjs/chart.umd.js" defer></script>
   <script src="assets/js/api.js" defer></script>
+  <script src="assets/js/format.js" defer></script>
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
+  <script src="assets/js/report-parts.js" defer></script>
   <script src="assets/js/monthly.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
     <a class="brand" href="./">EcoSync</a>
     <div class="topbar-menu" id="topbar-menu">
@@ -59,14 +63,14 @@
     </button>
   </header>
 
-  <main class="page">
+  <main id="main" class="page" tabindex="-1">
     <div class="no-print weekly-controls">
       <h1>Monthly summary</h1>
       <p class="weekly-pick">
         <label for="month">Month</label>
         <input type="month" id="month" min="2020-01" max="2100-12" placeholder="2026-12" pattern="\d{4}-\d{2}">
         <button type="button" id="print">Print or save as PDF</button>
-        <button type="button" class="secondary" id="csv" hidden>Download for Excel (CSV)</button>
+        <button type="button" class="secondary" id="csv" disabled>Download for Excel (CSV)</button>
         <a class="button secondary" id="weekly-link" href="weekly.html">Weekly summary</a>
         <a class="button secondary" href="yearly.html">Yearly summary</a>
         <a class="button secondary" href="reports.html">Savings report</a>
@@ -74,10 +78,10 @@
       <p class="message" id="message" role="status" hidden></p>
     </div>
 
-    <section class="panel no-print budget" id="budget" aria-labelledby="budget-title" hidden>
+    <section class="panel no-print budget" id="budget" aria-labelledby="budget-title" aria-busy="true">
       <h2 id="budget-title">Monthly budget</h2>
-      <p id="budget-line"></p>
-      <div class="budget-bar" id="budget-bar" role="progressbar" aria-labelledby="budget-title" aria-valuemin="0" aria-valuemax="100" hidden><span id="budget-fill"></span></div>
+      <p id="budget-line">Set what you want to spend on electricity in a month, and see here how much of it is used.</p>
+      <div class="budget-bar" id="budget-bar" role="progressbar" aria-labelledby="budget-title" aria-valuemin="0" aria-valuemax="100"><span id="budget-fill"></span></div>
       <form id="budget-form" class="budget-form" novalidate>
         <label for="budget-input">Budget in BDT</label>
         <input type="number" id="budget-input" min="1" max="10000000" step="1" inputmode="numeric" required>
@@ -87,11 +91,11 @@
       <p class="hint">Only you see this. The Super Admin and Admins cannot.</p>
     </section>
 
-    <article class="report-sheet" id="report" aria-label="Monthly energy report" hidden>
+    <article class="report-sheet has-net net-column" id="report" aria-label="Monthly energy report" aria-busy="true">
       <header class="report-head">
         <p class="report-brand">EcoSync</p>
         <h2 class="report-title">Monthly energy report</h2>
-        <p class="report-range" id="range"></p>
+        <p class="report-range" id="range">1 Dec 2026 to 31 Dec 2026</p>
       </header>
 
       <p class="message" id="empty" hidden>No data for this month.</p>
@@ -101,19 +105,25 @@
           <article class="kpi">
             <h3>Energy used</h3>
             <p class="value" id="kpi-kwh">-</p>
-            <p class="sub" id="kpi-kwh-sub"></p>
+            <p class="sub" id="kpi-kwh-sub">Total for the month</p>
           </article>
           <article class="kpi">
             <h3>CO2 emitted</h3>
             <p class="value" id="kpi-co2">-</p>
-            <p class="sub" id="kpi-co2-sub"></p>
+            <p class="sub" id="kpi-co2-sub">At 0.55 kg per kWh for all energy used, before solar</p>
           </article>
           <article class="kpi">
             <h3>Electricity cost</h3>
             <p class="value" id="kpi-bdt">-</p>
-            <p class="sub" id="kpi-bdt-sub"></p>
+            <p class="sub" id="kpi-bdt-sub">At BDT 8.00 per kWh for all energy used, before solar</p>
+          </article>
+          <article class="kpi" id="kpi-net-card">
+            <h3>Net electricity bill</h3>
+            <p class="value" id="kpi-net">-</p>
+            <p class="sub" id="kpi-net-sub">After solar and battery: bought from the grid, minus solar sold</p>
           </article>
         </section>
+        <p class="muted" id="net-note" hidden></p>
 
         <section class="report-section">
           <h3 class="section-title">Energy per week</h3>
@@ -135,20 +145,33 @@
           </div>
           <div class="table-wrap">
             <table class="compact">
-              <caption class="sr-only">kWh used on each day of the month</caption>
+              <caption class="sr-only">kWh used, and the net bill where there is solar, on each day of the month</caption>
               <thead>
-                <tr><th scope="col">Day</th><th scope="col" class="num">kWh</th></tr>
+                <tr><th scope="col">Day</th><th scope="col" class="num">kWh</th><th scope="col" class="num net-col">Net bill BDT</th></tr>
               </thead>
               <tbody id="day-rows"></tbody>
             </table>
           </div>
           <p class="muted phone-only" id="zero-days" hidden></p>
-          <p class="muted" id="busiest"></p>
+          <p class="muted" id="busiest">&nbsp;</p>
         </section>
 
-        <section class="report-section">
+        <section class="report-section" id="device-section">
           <h3 class="section-title">Energy by device</h3>
-          <p class="muted" id="basis-summary"></p>
+          <p class="muted" id="basis-summary">&nbsp;</p>
+          <div class="print-summary">
+            <h4 class="sub-title">By floor</h4>
+            <table class="compact">
+              <thead><tr><th scope="col">Floor</th><th scope="col" class="num">Devices</th><th scope="col" class="num">kWh</th></tr></thead>
+              <tbody id="print-floors"></tbody>
+            </table>
+            <h4 class="sub-title">The 20 largest rooms</h4>
+            <table class="compact">
+              <thead><tr><th scope="col">Room</th><th scope="col">Floor</th><th scope="col" class="num">Devices</th><th scope="col" class="num">kWh</th></tr></thead>
+              <tbody id="print-rooms"></tbody>
+            </table>
+            <p id="print-left"></p>
+          </div>
           <div class="table-wrap">
             <table class="stack compact">
               <caption class="sr-only">kWh used by each device in the month, and whether it was measured by a sensor or estimated from rated watts</caption>
@@ -179,7 +202,7 @@
       <section class="report-section">
         <h3 class="section-title">Savings from automation</h3>
         <p id="savings-summary"></p>
-        <p class="muted" id="savings-note" hidden>It replays the recorded scenario day.</p>
+        <p class="muted" id="savings-note" hidden>It replays the simulated scenario day.</p>
         <div id="split" hidden>
           <div class="table-wrap">
             <table class="stack compact">

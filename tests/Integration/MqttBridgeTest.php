@@ -67,7 +67,7 @@ final class MqttBridgeTest extends DatabaseTestCase
         file_put_contents($this->prepend, "<?php\nrequire_once " . var_export($root . '/src/Env.php', true)
             . ";\n\\App\\Env::load(" . var_export($this->envFile, true) . ");\n");
         $bridge = proc_open(
-            [PHP_BINARY, '-d', 'auto_prepend_file=' . $this->prepend, $root . '/bin/mqtt-bridge.php', '--max=3'],
+            [PHP_BINARY, '-d', 'auto_prepend_file=' . $this->prepend, $root . '/bin/mqtt-bridge.php', '--max=5'],
             [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
             $bridgePipes
         );
@@ -75,7 +75,11 @@ final class MqttBridgeTest extends DatabaseTestCase
         $this->processes[] = $bridge;
         usleep(800_000); // let mosquitto_sub subscribe
 
-        foreach ([['ecosync/AC-301/watts', '1480'], ['ecosync/AC-301/watts', 'garbage'], ['ecosync/Room 302/occupied', 'ON']] as [$topic, $message]) {
+        $pdo->exec("INSERT INTO sites (name, type) VALUES ('Bridge home', 'HOME')");
+        $home = (int) $pdo->lastInsertId();
+        $pdo->exec("INSERT INTO zones (site_id, name, floor, type, qr_token) VALUES ($home, 'Room 302', '1', 'HOME_ROOM', MD5(RAND()))");
+        $pdo->exec("INSERT INTO devices (zone_id, name, category, rated_watt) VALUES ({$pdo->lastInsertId()}, 'AC-301', 'HVAC', 1000)");
+        foreach ([["ecosync/place-$home/AC-301/watts", '700'], ["ecosync/place-$home/Room 302/occupied", 'OFF'], ['ecosync/AC-301/watts', '1480'], ['ecosync/AC-301/watts', 'garbage'], ['ecosync/Room 302/occupied', 'ON']] as [$topic, $message]) {
             $p = proc_open([$pub, '-h', '127.0.0.1', '-p', (string) $port, '-q', '1', '-t', $topic, '-m', $message], $null, $ignored);
             proc_close($p);
         }
@@ -89,10 +93,13 @@ final class MqttBridgeTest extends DatabaseTestCase
         self::assertStringContainsString('stored AC-301', $out, $err);
         self::assertStringContainsString('dropped: ecosync/AC-301/watts garbage', $err);
         self::assertEqualsWithDelta(1480.0, (float) $pdo->query(
-            "SELECT r.watts FROM energy_readings r JOIN devices d ON d.id = r.device_id WHERE d.name = 'AC-301'"
+            "SELECT r.watts FROM energy_readings r JOIN devices d ON d.id = r.device_id WHERE d.name = 'AC-301' AND d.zone_id IN (SELECT id FROM zones WHERE site_id <> $home)"
+        )->fetchColumn(), 0.001);
+        self::assertEqualsWithDelta(700.0, (float) $pdo->query(
+            "SELECT r.watts FROM energy_readings r JOIN devices d ON d.id = r.device_id JOIN zones z ON z.id = d.zone_id WHERE z.site_id = $home"
         )->fetchColumn(), 0.001);
         self::assertSame(1, (int) $pdo->query(
-            "SELECT o.occupied FROM occupancy_log o JOIN zones z ON z.id = o.zone_id WHERE z.name = 'Room 302' AND o.source = 'SENSOR'"
+            "SELECT o.occupied FROM occupancy_log o JOIN zones z ON z.id = o.zone_id WHERE z.name = 'Room 302' AND z.site_id <> $home AND o.source = 'SENSOR'"
         )->fetchColumn());
         self::assertNotNull($pdo->query("SELECT sensor_seen_at FROM devices WHERE name = 'AC-301'")->fetchColumn());
     }

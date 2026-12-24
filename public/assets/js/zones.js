@@ -1,13 +1,13 @@
 'use strict';
 
 // Rooms and devices page (FR-04, FR-05). Uses the P2 APIs: api/zones.php and api/devices.php.
-// SCRUM-129: users see "rooms"; the code keeps the name zone.
+// SCRUM-129: users see "rooms" and "places"; the code keeps the names zone and site.
 // Every check here is for convenience; the server validates again (rated_watt 1-20000, enums, roles).
 const $ = (id) => document.getElementById(id);
 const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin', USER: 'User' };
 const TYPE_NAMES = { CLASSROOM: 'Classroom', LAB: 'Lab', OFFICE: 'Office', HOME_ROOM: 'Home room', EV_BAY: 'EV bay', COMMON: 'Common area' };
 const CATEGORY_NAMES = {
-  HVAC: 'HVAC',
+  HVAC: 'Air conditioning',
   LIGHTING: 'Lighting',
   EV_CHARGER: 'EV charger',
   IT_LOAD: 'IT load',
@@ -25,6 +25,7 @@ let zones = [];
 let floorZones = []; // the rooms on screen
 let editingZoneId = null;
 let editingDeviceId = null;
+let editingDeviceName = '';
 // SCRUM-105: devices are grouped under their zone. On a phone a group starts folded and each device
 // shows its name, watts and state, with the rest behind Details; wider screens start unfolded.
 const PHONE = window.matchMedia('(max-width: 560px)');
@@ -101,6 +102,7 @@ function closeForm(formId, fallbackId) {
 function openZoneForm(zone) {
   openers['zone-form'] = document.activeElement;
   editingZoneId = zone ? zone.id : null;
+  Fields.clearAll($('zone-form'));
   $('zone-form-title').textContent = zone ? `Edit ${zone.name}` : 'Add room';
   $('zone-name').value = zone?.name ?? '';
   $('zone-floor').value = zone?.floor ?? '';
@@ -129,13 +131,7 @@ function renderZones() {
       $('devices-title').scrollIntoView({ behavior: 'smooth' });
     }));
     if (zone.can_manage === true && zone.qr_token) { // CR-002: only the owner of the Space gets the token
-      // The link to print as the room's QR code (FR-13). It opens the check-in page with no login.
-      const link = el('a', 'button secondary', 'Check-in page');
-      link.href = `checkin.html?token=${encodeURIComponent(zone.qr_token)}`;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.setAttribute('aria-label', `Check-in page for ${zone.name} (link for its QR code)`);
-      actions.append(link);
+      actions.append(button('QR code', 'secondary', `QR code of ${zone.name}`, () => RoomCodes.open(zone))); // FR-13, U-04
     }
     if (zone.can_manage === true) { // CR-002: the owner of the Space
       actions.append(button('Delete', 'danger', `Delete ${zone.name}`, async (event) => {
@@ -147,7 +143,7 @@ function renderZones() {
     const row = el('tr');
     row.append(
       cell(zone.name),
-      cell(zone.floor, 'Floor'),
+      cell(Floors.label(zone), 'Floor'),
       cell(TYPE_NAMES[zone.type] ?? zone.type, 'Type'),
       cell(String(zone.device_count ?? 0), 'Devices'),
       cell(zone.description),
@@ -169,6 +165,7 @@ function renderZones() {
   all.value = '';
   $('zone-filter').replaceChildren(all, ...zoneOptions(floorZones));
   $('zone-filter').value = floorZones.some((zone) => String(zone.id) === filtered) ? filtered : '';
+  RoomCodes.refresh();
 }
 
 function zoneOptions(list) {
@@ -201,6 +198,7 @@ const reload = () => loadZones().catch((error) => showMessage(error.message, tru
 async function loadZones() {
   zones = await Api.get('api/zones.php');
   showFloor();
+  document.dispatchEvent(new CustomEvent('ecosync:rooms')); // sensor-keys.js fills its room list
   await loadDevices();
 }
 
@@ -215,15 +213,19 @@ $('zone-form').addEventListener('submit', async (event) => {
     type: $('zone-type').value,
     description: $('zone-description').value.trim(),
   };
-  if (body.name === '' || body.floor === '') {
-    showMessage('Enter a name and a floor.', true);
+  if (body.name === '') {
+    Fields.fail($('zone-name'), 'Enter a name for the room.');
+    return;
+  }
+  if (body.floor === '') {
+    Fields.fail($('zone-floor'), 'Enter the floor, for example 0 or 3.');
     return;
   }
   if (!$('zone-site-field').hidden) body.site_id = Number($('zone-site').value);
   const id = editingZoneId;
   const saved = await run($('zone-save'), () => (id === null
     ? Api.post('api/zones.php', body)
-    : Api.put(`api/zones.php?id=${id}`, body)), `${body.name} was saved.`);
+    : Api.put(`api/zones.php?id=${id}`, body)), `${body.name} was saved.${SensorKeys.renamed('zone', id, id === null ? '' : zoneName(id), body.name)}`);
   if (saved) {
     await reload();
     Floors.showRoom(zones, body.name);
@@ -239,10 +241,12 @@ $('zone-form').addEventListener('submit', async (event) => {
 function openDeviceForm(device) {
   const rooms = deviceRooms(device);
   if (rooms.length === 0) {
-    showMessage(zones.length === 0 ? 'Add a room first.' : 'You cannot add devices to these rooms. Only the person who added a place and the Super Admin can.', true);
+    showMessage(zones.length === 0 ? 'Add a room first.' : 'You cannot add devices to these rooms. Only the owner of a place can.', true);
     return;
   }
   editingDeviceId = device ? device.id : null;
+  editingDeviceName = device?.name ?? '';
+  Fields.clearAll($('device-form'));
   openers['device-form'] = document.activeElement;
   $('device-form-title').textContent = device ? `Edit ${device.name}` : 'Add device';
   $('device-zone').replaceChildren(...zoneOptions(rooms));
@@ -272,7 +276,7 @@ function groupRow(zoneId, count, rows) {
   });
   const th = el('th');
   th.scope = 'colgroup';
-  th.colSpan = 9;
+  th.colSpan = 7;
   th.append(toggle);
   const row = el('tr', 'zone-group');
   row.append(th);
@@ -314,8 +318,6 @@ function renderDevices(devices) {
       extra(cell(CATEGORY_NAMES[device.category] ?? device.category, 'Category')),
       cell(`${device.rated_watt} W`, 'Watts'),
       cell(el('span', `badge state-${String(device.state).toLowerCase()}`, device.state), 'State'),
-      extra(cell(Number(device.active_hours ?? 0).toFixed(2), 'Active hours')),
-      extra(cell(Number(device.energy_kwh ?? 0).toFixed(3), 'kWh')),
       extra(cell(actions)),
       detailsCell(row, device),
     );
@@ -332,7 +334,7 @@ function renderDevices(devices) {
   if (devices.length === 0) {
     const row = el('tr');
     const td = cell('No devices here yet.');
-    td.colSpan = 9;
+    td.colSpan = 7;
     row.append(td);
     $('device-rows').append(row);
   }
@@ -362,17 +364,17 @@ $('device-form').addEventListener('submit', async (event) => {
   // CR-002: the owner of the Space sets it; the server checks the owner.
   if (!$('safety-field').hidden) body.safety_critical = $('device-safety').checked;
   if (body.name === '') {
-    showMessage('Enter a device name.', true);
+    Fields.fail($('device-name'), 'Enter a name for the device.');
     return;
   }
   if (!Number.isInteger(watt) || watt < 1 || watt > 20000) {
-    showMessage('Rated watts must be a whole number from 1 to 20000.', true);
+    Fields.fail($('device-watt'), 'Rated watts must be a whole number from 1 to 20000.');
     return;
   }
   const id = editingDeviceId;
   const saved = await run($('device-save'), () => (id === null
     ? Api.post('api/devices.php', body)
-    : Api.put(`api/devices.php?id=${id}`, body)), `${body.name} was saved.`);
+    : Api.put(`api/devices.php?id=${id}`, body)), `${body.name} was saved.${SensorKeys.renamed('device', id, editingDeviceName, body.name)}`);
   if (saved) {
     await reload(); // device counts change too
     flashRow('device-rows', body.name);

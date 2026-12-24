@@ -37,6 +37,7 @@ final class WeeklyReportServiceTest extends DatabaseTestCase
     {
         $this->pdo()->prepare('INSERT INTO energy_readings (device_id, watts, sim_time) VALUES (?, ?, ?)')
             ->execute([$this->deviceId, $watts, $simTime]);
+        $this->rollUpReadings();
     }
 
     private function savingsRun(string $createdAt, float $saved, ?string $byRule): void

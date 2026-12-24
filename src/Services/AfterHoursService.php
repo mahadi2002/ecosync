@@ -51,21 +51,33 @@ final class AfterHoursService
     ) {
     }
 
-    /** @return array{raised: int, switched_off: int, resolved: int} */
-    public function tick(string $simTime): array
+    /** @return array<int, true> the devices their own schedule wants ON at $simTime, by id */
+    public function scheduledOn(string $simTime): array
+    {
+        return $this->scheduledOn === null ? [] : array_fill_keys(($this->scheduledOn)($simTime), true);
+    }
+
+    /**
+     * @param array<int, true>|null $scheduled scheduledOn() for this moment, when the caller has it already
+     * @return array{raised: int, switched_off: int, resolved: int}
+     */
+    public function tick(string $simTime, ?array $scheduled = null): array
     {
         if (!$this->repo->tryLock()) {
             return ['raised' => 0, 'switched_off' => 0, 'resolved' => 0]; // another tick is doing this pass
         }
         try {
-            return $this->pass($simTime);
+            return $this->pass($simTime, $scheduled ?? $this->scheduledOn($simTime));
         } finally {
             $this->repo->unlock();
         }
     }
 
-    /** @return array{raised: int, switched_off: int, resolved: int} */
-    private function pass(string $simTime): array
+    /**
+     * @param array<int, true> $scheduled
+     * @return array{raised: int, switched_off: int, resolved: int}
+     */
+    private function pass(string $simTime, array $scheduled): array
     {
         $defaults = WorkingHours::fromSettings($this->settings->all());
         $custom = $this->repo->siteHours();
@@ -74,7 +86,6 @@ final class AfterHoursService
             : $defaults;
         $machine = $this->machine ?? new DeviceStateMachine();
         $result = ['raised' => 0, 'switched_off' => 0, 'resolved' => 0];
-        $scheduled = $this->scheduledOn === null ? [] : array_fill_keys(($this->scheduledOn)($simTime), true);
 
         $kept = array_fill_keys($this->repo->keptOn($simTime), true);
         $pendingDevices = [];
@@ -162,15 +173,11 @@ final class AfterHoursService
         return $changed;
     }
 
-    /** @return list<array<string, mixed>> the unanswered alerts, newest first */
+    /** @return list<array<string, mixed>> the unanswered alerts of the viewer's own Spaces, newest first */
     public function pending(User $viewer): array
     {
         AlertService::assertMayAccess($viewer);
-        $mine = array_filter($this->repo->pendingForDisplay(), static fn (array $a): bool => self::mayAnswer($viewer, $a));
-        return array_values(array_map(static function (array $a): array {
-            unset($a['created_by'], $a['is_default']);
-            return $a;
-        }, $mine));
+        return $this->repo->pendingForDisplay($viewer->id);
     }
 
     /**
@@ -208,19 +215,10 @@ final class AfterHoursService
         if ($alert['action_status'] !== 'PENDING') {
             throw new ConflictException('This alert was already answered or is no longer needed.');
         }
-        $deviceId = $alert['device_id'];
 
         if ($action === 'TURN_OFF') {
-            $toggle = $this->toggle ?? throw new \LogicException('AfterHoursService needs a DeviceToggleService to switch devices');
-            // Claim the alert first, so two people answering at once never both act; then switch.
-            if (!$this->repo->close($alertId, 'TURNED_OFF', $user->id)) {
+            if (!$this->turnOff($alertId, $alert['device_id'], $user, true)) {
                 throw new ConflictException('This alert was answered a moment ago.');
-            }
-            try {
-                $toggle->toggle($user, $deviceId, 'OFF'); // a manual change: the log names $user
-            } catch (\Throwable $e) {
-                $this->repo->reopen($alertId, 'TURNED_OFF'); // the switch was refused: the alert waits again
-                throw $e;
             }
             return ['id' => $alertId, 'action_status' => 'TURNED_OFF', 'keep_until' => null];
         }
@@ -228,22 +226,96 @@ final class AfterHoursService
             throw new ValidationException('action must be TURN_OFF or KEEP_ON.');
         }
 
-        $now = $this->now();
-        $access = $this->repo->deviceAccess($deviceId) ?? throw new NotFoundException('There is no device with this id.');
-        if ($until === self::KEEP_TOMORROW) {
-            $keepUntil = $this->hoursFor($access['site_id'])->nextStart($now);
-        } elseif (is_string($until) && WorkingHours::isTime($until)) {
-            $keepUntil = substr($now, 0, 10) . " $until:00";
-            if ($keepUntil <= $now) {
-                $keepUntil = date('Y-m-d H:i:s', (int) strtotime("$keepUntil +1 day"));
-            }
-        } else {
-            throw new ValidationException('until must be a time such as 21:00, or TOMORROW.');
-        }
+        $keepUntil = $this->keepUntil($until, $place['site_id']);
         if (!$this->repo->close($alertId, 'KEPT_ON', $user->id, $keepUntil)) {
             throw new ConflictException('This alert was answered a moment ago.');
         }
         return ['id' => $alertId, 'action_status' => 'KEPT_ON', 'keep_until' => $keepUntil];
+    }
+
+    /**
+     * Answers every waiting question of one floor or one room together. Turning off is one device at a time, each like a
+     * single answer (logged with the person's name, with the manual override), so one refusal stops nothing else and
+     * the answer names what stays on; a question already answered in another window is passed over. A safety-critical
+     * device is never switched off here. Keeping on is one statement.
+     *
+     * @param array{floor_id?: int, zone_id?: int} $where exactly one of the two
+     * @param mixed $action TURN_OFF or KEEP_ON
+     * @param mixed $until for KEEP_ON: HH:MM or TOMORROW, as for one answer
+     * @param int|null $upTo the newest question the person saw: one asked after it still waits
+     * @return array{turned_off: int, kept_on: int, keep_until: ?string, left_on: list<array{device: string, room: string, reason: string}>}
+     */
+    public function answerTogether(array $where, mixed $action, mixed $until, ?int $upTo, User $user): array
+    {
+        AlertService::assertMayAccess($user);
+        if (DemoAccountService::isDemo($user)) {
+            throw new ForbiddenException('The demo account cannot answer alerts');
+        }
+        $floorId = $where['floor_id'] ?? null;
+        $zoneId = $where['zone_id'] ?? null;
+        if (($floorId === null) === ($zoneId === null)) {
+            throw new ValidationException('Send a floor_id or a zone_id.');
+        }
+        if ($action !== 'TURN_OFF' && $action !== 'KEEP_ON') {
+            throw new ValidationException('action must be TURN_OFF or KEEP_ON.');
+        }
+        $siteId = $this->repo->ownedSite($user->id, $floorId, $zoneId)
+            ?? throw new NotFoundException($floorId !== null ? 'There is no floor with this id.' : 'There is no room with this id.');
+        $out = ['turned_off' => 0, 'kept_on' => 0, 'keep_until' => null, 'left_on' => []];
+
+        if ($action === 'KEEP_ON') {
+            $out['keep_until'] = $this->keepUntil($until, $siteId);
+            $out['kept_on'] = $this->repo->keepOnTogether($user->id, $floorId, $zoneId, $upTo, $out['keep_until']);
+            return $out;
+        }
+        foreach ($this->repo->pendingIn($user->id, $floorId, $zoneId, $upTo) as $p) {
+            $left = static fn (string $reason): array => ['device' => $p['device'], 'room' => $p['room'], 'reason' => $reason];
+            if ($p['safety_critical']) {
+                $out['left_on'][] = $left(DeviceToggleService::OWN_SWITCH);
+                continue;
+            }
+            try {
+                if ($this->turnOff($p['alert_id'], $p['device_id'], $user, false)) {
+                    $out['turned_off']++;
+                }
+            } catch (ConflictException | ForbiddenException | NotFoundException $e) {
+                $out['left_on'][] = $left($e->getMessage());
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Claims the alert first, so two people answering at once never both act; then switches the device off.
+     * False when it was already answered, in another window for example.
+     */
+    private function turnOff(int $alertId, int $deviceId, User $user, bool $mayStopSafetyCritical): bool
+    {
+        $toggle = $this->toggle ?? throw new \LogicException('AfterHoursService needs a DeviceToggleService to switch devices');
+        if (!$this->repo->close($alertId, 'TURNED_OFF', $user->id)) {
+            return false;
+        }
+        try {
+            $toggle->toggle($user, $deviceId, 'OFF', $mayStopSafetyCritical); // a manual change: the log names $user
+        } catch (\Throwable $e) {
+            $this->repo->reopen($alertId, 'TURNED_OFF'); // the switch was refused: the alert waits again
+            throw $e;
+        }
+        return true;
+    }
+
+    /** The simulated time a Keep on answer ends: the next time it is $until, or when work next begins at the site. */
+    private function keepUntil(mixed $until, ?int $siteId): string
+    {
+        $now = $this->now();
+        if ($until === self::KEEP_TOMORROW) {
+            return $this->hoursFor($siteId)->nextStart($now);
+        }
+        if (!is_string($until) || !WorkingHours::isTime($until)) {
+            throw new ValidationException('until must be a time such as 21:00, or TOMORROW.');
+        }
+        $keepUntil = substr($now, 0, 10) . " $until:00";
+        return $keepUntil > $now ? $keepUntil : date('Y-m-d H:i:s', (int) strtotime("$keepUntil +1 day"));
     }
 
     /**
@@ -255,7 +327,7 @@ final class AfterHoursService
     {
         $site = $this->siteRepo()->findSite($siteId);
         if ($site === null || !$this->siteRepo()->scopeFor($viewer)->includes($siteId)) {
-            throw new NotFoundException('There is no site with this id.'); // CR-002: another User's Space is not there
+            throw new NotFoundException('There is no place with this id.'); // CR-002: another User's Space is not there
         }
         $custom = $this->repo->siteHours()[$siteId] ?? null;
         $hours = $this->hoursFor($siteId);
@@ -280,7 +352,7 @@ final class AfterHoursService
      */
     public function saveSiteHours(int $siteId, array $input, User $actor): array
     {
-        $site = $this->siteRepo()->findSite($siteId) ?? throw new NotFoundException('There is no site with this id.');
+        $site = $this->siteRepo()->findSite($siteId) ?? throw new NotFoundException('There is no place with this id.');
         if (!SiteService::canManage($actor, $site['created_by'])) {
             throw new ForbiddenException('Only the owner of this Space can change its working hours.');
         }
@@ -297,7 +369,8 @@ final class AfterHoursService
             || array_diff($days, WorkingHours::DAYS) !== [] || count(array_filter($days, 'is_string')) !== count($days)) {
             throw new ValidationException('Choose at least one working day: MON, TUE, WED, THU, FRI, SAT or SUN.');
         }
-        $grace = $input['grace_minutes'] ?? WorkingHours::DEFAULT_GRACE_MINUTES;
+        // Left out means the usual wait; an empty box (null) is a mistake, not a choice.
+        $grace = array_key_exists('grace_minutes', $input) ? $input['grace_minutes'] : WorkingHours::DEFAULT_GRACE_MINUTES;
         if (!is_int($grace) || $grace < 0 || $grace > WorkingHours::MAX_GRACE_MINUTES) {
             throw new ValidationException('The wait must be a whole number of minutes from 0 to 1440 (0: never switch off).');
         }

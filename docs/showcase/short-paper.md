@@ -13,7 +13,7 @@ Mahadi's approval. Items marked [TO ADD] wait for work that has not happened yet
 Mahadi Hasan Tanmay, Rohana, Masud Sarrowar, Nushrat Shormi
 *United International University, Dhaka, Bangladesh*
 
-***Abstract*—University classrooms often leave air conditioners, lights and projectors running in empty rooms, and in Bangladesh each wasted kilowatt-hour comes from a grid that runs mostly on fossil fuels. We present EcoSync, a carbon-aware building management web application for one campus floor. EcoSync tracks zones and devices, reads weather and grid carbon intensity, and runs ten priority-ordered rules: four that save energy when carbon is high, rooms are empty or sunlight is strong, four that restore comfort once the reason for a saving has passed, and two that manage rooftop solar and the grid peak. A device state machine guarantees that no rule can switch off or pause a safety-critical device. To measure the effect, EcoSync replays the same simulated day twice, without and with the rules, and splits the saving per rule. A what-if planner runs the same replay for any rule set before it is switched on. On a modelled UIU weekday with five zones and 13 devices, the rules cut energy from 204.33 kWh to 173.34 kWh, a saving of 30.99 kWh (15.2%), 20.34 kg CO2 and BDT 247.92. An exam-week day saves 11.0%, and a holiday saves nothing. Most of the weekday saving comes from moving electric-vehicle charging out of the high-carbon evening. The system is written in plain PHP with MariaDB, is hosted online, and is checked by 1,456 automated tests with full line coverage of the rule engine and state machine. The results come from simulated days, not metered use. A trial with five students gave a mean usability (SUS) score of 74.0; its task record has known gaps.**
+***Abstract*—University classrooms often leave air conditioners, lights and projectors running in empty rooms, and in Bangladesh each wasted kilowatt-hour comes from a grid that runs mostly on fossil fuels. We present EcoSync, a carbon-aware building management web application for one campus floor. EcoSync tracks zones and devices, reads weather and grid carbon intensity, and runs twelve priority-ordered rules: five that save energy when carbon is high, rooms are empty or sunlight is strong, five that restore comfort once the reason for a saving has passed, and two that manage rooftop solar and the grid peak. A device state machine guarantees that no rule can switch off or pause a safety-critical device. To measure the effect, EcoSync replays the same simulated day twice, without and with the rules, and splits the saving per rule. A what-if planner runs the same replay for any rule set before it is switched on. On a modelled UIU weekday with five zones and 13 devices, the rules cut energy from 204.33 kWh, with every device on all day, to 140.72 kWh, a saving of 63.61 kWh (31.1%), 39.60 kg CO2 and BDT 508.87. An exam-week day saves 16.9%, and a holiday saves nothing. About half of the weekday saving comes from switching off air conditioners in empty rooms and a third from moving electric-vehicle charging out of the high-carbon evening. The system is written in plain PHP with MariaDB, is hosted online, and is checked by 1,456 automated tests with full line coverage of the rule engine and state machine. The results come from simulated days, not metered use. A trial with five students gave a mean usability (SUS) score of 74.0; its task record has known gaps.**
 
 ***Index Terms*—building energy management, carbon-aware control, occupancy-based control, rule engine, safety-critical devices, simulation, smart campus.**
 
@@ -25,9 +25,9 @@ Commercial building management systems target whole buildings and budgets a sing
 
 EcoSync is a web application for one building floor. Its contributions are:
 
-1. a rule engine with ten priority-ordered rules that act on occupancy, grid carbon intensity, solar power and outdoor temperature: saving rules, comfort rules that undo only what a rule did, and two solar and grid rules;
+1. a rule engine with twelve priority-ordered rules that act on occupancy, grid carbon intensity, solar power and outdoor temperature: saving rules, comfort rules that undo only what a rule did, and two solar and grid rules;
 2. a device state machine through which every change passes, so that no rule can switch off or pause a safety-critical device;
-3. a savings measurement that replays the same day with and without the rules and assigns each device's saving to exactly one rule, so the rows add up to the total;
+3. a savings measurement that replays the same day with and without the rules and assigns each part of a device's saving to one rule, so the rows add up to the total;
 4. a what-if planner that runs the same replay for any rule set and scenario day before anyone switches the rules on.
 
 ## II. Related Work
@@ -52,9 +52,9 @@ EcoSync is plain PHP 8 with no framework and MariaDB, chosen so it runs on a lap
 
 ### C. Rules
 
-Rules run after every simulation tick in priority order, lowest number first, and the first rule that claims a device owns it for that run. Carbon levels are LOW below 400 g/kWh, MEDIUM from 400 and HIGH from 600. Table I lists the ten seeded rules.
+Rules run after every simulation tick in priority order, lowest number first, and the first rule that claims a device owns it for that run. Carbon levels are LOW below 400 g/kWh, MEDIUM from 400 and HIGH from 600. Table I lists the twelve seeded rules.
 
-**TABLE I. The ten rules, in priority order**
+**TABLE I. The twelve rules, in priority order**
 
 | # | Condition | Action |
 |---|---|---|
@@ -68,8 +68,10 @@ Rules run after every simulation tick in priority order, lowest number first, an
 | 7 | Carbon LOW or MEDIUM | Restore setpoints a rule raised |
 | 8 | Zone in use and ≥ 28 °C outside | ACs on |
 | 9 | Own surplus solar covers 80% of a charger | Restart chargers a rule paused |
+| 10 | Zone empty for 30 min | ACs off, except beside a running server rack |
+| 11 | Zone in use | ACs back on, if a rule switched them off |
 
-The # column is the priority. Rules 1 to 4 save energy; rules 5 to 8 give comfort back; the two other rows manage solar and the grid peak. Because the comfort rules have higher numbers, a saving rule wins when both want a device. Comfort rules undo only a change whose last source was a rule, never a person's change. With no carbon data, carbon does not count as normal, so nothing restarts on a guess. A manual switch wins over every rule for 60 simulated minutes. Rules are shown and edited as sentences, for example "When a zone is empty for at least 30 minutes, then switch the lights off", built from eight conditions and ten actions.
+The # column is the priority. Rows 1 to 4 and 10 save energy; rows 5 to 8 and 11 give comfort back; the two other rows manage solar and the grid peak. A saving rule wins when both want a device. Comfort rules undo only a change whose last source was a rule, never a person's change. With no carbon data, carbon does not count as normal, so nothing restarts on a guess. A manual switch wins over every rule for 60 simulated minutes. Rules are shown and edited as sentences, for example "When a zone is empty for at least 30 minutes, then switch the lights off", built from eight conditions and twelve actions.
 
 ### D. Safety
 
@@ -79,7 +81,7 @@ A person, a rule, a schedule, comfort control, an after-hours alert or the scena
 
 To measure savings, EcoSync replays the scenario day twice in a throwaway copy of the state: once with no rules (baseline) and once with the rules. Both start at 00:00 with every device on and step through the day in 15-minute steps, running the rules after each step. A reading counts until that device's next reading or midnight; off and paused devices draw nothing, and a throttled charger counts as half. Energy converts to money at 8 BDT/kWh; CO2 is counted at the grid carbon the scenario sets for each hour (0.55 kg/kWh where it sets none), so a kWh saved in the evening peak counts at 680 g. The hourly values are illustrative. The CO2 factor is close to the 2019 harmonized combined-margin grid factor of 0.565 [17] and below the estimates in [9], [10]; the tariff lies between the 2024 educational rate and the June 2026 rate of 9.05 BDT/kWh [18]. Afterwards, the original state is restored.
 
-Each device's saving belongs to the one saving rule that changed it in the automated replay. A comfort rule's effect is netted into the saving rule it undid, and a device changed by two saving rules is reported as "combined effects", so the per-rule rows always add up to the total. The what-if planner runs the same two replays with any chosen rule set on any scenario day, stores nothing, and shows the kWh, kg CO2 and BDT a rule set would save, next to the rules that are on now.
+Each device's saving belongs to the saving rule that changed it in the automated replay. A comfort rule's effect is netted into the saving rule it undid, an AC changed by two saving rules is split by time, and what cannot be split is reported as "combined effects", so the per-rule rows always add up to the total. The what-if planner runs the same two replays with any chosen rule set on any scenario day, stores nothing, and shows the kWh, kg CO2 and BDT a rule set would save, next to the rules that are on now.
 
 ## IV. Evaluation
 
@@ -91,13 +93,13 @@ Table II shows one run with the seeded rules on each shipped day. The two solar 
 
 | Day | Without rules | Saved | CO2 avoided |
 |---|---|---|---|
-| UIU weekday | 204.33 kWh | 30.99 kWh (15.2%) | 20.34 kg |
-| Exam week | 228.79 kWh | 25.23 kWh (11.0%) | 16.89 kg |
+| UIU weekday | 204.33 kWh | 63.61 kWh (31.1%) | 39.60 kg |
+| Exam week | 228.79 kWh | 38.71 kWh (16.9%) | 24.74 kg |
 | Holiday | 35.07 kWh | 0.00 kWh | 0.00 kg |
 
-On the weekday the automated replay uses 173.34 kWh and saves BDT 247.92. The per-rule split explains the number. Pausing the EV charger from 17:00 to 20:00, until rule 6 restarts it, gives 20.40 kWh, two thirds of the total. This shifts charging out of the high-carbon evening rather than making it more efficient: the car leaves at 21:00 with less charge. Switching lights off in empty rooms gives 8.40 kWh, net of rule 5 switching them back on when people return. Raising the AC setpoint from 17:00 to 20:00 gives 2.19 kWh, an estimate based on 6% less AC power per °C above 24 °C. Rule 4 had no delayed load to start and saved nothing. On the holiday only the safety-critical server rack and network switch draw power, so the rules correctly have nothing to save; a test checks that a holiday saves less than an exam week.
+On the weekday the automated replay uses 140.72 kWh and saves BDT 508.87. In the baseline every device stays on all day and nobody switches anything off by hand, so a floor with careful users would save less. The per-rule split explains the number. Switching off the ACs of empty rooms after 30 minutes gives 33.82 kWh, 53% of the total; the lab's AC stays on because it cools the server rack. Pausing the EV charger from 17:00 to 20:00, until rule 6 restarts it, gives 20.40 kWh, 32%. This shifts charging out of the high-carbon evening rather than making it more efficient: the car leaves at 21:00 with less charge. Switching lights off in empty rooms gives 8.40 kWh (13%), net of rule 5 switching them back on when people return. Raising the AC setpoint from 17:00 to 20:00 gives 0.98 kWh (2%), an estimate based on 6% less AC power per °C above 24 °C. Rule 4 had no delayed load to start and saved nothing. On the holiday only the safety-critical server rack and network switch draw power, so the rules correctly have nothing to save; a test checks that a holiday saves less than an exam week.
 
-The figure fell during development as the model became more honest: an earlier version saved 46.92 kWh (23.0%) because lights counted as off even while rooms were in use and chargers and ACs never came back. The comfort rules fixed both. For context, the meta-analysis in [1] reports 24% average lighting savings from occupancy sensors in real buildings. Our lighting figure comes from a modelled day, so we do not claim the two are comparable.
+The figure moved during development. It first fell as the model became more honest: an earlier version saved 46.92 kWh (23.0%) because lights counted as off even while rooms were in use and chargers and ACs never came back. The comfort rules fixed both and left 30.99 kWh (15.2%). The two empty-room AC rules, added on 23 December 2026, account for the rest. For context, the meta-analysis in [1] reports 24% average lighting savings from occupancy sensors in real buildings. Our lighting figure comes from a modelled day, so we do not claim the two are comparable.
 
 ### B. Software checks
 
@@ -109,11 +111,11 @@ Five students who had not seen EcoSync tried it on 21 December 2026. The mean Sy
 
 ## V. Limitations
 
-The results describe modelled scenario days, not measured use. Occupancy and loads come from the UIU calendar and routine, and the scenario's carbon and solar values are illustrative. Real sensors and plugs are supported but not installed; MQTT was tested only with a local broker. Live grid carbon needs an Electricity Maps key that the team does not have, so without it the app uses a fixed, labelled estimate of 550 g/kWh; weather stays live. The setpoint saving is an estimate, and most of the weekday saving is load shifting with a cost to the EV user. The rule language has a fixed set of conditions and actions, so a new kind of rule needs code. The system covers one floor, uses one flat tariff, and does not read humidity or light level; room temperature, CO2 and PM2.5 have been tried only with scenario values. The app is hosted online on shared hosting, where its devices are simulated and its clock plays a recorded scenario day. The related-work figures are still being checked by the team.
+The results describe modelled scenario days, not measured use. Occupancy and loads come from the UIU calendar and routine, and the scenario's carbon and solar values are illustrative. Real sensors and plugs are supported but not installed; MQTT was tested only with a local broker. Live grid carbon needs an Electricity Maps key that the team does not have, so without it the app uses a fixed, labelled estimate of 550 g/kWh; weather stays live. The baseline assumes that nobody switches anything off by hand. The setpoint saving is an estimate, and a third of the weekday saving is load shifting with a cost to the EV user. The rule language has a fixed set of conditions and actions, so a new kind of rule needs code. The system covers one floor, uses one flat tariff, and does not read humidity or light level; room temperature, CO2 and PM2.5 have been tried only with scenario values. The app is hosted online on shared hosting, where its devices are simulated and its clock plays a recorded scenario day. The related-work figures are still being checked by the team.
 
 ## VI. Conclusion
 
-EcoSync shows that a small, framework-free web application can combine carbon-aware rules, a hard safety guarantee and an honest before-and-after savings measure for a campus floor. On a modelled UIU weekday the rules save 30.99 kWh (15.2%) and 20.34 kg CO2, mostly by moving EV charging out of the evening peak and switching lights off in empty rooms, while never touching safety-critical equipment. The per-rule split and the what-if planner let a facility manager see where a saving comes from before switching anything on. Next steps are fixes for the problems found in the trial, real sensors on one room and a checked carbon data source. The app is at https://ecosync.mahadihasantanmay.com.
+EcoSync shows that a small, framework-free web application can combine carbon-aware rules, a hard safety guarantee and an honest before-and-after savings measure for a campus floor. On a modelled UIU weekday the rules save 63.61 kWh (31.1%) and 39.60 kg CO2 against a day with everything on, mostly by switching off air conditioners in empty rooms and moving EV charging out of the evening peak, while never touching safety-critical equipment. The per-rule split and the what-if planner let a facility manager see where a saving comes from before switching anything on. Next steps are fixes for the problems found in the trial, real sensors on one room and a checked carbon data source. The app is at https://ecosync.mahadihasantanmay.com.
 
 ## References
 

@@ -12,8 +12,8 @@ use App\Models\User;
 use App\Repositories\RuleRepository;
 
 /**
- * FR-11: rules management. CR-002: the rules act on the UIU Space only (RuleEngineRepository), so only the building
- * operator, the owner of the UIU Space, reads (api/rules.php) and changes them.
+ * FR-11: rules management. CR-002: the rules are the UIU Space's, so only the building operator, its owner, changes
+ * them. They also run in the places whose owner switched them on (sites.auto_rules).
  */
 final class RuleService
 {
@@ -21,7 +21,8 @@ final class RuleService
     public const CONDITION_KEYS = ['CARBON_HIGH', 'ZONE_EMPTY', 'SOLAR_HIGH', 'ZONE_OCCUPIED', 'CARBON_NOT_HIGH', 'ZONE_OCCUPIED_AND_HOT',
         'SOLAR_SURPLUS', 'PEAK_OVER_LIMIT']; // CR-003
     public const ACTION_KEYS = ['PAUSE_EV_CHARGERS', 'RAISE_AC_SETPOINT_2C', 'LIGHTS_OFF', 'START_DEFERRED_LOADS', 'LIGHTS_ON_OCCUPIED',
-        'RESUME_EV_CHARGERS', 'RESTORE_AC_SETPOINT', 'AC_ON_OCCUPIED', 'RUN_ON_SURPLUS_SOLAR', 'PAUSE_EV_AT_PEAK'];
+        'RESUME_EV_CHARGERS', 'RESTORE_AC_SETPOINT', 'AC_ON_OCCUPIED', 'RUN_ON_SURPLUS_SOLAR', 'PAUSE_EV_AT_PEAK',
+        'AC_OFF_EMPTY', 'AC_ON_RETURN'];
 
     private RuleRepository $rules;
 

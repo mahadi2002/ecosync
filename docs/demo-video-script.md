@@ -87,7 +87,7 @@ any building, office, home or society. Our first pilot is one UIU campus floor."
 
 **Shots:**
 1. Private window: Full name `Demo Visitor`, email `visitor@ecosync.local`, password `Visitor@2026`,
-   **Create account**. The page says "Account created. You can sign in after a Super Admin approves it."
+   **Create account**. The page says "Account created. You can sign in after the EcoSync team approves it."
 2. Super Admin's browser: F5, **Approve** on Demo Visitor. "Demo Visitor was approved."
 3. Private window: **Sign in** on the same card, with the same email and password. The **Set up a place** page opens.
 4. **Home**, then **One room**, **Next**. Name `My bedroom`, **Next**.
@@ -127,19 +127,19 @@ turns the bulb on at dusk and off at eleven, every day. Dusk is worked out for D
    Room 302 card turns **Occupied**.
 5. **Pause**.
 
-**Say:** "The pilot replays a UIU weekday from a scenario file. When people arrive, a rule turns the lights back on.
+**Say:** "The pilot replays a UIU weekday from a scenario file. When people arrive, rules turn the lights and the AC back on.
 No rule, schedule or timer can switch off a safety-critical device like the server rack. Only its owner can, by hand. Students check in by scanning the room's QR code, with no login, and the room shows as in use."
 
 ### 6. Rules as sentences (2:30 to 2:50), Mahadi
 
 **Setup:** the UIU account on **Rules**.
 
-**Shots:** scroll the ten rules. Point the cursor at "When a zone is empty for at least 30 minutes, then switch
+**Shots:** scroll the twelve rules. Point the cursor at "When a zone is empty for at least 30 minutes, then switch
 the lights off." Optional: **Add rule**, change the condition after **When** to show the sentence change, then
 **Cancel**.
 
-**Say:** "Each rule reads as one sentence. Ten rules come with EcoSync: four that save energy when the grid is
-dirty, rooms are empty or the sun is strong, four that give comfort back, and two that manage solar and the grid. Only the building's operator can change them."
+**Say:** "Each rule reads as one sentence. Twelve rules come with EcoSync: five that save energy when the grid is
+dirty, rooms are empty or the sun is strong, five that give comfort back, and two that manage solar and the grid. Only the building's operator can change them."
 
 ### 7. After-hours alert: Keep on or Turn off (2:50 to 3:20), Rohana
 
@@ -163,11 +163,11 @@ own working hours."
 **Setup:** the clock paused (the report refuses while it runs). The UIU account on **Reports**.
 
 **Shots:**
-1. **Run savings comparison**. "Saved 30.95 kWh in this run." The three cards: energy, CO2 and cost saved.
-2. Scroll to **Saved by rule (latest run)**: "Pause EV chargers at high carbon" saves the most.
+1. **Run savings comparison**. "Saved 63.61 kWh in this run." The three cards: energy, CO2 and cost saved.
+2. Scroll to **Saved by rule (latest run)**: "AC off in empty zones" saves the most.
 
-**Say:** "To measure the saving, EcoSync replays the same day twice, rules off and rules on. On the UIU weekday the
-rules save about 31 kilowatt-hours. CO2 is counted at each hour's grid carbon, and money at 8 taka a unit. Each
+**Say:** "To measure the saving, EcoSync replays the same day twice: once with everything on
+all day, once with the rules. On the UIU weekday the rules save about 64 kilowatt-hours. CO2 is counted at each hour's grid carbon, and money at 8 taka a unit. Each
 saving goes to the rule that made it, so we know which rule pays off."
 
 ### 9. Monthly and yearly summary (3:55 to 4:20), Masud

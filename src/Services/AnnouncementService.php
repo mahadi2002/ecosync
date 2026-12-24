@@ -8,6 +8,7 @@ use App\Exceptions\ForbiddenException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationException;
 use App\Models\User;
+use App\Repositories\AccountEventRepository;
 use App\Repositories\AnnouncementRepository;
 
 /**
@@ -21,7 +22,7 @@ final class AnnouncementService
     /** At once, so the bell stays short. */
     public const ACTIVE_MAX = 5;
 
-    public function __construct(private readonly AnnouncementRepository $announcements)
+    public function __construct(private readonly AnnouncementRepository $announcements, private readonly ?AccountEventRepository $events = null)
     {
     }
 
@@ -53,7 +54,9 @@ final class AnnouncementService
         if (count($this->announcements->active(self::ACTIVE_MAX)) >= self::ACTIVE_MAX) {
             throw new ConflictException('There are ' . self::ACTIVE_MAX . ' announcements already. Remove one first');
         }
-        return $this->announcements->create($message, $manager->id, $days);
+        $id = $this->announcements->create($message, $manager->id, $days);
+        $this->events?->record($manager->id, null, 'ANNOUNCE');
+        return $id;
     }
 
     public function delete(int $id, User $manager): void
@@ -65,6 +68,7 @@ final class AnnouncementService
                     throw new ForbiddenException('Only the Super Admin can remove an announcement somebody else wrote');
                 }
                 $this->announcements->delete($id);
+                $this->events?->record($manager->id, $a['created_by'], 'ANNOUNCE_REMOVE');
                 return;
             }
         }

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Services\SpaceScope;
 use PDO;
 
 /**
@@ -132,6 +133,56 @@ final class EnergyFlowRepository
         );
         $stmt->execute([$siteId, $from, $to]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Each place's days added up from its minutes, for EnergyFlow::fromSums (grid_in: see EnergyFlow::gridChargeW).
+     *
+     * @return list<array{site_id: int, day: string, peak_import_w: float,
+     *     sums: array{solar: float, load: float, used: float, in: float, grid_in: float, out: float, export: float, import: float, import_peak: float}}>
+     */
+    public function daySums(string $from, string $to, SpaceScope $scope): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT m.site_id, DATE(m.minute_at) AS day, SUM(m.solar_w) AS solar, SUM(m.load_w) AS `load`, SUM(m.solar_used_w) AS used,
+                    SUM(m.charge_w) AS charged, SUM(m.discharge_w) AS discharged, SUM(m.export_w) AS sold, SUM(m.import_w) AS bought,
+                    SUM(IF(m.charge_w - GREATEST(0, m.solar_w - m.solar_used_w - m.export_w - m.curtailed_w) > 0.5,
+                           m.charge_w - GREATEST(0, m.solar_w - m.solar_used_w - m.export_w - m.curtailed_w), 0)) AS grid_in,
+                    SUM(IF(m.peak = 1, m.import_w, 0)) AS import_peak, MAX(IF(m.peak = 1, m.import_w, 0)) AS peak_import_w
+             FROM site_energy_minutes m
+             WHERE m.minute_at BETWEEN ? AND ? AND ' . $scope->sql('m.site_id') . '
+             GROUP BY m.site_id, DATE(m.minute_at) ORDER BY m.site_id, day'
+        );
+        $stmt->execute([$from, $to]);
+        return array_map(static fn (array $r): array => [
+            'site_id' => (int) $r['site_id'],
+            'day' => (string) $r['day'],
+            'peak_import_w' => (float) $r['peak_import_w'],
+            'sums' => [
+                'solar' => (float) $r['solar'], 'load' => (float) $r['load'], 'used' => (float) $r['used'], 'in' => (float) $r['charged'],
+                'grid_in' => (float) $r['grid_in'], 'out' => (float) $r['discharged'], 'export' => (float) $r['sold'],
+                'import' => (float) $r['bought'], 'import_peak' => (float) $r['import_peak'],
+            ],
+        ], $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /**
+     * The places' own inverter readings between two times, oldest first.
+     *
+     * @return array<int, list<array{at: string, watts: float}>> site id => readings
+     */
+    public function solarReadings(string $from, string $to): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT site_id, recorded_at, watts FROM site_solar_readings
+             WHERE site_id IN (SELECT id FROM sites) AND recorded_at BETWEEN ? AND ? ORDER BY site_id, recorded_at, id'
+        );
+        $stmt->execute([$from, $to]);
+        $out = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $out[(int) $r['site_id']][] = ['at' => (string) $r['recorded_at'], 'watts' => (float) $r['watts']];
+        }
+        return $out;
     }
 
     /**

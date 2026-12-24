@@ -122,6 +122,6 @@ final class SolarGridTest extends DatabaseTestCase
         $rules = SimulationEngineFactory::rules($this->pdo());
         $energy = (new \ReflectionClass($rules))->getProperty('energy')->getValue($rules);
 
-        self::assertNull($energy, 'the replay rule engine has no energy view, so the 30.99 kWh weekday comparison is unchanged');
+        self::assertNull($energy, 'the replay rule engine has no energy view, so the weekday comparison is unchanged');
     }
 }

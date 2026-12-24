@@ -12,7 +12,7 @@ function showMessage(text, isError) {
 
 function showRoom(zone) {
   $('room-name').textContent = zone.name;
-  $('room-floor').textContent = `Floor ${zone.floor}`;
+  $('room-floor').textContent = zone.floor_name ?? `Floor ${zone.floor}`;
   $('room-state').textContent = zone.occupied ? 'In use' : 'Empty';
   $('room-state').className = `badge ${zone.occupied ? 'active' : ''}`;
   $('room-bulb').classList.toggle('lit', Boolean(zone.occupied)); // the light fades on or off with the state

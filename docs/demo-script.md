@@ -35,10 +35,10 @@ Every number below was checked on a fresh `schema.sql` + `seed.sql` database wit
 Local demo logins: `uiu@ecosync.local` and `superadmin@ecosync.local`, both `EcoSync@2026` (never on a live site).
 New visitor for the demo: `visitor@ecosync.local` / `Visitor@2026`.
 
-What the dashboard shows at the start (08:15, paused): badge "APIs: last known values" without internet,
-banner "Grid carbon is moderate (550 g CO2/kWh)" (the sample value), Active load **5 of 13 devices on** (the EV charger counts).
-The rule "Lights off in empty zones" already switched the lights of Room 301, Lab 4 and the Faculty Office
-off at 04:00 while the clock was parked; the Live activity list shows those three rule decisions.
+What the dashboard shows at the start (08:15, paused): badge "Weather and carbon: last known values" without internet,
+banner "Grid carbon is moderate (550 g CO2/kWh)" (the sample value), Active load **4 of 13 devices on** (the EV charger counts).
+The rules already switched the lights of Room 301, Lab 4 and the Faculty Office and the AC of Room 301 off at 00:30,
+after 30 empty minutes, while the clock was parked; the Live activity list shows those four rule decisions.
 
 ---
 
@@ -53,9 +53,9 @@ Show: Window 1, tab 1 (dashboard). Point at the banner, the zone cards and the L
 
 1. Window 2 (private), sign-up page. Full name `Demo Visitor`, email `visitor@ecosync.local`,
    password `Visitor@2026`, click **Create account**.
-   Audience sees: "Account created. You can sign in after a Super Admin approves it."
+   Audience sees: "Account created. You can sign in after the EcoSync team approves it."
 2. Choose **Sign in** on the same card, enter the same email and password, click **Sign in**.
-   Audience sees: "Account not active". Say: "New accounts wait for the Super Admin."
+   Audience sees: "Your account is waiting for approval." Say: "New accounts wait for the Super Admin."
 3. Window 3 (Account panel). Press F5 so the new row shows. Click **Approve** on Demo Visitor.
    Audience sees "Demo Visitor was approved." Say: "The Super Admin manages accounts and sees nobody's rooms."
 4. Window 2: click **Sign in** again. A new account opens the set-up wizard first: click
@@ -76,7 +76,7 @@ Window 1, tab 2 (Rooms and devices).
    Click **Save device**. Audience sees "AC-303 was saved."
 3. Click **Delete** on Lab 4 and OK on the confirm box. Nothing is deleted: the page says
    "Cannot delete room because it still has 4 device(s)." Say: "A room with devices cannot be deleted."
-4. Point at the **Check-in page** link on each room row: "This link is printed as the room's QR code."
+4. Press **QR code** on a room row, then **Close**: "This code is printed for the room's door. New QR code makes the old one useless."
 
 Fallback: "A room named Room 303 already exists": the cleanup was skipped. Use `Room 304` / `AC-304`.
 
@@ -86,7 +86,7 @@ Window 1, tab 1 (Dashboard). Press F5 once so Room 303 shows.
 
 1. **Manual switch** (15 s). In Room 302, turn **AC-302** on.
    Audience sees "AC-302 switched ON. Rules leave it alone until 09:15." Active load becomes
-   **13.35 kW, 6 of 14 devices on** (14 because AC-303 was just added; the idle EV charger counts at its rated 7 kW).
+   **11.85 kW, 5 of 14 devices on** (14 because AC-303 was just added; the idle EV charger counts at its rated 7 kW).
 2. **Safety** (15 s). Point at **Server Rack** (Lab 4) and its **Safety-critical** label. Do not click its switch: the
    owner may switch it off by hand, so it would really go off.
    Say: "No rule, schedule or after-hours timer can switch this off; if a rule tries, the Alerts page gets a critical
@@ -94,8 +94,8 @@ Window 1, tab 1 (Dashboard). Press F5 once so Room 303 shows.
 3. **Simulation** (40 s). The panel shows `08:15:00 Paused`.
    - Click **Step 15 min**. Clock shows 08:30. Room 301 and Lab 4 change to **Occupied**,
      and the panel says "Last scenario event: 08:30 Lab 4 drew 550 W". Say: "This is the UIU weekday scenario file."
-     Live activity shows rule 5, "Lights on when a zone fills", switching Lights-301 and Lights-Lab4 back on at 08:30.
-     Say: "Rule 3 switched them off at 04:00; people are back, so they come back on. A light someone switched off by hand stays off."
+     Live activity shows rule 5, "Lights on when a zone fills", switching Lights-301 and Lights-Lab4 back on at 08:30, and "AC back on when a zone fills" doing the same for AC-301.
+     Say: "The rules switched them off at half past midnight; people are back, so they come back on. A light someone switched off by hand stays off."
    - Click **60x**, then **Play**. One real second is one simulated minute.
      About 30 seconds later, at 09:00, the Faculty Office turns Occupied.
 4. **QR check-in** (20 s), while the clock is still running. Nushrat holds up the phone showing
@@ -106,8 +106,8 @@ Window 1, tab 1 (Dashboard). Press F5 once so Room 303 shows.
    (the Faculty Office lights came back on at 09:00).
 
 Fallbacks:
-- Phone cannot reach the laptop ("Cannot reach the server"): open the Check-in page from the Rooms tab
-  on the laptop instead (Room 302 row, **Check-in page** opens a new tab) and tap the same button.
+- Phone cannot reach the laptop ("Cannot reach the server"): open the check-in page from the Rooms tab
+  on the laptop instead (Room 302 row, **QR code**, **Open the check-in page** opens a new tab) and tap the same button.
 - The room badge did not change after a check-in while **paused**: press F5.
 - The panel shows a red message or the clock is wrong: click **Reset** (OK on the confirm),
   then park at 08:15 again with the console line in the checklist.
@@ -117,24 +117,23 @@ Fallbacks:
 ## 3:05 to 4:10 Mahadi, Rohana, Masud: rules, alerts, savings
 
 1. **Rules** (Mahadi, 15 s). Window 1, tab 4. Each rule reads as one sentence, for example
-   "When a room is empty for at least 30 minutes, then switch the lights off." Ten rules, for example: pause EV chargers and raise
-   the AC setpoint at high carbon, lights off in empty zones, start delayed loads at high solar, keep peak grid use under the limit.
+   "When a room is empty for at least 30 minutes, then switch the lights off." Twelve rules, for example: pause EV chargers and raise
+   the AC setpoint at high carbon, lights and ACs off in empty zones, start delayed loads at high solar, keep peak grid use under the limit.
    Optional (10 s): click **Add rule** and change "When" to show the preview sentence update, then **Cancel**.
-   Point back at the dashboard's Live activity: "Lights off in empty zones" switched three lights off at 04:00.
-2. **Alerts** (Rohana, 20 s). Window 1, tab 5, press F5. About **15 unread**: for example "AC-302 is ON but Room 302 is
-   empty", "AC-302 is ON outside working hours (08:30)", and without internet two warnings
-   "The CARBON / WEATHER API is not responding; showing the last good data". Click **Mark all read**.
+   Point back at the dashboard's Live activity: "Lights off in empty zones" switched three lights off at 00:30, and "AC off in empty zones" the AC of Room 301.
+2. **Alerts** (Rohana, 20 s). Window 1, tab 5, press F5. About **4 groups (6 alerts)**: for example "AC-302 is ON outside
+   working hours (08:30)" and "AC-Lab4 has been on overnight in an empty room" (it cools the server rack). Click **Mark all read**.
 3. **Savings** (Masud, 30 s). Window 1, tab 6. Click **Run savings comparison**.
-   Audience sees "Saved 30.95 kWh in this run." and **30.95 kWh, about 20.32 kg CO2, BDT 247.60**
-   (the recorded day without the demo's check-in gives 30.99 kWh).
-   Say: "We replay the same day twice, rules off and rules on. CO2 is counted at the grid carbon of each hour, so the evening pause counts at 680 grams; money is 8 taka per kWh."
-   Scroll to **Saving per rule**: "Pause EV chargers at high carbon" **20.40 kWh**, "Lights off in empty zones"
-   **8.36 kWh** and "Raise AC setpoint at high carbon" **2.19 kWh**. The comfort rules (5 to 7) show 0: what they give
+   Audience sees "Saved 63.32 kWh in this run." and **63.32 kWh, about 39.44 kg CO2, BDT 506.57**
+   (the simulated day without the demo's check-in gives 63.61 kWh).
+   Say: "We replay the same day twice: once with everything on all day, nobody switching anything off, and once with the rules. CO2 is counted at the grid carbon of each hour, so the evening pause counts at 680 grams; money is 8 taka per kWh."
+   Scroll to **Saving per rule**: "AC off in empty zones" **33.58 kWh**, "Pause EV chargers at high carbon"
+   **20.40 kWh**, "Lights off in empty zones" **8.36 kWh** and "Raise AC setpoint at high carbon" **0.98 kWh**. The comfort rules show 0: what they give
    back is already netted into the saving rule they undo. Say: "The charger restarts at 20:00 when the grid is cleaner."
    Say: "Each device's saving goes to the rule that changed it, so we know which rule pays off."
-   Back on the dashboard (F5), the Carbon saved card shows **20.32 kg CO2**.
+   Back on the dashboard (F5), the Carbon saved card shows **39.44 kg CO2**.
 4. **What-if planner** (Masud, 30 s, SCRUM-84). Window 1, **Planner** in the menu. Untick "Pause EV chargers at high
-   carbon" and click **Compare** (about 2 seconds). Audience sees about **10.6 kWh** saved and
+   carbon" and click **Compare** (about 2 seconds). Audience sees about **42.9 kWh** saved and
    "Compared with the rules that are on now: **−20.40 kWh**". Say: "Before turning a rule on or off, the facility
    manager sees what it is worth on that kind of day. Nothing changes until the building operator clicks Turn these rules on."
    Do not click it in the demo.
@@ -144,12 +143,12 @@ Fallback: "409" or "while the simulation plays": the clock is running. Click **P
 ## 4:10 to 4:40 Masud: weekly report and the lobby screen
 
 1. **Weekly report** (10 s). Window 1, tab 7, press F5. A one-page report for the simulated week with the energy,
-   CO2 and cost, and the line "Latest savings comparison ... saved 30.95 kWh, 20.32 kg CO2 and BDT 247.60".
+   CO2 and cost, and the line "Latest savings comparison ... saved 63.32 kWh, 39.44 kg CO2 and BDT 506.57".
    Point at **Print or save as PDF**: "The facility manager prints this every Monday."
 2. **Eco Board** (20 s). Back on tab 1 (dashboard), click **Step 15 min** twice: the clock shows **09:31**.
    Window 1, tab 8 (Eco Board), press F5. **Greenest rooms today**: **1. Room 301**, **2. Lab 4**.
    Say: "The lobby screen ranks rooms by energy per hour in use, so rooms compete to be green.
-   A room needs an hour of use today to be ranked." The cards at the bottom show the 31.0 kWh saved.
+   A room needs an hour of use today to be ranked." The cards at the bottom show the 63.3 kWh saved.
 
 Fallback: "Not enough data yet today" on the Eco Board: the clock is before 09:30. Step once more and press F5.
 
@@ -192,7 +191,7 @@ savings change.
 550 g CO2/kWh). The app needs no internet for anything in this script:
 
 - On a fresh database with no internet, the first dashboard load stores the sample values and marks them not live
-  (badge "APIs: last known values"). Every number above was checked that way.
+  (badge "Weather and carbon: last known values"). Every number above was checked that way.
 - With internet, the dashboard keeps the last good value when an API stops answering and shows its time.
   Nothing has to be switched: losing the internet mid-demo only changes the badge and adds the
   "API is not responding" warnings to Alerts.

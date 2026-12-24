@@ -24,7 +24,7 @@
     $('battery-kwh').value = site.battery_kwh === null ? '' : String(site.battery_kwh);
     for (const id of ['solar-kw', 'battery-kwh', 'solar-save']) $(id).disabled = !site.can_manage;
     $('solar-reading').textContent = (site.last_reading_at ? `Latest inverter reading: ${site.last_reading_at}.` : 'No inverter readings yet.')
-      + (site.can_manage ? '' : ' Only the person who added this place and the Super Admin can change it.');
+      + (site.can_manage ? '' : ' Only the owner of this place can change it.');
   }
 
   async function load(keep) {

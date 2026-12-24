@@ -61,4 +61,16 @@ final class DemoAccountServiceTest extends DatabaseTestCase
             $pdo->exec("UPDATE users SET email = 'superadmin@ecosync.local' WHERE role = 'SUPER_ADMIN'");
         }
     }
+
+    public function testTheDemoAccountCannotBeMadeAnAdmin(): void
+    {
+        $pdo = $this->pdo();
+        $pdo->exec("DELETE FROM users WHERE email = 'demo@test.local'");
+        $id = $this->service()->setUp();
+        $users = new UserRepository($pdo);
+        $boss = $users->findById((int) $pdo->query("SELECT id FROM users WHERE role = 'SUPER_ADMIN' LIMIT 1")->fetchColumn());
+        self::assertNotNull($boss);
+        $this->expectException(\App\Exceptions\ConflictException::class);
+        (new \App\Services\AuthService($users))->changeStatus($id, 'make_admin', $boss);
+    }
 }

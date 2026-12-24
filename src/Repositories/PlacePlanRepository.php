@@ -20,12 +20,12 @@ final class PlacePlanRepository
     /**
      * The user's places in use, or one of them.
      *
-     * @return list<array{id: int, name: string, type: string, type_label: ?string, is_default: bool, parked_id: ?int}>
+     * @return list<array{id: int, name: string, type: string, type_label: ?string, is_default: bool, auto_rules: bool, parked_id: ?int}>
      */
     public function places(int $userId): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT s.id, s.name, s.type, s.type_label, s.id = ' . SiteRepository::DEFAULT_SITE_SQL . ' AS is_default, p.id AS parked_id
+            'SELECT s.id, s.name, s.type, s.type_label, s.id = ' . SiteRepository::DEFAULT_SITE_SQL . ' AS is_default, s.auto_rules, p.id AS parked_id
              FROM sites s LEFT JOIN sites p ON p.parked_for = s.id
              WHERE s.created_by = ? AND s.parked_for IS NULL ORDER BY s.id'
         );
@@ -36,6 +36,7 @@ final class PlacePlanRepository
             'type' => (string) $r['type'],
             'type_label' => $r['type_label'] === null ? null : (string) $r['type_label'],
             'is_default' => (int) $r['is_default'] === 1,
+            'auto_rules' => (int) $r['auto_rules'] === 1,
             'parked_id' => $r['parked_id'] === null ? null : (int) $r['parked_id'],
         ], $stmt->fetchAll());
     }
@@ -115,6 +116,14 @@ final class PlacePlanRepository
         return (int) $stmt->fetchColumn();
     }
 
+    /** Every device of the account, rooms set aside included. */
+    public function countDevices(int $userId): int
+    {
+        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM devices d JOIN zones z ON z.id = d.zone_id JOIN sites s ON s.id = z.site_id WHERE s.created_by = ?');
+        $stmt->execute([$userId]);
+        return (int) $stmt->fetchColumn();
+    }
+
     /** Real devices (MQTT) in a site's rooms: the ones EcoSync could not simply stop watching. */
     public function realDevices(int $siteId): int
     {
@@ -179,6 +188,11 @@ final class PlacePlanRepository
         $this->pdo->prepare('UPDATE zones SET unit_id = ?, site_id = ? WHERE id = ?')->execute([$unit, $toSite, $zoneId]);
         $this->pdo->prepare('DELETE FROM units WHERE id = ? AND NOT EXISTS (SELECT 1 FROM zones z WHERE z.unit_id = units.id)')->execute([$from['unit_id']]);
         $this->pdo->prepare('DELETE FROM floors WHERE id = ? AND NOT EXISTS (SELECT 1 FROM units u WHERE u.floor_id = floors.id)')->execute([$from['floor_id']]);
+    }
+
+    public function setAutoRules(int $siteId, bool $on): void
+    {
+        $this->pdo->prepare('UPDATE sites SET auto_rules = ? WHERE id = ?')->execute([(int) $on, $siteId]);
     }
 
     public function setType(int $siteId, string $type): void

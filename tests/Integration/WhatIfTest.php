@@ -60,13 +60,16 @@ final class WhatIfTest extends DatabaseTestCase
         $share = array_column($full['by_rule']['rules'], 'kwh', 'rule_id');
 
         // a saving rule with the comfort rule that undoes it (SCRUM-90) saves its share of the full run
-        foreach (['PAUSE_EV_CHARGERS' => 'RESUME_EV_CHARGERS', 'RAISE_AC_SETPOINT_2C' => 'RESTORE_AC_SETPOINT'] as $action => $comfort) {
+        foreach (['PAUSE_EV_CHARGERS' => 'RESUME_EV_CHARGERS', 'AC_OFF_EMPTY' => 'AC_ON_RETURN'] as $action => $comfort) {
             $id = $this->ruleId($action);
             $pair = $this->whatIf([$id, $this->ruleId($comfort)]);
             self::assertEqualsWithDelta($share[$id], $pair['saved_kwh'], 0.05, $action);
             self::assertSame($full['baseline_kwh'], $pair['baseline_kwh'], 'the same baseline');
             self::assertSame([$id, $this->ruleId($comfort)], array_column($pair['by_rule']['rules'], 'rule_id'), 'only the chosen rules ran');
         }
+        // on its own the raise also reaches the ACs of empty rooms, which the full run has off already
+        self::assertSame(2.191, $this->whatIf([$this->ruleId('RAISE_AC_SETPOINT_2C'), $this->ruleId('RESTORE_AC_SETPOINT')])['saved_kwh']);
+        self::assertSame(0.984, $share[$this->ruleId('RAISE_AC_SETPOINT_2C')]);
         self::assertGreaterThan($share[$this->ruleId('PAUSE_EV_CHARGERS')], $this->whatIf([$this->ruleId('PAUSE_EV_CHARGERS')])['saved_kwh'],
             'without the resume the charger stays paused all evening');
     }
@@ -76,7 +79,7 @@ final class WhatIfTest extends DatabaseTestCase
         $full = SavingsCalculatorFactory::create($this->pdo())->run();
         $all = $this->whatIf(array_map('intval', $this->pdo()->query('SELECT id FROM rules')->fetchAll(\PDO::FETCH_COLUMN)));
 
-        self::assertSame(['baseline_kwh', 'automated_kwh', 'saved_kwh', 'kg', 'bdt', 'by_rule', 'scenario'], array_keys($all));
+        self::assertSame(['baseline_kwh', 'automated_kwh', 'saved_kwh', 'kg', 'bdt', 'by_rule', 'scenario', 'coverage'], array_keys($all));
         self::assertSame($full['saved_kwh'], $all['saved_kwh']);
         self::assertSame($full['co2_saved_kg'], $all['kg']);
         self::assertSame($full['bdt_saved'], $all['bdt']);
@@ -123,7 +126,7 @@ final class WhatIfTest extends DatabaseTestCase
 
     public function testRuleIdsMustBeAShortListOfExistingRules(): void
     {
-        foreach ([null, 'all', [0], [-1], ['1'], [1.5], [999999], ['a' => 1], range(1, 11)] as $bad) {
+        foreach ([null, 'all', [0], [-1], ['1'], [1.5], [999999], ['a' => 1], array_fill(0, 101, 1)] as $bad) {
             try {
                 SavingsCalculatorFactory::whatIf($this->pdo(), $bad);
                 self::fail(json_encode($bad) . ' was accepted');
@@ -179,5 +182,21 @@ final class WhatIfTest extends DatabaseTestCase
         self::assertGreaterThan(0.0, $saved['uiu-weekday.csv']);
         self::assertGreaterThan(0.0, $saved['uiu-exam-week.csv']);
         self::assertLessThan($saved['uiu-exam-week.csv'], $saved['uiu-holiday.csv']);
+    }
+
+    /** The planner always sends every enabled rule for "the rules on now", so an 11th rule must not break it. */
+    public function testAnElevenRuleListIsCompared(): void
+    {
+        $pdo = $this->pdo();
+        $pdo->exec("INSERT INTO rules (name, condition_key, action_key, priority, grace_minutes, enabled)
+                    SELECT 'QA eleventh', condition_key, action_key, 99, grace_minutes, 1 FROM rules ORDER BY id LIMIT 1");
+        $id = (int) $pdo->lastInsertId();
+        try {
+            $ids = array_map('intval', $pdo->query('SELECT id FROM rules')->fetchAll(\PDO::FETCH_COLUMN));
+            self::assertGreaterThan(10, count($ids));
+            self::assertGreaterThan(0, $this->whatIf($ids)['saved_kwh']);
+        } finally {
+            $pdo->exec("DELETE FROM rules WHERE id = $id");
+        }
     }
 }

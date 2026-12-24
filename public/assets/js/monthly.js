@@ -80,7 +80,7 @@ function renderDays(report) {
   const anyUse = report.days.some((d) => d.kwh > 0);
   $('day-rows').replaceChildren(...report.days.map((d) => {
     const row = el('tr', anyUse && d.kwh === 0 ? 'zero-day' : '');
-    row.append(cell('', `${d.weekday} ${longDate(d.date)}`), cell('num', fmt(d.kwh, 3), 'kWh'));
+    row.append(cell('', `${d.weekday} ${longDate(d.date)}`), cell('num', fmt(d.kwh, 3), 'kWh'), netCell(d));
     return row;
   }));
   const zeroDays = report.days.filter((d) => d.kwh === 0).length;
@@ -110,7 +110,7 @@ function renderDevices(report) {
   const basis = report.energy_basis;
   $('basis-summary').textContent = basis.measured_kwh > 0
     ? `${fmt(basis.measured_kwh, 2)} kWh measured by sensors, ${fmt(basis.estimated_kwh, 2)} kWh estimated from rated watts.`
-    : 'No sensor reported this month, so every figure is estimated from rated watts.';
+    : 'No sensor reported this month, so every figure comes from the simulated day and rated watts.';
   $('device-rows').replaceChildren(...report.by_device.map((d) => {
     const row = el('tr');
     row.append(el('td', '', d.name), cell('num', fmt(d.kwh, 3), 'kWh'), cell('', BASIS_NAMES[d.energy_basis] || d.energy_basis, 'Basis'));
@@ -188,7 +188,8 @@ function renderSolar(report) {
     );
     return row;
   }));
-  $('solar-note').textContent = `Estimates use size x sunlight x ${solar.performance_ratio}. Grid energy avoided is the solar used on the site, directly or from its battery; solar sent back to the grid is not counted.`;
+  $('solar-note').textContent = `Estimates use size x sunlight x ${solar.performance_ratio}. Grid energy avoided is the solar used on the site, directly or from its battery; solar sent back to the grid is not counted. `
+    + 'BDT saved is at the normal price; the net bill also counts the peak price, solar sold and power bought for the battery.';
 }
 
 // The User's own budget (api/account.php) against the month on screen. Undefined: the recorded demo, no budget there.
@@ -196,9 +197,13 @@ let budget;
 function renderBudget() {
   $('budget').hidden = budget === undefined;
   if (budget === undefined || !lastReport) return;
-  const used = lastReport.has_data ? lastReport.totals.bdt : 0;
+  // The net bill when the month has one, else all energy used at the normal price.
+  const net = lastReport.net;
+  const hasNet = Boolean(net) && net.bdt !== null;
+  const used = !lastReport.has_data ? 0 : hasNet ? Math.max(0, net.bdt) : lastReport.totals.bdt;
+  const kind = hasNet ? (net.solar ? ', the net bill after solar and battery' : '') : ', before solar, because this month has no energy flow data';
   $('budget-remove').hidden = budget === null;
-  $('budget-bar').hidden = budget === null;
+  $('budget-bar').style.visibility = budget === null ? 'hidden' : ''; // keeps its room, so nothing moves
   if (document.activeElement !== $('budget-input')) $('budget-input').value = budget ?? '';
   if (budget === null) {
     $('budget-line').textContent = 'Set what you want to spend on electricity in a month, and see here how much of it is used.';
@@ -206,7 +211,7 @@ function renderBudget() {
   }
   const share = Math.round((used / budget) * 100);
   const over = used > budget;
-  $('budget-line').textContent = `BDT ${fmt(used, 2)} of ${fmt(budget, 0)} used (${share}%). `
+  $('budget-line').textContent = `BDT ${fmt(used, 2)} of ${fmt(budget, 0)} used (${share}%)${lastReport.has_data ? kind : ''}. `
     + (over ? `That is BDT ${fmt(used - budget, 2)} over your budget.` : `BDT ${fmt(budget - used, 2)} left.`);
   $('budget-bar').setAttribute('aria-valuenow', String(Math.min(share, 100)));
   $('budget-bar').setAttribute('aria-valuetext', `${share}% of the budget used`);
@@ -249,10 +254,11 @@ function csvText(report) {
     ['EcoSync monthly report', report.month],
     ['Energy used (kWh)', report.totals.kwh],
     ['CO2 (kg)', report.totals.co2_kg],
-    ['Cost (BDT)', report.totals.bdt],
+    ['Cost of all energy used (BDT)', report.totals.bdt],
+    ...(report.net ? [['Net bill (BDT)', report.net.bdt ?? 'Not known']] : []),
     [],
-    ['Day', 'kWh'],
-    ...report.days.map((d) => [d.date, d.kwh]),
+    ['Day', 'kWh', 'Net bill (BDT)'],
+    ...report.days.map((d) => [d.date, d.kwh, d.net_bdt ?? (d.kwh > 0 ? 'No flow data' : '')]),
     [],
     ['Device', 'kWh', 'Basis'],
     ...report.by_device.map((d) => [d.name, d.kwh, BASIS_NAMES[d.energy_basis] || d.energy_basis]),
@@ -270,9 +276,10 @@ $('csv').addEventListener('click', () => {
 
 function render(report) {
   lastReport = report;
-  $('csv').hidden = !report.has_data;
+  $('csv').disabled = !report.has_data;
   renderBudget();
   $('report').hidden = false;
+  renderNet(report, 'month');
   $('range').textContent = `${longDate(report.start)} to ${longDate(report.end)}`;
   $('month').value = report.month;
   $('empty').hidden = report.has_data;
@@ -281,12 +288,13 @@ function render(report) {
     $('kpi-kwh').textContent = `${fmt(report.totals.kwh, 2)} kWh`;
     $('kpi-kwh-sub').textContent = 'Total for the month';
     $('kpi-co2').textContent = `${fmt(report.totals.co2_kg, 2)} kg`;
-    $('kpi-co2-sub').textContent = `At ${fmt(report.carbon_factor_kg_per_kwh, 2)} kg per kWh`;
+    $('kpi-co2-sub').textContent = `At ${fmt(report.carbon_factor_kg_per_kwh, 2)} kg per kWh for all energy used, before solar`;
     $('kpi-bdt').textContent = `BDT ${fmt(report.totals.bdt, 2)}`;
-    $('kpi-bdt-sub').textContent = `At BDT ${fmt(report.tariff_bdt_per_kwh, 2)} per kWh`;
+    $('kpi-bdt-sub').textContent = `At BDT ${fmt(report.tariff_bdt_per_kwh, 2)} per kWh for all energy used, before solar`;
     renderWeeks(report);
     renderDays(report);
     renderDevices(report);
+    renderPrintSummary(report, 'The CSV file or the monthly report on screen');
   } else if (chart) {
     chart.destroy();
     chart = null;
@@ -298,12 +306,15 @@ function render(report) {
 
 async function load(month) {
   const query = month ? `?month=${encodeURIComponent(month)}` : '';
+  setBusy(true);
   try {
     render(await Api.get(`api/reports/monthly.php${query}`));
     showMessage('', false);
   } catch (error) {
     showMessage(error.message, true);
+    if (!lastReport) $('report').hidden = true;
   }
+  setBusy(false);
 }
 
 // Redraw the chart with the other theme's colours (theme.js dispatches 'themechange').
@@ -351,11 +362,19 @@ $('logout').addEventListener('click', async () => {
   }
 });
 
+// About the rows a month needs: 5 weeks; on screen only its days with energy are listed.
+placeholderRows('week-rows', 5, 4);
+placeholderRows('day-rows', 3, 3);
+placeholderRows('device-rows', 8, 3);
+
 (async () => {
   const me = await Api.me();
   $('who').textContent = me.full_name;
   $('role').textContent = ROLE_NAMES[me.role];
   $('users-link').hidden = me.role !== 'SUPER_ADMIN';
   budget = me.monthly_budget_bdt;
+  $('budget').hidden = budget === undefined;
+  // The words a set budget will have, unseen until the report is here, so the line already has its final height.
+  if (budget) $('budget-line').textContent = `BDT ${fmt(budget, 2)} of ${fmt(budget, 0)} used (100%), the net bill after solar and battery. BDT ${fmt(budget, 2)} left.`;
   await load(null);
 })().catch((error) => showMessage(error.message, true));

@@ -2,7 +2,8 @@
 .env
 # dependencies
 /vendor/
-composer.lock
+# audit working files: findings, screenshots, local test logins
+/.qa/
 # session files (src/Http/Session.php)
 /var/
 # tooling

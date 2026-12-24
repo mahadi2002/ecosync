@@ -6,12 +6,14 @@
   <script src="assets/js/theme.js"></script>
   <script src="assets/js/motion.js"></script>
   <title>Dashboard - EcoSync</title>
-  <meta name="description" content="EcoSync is a building energy management system for electricity: it shows where power goes in each room, switches off what empty rooms do not need, and shows the saving in kWh, CO2 and taka.">
+  <meta name="description" content="Your places on EcoSync now: power in use, rooms and devices, grid carbon, solar and today's energy.">
+  <meta name="robots" content="noindex">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261226">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261228">
   <script src="assets/js/api.js" defer></script>
+  <script src="assets/js/format.js" defer></script>
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
   <script src="assets/js/simulation.js" defer></script>
@@ -24,6 +26,7 @@
   <script src="assets/js/energy-flow.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
     <a class="brand" href="./">EcoSync</a>
     <div class="topbar-menu" id="topbar-menu">
@@ -65,10 +68,10 @@
     </button>
   </header>
 
-  <main class="page">
+  <main id="main" class="page" tabindex="-1">
     <h1>Dashboard</h1>
-    <p class="muted updated-line"><span id="updated"></span> <span class="badge" id="api-status" title="Weather and grid carbon data">APIs: loading</span></p>
-    <p class="message" id="message" role="status" hidden></p>
+    <p class="muted updated-line"><span id="updated"></span> <span class="badge" id="api-status" title="Weather and grid carbon data">Weather and carbon: loading</span></p>
+    <p class="message sticky" id="message" role="status" hidden></p>
 
     <!-- AUDIT P1: .reserving keeps the space while loading (visibility only), so the KPIs below never jump. -->
     <section class="banner reserving" id="banner" aria-live="polite">
@@ -125,7 +128,7 @@
         <p class="sub" id="kpi-today-sub"></p>
       </article>
       <article class="kpi">
-        <h2>Carbon saved today</h2>
+        <h2>Carbon saved, last comparison</h2>
         <p class="value" id="kpi-saved">-</p>
         <p class="sub" id="kpi-saved-sub" data-empty="Shown after the first simulation run"></p>
       </article>

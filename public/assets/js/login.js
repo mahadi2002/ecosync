@@ -44,12 +44,13 @@ function setMode(mode, moveFocus) {
     const url = new URL(MODES[mode].file, window.location.href);
     window.history.replaceState(null, '', url.pathname + window.location.search.replace(/[?&]mode=[^&]*/, ''));
   }
-  if (moveFocus) $(MODES[mode].first).focus();
+  if (moveFocus) $(MODES[mode].first)?.focus();
 }
 
 // The line under the tabs fills with every completed field of the form in view.
 function charge() {
   const fields = [...document.querySelectorAll(`#${MODES[document.body.dataset.mode].panel} input[required]`)];
+  if (fields.length === 0) return; // signed up: the form has gone
   const done = fields.filter((field) => field.value !== '' && field.validity.valid).length;
   $('charge').style.transform = `scaleX(${done / fields.length})`;
   $('charge').parentElement.classList.toggle('full', done === fields.length);
@@ -77,6 +78,14 @@ document.querySelectorAll('[data-mode-link]').forEach((link) => {
     setMode(link.dataset.modeLink, true);
   });
 });
+
+// Said once, after "Close or delete my account".
+try {
+  const left = sessionStorage.getItem('ecosync-left');
+  sessionStorage.removeItem('ecosync-left');
+  if (left === 'delete') showMessage('Your account and everything in it are deleted. Thank you for trying EcoSync.', false);
+  if (left === 'close') showMessage('Your account is closed. To open it again, ask the EcoSync team.', false);
+} catch { /* storage blocked */ }
 
 // Show or hide a password: the button says what a press will do.
 document.querySelectorAll('.pw-toggle').forEach((button) => {

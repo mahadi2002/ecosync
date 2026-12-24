@@ -24,7 +24,7 @@ try {
 const base = (process.argv[2] || 'http://127.0.0.1:8098/').replace(/\/?$/, '/');
 const shots = process.argv[3] || null;
 const TOKEN_301 = 'demo0000000000000000000000000001';
-const SAFETY_MESSAGE = 'Safety-critical devices can only be switched off by the Super Admin';
+const SAFETY_MESSAGE = 'Safety-critical devices can only be switched off by the owner of their Space';
 const BAD_TOKEN = 'This QR code is not valid. Scan the code on the room door again.';
 
 const problems = [];
@@ -79,7 +79,7 @@ try {
   await dash.waitForFunction(() => document.getElementById('sim-status').textContent === 'Paused');
   await dash.locator('#sim-step').click();
   await dash.waitForFunction(() => /^00:(1[5-9]|[2-9])/.test(document.getElementById('sim-clock').textContent));
-  check(/Last scenario event: 00:00/.test(await dash.locator('#sim-last').textContent()), 'scenario events show as "Last scenario event"');
+  check(/Last event of the day: 00:00/.test(await dash.locator('#sim-last').textContent()), 'events show as "Last event of the day"');
   check(await dash.locator('#api-status').isHidden(), 'the demo shows no API status (it never calls the APIs)');
   const clockNow = (await dash.locator('#sim-clock').textContent()).slice(0, 5);
   await dash.waitForFunction((c) => document.getElementById('updated').textContent === `Updated at ${c}`, clockNow);
@@ -162,7 +162,7 @@ try {
   const reports = await open();
   await reports.goto(`${base}demo/reports.html`, { waitUntil: 'networkidle' });
   await reports.locator('#kpi-kwh').filter({ hasText: 'kWh' }).waitFor();
-  check((await reports.locator('#kpi-kwh').textContent()).trim() === '30.99 kWh', 'reports show the recorded 30.99 kWh saved');
+  check((await reports.locator('#kpi-kwh').textContent()).trim() === '63.61 kWh', 'reports show the recorded 63.61 kWh saved');
   const extras = await (await reports.request.get(`${base}demo/data/extras.json`)).json();
   check((await reports.locator('#rule-rows tr').count()) === extras.rules.length, 'the split lists every rule, also those that saved nothing');
   check((await reports.locator('#updated').textContent()) === 'Updated at 00:00', 'reports "Updated at" is the simulated clock');
@@ -176,17 +176,17 @@ try {
   const planner = await open();
   await planner.goto(`${base}demo/planner.html`, { waitUntil: 'networkidle' });
   await planner.locator('#rule-list input').first().waitFor();
-  check((await planner.locator('#rule-list input').count()) === 8, 'planner lists the 8 rules to tick');
+  check((await planner.locator('#rule-list input').count()) === 12, 'planner lists the 12 rules to tick');
   check(await planner.locator('#apply-row').isHidden(), 'no "Turn these rules on" for the demo Operator');
   await planner.click('#compare');
   await planner.locator('#kpi-kwh').filter({ hasText: 'kWh' }).waitFor();
-  check((await planner.locator('#kpi-kwh').textContent()).trim() === '30.99 kWh', 'planner: all rules save what the savings run says');
+  check((await planner.locator('#kpi-kwh').textContent()).trim() === '63.61 kWh', 'planner: all rules save what the savings run says');
   check((await planner.locator('#vs').textContent()).includes('rules that are on now'), 'planner says these are the current rules');
   await planner.locator('#rule-list input').evaluateAll((boxes) => boxes.forEach((b, i) => { b.checked = i === 0; }));
   await planner.click('#compare');
   await planner.locator('#kpi-kwh', { hasText: '27.20 kWh' }).waitFor({ timeout: 5000 }).catch(() => {});
   check((await planner.locator('#kpi-kwh').textContent()).trim() === '27.20 kWh', 'planner: rule 1 alone');
-  check((await planner.locator('#vs').textContent()).includes('−3.79 kWh'), `planner compares with the current rules: "${await planner.locator('#vs').textContent()}"`);
+  check((await planner.locator('#vs').textContent()).includes('−36.41 kWh'), `planner compares with the current rules: "${await planner.locator('#vs').textContent()}"`);
   check((await planner.locator('#rule-rows tr').count()) === 1, 'planner chart and table show the one ticked rule');
   await planner.locator('#rule-list input').evaluateAll((boxes) => boxes.forEach((b, i) => { b.checked = i < 2; }));
   await planner.click('#compare');
@@ -198,7 +198,7 @@ try {
   await planner.selectOption('#scenario', { label: 'UIU exam week' });
   await planner.click('#compare');
   await planner.locator('#result-what', { hasText: 'UIU exam week' }).waitFor({ timeout: 5000 }).catch(() => {});
-  check((await planner.locator('#kpi-kwh').textContent()).trim() === '25.23 kWh', `planner: the exam week saves its own figure (${await planner.locator('#kpi-kwh').textContent()})`);
+  check((await planner.locator('#kpi-kwh').textContent()).trim() === '38.71 kWh', `planner: the exam week saves its own figure (${await planner.locator('#kpi-kwh').textContent()})`);
   await planner.selectOption('#scenario', { label: 'UIU holiday' });
   await planner.click('#compare');
   await planner.locator('#result-what', { hasText: 'UIU holiday' }).waitFor({ timeout: 5000 }).catch(() => {});
@@ -208,7 +208,7 @@ try {
   // Rules list the recorded rules; alerts list the recorded day and mark read in memory.
   const rules = await open();
   await rules.goto(`${base}demo/rules.html`, { waitUntil: 'networkidle' });
-  check((await rules.locator('#rule-rows > li').count()) === 8, 'rules page lists the 8 recorded rules');
+  check((await rules.locator('#rule-rows > li').count()) === 12, 'rules page lists the 12 recorded rules');
   const sentences = await rules.locator('.rule-sentence').allTextContents();
   check(sentences.every((t) => !/\s[.,]/.test(t)), 'no space opens before a comma or full stop in a rule sentence');
   await shot(rules, 'rules-1280');
@@ -223,14 +223,17 @@ try {
     && !(safety.has(a.device_id) && ['EMPTY_ZONE', 'AFTER_HOURS'].includes(a.type))).length;
   await alerts.evaluate(() => window.localStorage.setItem('ecosync-demo-clock', String(23 * 60 + 59)));
   await alerts.reload({ waitUntil: 'networkidle' });
-  const alertRows = await alerts.locator('#alert-list li').count();
-  check(alertRows === expected, `alerts page lists the ${expected} alerts of the whole day (saw ${alertRows})`);
+  while (await alerts.locator('#more').isVisible()) { await alerts.click('#more'); await alerts.waitForTimeout(100); }
+  for (const button of await alerts.locator('.alert-open').all()) await button.click();
+  const single = await alerts.locator('#alert-list > li:not(:has(.alert-open))').count();
+  const alertRows = single + await alerts.locator('.alert-items > li').count();
+  check(alertRows === expected, `alerts page lists the ${expected} alerts of the whole day in groups (saw ${alertRows})`);
   check(!(await alerts.locator('#alert-list').textContent()).includes('API is not responding'), 'no API warning in the demo');
-  const unread = () => alerts.locator('#alert-list li:not(.read)').count();
+  const unread = () => alerts.locator('#alert-list > li:not(.read)').count();
   const unreadBefore = await unread();
-  await alerts.locator('#alert-list li button').first().click();
+  await alerts.locator('#alert-list > li > button').first().click();
   await alerts.waitForTimeout(300);
-  check((await unread()) === unreadBefore - 1, 'mark read works in memory');
+  check((await unread()) === unreadBefore - 1, 'marking a group read works in memory');
   await shot(alerts, 'alerts-1280');
 
 
@@ -245,7 +248,7 @@ try {
   await me.fill('#signup-email', 'visitor@example.test');
   await me.fill('#signup-password', 'not-a-real-one');
   await me.click('#signup-form button[type=submit]');
-  await me.locator('#message', { hasText: 'Account created. You can sign in now.' }).waitFor({ timeout: 5000 });
+  await me.locator('#signup-done', { hasText: 'Account created. You can sign in now.' }).waitFor({ timeout: 5000 });
   check(true, 'sign-up is approved at once in the demo');
   const storedText = await me.evaluate(() => JSON.stringify({ ...window.localStorage }));
   check(!storedText.includes('not-a-real-one'), 'the password itself is not stored');
@@ -311,6 +314,8 @@ try {
   if (await me.locator('#after-hours-list').isHidden()) await banner.locator('.after-hours-toggle').click();
   check((await me.locator('#after-hours-list li').count()) >= 2, 'the banner lists the devices left on');
   check(!(await me.locator('#after-hours-list').textContent()).includes('Projector-301'), 'a device its schedule keeps on gets no alert');
+  // More than a few are grouped by floor and room, closed: open them all.
+  for (const summary of await me.locator('#after-hours-list summary').all()) await summary.click();
   await me.getByRole('button', { name: 'Turn off Lights-301' }).click();
   await me.waitForFunction(() => document.querySelector('[aria-label="Lights-301 power"]')?.checked === false, null, { timeout: 5000 });
   check(true, 'Turn off switches the device off');

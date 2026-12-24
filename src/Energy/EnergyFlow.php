@@ -134,7 +134,7 @@ final class EnergyFlow
      *
      * @param list<array<string, mixed>> $minutes rows with solar_w, load_w, solar_used_w, charge_w, discharge_w, export_w, curtailed_w, import_w and peak
      * @return array{solar_kwh: float, load_kwh: float, solar_used_kwh: float, battery_in_kwh: float, battery_out_kwh: float, battery_from_grid_kwh: float,
-     *               export_kwh: float, import_kwh: float, import_peak_kwh: float, peak_import_kw: float,
+     *               on_site_kwh: float, export_kwh: float, import_kwh: float, import_peak_kwh: float, peak_import_kw: float,
      *               self_consumption: float|null, self_sufficiency: float|null}
      */
     public static function totals(array $minutes): array
@@ -155,6 +155,19 @@ final class EnergyFlow
                 $peakImportW = max($peakImportW, (float) $m['import_w']);
             }
         }
+        return self::fromSums($sum, $peakImportW);
+    }
+
+    /**
+     * The day's totals from its minutes added up in watts (EnergyFlowRepository::daySums does it in SQL for the reports).
+     *
+     * @param array{solar: float, load: float, used: float, in: float, grid_in: float, out: float, export: float, import: float, import_peak: float} $sum
+     * @return array{solar_kwh: float, load_kwh: float, solar_used_kwh: float, battery_in_kwh: float, battery_out_kwh: float, battery_from_grid_kwh: float,
+     *               on_site_kwh: float, export_kwh: float, import_kwh: float, import_peak_kwh: float, peak_import_kw: float,
+     *               self_consumption: float|null, self_sufficiency: float|null}
+     */
+    public static function fromSums(array $sum, float $peakImportW): array
+    {
         $kwh = static fn (float $wattMinutes): float => round($wattMinutes / 60000, 3);
         $solar = $kwh($sum['solar']);
         $load = $kwh($sum['load']);
@@ -168,6 +181,7 @@ final class EnergyFlow
             'battery_in_kwh' => $kwh($sum['in']),
             'battery_out_kwh' => $kwh($sum['out']),
             'battery_from_grid_kwh' => $kwh($sum['grid_in']),
+            'on_site_kwh' => $onSite, // grid power the place did not need
             'export_kwh' => $kwh($sum['export']),
             'import_kwh' => $kwh($sum['import']),
             'import_peak_kwh' => $kwh($sum['import_peak']),

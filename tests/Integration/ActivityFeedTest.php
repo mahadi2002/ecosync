@@ -54,6 +54,20 @@ final class ActivityFeedTest extends DatabaseTestCase
         $this->assertStringContainsString('Op Erator', $r['items'][3]['text']);
     }
 
+    public function testARuleRowSaysWhyAndAnOldOneStillShows(): void
+    {
+        $p = $this->pdo();
+        $rule = (int) $p->query("SELECT id FROM rules WHERE name = 'Empty room off'")->fetchColumn();
+        [$dev, $name] = $p->query('SELECT id, name FROM devices ORDER BY id LIMIT 1')->fetch(\PDO::FETCH_NUM);
+        $add = $p->prepare("INSERT INTO device_state_log (device_id, from_state, to_state, source, rule_id, reason) VALUES (?, ?, ?, 'RULE', ?, ?)");
+        $add->execute([$dev, 'ON', 'OFF', $rule, 'Room 301 was empty for 30 minutes']);
+        $add->execute([$dev, 'ON', 'ON', $rule, 'was set to 26 °C because grid carbon was high at 680 g/kWh']);
+        $texts = array_column($this->svc()->feed(null, null)['items'], 'text');
+        $this->assertSame("$name was set to 26 °C because grid carbon was high at 680 g/kWh (rule: Empty room off)", $texts[0]);
+        $this->assertSame("$name went off: Room 301 was empty for 30 minutes (rule: Empty room off)", $texts[1]);
+        $this->assertContains("Rule \"Empty room off\" changed $name: OFF to ON", $texts, 'a row from before reasons were kept');
+    }
+
     public function testSinceReturnsOnlyNewerAndNeverRepeatsSameSecondRows(): void
     {
         $all = $this->svc()->feed(null, null)['items']; // ids desc

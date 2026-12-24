@@ -87,7 +87,7 @@
         work_start: $('work-start').value,
         work_end: $('work-end').value,
         work_days: [...$('work-days').querySelectorAll('input:checked')].map((i) => i.value),
-        grace_minutes: Number($('grace-minutes').value),
+        grace_minutes: $('grace-minutes').value === '' ? null : Number($('grace-minutes').value), // empty is a mistake, not 0
       });
       showMessage(`${current.site}: working hours saved.`, false);
       await show(current.site_id);

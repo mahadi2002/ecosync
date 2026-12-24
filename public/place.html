@@ -6,17 +6,20 @@
   <script src="assets/js/theme.js"></script>
   <script src="assets/js/motion.js"></script>
   <title>My place - EcoSync</title>
-  <meta name="description" content="EcoSync is a building energy management system for electricity: it shows where power goes in each room, switches off what empty rooms do not need, and shows the saving in kWh, CO2 and taka.">
+  <meta name="description" content="The floors and rooms of your place on EcoSync, drawn as a plan you can change.">
+  <meta name="robots" content="noindex">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261226">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261228">
   <script src="assets/js/api.js" defer></script>
+  <script src="assets/js/format.js" defer></script>
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
   <script src="assets/js/place.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
     <a class="brand" href="./">EcoSync</a>
     <div class="topbar-menu" id="topbar-menu">
@@ -58,7 +61,7 @@
     </button>
   </header>
 
-  <main class="page">
+  <main id="main" class="page" tabindex="-1">
     <h1>My place</h1>
     <p class="muted">Start with one room and grow to a whole building, or scale down again. Rooms outside your plan are set aside, never deleted.</p>
     <p class="message" id="message" role="status" hidden></p>
@@ -96,6 +99,12 @@
           <div class="row-actions"><button type="submit" id="change-save">Change plan</button> <button type="button" class="secondary" id="change-cancel">Cancel</button></div>
         </div>
       </form>
+    </section>
+
+    <section class="panel" id="auto" aria-labelledby="auto-title" hidden>
+      <h2 id="auto-title">Energy rules</h2>
+      <label class="check"><input type="checkbox" id="auto-rules" aria-describedby="auto-line"> Let EcoSync run the energy rules here</label>
+      <p class="muted" id="auto-line">They switch off the lights and ACs of a room some time after everyone has checked out, and ease the ACs and pause EV charging while grid carbon is high. A room with no check-in or check-out yet is never treated as empty.</p>
     </section>
 
     <section class="panel" id="builder" aria-labelledby="builder-title" hidden>

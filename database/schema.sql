@@ -4,7 +4,7 @@
 --
 -- An existing database keeps its data with the files in migrations/ instead:
 -- 001 login_attempts, 002 external_cache.last_attempt_at, 003 Sprint 3 tables, 004 savings_runs.by_rule,
--- and so on up to 016 room temperature, CO2 and PM2.5 with comfort rules (SCRUM-123).
+-- and so on, one file per change. This file already includes all of them.
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
@@ -24,6 +24,7 @@ DROP TABLE IF EXISTS savings_runs;
 DROP TABLE IF EXISTS sim_state;
 DROP TABLE IF EXISTS scenarios;
 DROP TABLE IF EXISTS occupancy_log;
+DROP TABLE IF EXISTS device_energy_hours;
 DROP TABLE IF EXISTS energy_readings;
 DROP TABLE IF EXISTS alerts;
 DROP TABLE IF EXISTS rules;
@@ -115,6 +116,7 @@ CREATE TABLE sites (
     exports_to_grid TINYINT(1) NOT NULL DEFAULT 1 COMMENT 'CR-003: surplus solar is sold to the grid (net metering); 0 = curtailed',
     peak_grid_limit_kw DECIMAL(7,2) NULL DEFAULT NULL COMMENT 'CR-003: most kW to take from the grid in the peak hours; NULL = no limit',
     parked_for INT UNSIGNED NULL DEFAULT NULL COMMENT 'CR-005: rooms set aside from this site; NULL = a place in use',
+    auto_rules TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'the owner lets the energy rules run here; the UIU building always has them',
     PRIMARY KEY (id),
     KEY idx_sites_created_by (created_by),
     UNIQUE KEY uk_sites_parked_for (parked_for),
@@ -285,6 +287,7 @@ CREATE TABLE device_state_log (
     PRIMARY KEY (id),
     KEY idx_state_log_device_time (device_id, created_at),
     KEY idx_state_log_created (created_at),
+    KEY idx_state_log_device_sim (device_id, sim_time),
     CONSTRAINT fk_state_log_device FOREIGN KEY (device_id) REFERENCES devices (id)
         ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT fk_state_log_user FOREIGN KEY (user_id) REFERENCES users (id)
@@ -407,6 +410,20 @@ CREATE TABLE energy_readings (
     CONSTRAINT fk_readings_device FOREIGN KEY (device_id) REFERENCES devices (id)
         ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT chk_readings_watts CHECK (watts >= 0 AND watts <= 30000)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- device_energy_hours: energy_readings added up per device and hour, for the reports. Written with the
+-- readings (EnergyHoursRepository); kWh = watt_minutes / 60000. Migration 032 adds and fills it.
+-- ---------------------------------------------------------------------------
+CREATE TABLE device_energy_hours (
+    hour_start   DATETIME NOT NULL COMMENT 'simulated time, on the hour',
+    device_id    INT UNSIGNED NOT NULL,
+    watt_minutes DECIMAL(12,2) NOT NULL COMMENT 'sum of the watts of the minute readings in the hour',
+    PRIMARY KEY (hour_start, device_id),
+    KEY idx_energy_hours_device (device_id),
+    CONSTRAINT fk_energy_hours_device FOREIGN KEY (device_id) REFERENCES devices (id)
+        ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
@@ -622,8 +639,11 @@ CREATE TABLE account_events (
     id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
     actor_user_id  INT UNSIGNED NULL DEFAULT NULL COMMENT 'the Super Admin or Admin who acted',
     target_user_id INT UNSIGNED NULL DEFAULT NULL COMMENT 'the account acted on (for a report: its author)',
+    target_name    VARCHAR(100) NULL DEFAULT NULL COMMENT 'kept when that account is deleted',
+    actor_name     VARCHAR(100) NULL DEFAULT NULL COMMENT 'kept when the account of the actor is deleted',
     action         ENUM('APPROVE', 'DEACTIVATE', 'REACTIVATE', 'PROMOTE_ADMIN', 'DEMOTE_ADMIN',
-                        'REPORT_RESOLVE', 'REPORT_REOPEN', 'REPORT_REPLY', 'RESET_LINK') NOT NULL,
+                        'REPORT_RESOLVE', 'REPORT_REOPEN', 'REPORT_REPLY', 'RESET_LINK', 'DELETE',
+                        'REJECT', 'ANNOUNCE', 'ANNOUNCE_REMOVE', 'SELF_CLOSE', 'SELF_DELETE') NOT NULL,
     report_id      INT UNSIGNED NULL DEFAULT NULL,
     created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),

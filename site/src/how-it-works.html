@@ -37,7 +37,7 @@
     <div class="wrap">
       <p class="eyebrow">Method</p>
       <h1>How it works</h1>
-      <p>EcoSync checks the grid, the rooms and the devices, then runs eight rules in priority order, every minute of the day.</p>
+      <p>EcoSync checks the grid, the rooms and the devices, then runs twelve rules in priority order, every minute of the day.</p>
     </div>
   </div>
 
@@ -131,6 +131,10 @@
               <tr><td>Rule 6</td><td data-label="Rule">Resume EV chargers when carbon is normal</td><td data-label="When">Grid carbon is below 600 g CO2/kWh</td><td data-label="Then">Restart the EV chargers a rule paused</td><td data-label="Grace">0 min</td></tr>
               <tr><td>Rule 7</td><td data-label="Rule">Restore AC setpoint when carbon is normal</td><td data-label="When">Grid carbon is below 600 g CO2/kWh</td><td data-label="Then">Put back to 24 °C the setpoints a rule raised</td><td data-label="Grace">0 min</td></tr>
               <tr><td>Rule 8</td><td data-label="Rule">AC on when an occupied room is hot</td><td data-label="When">A room is in use and it is 28 °C or more outside</td><td data-label="Then">Switch on the room's ACs</td><td data-label="Grace">0 min</td></tr>
+              <tr><td>Rule 9</td><td data-label="Rule">Keep peak grid use under the limit</td><td data-label="When">Peak hours, and the grid draw is above the place's limit</td><td data-label="Then">Pause the EV chargers</td><td data-label="Grace">0 min</td></tr>
+              <tr><td>Rule 10</td><td data-label="Rule">Run EV chargers on surplus solar</td><td data-label="When">The place's own surplus solar can run a charger</td><td data-label="Then">Restart the EV chargers a rule paused</td><td data-label="Grace">0 min</td></tr>
+              <tr><td>Rule 11</td><td data-label="Rule">AC off in empty zones</td><td data-label="When">A room has been empty for 30 minutes</td><td data-label="Then">Switch the room's ACs off, except beside a running server rack</td><td data-label="Grace">30 min</td></tr>
+              <tr><td>Rule 12</td><td data-label="Rule">AC back on when a zone fills</td><td data-label="When">A room is in use again</td><td data-label="Then">Switch back on the ACs a rule switched off</td><td data-label="Grace">0 min</td></tr>
             </tbody>
           </table>
         </div>

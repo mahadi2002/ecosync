@@ -26,7 +26,7 @@ final class AuthService
 
     /** action => the audit trail's action (account_events) */
     private const EVENTS = [
-        'approve' => 'APPROVE', 'deactivate' => 'DEACTIVATE', 'reactivate' => 'REACTIVATE', 'reject' => 'DEACTIVATE',
+        'approve' => 'APPROVE', 'deactivate' => 'DEACTIVATE', 'reactivate' => 'REACTIVATE', 'reject' => 'REJECT',
         'make_admin' => 'PROMOTE_ADMIN', 'make_user' => 'DEMOTE_ADMIN',
     ];
 
@@ -68,13 +68,27 @@ final class AuthService
         }
     }
 
+    /** The most used passwords of 8 characters or more, in lower case. */
+    private const COMMON_PASSWORDS = ['password', 'password1', 'password12', 'password123', 'passw0rd', 'p@ssw0rd', 'p@ssword',
+        '12345678', '123456789', '1234567890', '87654321', '987654321', '0123456789', '11111111', '00000000', '12341234', '11223344',
+        '123123123', '88888888', 'qwertyui', 'qwertyuiop', 'qwerty12', 'qwerty123', 'qwerty1234', '1q2w3e4r', '1q2w3e4r5t', '1qaz2wsx',
+        'qazwsxedc', 'asdfghjk', 'asdfghjkl', 'zxcvbnm123', 'abcd1234', 'abc12345', 'abcdefgh', 'a1b2c3d4', 'aa123456', 'iloveyou',
+        'sunshine', 'princess', 'football', 'baseball', 'superman', 'welcome1', 'welcome123', 'letmein1', 'letmein123', 'admin123',
+        'admin1234', 'administrator', 'changeme', 'test1234', 'trustno1', 'bangladesh', 'bangladesh123', 'ecosync123'];
+
     /** The password rule for sign-up, reset and change. */
     public static function validPassword(mixed $password): string
     {
         $password = is_string($password) ? $password : '';
         // bcrypt ignores everything after 72 bytes, so a longer password is refused.
-        if (mb_strlen($password) < 8 || strlen($password) > 72) {
+        if (mb_strlen($password) < 8 || mb_strlen($password) > 72) {
             throw new ValidationException('Password must be 8 to 72 characters');
+        }
+        if (strlen($password) > 72) {
+            throw new ValidationException('This password is too long. A Bangla letter counts as three: use 24 or fewer');
+        }
+        if (in_array(strtolower($password), self::COMMON_PASSWORDS, true)) {
+            throw new ValidationException('This password is one of the first that attackers try. Choose another');
         }
         // bcrypt stops at a null character: password_hash() throws an error on it.
         if (str_contains($password, "\0")) {
@@ -106,11 +120,18 @@ final class AuthService
         if (mb_strlen($fullName) < 2 || mb_strlen($fullName) > 100) {
             throw new ValidationException('Name must be 2 to 100 characters');
         }
+        // The name greets its owner in an email, which a stranger may have asked for with someone else's address.
+        if (preg_match('~[\p{Cc}]|://|www\.~iu', $fullName) !== 0) {
+            throw new ValidationException('Enter a name without links or line breaks');
+        }
         if (strlen($email) > 190 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             throw new ValidationException('Enter a valid email address');
         }
         self::refuseEmailSlip($email);
         $password = self::validPassword($input['password'] ?? null);
+        if (strtolower($password) === $email) {
+            throw new ValidationException('Do not use your email as the password');
+        }
         if (!in_array($role, [User::USER, User::ADMIN, User::SUPER_ADMIN], true)) {
             throw new ValidationException('Unknown role');
         }
@@ -150,7 +171,9 @@ final class AuthService
             throw new UnauthorizedException('Invalid email or password');
         }
         if (!$user->isActive()) {
-            throw new ForbiddenException('Account not active');
+            throw new ForbiddenException($user->status === User::PENDING
+                ? 'Your account is waiting for approval. You can sign in once the EcoSync team approves it'
+                : 'This account is not active. Ask the EcoSync team to open it again');
         }
         // A hash made at a lower cost (the seed, or before cost 12) is replaced now that the password is known.
         if (password_needs_rehash($user->passwordHash, PASSWORD_DEFAULT, self::HASH_OPTIONS)) {
@@ -170,10 +193,12 @@ final class AuthService
     public function listUsers(User $viewer): array
     {
         $counts = $this->users->spaceCounts();
+        $operator = $this->users->defaultSiteOwner();
         $rows = [];
         foreach ($this->users->all() as $user) {
             if ($viewer->isSuperAdmin() || $user->role === User::USER) {
-                $rows[] = $user->toArray() + ($counts[$user->id] ?? ['spaces' => 0, 'rooms' => 0]);
+                $rows[] = $user->toArray() + ($counts[$user->id] ?? ['spaces' => 0, 'rooms' => 0])
+                    + ['deletable' => $viewer->isSuperAdmin() && !$user->isSuperAdmin() && $user->id !== $operator];
             }
         }
         return $rows;
@@ -249,6 +274,27 @@ final class AuthService
         return $this->users->findById($userId);
     }
 
+    /**
+     * Deletes an account and its places for good. The Super Admin only; an Admin can deactivate instead. $confirm is
+     * the account's email, typed by the Super Admin, so a wrong row or a double click deletes nothing.
+     */
+    public function deleteAccount(int $userId, mixed $confirm, User $actor): void
+    {
+        if (!$actor->isSuperAdmin()) {
+            throw new ForbiddenException('Only the Super Admin can delete an account');
+        }
+        $user = $this->manageable($userId, $actor);
+        if (!is_string($confirm) || strtolower(trim($confirm)) !== strtolower($user->email)) {
+            throw new ValidationException('Type the email of the account to delete it');
+        }
+        if ($this->users->defaultSiteOwner() === $user->id) {
+            throw new ConflictException('This account runs the UIU building and the simulation, so it cannot be deleted');
+        }
+        if (!$this->users->deleteWithPlaces($user->id, $actor->id)) {
+            throw new NotFoundException('User not found');
+        }
+    }
+
     private function changeRole(User $user, string $action, User $actor): User
     {
         if (!$actor->isSuperAdmin()) {
@@ -261,6 +307,9 @@ final class AuthService
         if ($to === User::ADMIN) {
             if (!$user->isActive()) {
                 throw new UnprocessableException('Only an active User can become an Admin. Approve or reactivate the account first');
+            }
+            if (DemoAccountService::isDemo($user)) {
+                throw new ConflictException('The demo account opens without a password, so it cannot be an Admin');
             }
             // An Admin never opens a Space, so an account that owns one would leave it with nobody to run it.
             $spaces = $this->users->spaceCounts()[$user->id]['spaces'] ?? 0;

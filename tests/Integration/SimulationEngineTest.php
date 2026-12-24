@@ -67,6 +67,38 @@ final class SimulationEngineTest extends DatabaseTestCase
         self::assertSame('UIU weekday', $state['scenario']['name']);
     }
 
+    public function testABigStepRunsTheRulesOnEveryQuarterHour(): void
+    {
+        $engine = $this->engine();
+        $engine->step(20); // 00:20
+        $this->ruleCalls = [];
+        $state = $engine->step(45);
+        self::assertSame(['00:30:00', '00:45:00', '01:00:00', '01:05:00'], $this->ruleCalls);
+        self::assertSame('2026-12-21 01:05:00', $state['sim_time']);
+        self::assertTrue($state['moved']);
+
+        $this->ruleCalls = [];
+        $engine->step(15);
+        self::assertSame(['01:20:00'], $this->ruleCalls, 'a step of 15 minutes or less stays one move');
+    }
+
+    public function testEventsOfEveryPassComeBackAndTheDayEndsOnce(): void
+    {
+        $engine = $this->engine();
+        $engine->step(240);
+        $engine->step(240);
+        $state = $engine->step(240); // 08:00 to 12:00
+        self::assertContains('08:30', array_column($state['events'], 'time'));
+        self::assertContains('10:00', array_column($state['events'], 'time'));
+        $engine->step(240);
+        $engine->step(240);
+        $this->ruleCalls = [];
+        $state = $engine->step(240);
+        self::assertTrue($state['day_over']);
+        self::assertCount(16, $this->ruleCalls);
+        self::assertSame('23:59:59', end($this->ruleCalls));
+    }
+
     public function testTickDoesNothingWhilePaused(): void
     {
         $this->wait(3);
@@ -117,7 +149,7 @@ final class SimulationEngineTest extends DatabaseTestCase
 
         self::assertSame('2026-12-21 01:00:00', $state['sim_time']);
         self::assertTrue($state['running']);
-        self::assertSame(['01:00:00'], $this->ruleCalls, 'the rules run once, at the new time');
+        self::assertSame(['00:15:00', '00:30:00', '00:45:00', '01:00:00'], $this->ruleCalls, 'the rules run on every quarter hour on the way');
     }
 
     public function testACronTickAfterABrowserTickDoesNotCountTheSameSecondsTwice(): void
@@ -266,5 +298,75 @@ final class SimulationEngineTest extends DatabaseTestCase
     {
         $this->expectException(ValidationException::class);
         $this->engine()->reset(999);
+    }
+
+    /** A replay is the same day again: a schedule's switch-off acts in every replay, not only in the first. */
+    public function testAResetDayPlaysTheSameWithSchedules(): void
+    {
+        $pdo = $this->pdo();
+        $id = (int) $pdo->query("SELECT id FROM devices WHERE name = 'Projector-301'")->fetchColumn();
+        $pdo->exec("UPDATE devices SET state = 'OFF' WHERE id = $id");
+        $pdo->exec("INSERT INTO device_schedules (device_id, days, on_at, off_at, enabled)
+                    VALUES ($id, 'MON,TUE,WED,THU,FRI,SAT,SUN', '01:00', '02:00', 1)
+                    ON DUPLICATE KEY UPDATE days = VALUES(days), on_at = VALUES(on_at), off_at = VALUES(off_at), enabled = 1, handled_until = NULL");
+        $play = function () use ($pdo, $id): array {
+            $engine = \App\Simulation\SimulationEngineFactory::create($pdo, false);
+            $engine->reset();
+            for ($i = 0; $i < 12; $i++) {
+                $engine->step(15);
+            }
+            return [
+                $pdo->query("SELECT COUNT(*) FROM energy_readings WHERE device_id = $id")->fetchColumn(),
+                $pdo->query("SELECT state FROM devices WHERE id = $id")->fetchColumn(),
+            ];
+        };
+
+        $first = $play();
+        self::assertSame('OFF', $first[1]);
+        self::assertGreaterThan(0, $first[0]);
+        self::assertSame($first, $play(), 'the second replay');
+        self::assertGreaterThan(0, (int) $pdo->query("SELECT COUNT(*) FROM device_state_log WHERE device_id = $id AND source = 'SCHEDULE'")->fetchColumn(), 'the history stays');
+    }
+
+    public function testAResetInsideAWindowStartsTheDayWithTheDeviceOff(): void
+    {
+        $pdo = $this->pdo();
+        $id = (int) $pdo->query("SELECT id FROM devices WHERE name = 'Projector-301'")->fetchColumn();
+        $pdo->exec("INSERT INTO device_schedules (device_id, days, on_at, off_at, enabled)
+                    VALUES ($id, 'MON,TUE,WED,THU,FRI,SAT,SUN', '01:00', '02:00', 1)
+                    ON DUPLICATE KEY UPDATE days = VALUES(days), on_at = VALUES(on_at), off_at = VALUES(off_at), enabled = 1, handled_until = NULL");
+        $pdo->exec("UPDATE devices SET state = 'ON' WHERE id = $id"); // on, as at 01:30
+
+        $engine = \App\Simulation\SimulationEngineFactory::create($pdo, false);
+        $engine->reset();
+        $engine->step(30);
+
+        self::assertSame(0, (int) $pdo->query("SELECT COUNT(*) FROM energy_readings WHERE device_id = $id AND watts > 0")->fetchColumn(), 'no energy before 01:00');
+    }
+
+    public function testATickSkipsTheAlertScanWhileAnotherOneRuns(): void
+    {
+        $pdo = $this->pdo(); // holds the lock, as another dashboard's tick would
+        $pdo->exec('DELETE FROM alerts');
+        $second = new \PDO(
+            sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', getenv('TEST_DB_HOST') ?: '127.0.0.1', getenv('TEST_DB_PORT') ?: '3306', getenv('TEST_DB_NAME') ?: 'ecosync_test'),
+            getenv('TEST_DB_USER') ?: 'root',
+            getenv('TEST_DB_PASS') ?: '',
+            [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION, \PDO::ATTR_DEFAULT_FETCH_MODE => \PDO::FETCH_ASSOC]
+        );
+        $pdo->exec("UPDATE devices SET rated_watt = 1 WHERE name = 'Server Rack'"); // every scan has something to raise
+        $lock = new SimulationRepository($pdo);
+        self::assertTrue($lock->tryScanLock());
+        try {
+            $engine = \App\Simulation\SimulationEngineFactory::create($second);
+            $engine->step(60);
+            self::assertSame(0, $this->rows('SELECT COUNT(*) FROM alerts'));
+        } finally {
+            $lock->releaseScanLock();
+        }
+        $engine->step(1);
+        self::assertGreaterThan(0, $this->rows('SELECT COUNT(*) FROM alerts'), 'the next tick raises them');
+        $pdo->exec("UPDATE devices SET rated_watt = 1200 WHERE name = 'Server Rack'");
+        $pdo->exec('DELETE FROM alerts');
     }
 }

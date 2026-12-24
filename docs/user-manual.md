@@ -35,7 +35,7 @@ account sees and changes it. The people who manage accounts never see inside a S
 | **Super Admin** | One for the whole system | Manages every account on the **Account panel**: adds and removes Admins, approves or rejects sign-ups, deactivates and reactivates accounts, answers reported problems, reads the recent account actions. Never sees a Space's rooms, devices, readings, rules or reports |
 | **Admin** | Made by the Super Admin from an existing User | Manages User accounts on the Account panel: approves or rejects sign-ups, deactivates and reactivates Users, answers the problems Users report. Never sees a Space, never changes an Admin or the Super Admin |
 | **User** | Anyone managing their own home, flat, office or building | Sets up their own Spaces with rooms and appliances, watches their dashboard, switches their devices (safety-critical ones too, as the owner), sets schedules, comfort and after-hours hours, reads their alerts and reports, and reports a problem to the account managers |
-| **UIU account** (a User) | The UIU building team | Owns the **UIU campus** Space, so it is the **building operator**: it runs the shared simulation clock and the scenario day, the rules (which act on the UIU Space only), the Planner's what-if, the savings run and the sensor keys |
+| **UIU account** (a User) | The UIU building team | Owns the **UIU campus** Space, so it is the **building operator**: it runs the shared simulation clock and the scenario day, the rules (which also act in another Space when its owner switches them on), the Planner's what-if and the savings run |
 | **Visitor** | Students and guests, with no account | Read the Eco Board in the lobby, and check in to a room with its QR code |
 
 In the sections below, "the Super Admin" in steps about rooms, devices, rules, the clock, sensor keys or savings now
@@ -99,6 +99,9 @@ The **Users** link in the menu shows a red count: sign-ups waiting plus reported
 - **Reported problems.** Choose Open, Resolved or All. Each report shows who sent it, when, and the message. Write a
   reply (optional) and click **Mark resolved** or **Send reply**; **Reopen** brings a report back. The User reads the
   reply on their **Report a problem** page. Admins see reports from Users only.
+- **Delete** (Super Admin only, under **All accounts**) removes an account for good, with its places, rooms, devices and
+  history. Type the account's email to confirm. **Deactivate** blocks an account and keeps everything, so use that when in
+  doubt. The Super Admin and the UIU account cannot be deleted. The recent actions keep the deleted person's name.
 - **Announcements.** Write a short message (up to 300 characters), choose how many days to show it, and click **Send to
   all users**. Every User sees it in the bell. An Admin removes their own; the Super Admin removes any.
 - **All accounts.** The totals at the top count accounts, sign-ups waiting, people who signed in during the last 7 days,
@@ -115,26 +118,26 @@ characters) and what happened (up to 2,000), then **Send report**. At most 5 rep
 is attached. Replies show under **Your reports**. When the team answers, **Report a problem** in the menu shows a number and the other pages show a one-line notice with **Read the answer**.
 
 **The bell (Users).** The bell at the top of every page counts what is new and lists it: announcements from the EcoSync
-team, answered reports, and the newest unread alerts. Click an item to open its page.
+team, answered reports, devices still on after hours, and the newest groups of unread alerts. Click an item to open its page.
 
 **The bell (Super Admin and Admins).** It lists the open problem reports and the accounts waiting for approval, and counts
 them. A new one appears within about 20 seconds, in the bell and on the account panel, without pressing Refresh.
 
 ### 3.1 A new user signs up
 
-New staff create their own account at **Sign up** (`signup.html`). They type their name, email and a password of 8
+New users choose **Create account** on the sign-in page. They type their name, email and a password of 8
 to 72 characters, then click **Create account**.
 
 ![The sign-up form, with Create account boxed](user-manual/01-sign-up.png)
 
-They see "Account created. You can sign in after a Super Admin approves it." Until then, login answers "Account not
-active".
+They see "Account created. You can sign in after the EcoSync team approves it." Until then, signing in answers "Your account is
+waiting for approval".
 
 ![The message after signing up](user-manual/02-sign-up-done.png)
 
 ### 3.2 Log in
 
-Go to the app's address, type your email and password, and click **Log in**. After 5 wrong passwords for one email,
+Go to the app's address, type your email and password, and click **Sign in**. After 5 wrong passwords for one email,
 login is blocked for 15 minutes.
 
 ![The login page, with Log in boxed](user-manual/03-log-in.png)
@@ -159,6 +162,12 @@ which account you are in. It works for every role.
   then open the link we send there. The old address stays until you do, and gets a notice afterwards.
 - **User name.** 3 to 30 letters, numbers, dots, hyphens or underscores.
 - **Password.** Needs the current one, and signs out your other devices.
+- **Close or delete my account.** Both ask for your current password.
+  - **Close it for now** signs you out and stops the sign-in. Your places and history stay, and the EcoSync team can
+    open the account again.
+  - **Delete it for good** also asks you to type your email. It removes your account, places, rooms, devices, reports
+    and energy history. Nobody can bring them back.
+  - The Super Admin and the UIU account cannot be closed or deleted here, because the app needs both.
 
 An address such as `superadmin@ecosync.local` cannot receive email. **Add a real address first**, or a forgotten
 password can only be reset on the server (`database/set_password.php`).
@@ -224,8 +233,8 @@ for example to add a second place.
 
 ![Step 5, the summary, with Save my place boxed](user-manual/10-wizard-summary.png)
 
-The place is saved with its rooms and appliances. **Connect sensors** explains how to get a sensor key (only the
-Super Admin makes them), and **Finish** goes to the dashboard.
+The place is saved with its rooms and appliances. **Connect sensors** opens the page where you make
+a key for a real sensor (section 3.8), and **Finish** goes to the dashboard.
 
 ![Your place is saved](user-manual/11-wizard-saved.png)
 
@@ -264,20 +273,19 @@ A room is any room or area with its own devices: a classroom, a lab, an office o
 
 ![The Add room form, with Save room boxed](user-manual/13-add-zone.png)
 
-**Edit** changes a room, and **Delete** removes it. In the UIU campus, only the Super Admin can delete, and only a
-room with no devices (move or delete its devices first). In a place a user set up themselves, that user and the
-Super Admin add, edit and delete its rooms and devices. A room name can be used once per place. **Devices** shows only that room's devices.
+**Edit** changes a room, and **Delete** removes it. Only a room with no devices can be
+deleted (move or delete its devices first). Only the owner of a place adds, edits and deletes its rooms and devices. A room name can be used once per place. **Devices** shows only that room's devices.
 
 ### 3.6 Add a device
 
 1. On **Rooms**, scroll to **Devices** and click **Add device**.
 2. Choose the **Room** and type the **Name** (for example "AC-303").
-3. Choose the **Category**: HVAC, Lighting, EV charger, IT load, Fan, Fridge or freezer, TV and entertainment,
+3. Choose the **Category**: Air conditioning, Lighting, EV charger, IT load, Fan, Fridge or freezer, TV and entertainment,
    Kitchen, Water pump or Other. Then type the **Rated watts** from the device's label (1 to 20000). The rules act
-   by category: "lights off" switches only Lighting, and the AC rules act only on HVAC. Choose the **Priority**:
+   by category: "lights off" switches only Lighting, and the AC rules act only on Air conditioning. Choose the **Priority**:
    **Low** (the default) or **High**. It is kept with the device for your own records; no rule acts on it yet.
 4. Tick **Safety-critical** for anything that must never be switched off by a rule, such as a server rack or a
-   network switch. Only the Super Admin sees this box.
+   network switch.
 5. Click **Save device**.
 
 A new device starts **OFF**, except a safety-critical one, which starts **ON**: it is meant to be running, and no rule
@@ -287,20 +295,23 @@ switches it off. A fridge or freezer added from the set-up wizard is safety-crit
 
 ### 3.7 Print a room's QR code
 
-Each room has its own check-in page. On **Rooms**, click **Check-in page** in the room's row. Print that page's
-address as a QR code (any free QR generator works) and stick it by the door.
+Each room has its own check-in page. On **Rooms**, click **QR code** in the room's row, then **Print**, and stick the
+card by the door. **Print all codes** above the table prints the rooms of the chosen floor, six to an A4 page. Open
+EcoSync at its web address first, not at `localhost`: the code holds the address the page was opened at.
 
-![The rooms table, with Room 302's Check-in page boxed](user-manual/15-qr-check-in-link.png)
+If a photo of a code goes round, click **New QR code**: the old one stops working at once, so print the new one.
 
-### 3.8 Sensor keys (real devices)
+<!-- 15-qr-check-in-link.png shows the older Check-in page link: take it again. -->
+
+### 3.8 Connect a sensor (real devices)
 
 A real meter, smart plug or room sensor sends its readings with its own key. At the bottom of **Rooms**:
 
-1. Under **Sensor for**, choose a device (watts) or a room (occupied or not).
-2. Type the **Device or room name** exactly as it is in EcoSync.
-3. Click **Create key**.
+1. Under **Connect a sensor**, choose the **Room**.
+2. Choose **What the sensor measures**: one of the room's devices (watts), or the room itself (in use, temperature, CO2).
+3. Click **Create key**. **How the sensor sends a reading** shows an example with your key in it.
 
-![Sensor keys, with the name field and Create key boxed](user-manual/16-sensor-keys.png)
+<!-- 16-sensor-keys.png shows the older form with a name field: take it again. -->
 
 The key is shown **once**. Copy it into the sensor's settings straight away. **Revoke** stops a key at once. How to
 connect a sensor is in [real-devices.md](real-devices.md).
@@ -312,7 +323,7 @@ something. Rules run in priority order, 1 first.
 
 ![Rules, with Add rule boxed](user-manual/17-rules.png)
 
-The 10 rules that come with EcoSync:
+The 12 rules that come with EcoSync:
 
 | Priority | Rule | What it does |
 |---|---|---|
@@ -326,6 +337,8 @@ The 10 rules that come with EcoSync:
 | 7 | Restore AC setpoint when carbon is normal | Puts the ACs back to 24 °C |
 | 8 | AC on when an occupied room is hot | Turns the AC on in a room in use when it is 28 °C or more outside |
 | 9 | Run EV chargers on surplus solar | Restarts paused chargers when the place's own solar can run them |
+| 10 | AC off in empty zones | ACs off after a room has been empty for 30 minutes; the AC of a room with a running server rack stays on |
+| 11 | AC back on when a zone fills | Switches back on the ACs rule 10 switched off |
 
 To add a rule:
 
@@ -380,7 +393,7 @@ device, or a room filling up.
 
 ### 4.2 Run the simulation (the UIU account)
 
-On the lab laptop, EcoSync replays a recorded day. Its clock is at the top of the dashboard. Admins and operators see
+On the lab laptop, EcoSync replays a recorded day. Its clock is at the top of the dashboard. Other users see
 the clock but not the buttons.
 
 ![The simulation controls, boxed](user-manual/21-simulation.png)
@@ -455,17 +468,18 @@ opens the same form.
 
 ### 4.5 Rooms and QR codes
 
-Everyone signed in can see **Rooms**. Admins and operators can add and edit rooms and devices as in sections 3.5 and
-3.6. Only the Super Admin can delete them or create sensor keys. Each room's **Check-in page** is the page its QR code
-opens (section 5.2).
+**Rooms** shows the rooms and devices of your own places. You add, edit and delete them as in sections 3.5 and
+3.6. **QR code** shows a room's code to print (section 3.7);
+scanning it opens the check-in page (section 5.2).
 
 The Rooms page also has **Device schedules** (section 4.4), **After hours** (section 4.7) and **Rooftop solar**
 (section 4.8).
 
 ### 4.6 Alerts
 
-**Alerts** (the number in the menu is the unread count) lists what needs a look, each with its severity (INFO,
-WARNING, CRITICAL). For example:
+**Alerts** lists what needs a look, each with its severity (INFO, WARNING, CRITICAL). Alerts of the same kind in the same
+room are one group, for example "Unusual use: 14 devices in Lab 4"; **Show all** opens it. The number in the menu counts
+the unread groups, and one more while after-hours questions wait. For example:
 - a rule tried to switch off a safety-critical device and was stopped;
 - a device drew more than its rated watts, or ran far longer than usual;
 - devices were left on in an empty room or after hours (**Unusual use**, such as lights on overnight);
@@ -474,17 +488,21 @@ WARNING, CRITICAL). For example:
 
 ![Alerts, with the All/Unread filter and Mark all read boxed](user-manual/25-alerts.png)
 
-**All** and **Unread** filter the list. **Mark read** clears one alert, and **Mark all read** clears them all. Unread
-alerts have a bold message and say "Unread".
+**All**, **Unread** and **Kind** filter the list. **Mark this group as read** clears one group, and **Mark all as read**
+clears them all. Unread groups have a bold message. **Show more** adds older groups. A device its schedule keeps on, or
+one switched on less than an hour ago, is not reported as waste. A device left on in an empty room is reported once,
+and again when the room has been used and is empty again.
 
 A device left on after working hours gets its own alert, which you answer with one click (section 4.7).
 
 ### 4.7 After-hours alerts: Keep on or Turn off
 
-Outside working hours, EcoSync asks about every device that is still on. A one-line banner at the top of every page
-says how many, for example "3 devices are still on after working hours". It checks again every minute.
+Outside working hours, EcoSync asks about every device that is still on. A one-line notice at the bottom of every page
+(at the top of the Alerts page) says how many, for example "3 devices are still on after working hours". It checks again every minute.
 
-1. Click **Show them** (**Show it** when there is one). The list opens. **Hide** closes it again.
+1. Click **Review**. The list opens. **Hide** closes it again. More than five devices are listed by floor and room: open
+   a floor, then **Turn off all on this floor**, or **Turn off all in this room**, or **Keep all on** (until working
+   hours start again) answers them together. Safety-critical devices stay on, and are named.
 2. For each device, choose one:
    - **Turn off** switches it off now. As with any switch you change, the rules leave it alone for 60 minutes.
    - **Keep on**: type a time in **Keep on until**, then click **Keep on**. A time already past today means tomorrow.
@@ -493,7 +511,8 @@ says how many, for example "3 devices are still on after working hours". It chec
 <!-- ![The after-hours banner, open, with Turn off, Keep on and Until tomorrow boxed](user-manual/39-after-hours-banner.png) -->
 
 When a kept-on time ends and the device is still on, EcoSync asks again. The list starts open on the Alerts page and
-closed on the other pages. Once you show or hide it, that choice is kept for the browser tab.
+closed on the other pages, where **Escape** also closes it. Hidden on the Alerts page, it stays hidden there for the
+browser tab. After the last answer the notice says what was done; **Close** removes it.
 
 **Browser notifications.** Click **Get a browser notification for the next one** on the banner, then allow it in the
 browser. A new after-hours alert then also pops up as a notification while an EcoSync page is open. Nothing is sent
@@ -524,7 +543,7 @@ switched.
 
 Until a place saves its own hours it uses the defaults: 09:00 to 18:00 every day, with a 30-minute wait. A day that is
 not a working day is after hours all day. An end time before the start time is a night shift that runs past
-midnight. Only the person who set up the place and the Super Admin can change its hours and ticks; everyone else sees
+midnight. Only the owner of the place can change its hours and ticks; everyone else sees
 them greyed out.
 
 **What happened.** The **Alerts** page shows the outcome under each after-hours alert:
@@ -552,7 +571,7 @@ If a place has solar panels, EcoSync shows what they give and how much grid elec
 3. If there is a battery, type its size in **Battery (kWh, optional)**. Empty means no battery.
 4. Click **Save solar**.
 
-Only the person who set up the place and the Super Admin can change it. The panel also says when the place's inverter
+Only the owner of the place can change it. The panel also says when the place's inverter
 last sent a reading, or "No inverter readings yet."
 
 <!-- ![Rooftop solar on the Rooms page, with Save solar boxed](user-manual/42-rooftop-solar-settings.png) -->
@@ -605,7 +624,7 @@ line thicker and its beads quicker. The card updates about every 2 seconds while
 paused the beads stand still, and a device you switch changes the kW at once. Beside it:
 **Solar today**, **Covered without the grid** (power the battery bought does not count), **Battery took in**,
 **Battery gave**, **Sold to the grid** and **Bought from the grid** in kWh and BDT, the
-**Peak grid draw** against the place's limit, and the **Net grid bill today**.
+**Highest draw in peak hours** against the place's limit, and the **Net grid bill today**.
 
 Two rules use it (section 3.9):
 
@@ -616,7 +635,7 @@ Two rules use it (section 3.9):
   paused starts again, and the high-carbon rule leaves it running, because it uses the place's solar, not the grid.
 
 The prices (normal, peak, and the export rate) and the peak hours are settings: set them from your own bill and
-agreement. The UIU pilot floor has 30 kW of panels, a 15 kWh battery and a 6 kW peak limit. The savings
+agreement. The UIU campus has 30 kW of panels, a 15 kWh battery and a 6 kW peak limit. The savings
 comparison (section 4.9) does not include these two rules; the Energy flow card reports their effect.
 
 ### 4.9 Reports and the per-rule savings
@@ -625,7 +644,7 @@ comparison (section 4.9) does not include these two rules; the Energy flow card 
 rules saved.
 
 1. Pause the simulation first (the report refuses while the clock runs).
-2. Click **Run savings comparison** (the UIU account only; other accounts see just the weekly, monthly and yearly summaries). It takes a few seconds.
+2. Click **Run savings comparison** (the UIU account only; other accounts see just the weekly, monthly and yearly summaries). It takes 5 to 20 seconds, longest with the whole building loaded.
 
 ![Reports, with Run savings comparison boxed](user-manual/26-reports.png)
 
@@ -633,8 +652,8 @@ The result shows the energy, CO2 and money saved, with a chart of every run so f
 
 ![The savings result](user-manual/27-savings-result.png)
 
-**Saved by rule** splits the saving between the rules. On the UIU weekday, the EV pause saves the most: 20.4 kWh and
-13.9 kg CO2. A rule that gives comfort back (rules 5 to 8) shows 0, because what it gives back is already subtracted
+**Saved by rule** splits the saving between the rules. On the UIU weekday, switching off the ACs of empty
+rooms saves the most: 33.8 kWh and 20.1 kg CO2. A rule that gives comfort back (rules 5 to 8 and 11) shows 0, because what it gives back is already subtracted
 from the rule it undoes.
 
 ![Saved by rule](user-manual/28-savings-per-rule.png)
@@ -650,8 +669,15 @@ cost, a row for each week and each day, the busiest day, and the energy per devi
 days with no energy are left out of the day list, with a note saying how many; the chart above it still shows every
 day, and a computer or a printout lists them all.
 
+Beside **Electricity cost** (all energy used, before solar) every summary shows the **Net electricity bill**: what the grid
+costs at the normal and the peak price, minus the solar you sold, the same as the Energy flow card. A day with no energy
+flow data says so and counts at the normal price. Without solar or a battery both are the same.
+
+A large building prints its floors and its 20 largest rooms instead of every device; the page on screen, and the monthly
+CSV file, have them all.
+
 **Monthly budget.** Write what you want to spend in BDT and click **Save budget**. A bar shows how much of it the month on
-the page has used, and turns red when you are over. Only you see your budget.
+the page has used, from the net bill when there is one, and turns red when you are over. Only you see your budget.
 
 **Download for Excel (CSV)** saves the month's days and devices as a spreadsheet file.
 
@@ -670,7 +696,8 @@ summary** button on the weekly or monthly summary.
 <!-- ![Yearly summary, with Year and Print or save as PDF boxed](user-manual/45-yearly.png) -->
 
 It shows:
-- three totals for the year: **Energy used**, **CO2 emitted** and **Electricity cost**;
+- four totals for the year: **Energy used**, **CO2 emitted**, **Electricity cost** (all energy used, before solar) and
+  **Net electricity bill** (after solar and battery);
 - **Energy per month**: a chart and a table with the kWh, CO2 kg and BDT of each month, and a **Year** row;
 - how much of the energy was measured by sensors and how much estimated from rated watts;
 - **Rooftop solar**, when a place has it: a row for each month and a table **By place**.
@@ -688,7 +715,8 @@ The **Planner** answers "what if we used these rules on this kind of day?" witho
 2. Tick the rules to try. **Tick all** ticks every rule, and **Tick the rules that are on now** copies the current
    set.
 3. Choose the **Kind of day**.
-4. Click **Compare**. It takes a few seconds.
+   The page says how many of the building's devices that day has readings for; only those are counted.
+4. Click **Compare**. It takes 5 to 20 seconds.
 
 ![The Planner, with Compare boxed](user-manual/31-planner.png)
 
@@ -709,7 +737,7 @@ The moon (or sun) button at the top right switches between light and dark. The c
 
 Next to "Updated at", a badge says where the outside data comes from:
 - **APIs live:** fresh weather and carbon.
-- **APIs: last known values:** the internet data could not be fetched just now, so the latest saved values are used.
+- **Weather and carbon: last known values:** the internet data could not be fetched just now, so the latest saved values are used.
   Everything still works.
 - **APIs: no data:** nothing has been fetched yet.
 
@@ -753,7 +781,7 @@ leave, scan again and tap **The room is empty now**.
 
 | What you see | What to do |
 |---|---|
-| **APIs: last known values** | Nothing to fix. The internet weather or carbon data could not be fetched, so EcoSync uses the latest saved values. It retries by itself. |
+| **Weather and carbon: last known values** | Nothing to fix. The internet weather or carbon data could not be fetched, so EcoSync uses the latest saved values. It retries by itself. |
 | "Your form expired. Reload the page and try again" (403) | Reload the page (F5) and do it again. This happens after a long time on one page or after logging in on another tab. |
 | The wrong person's name at the top | The browser is still signed in as that person. One browser holds one sign-in for all its tabs, and may fill in a saved email. **Sign out**, then type your own email or user name. Use a second browser or a private window for a second account. If another account signs in in a second window, the first window opens again for that account and says so. |
 | "Please sign in" or "Your sign-in ended" | You signed out, were away for more than 12 hours, the password was changed, or an admin deactivated your account. In a form, sign in again in a new tab, come back and press the button again: what you typed is still there. |

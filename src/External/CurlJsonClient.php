@@ -23,7 +23,7 @@ final class CurlJsonClient implements JsonClient
         curl_setopt_array($handle, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_HTTPHEADER => $lines,
-            CURLOPT_CONNECTTIMEOUT => min(3, $timeoutSeconds),
+            CURLOPT_CONNECTTIMEOUT => min(3, max(1, $timeoutSeconds - 1)),
             CURLOPT_TIMEOUT => $timeoutSeconds,
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_SSL_VERIFYPEER => true,

@@ -88,7 +88,7 @@ final class ComfortRunner
     }
 
     /**
-     * @return array{changes: list<array{0: array{id: int, name: string, category: string, state: string, safety_critical: int, override_until: ?string, zone_id: int, zone: string, last_source: ?string}, 1: string, 2: string}>, owned: list<int>}
+     * @return array{changes: list<array{0: array{id: int, name: string, category: string, state: string, safety_critical: int, override_until: ?string, zone_id: int, zone: string, last_source: ?string, cools_equipment: bool}, 1: string, 2: string}>, owned: list<int>}
      */
     private function plan(string $now): array
     {
@@ -138,7 +138,7 @@ final class ComfortRunner
                     $changes[] = [$d, 'ON', sprintf('%s is %s °C, %s', $d['zone'], self::deg((float) $t), $why)];
                 }
             } elseif ($byComfort && $d['state'] === 'ON') {
-                if ($keepOn) {
+                if ($keepOn || $d['cools_equipment']) { // a running server rack needs its AC, people or not
                     $owned[] = $d['id'];
                 } else {
                     $changes[] = [$d, 'OFF', match (true) {

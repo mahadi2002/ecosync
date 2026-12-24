@@ -124,10 +124,10 @@
 
   <div class="wrap">
     <div class="stats">
-      <div class="stat"><span class="num">15%</span><span>less energy, automation on vs off</span></div>
-      <div class="stat"><span class="num">30.99 kWh</span><span>saved</span></div>
-      <div class="stat"><span class="num">20.34 kg</span><span>CO2 avoided</span></div>
-      <div class="stat"><span class="num">BDT 247.92</span><span>off the bill</span></div>
+      <div class="stat"><span class="num">31%</span><span>less energy than with everything left on</span></div>
+      <div class="stat"><span class="num">63.61 kWh</span><span>saved</span></div>
+      <div class="stat"><span class="num">39.60 kg</span><span>CO2 avoided</span></div>
+      <div class="stat"><span class="num">BDT 508.87</span><span>off the bill</span></div>
     </div>
     <p class="hero-note">Pilot results: one recorded UIU weekday, replayed with automation off and on. CO2 is counted at the grid carbon of each hour; money at BDT 8 per kWh.</p>
   </div>
@@ -206,7 +206,7 @@
         <div class="card step">
           <p class="step-num">02</p>
           <h3>Decide</h3>
-          <p>Ten rules run in priority order. A safety device is never switched off, and a manual change wins for 60 minutes.</p>
+          <p>Twelve rules run in priority order. A safety device is never switched off, and a manual change wins for 60 minutes.</p>
           <svg class="step-arrow i-stroke" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </div>
         <div class="card step card-band">
@@ -305,14 +305,14 @@ Authorization: Bearer esk_[YOUR SENSOR KEY]
         <div class="bar-row">
           <span>Automation on</span>
           <div class="bar-track"><span class="bar bar-on"></span></div>
-          <span class="mono">173.34 kWh</span>
+          <span class="mono">140.72 kWh</span>
         </div>
       </div>
-      <p class="small muted">Saved per rule: 20.40 kWh from pausing the EV charger in the high-carbon evening (it restarts at 20:00), 8.40 kWh from lights off in empty rooms (they come back on when people return) and 2.19 kWh from raising the AC setpoint from 17:00 to 20:00. CO2 counts each saved kWh at the grid carbon of its hour: the EV pause saves 13.87 kg at 680 g/kWh, more than one flat 550 g rate would show. Money is BDT 8 per kWh.</p>
+      <p class="small muted">Saved per rule: 33.82 kWh from ACs off in empty rooms (they come back on when people return; the one beside the server rack stays on), 20.40 kWh from pausing the EV charger in the high-carbon evening (it restarts at 20:00), 8.40 kWh from lights off in empty rooms and 0.98 kWh from raising the AC setpoint from 17:00 to 20:00. CO2 counts each saved kWh at the grid carbon of its hour: the EV pause saves 13.87 kg at 680 g/kWh, more than one flat 550 g rate would show. Money is BDT 8 per kWh. The comparison is with everything on all day, nobody switching anything off by hand, on a simulated pilot floor.</p>
       <div class="result-cards">
-        <div class="card card-band"><span class="num">30.99 kWh</span>energy saved (15%)</div>
-        <div class="card"><span class="num save">20.34 kg</span>CO2 avoided</div>
-        <div class="card"><span class="num">BDT 247.92</span>saved</div>
+        <div class="card card-band"><span class="num">63.61 kWh</span>energy saved (31%)</div>
+        <div class="card"><span class="num save">39.60 kg</span>CO2 avoided</div>
+        <div class="card"><span class="num">BDT 508.87</span>saved</div>
       </div>
       <p class="tests-strip"><strong>1,429</strong> PHPUnit tests passing · 91% line coverage · PHPStan level 6 · checked by GitHub Actions on every pull request · Selenium browser tests</p>
     </div>
