@@ -73,10 +73,10 @@ final class AfterHoursServiceTest extends DatabaseTestCase
         return new User((int) $pdo->lastInsertId(), 'Night Manager', $email, 'x', User::USER, User::ACTIVE, '2026-12-17 00:00:00');
     }
 
-    private function service(): AfterHoursService
+    private function service(?DeviceStateRepository $states = null): AfterHoursService
     {
         $pdo = $this->pdo();
-        $states = new DeviceStateRepository($pdo);
+        $states ??= new DeviceStateRepository($pdo);
         $settings = new SettingsRepository($pdo);
         return new AfterHoursService(
             new AfterHoursRepository($pdo),
@@ -422,6 +422,71 @@ final class AfterHoursServiceTest extends DatabaseTestCase
         self::assertSame('KEPT_ON', $this->service()->answer($shopAlert, 'KEEP_ON', '21:00', $owner)['action_status']);
         // Campus alerts stay open to staff, as switching campus devices is.
         self::assertSame('TURNED_OFF', $this->service()->answer((int) $byDevice['Lights-301'], 'TURN_OFF', null, $this->superAdmin)['action_status']);
+    }
+
+    /** Runs $sql at the last moment before the device named $device is switched. */
+    private function atTheSwitchOf(string $device, string $sql): DeviceStateRepository
+    {
+        return new class ($this->pdo(), $this->id($device), $sql) extends DeviceStateRepository {
+            public function __construct(private readonly \PDO $db, private readonly int $device, private readonly string $sql)
+            {
+                parent::__construct($db);
+            }
+
+            public function changeState(int $deviceId, string $from, string $to, string $source, ?int $userId, ?int $overrideMinutes,
+                bool $mayStopSafetyCritical, ?int $ruleId = null, ?string $simTime = null, ?string $reason = null): bool
+            {
+                if ($deviceId === $this->device) {
+                    $this->db->exec($this->sql);
+                }
+                return parent::changeState($deviceId, $from, $to, $source, $userId, $overrideMinutes, $mayStopSafetyCritical, $ruleId, $simTime, $reason);
+            }
+        };
+    }
+
+    /** Room 301 with only its lights and its AC on, both asked about. Its id. */
+    private function room301Asked(): int
+    {
+        $this->pdo()->exec("UPDATE devices SET state = IF(name IN ('Lights-301', 'AC-301'), 'ON', 'OFF'), override_until = NULL");
+        $this->service()->tick($this->at('18:30:00'));
+        self::assertCount(2, $this->alerts());
+        return (int) $this->pdo()->query("SELECT zone_id FROM devices WHERE name = 'Lights-301'")->fetchColumn();
+    }
+
+    public function testADeviceMarkedSafetyCriticalWhileItsRoomIsTurnedOffStaysOn(): void
+    {
+        $room = $this->room301Asked();
+        // Marked while the first device of the two is switched, and at the very moment of its own switch.
+        foreach (['AC-301', 'Lights-301'] as $moment) {
+            foreach (['after hours', 'room off'] as $way) {
+                $this->pdo()->exec("UPDATE devices SET state = 'ON', override_until = NULL, safety_critical = 0 WHERE name IN ('Lights-301', 'AC-301')");
+                $this->pdo()->exec("UPDATE alerts SET action_status = 'PENDING'");
+                $states = $this->atTheSwitchOf($moment, "UPDATE devices SET safety_critical = 1 WHERE name = 'Lights-301'");
+                try {
+                    $left = $way === 'room off'
+                        ? (new DeviceToggleService($states, new SettingsRepository($this->pdo())))->roomOff($this->superAdmin, $room)['kept_on']
+                        : array_column($this->service($states)->answerTogether(['zone_id' => $room], 'TURN_OFF', null, null, $this->superAdmin)['left_on'], 'device');
+                } finally {
+                    $this->pdo()->exec("UPDATE devices SET safety_critical = 0 WHERE name = 'Lights-301'");
+                }
+                self::assertSame(['ON', 'OFF'], [$this->state('Lights-301'), $this->state('AC-301')], "$way, $moment");
+                self::assertSame(['Lights-301'], $left, "$way, $moment");
+            }
+        }
+    }
+
+    public function testAQuestionAnsweredInAnotherWindowIsNotReportedAsStillOn(): void
+    {
+        $room = $this->room301Asked();
+        $first = (string) $this->pdo()->query('SELECT d.name FROM alerts a JOIN devices d ON d.id = a.device_id ORDER BY a.id LIMIT 1')->fetchColumn();
+        $other = $first === 'AC-301' ? 'Lights-301' : 'AC-301';
+        $states = $this->atTheSwitchOf($first, "UPDATE alerts a JOIN devices d ON d.id = a.device_id
+            SET a.action_status = 'TURNED_OFF', d.state = 'OFF' WHERE d.name = '$other'");
+
+        $out = $this->service($states)->answerTogether(['zone_id' => $room], 'TURN_OFF', null, null, $this->superAdmin);
+
+        self::assertSame([1, []], [$out['turned_off'], $out['left_on']]);
+        self::assertSame(['OFF', 'OFF'], [$this->state($first), $this->state($other)]);
     }
 
     public function testMarkingADeviceAfterItsAlertCameStartsTheWaitThen(): void
