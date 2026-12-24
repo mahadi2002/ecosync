@@ -241,42 +241,19 @@ $('budget-form').addEventListener('submit', (event) => {
 });
 $('budget-remove').addEventListener('click', () => saveBudget(null, 'Budget removed.'));
 
-// The report's own figures as a CSV file, made in the browser. A leading =, +, - or @ in a device's name is kept as
-// text, so a spreadsheet never runs it as a formula.
-function csvField(value) {
-  if (typeof value === 'number') return String(value);
-  const text = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
-  return `"${text.replaceAll('"', '""')}"`;
-}
-
-function csvText(report) {
-  const rows = [
-    ['EcoSync monthly report', report.month],
-    ['Energy used (kWh)', report.totals.kwh],
-    ['CO2 (kg)', report.totals.co2_kg],
-    ['Cost of all energy used (BDT)', report.totals.bdt],
-    ...(report.net ? [['Net bill (BDT)', report.net.bdt ?? 'Not known']] : []),
-    [],
-    ['Day', 'kWh', 'Net bill (BDT)'],
-    ...report.days.map((d) => [d.date, d.kwh, d.net_bdt ?? (d.kwh > 0 ? 'No flow data' : '')]),
-    [],
-    ['Device', 'kWh', 'Basis'],
-    ...report.by_device.map((d) => [d.name, d.kwh, BASIS_NAMES[d.energy_basis] || d.energy_basis]),
-  ];
-  return `\uFEFF${rows.map((row) => row.map(csvField).join(',')).join('\r\n')}\r\n`; // the first mark tells Excel it is UTF-8
-}
-
-$('csv').addEventListener('click', () => {
-  const link = el('a');
-  link.href = URL.createObjectURL(new Blob([csvText(lastReport)], { type: 'text/csv;charset=utf-8' }));
-  link.download = `ecosync-${lastReport.month}.csv`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-});
+csvButton('month', () => lastReport, (report) => [
+  ['EcoSync monthly report', report.month],
+  ...csvTotals(report),
+  [],
+  ['Day', 'kWh', 'Net bill (BDT)'],
+  ...report.days.map((d) => [d.date, d.kwh, csvNet(d)]),
+  [],
+  ['Device', 'kWh', 'Basis'],
+  ...report.by_device.map((d) => [d.name, d.kwh, BASIS_NAMES[d.energy_basis] || d.energy_basis]),
+]);
 
 function render(report) {
   lastReport = report;
-  $('csv').disabled = !report.has_data;
   renderBudget();
   $('report').hidden = false;
   renderNet(report, 'month');
@@ -376,5 +353,6 @@ placeholderRows('device-rows', 8, 3);
   $('budget').hidden = budget === undefined;
   // The words a set budget will have, unseen until the report is here, so the line already has its final height.
   if (budget) $('budget-line').textContent = `BDT ${fmt(budget, 2)} of ${fmt(budget, 0)} used (100%), the net bill after solar and battery. BDT ${fmt(budget, 2)} left.`;
+  nameSavingsLink(me);
   await load(null);
 })().catch((error) => showMessage(error.message, true));

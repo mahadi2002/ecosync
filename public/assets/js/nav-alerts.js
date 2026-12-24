@@ -524,14 +524,6 @@ const NavAlerts = (() => {
     await Api.patch('api/notifications.php', { announcements_up_to: upTo }).catch(() => {});
   }
 
-  function navCount(id, count, words) {
-    const badge = document.getElementById(id);
-    if (!badge) return;
-    badge.textContent = String(count);
-    badge.setAttribute('aria-label', `${count} ${words}`);
-    badge.hidden = count === 0;
-  }
-
   // The managers' news. When it changes, the account panel hears "ecosync:team-news" and loads its lists again.
   let teamSeen = null;
   async function refreshTeam(quiet = false) {
@@ -543,35 +535,21 @@ const NavAlerts = (() => {
       return; // offline or signed out: keep what is shown
     }
     updateBell();
-    navCount('users-count', team.pending, 'waiting for approval');
-    navCount('team-reports-count', team.reports.length, 'open');
     const now = `${team.pending}:${team.reports.map((r) => r.id).join(',')}`;
     if (!quiet && teamSeen !== null && teamSeen !== now) document.dispatchEvent(new Event('ecosync:team-news'));
     teamSeen = now;
   }
 
   function startTeam() {
-    const users = document.getElementById('users-link');
-    if (!document.getElementById('home-link')) { // My account has the Users' menu: a manager's Home goes before their links
+    // My account has the Users' menu: a manager gets one link there, Home. The panel's own tabs lead to the rest,
+    // so no name stands on the page twice.
+    if (!document.getElementById('home-link')) {
       const home = node('a', '', 'Home');
       home.id = 'home-link';
       home.href = 'users.html#overview';
-      users.before(home);
-      users.href = 'users.html#accounts';
+      document.getElementById('users-link').before(home);
     }
-    const link = node('a', '', 'Problem reports ');
-    link.id = 'team-reports-link';
-    link.href = 'users.html#reports';
-    const count = node('span', 'badge count');
-    count.id = 'team-reports-count';
-    count.hidden = true;
-    link.append(count);
-    users.after(link);
-    if (window.location.hash === '#reports' && /(^|\/)users(\.html)?$/.test(window.location.pathname)) {
-      document.querySelectorAll('.nav a').forEach((a) => a.removeAttribute('aria-current')); // users.js looked for this link before it was there
-      link.setAttribute('aria-current', 'page');
-    }
-    document.querySelector('.topbar').classList.add('team-nav'); // two links only: room for the full name
+    document.querySelector('.topbar').classList.add('team-nav'); // one link only: room for the full name
     team = { pending: 0, reports: [] };
     bellEvents();
     refreshTeam();

@@ -59,7 +59,8 @@ $('choose-form').addEventListener('submit', (event) => {
 if (kind === 'verify' && token) {
   Api.post('api/auth/recover.php', { action: 'verify', token })
     .then(() => done('Email confirmed', 'You can recover your account with this address.'))
-    .catch((error) => { show('ask'); showMessage(error.message, true); });
+    // The form to recover a password would answer a question nobody asked here.
+    .catch(() => done('This link no longer works', 'It worked once, for 24 hours. You can sign in as usual. To confirm your email, open My account and ask for a new link.'));
 } else {
   show(kind === 'reset' && token ? 'choose' : 'ask');
   if (opened && kind !== 'reset') showMessage('This page was refreshed, so the link has to be opened again: go back to the email and press it once more. It still works until its 60 minutes are over. Or ask for a new one here.', true);

@@ -269,8 +269,11 @@ textarea { display: block; min-height: 7.5rem; resize: vertical; }
 .auth form .pw-toggle:active:not(:disabled) { transform: translateY(-50%) scale(.97); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 /* SCRUM-129: the Reports page's links to the printable summaries, as buttons that wrap on a phone */
-.report-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; }
-.report-links .muted { flex-basis: 100%; }
+/* The four reports, the same row on each of them; the one you are on is filled, as in the menu. */
+.report-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 720px; margin: 12px 0 16px; }
+.report-tabs .button { padding-inline: 8px; text-align: center; }
+.report-tabs a.button[aria-current] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+@media (max-width: 640px) { .report-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Theme toggle: 44px round, sun in dark mode (switch to light), moon in light mode (switch to dark) */
 .icon-btn {
@@ -648,7 +651,8 @@ html.motion-off *, html.motion-off *::before, html.motion-off *::after { transit
 /* Weekly report (SCRUM-92): an A4-shaped sheet on screen, the whole page on paper. */
 .weekly-controls h1 { margin-bottom: 8px; }
 .weekly-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0 0; }
-.weekly-pick input[type=week], .weekly-pick input[type=month] { width: auto; }
+.weekly-pick label { margin: 0; }
+.weekly-pick input { width: auto; margin: 0; }
 .report-sheet { max-width: 794px; margin: 20px auto 0; padding: 28px 32px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
 .report-head { padding-bottom: 12px; border-bottom: 3px solid var(--primary); }
 .report-brand { margin: 0; font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-size: 1.125rem; font-weight: 700; }
@@ -1178,6 +1182,7 @@ tr.idle td { color: var(--text-3); }
 label.level { position: relative; display: grid; justify-items: start; gap: 4px; margin: 0; padding: 16px; border: 1px solid var(--border-strong); border-radius: 22px; background: var(--surface); font-weight: 400; cursor: pointer; }
 label.level input { position: absolute; top: 16px; right: 16px; width: auto; margin: 0; accent-color: var(--text); }
 label.level svg { margin-bottom: 8px; }
+label.level.now::after { content: "Your plan"; position: absolute; top: 14px; right: 40px; padding: 1px 8px; border-radius: 999px; background: var(--text); color: var(--surface); font-size: .75rem; font-weight: 600; }
 label.level:has(input:checked) { border-color: var(--text); background: var(--primary-soft); }
 label.level:has(input:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }
 label.level:has(input:disabled) { cursor: default; }

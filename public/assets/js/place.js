@@ -6,6 +6,7 @@ const $ = (id) => document.getElementById(id);
 const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin', USER: 'User' };
 const LEVELS = ['ROOM', 'HOME', 'FLOOR', 'BUILDING'];
 const LEVEL_WORDS = { ROOM: 'one room', HOME: 'a home', FLOOR: 'one floor', BUILDING: 'a building' };
+const LEVEL_NAMES = { ROOM: 'Room', HOME: 'Home', FLOOR: 'Floor', BUILDING: 'Building' };
 const NEW = 'new';
 
 let data = null; // {places, kits, limits}
@@ -49,9 +50,9 @@ function showPlace(place) {
     return;
   }
   const aside = place.set_aside.rooms > 0
-    ? ` ${plural(place.set_aside.rooms, 'room')} set aside (${place.set_aside.names.join(', ')}${place.set_aside.rooms > place.set_aside.names.length ? ' ...' : ''}).`
+    ? ` ${plural(place.set_aside.rooms, 'more room')} set aside, not deleted: ${place.set_aside.names.join(', ')}${place.set_aside.rooms > place.set_aside.names.length ? ' and others' : ''}.`
     : '';
-  $('plan-line').textContent = `${place.name} is ${LEVEL_WORDS[place.level]} with ${plural(place.floors.length, 'floor')}, ${plural(place.rooms.length, 'room')} and ${plural(place.devices, 'device')}.${aside}${place.can_change ? '' : ' It runs the scenarios, so it stays a building.'}`;
+  $('plan-line').textContent = `${place.name} is on the ${LEVEL_NAMES[place.level]} plan: ${place.level === 'BUILDING' ? `${plural(place.floors.length, 'floor')}, ` : ''}${plural(place.rooms.length, 'room')} and ${plural(place.devices, 'device')} in use.${aside}${place.can_change ? '' : ' It runs the scenarios, so it stays a building.'}`;
   $('auto-rules').checked = place.auto_rules;
   $('auto-rules').disabled = !place.can_change; // the UIU building always has them
   document.querySelectorAll('input[name="level"]').forEach((input) => {
@@ -100,7 +101,10 @@ function changeLine() {
   $('change-save').textContent = `Change to ${LEVEL_WORDS[level]}`;
 }
 
-$('levels').addEventListener('change', preview);
+$('levels').addEventListener('change', () => {
+  showMessage('', false); // the last change's message would name another plan than the one now picked
+  preview();
+});
 $('keep-select').addEventListener('change', changeLine);
 $('change-cancel').addEventListener('click', () => showPlace(current));
 

@@ -33,13 +33,13 @@ final class SharedHeaderTest extends TestCase
         }
     }
 
-    /** CR-002: the Users page is the account managers' only page, so its nav holds Home and Users and its bell shows team news. */
+    /** CR-002: the Users page is the account managers' only page, so its nav holds Home, its tabs the rest, and its bell shows team news. */
     public function testTheUsersPageHeaderHasOnlyTheManagersLinks(): void
     {
         $header = self::header('users');
-        self::assertSame(2, preg_match_all('~<a href="users\.html#~', $header), 'both lead to the panel');
+        self::assertSame(1, preg_match_all('~<nav class="nav".*?</nav>~s', $header, $nav));
+        self::assertSame(1, substr_count($nav[0][0], '<a '), 'the tabs below lead to everything else, so nothing is listed twice');
         self::assertStringContainsString('<a href="users.html#overview" id="home-link" aria-current="page">Home</a>', $header);
-        self::assertStringContainsString('<a href="users.html#accounts" id="users-link">Users <span class="badge count" id="users-count" hidden></span></a>', $header);
         foreach (['who', 'role', 'profile', 'refresh', 'logout', 'menu-toggle', 'topbar-menu', 'bell', 'bell-count', 'bell-list'] as $id) {
             self::assertStringContainsString('id="' . $id . '"', $header, $id);
         }

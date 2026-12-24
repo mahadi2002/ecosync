@@ -85,11 +85,37 @@ function defaultFloors(type) {
   return [{ label: 'Main floor', units: [newUnit('', type === 'FLAT' ? 'FLAT' : 'OTHER')] }];
 }
 
+// From a home to an office or back: a flat becomes an office, and a suggested room nobody filled ("Bedroom" in an
+// office) goes. A room with appliances or a name of its own stays.
+function changeKind(toOffice) {
+  const suggested = (toOffice ? HOME_ROOMS : OFFICE_ROOMS).map(([name]) => name.toLowerCase());
+  const untouched = (room) => room.appliances.length === 0 && suggested.includes(room.name.trim().toLowerCase().replace(/ \d+$/, ''));
+  state.floors.forEach((floor) => floor.units.forEach((unit) => {
+    if (toOffice && unit.type === 'FLAT') Object.assign(unit, { type: 'OFFICE', name: unit.name.replace(/^Flat /, 'Office ') });
+    unit.rooms = unit.rooms.filter((room) => !untouched(room));
+    unit.rooms.forEach((room) => {
+      if (toOffice && room.type === 'HOME_ROOM') room.type = 'OFFICE';
+    });
+  }));
+}
+
+function unitTypes() {
+  if (!isOffice(state.type)) return UNIT_TYPES;
+  const { FLAT, ...types } = UNIT_TYPES;
+  return types;
+}
+
 // Keeps what the user typed when the type changes: a home or flat keeps every room in one unit,
 // an office floor keeps its first floor.
+const isOffice = (type) => ['OFFICE_FLOOR', 'OFFICE_BUILDING'].includes(type);
+
 function setType(type) {
-  const rooms = state.floors.flatMap((f) => f.units.flatMap((u) => u.rooms));
+  const wasOffice = isOffice(state.type);
+  const before = defaultFloors(state.type)[0];
   state.type = type;
+  if (isOffice(type) !== wasOffice) changeKind(isOffice(type));
+  if (state.floors.length === 1 && state.floors[0].label === before.label && state.floors[0].units.every((u) => u.rooms.length === 0)) state.floors = [];
+  const rooms = state.floors.flatMap((f) => f.units.flatMap((u) => u.rooms));
   if (SINGLE.includes(type)) {
     state.floors = defaultFloors(type);
     state.floors[0].units[0].rooms = rooms;
@@ -103,7 +129,7 @@ function setType(type) {
 
 function roomPresets() {
   if (state.type === 'OTHER') return OTHER_ROOMS;
-  return ['OFFICE_FLOOR', 'OFFICE_BUILDING'].includes(state.type) ? OFFICE_ROOMS : HOME_ROOMS;
+  return isOffice(state.type) ? OFFICE_ROOMS : HOME_ROOMS;
 }
 
 // SCRUM-120: one room is a home or flat whose single unit holds just one room, named like the place.
@@ -361,7 +387,7 @@ function textInput(id, value, max, onInput) {
 function renderUnits() {
   $('rooms-hint').textContent = isSingle()
     ? 'Add the rooms you want to manage. Tap a name to add it, or add another room and type its name.'
-    : 'Each floor has units (an office, a shop, a flat), and each unit has rooms.';
+    : `Each floor has units (${isOffice(state.type) ? 'an office, a shop, a lab' : 'an office, a shop, a flat'}), and each unit has rooms.`;
   const area = $('units-area');
   area.replaceChildren();
   state.floors.forEach((floor) => {
@@ -394,7 +420,7 @@ function unitCard(floor, unit, u) {
     const head = el('div', 'form-grid unit-head');
     unit.inputId = uid('unit-name');
     head.append(field('Unit name', textInput(unit.inputId, unit.name, 100, (v) => { unit.name = v; })));
-    head.append(field('Unit type', select(uid('unit-type'), UNIT_TYPES, unit.type, (v) => { unit.type = v; })));
+    head.append(field('Unit type', select(uid('unit-type'), unitTypes(), unit.type, (v) => { unit.type = v; })));
     card.append(head);
     if (floor.units.length > 1) {
       const remove = el('button', 'secondary small', 'Remove unit');

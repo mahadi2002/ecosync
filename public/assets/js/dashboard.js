@@ -42,8 +42,15 @@ const time = (dateTime) => (dateTime ? dateTime.slice(11, 16) : '');
 const watts = (w) => (w >= 1000 ? `${(w / 1000).toFixed(2)} kW` : `${w} W`);
 const orDash = (value, unit) => (value === null || value === undefined ? '-' : `${value}${unit}`);
 
-function renderStatus(status) {
+function renderStatus(status, carbon) {
   const badge = $('api-status');
+  if (carbon.source === 'scenario') { // the simulated day sets the carbon, so only the weather comes from the internet
+    const { status: now, fetched_at: read } = status.weather;
+    badge.className = `badge status-${now.toLowerCase()}`;
+    badge.textContent = `${{ LIVE: 'Weather: live', STALE: `Weather: read ${read ? Format.dateTime(read) : 'earlier'}`, NO_DATA: 'Weather: no data' }[now]}. Carbon: simulated`;
+    badge.title = 'The weather is read from the internet again every few minutes. The carbon value comes from the simulated day and changes as its clock moves.';
+    return;
+  }
   badge.className = `badge status-${status.overall.toLowerCase()}`;
   badge.textContent = { LIVE: 'Weather and carbon: live', STALE: 'Weather and carbon: last known values', NO_DATA: 'Weather and carbon: no data' }[status.overall];
   badge.title = `Carbon: ${STATUS_NAMES[status.carbon.status]} ${time(status.carbon.fetched_at)}. `
@@ -421,7 +428,7 @@ function onSimTick(state, changed) {
 
 async function refresh() {
   const data = await Api.get('api/dashboard.php');
-  renderStatus(data.api_status);
+  renderStatus(data.api_status, data.kpis.grid_carbon);
   renderBanner(data.banner, data.api_status, data.kpis.grid_carbon);
   renderKpis(data.kpis, data.api_status);
   renderBestWindow(data.best_window ?? null);

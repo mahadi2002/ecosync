@@ -40,7 +40,7 @@ const SimPanel = (() => {
     $('sim-clock').textContent = clock;
     $('sim-day').textContent = live
       ? `Real time, ${Format.date(day)}. Rooms without a sensor follow a simulated day${state.scenario ? ` (${state.scenario.name})` : ''}.`
-      : state.scenario ? `${state.scenario.name}, ${Format.date(day)}` : Format.date(day);
+      : state.scenario ? `${state.can_control === false ? 'Shared day: ' : ''}${state.scenario.name}, ${Format.date(day)}` : Format.date(day);
     // A User's place follows the building's clock; the heading says so without making the box taller.
     $('sim-title').textContent = live ? 'Live' : state.can_control === false ? 'Simulated day for your place' : 'Simulation';
     $('sim-controls').hidden = live || state.can_control === false;
@@ -58,7 +58,9 @@ const SimPanel = (() => {
     enableButtons(state);
 
     const event = state.events.at(-1);
-    if (event && !live) {
+    if (state.can_control === false && !live) {
+      $('sim-last').textContent = `Every place follows this one clock. The UIU building's account plays, pauses and resets it${state.running ? '' : ', so your figures wait until it plays again'}. You can switch your devices at any time.`;
+    } else if (event && !live) {
       const what = {
         occupancy: () => `${event.target} ${event.value === 1 ? 'occupied' : 'empty'}`,
         carbon: () => `grid carbon ${event.value} g/kWh`,
