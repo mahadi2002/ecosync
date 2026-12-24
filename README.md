@@ -112,7 +112,7 @@ composer install   # the exact versions in composer.lock
 vendor/bin/phpunit
 ```
 
-Integration tests rebuild their own database, `ecosync_test`, never `ecosync`. See `tests/README.md`. GitHub Actions runs the same tests on every pull request.
+Integration tests rebuild their own database, `ecosync_test`, never `ecosync`. See `tests/README.md`. GitHub Actions runs the same tests on pull requests to `main` that change more than documents or pictures.
 
 
 ## Scenario files
