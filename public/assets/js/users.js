@@ -22,8 +22,8 @@ const EVENT_WORDS = {
   RESET_LINK: 'sent a password reset link to',
   DELETE: 'deleted the account of',
   REJECT: 'rejected the sign-up of',
-  ANNOUNCE: 'posted an announcement',
-  ANNOUNCE_REMOVE: 'removed an announcement',
+  ANNOUNCE: 'sent a message',
+  ANNOUNCE_REMOVE: 'removed a message',
   SELF_CLOSE: 'closed their own account',
   SELF_DELETE: 'deleted their own account',
 };
