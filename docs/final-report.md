@@ -506,16 +506,16 @@ What this means:
 
 | Rule | Decisions | Saved kWh | CO2 saved kg | BDT saved |
 |---|---|---|---|---|
-| AC off in empty zones (net of rule 12) | 18 | 33.824 | 20.074 | 270.59 |
+| AC off in empty zones (net of rule 12) | 9 | 33.824 | 20.074 | 270.59 |
 | Pause EV chargers at high carbon (net of rule 6) | 1 | 20.400 | 13.872 | 163.20 |
 | Lights off in empty zones (net of rule 5) | 12 | 8.400 | 4.982 | 67.20 |
-| Raise AC setpoint at high carbon (net of rule 7) | 310 | 0.984 | 0.669 | 7.87 |
+| Raise AC setpoint at high carbon (net of rule 7) | 3 | 0.984 | 0.669 | 7.87 |
 | Lights on when a zone fills | 8 | 0 (netted) | | |
 | Resume EV chargers when carbon is normal | 1 | 0 (netted) | | |
-| Restore AC setpoint when carbon is normal | 310 | 0 (netted) | | |
-| AC back on when a zone fills | 12 | 0 (netted) | | |
+| Restore AC setpoint when carbon is normal | 3 | 0 (netted) | | |
+| AC back on when a zone fills | 6 | 0 (netted) | | |
 
-  Decisions are counted over the whole UIU building; the devices outside the pilot floor have no readings on this day, so they save nothing. Rule 4 (start delayed loads at high solar) had no delayed load to start, so it saved nothing.
+  The decisions are those of the pilot floor. With the whole UIU building loaded the rules also decide about its other ACs (310 setpoint decisions instead of 3), but those devices have no readings on this day, so the saving is the same. Rule 4 (start delayed loads at high solar) had no delayed load to start, so it saved nothing.
 
 **Other kinds of day** (SCRUM-82, with the seeded rules; rules 9 and 10 do not act in a replay, §10; what-if planner, SCRUM-84):
 
