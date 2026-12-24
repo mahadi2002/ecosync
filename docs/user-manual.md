@@ -147,8 +147,8 @@ waiting for approval".
 
 ![The message after signing up](user-manual/02-sign-up-done.png)
 
-The page says the same when the email already has an account, so nobody can use it to find out who has one. The owner of
-that address gets an email instead, and nothing changes.
+The page says the same when the email already has an account. The owner of that address gets an email instead, and nothing
+changes. Signing in afterwards with the password just chosen does differ: only a new account answers "waiting for approval".
 
 ### 3.2 Log in
 
