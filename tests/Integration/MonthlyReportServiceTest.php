@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Tests\Integration;
 
 use App\Exceptions\ValidationException;
+use App\Energy\Prices;
 use App\Repositories\SettingsRepository;
 use App\Repositories\SimulationRepository;
 use App\Repositories\WeeklyReportRepository;
@@ -27,7 +28,6 @@ final class MonthlyReportServiceTest extends DatabaseTestCase
         }
         $pdo->exec('UPDATE devices SET sensor_seen_at = NULL');
         $pdo->exec("UPDATE settings SET setting_value = '0.55' WHERE setting_key = 'carbon_factor_kg_per_kwh'");
-        $pdo->exec("UPDATE settings SET setting_value = '8' WHERE setting_key = 'tariff_bdt_per_kwh'");
         $pdo->exec("UPDATE sim_state SET sim_time = '2026-12-23 09:00:00' WHERE id = 1");
         $ids = $pdo->query('SELECT id FROM devices ORDER BY id LIMIT 2')->fetchAll(\PDO::FETCH_COLUMN);
         [$this->first, $this->second] = array_map('intval', $ids);
@@ -36,7 +36,7 @@ final class MonthlyReportServiceTest extends DatabaseTestCase
     private function weekly(): WeeklyReportService
     {
         $pdo = $this->pdo();
-        return new WeeklyReportService(new WeeklyReportRepository($pdo), new SettingsRepository($pdo), new SimulationRepository($pdo), live: true);
+        return new WeeklyReportService(new WeeklyReportRepository($pdo), new SettingsRepository($pdo), new SimulationRepository($pdo), Prices::create($pdo), live: true);
     }
 
     private function service(): MonthlyReportService
@@ -92,7 +92,7 @@ final class MonthlyReportServiceTest extends DatabaseTestCase
         self::assertEqualsWithDelta($r['totals']['co2_kg'], array_sum(array_column($r['weeks'], 'co2_kg')), 0.002);
         self::assertEqualsWithDelta($r['totals']['bdt'], array_sum(array_column($r['weeks'], 'bdt')), 0.02);
         self::assertEqualsWithDelta($expected * 0.55, $r['totals']['co2_kg'], 0.001);
-        self::assertEqualsWithDelta($expected * 8, $r['totals']['bdt'], 0.005);
+        self::assertEqualsWithDelta($expected * 11.32 + 15 * 0.05 * (15.72 - 11.32), $r['totals']['bdt'], 0.005, 'the 15 readings at 18:00 are in the peak');
     }
 
     public function testWeeksAreClippedToTheMonthAndMatchTheWeeklyReport(): void

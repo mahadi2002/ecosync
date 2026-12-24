@@ -98,7 +98,7 @@ final class SetupServiceTest extends DatabaseTestCase
         // 2 x 75 W x 8 h + 10 W x 5 h + 154 W x 24 h = 1.2 + 0.05 + 3.696 = 4.946 kWh a day.
         self::assertSame(4.95, $result['estimate']['daily_kwh']);
         self::assertSame(148.4, $result['estimate']['monthly_kwh']);
-        self::assertSame(round(4.946 * 30 * 8), $result['estimate']['monthly_bdt'], 'at the seeded tariff of 8 BDT per kWh');
+        self::assertSame(round(4.946 * 30 * 8), $result['estimate']['monthly_bdt'], 'at the average home price of 8 BDT per kWh');
     }
 
     public function testAnOfficeBuildingKeepsItsFloorsAndUnitsAndRoomNamesStayUniqueInTheSite(): void
@@ -240,7 +240,8 @@ final class SetupServiceTest extends DatabaseTestCase
         $options = $this->service()->options($this->owner);
         self::assertTrue($options['needs_setup']);
         self::assertTrue($options['can_save']);
-        self::assertSame(8.0, $options['tariff_bdt_per_kwh']);
+        self::assertSame([8.0, 12.58, 15.36], [$options['tariffs']['HOME'], $options['tariffs']['CAMPUS'], $options['tariffs']['OFFICE_FLOOR']]);
+        self::assertSame([], array_diff(SetupService::PLACE_TYPES, array_keys($options['tariffs'])), 'every place type has a price');
         self::assertSame(30, $options['days_per_month']);
         self::assertContains('HOME_ROOM', $options['room_types']);
 

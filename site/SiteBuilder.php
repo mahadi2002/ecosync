@@ -1058,8 +1058,8 @@ TXT;
 
     /**
      * SCRUM-127: the set-up wizard's options and the appliance catalogue, from the app's own classes,
-     * so the demo offers the same place types, limits and appliances as the app. Tariff and carbon
-     * factor come from the seed settings, as on a fresh install.
+     * so the demo offers the same place types, limits and appliances as the app. Prices and carbon
+     * factor come from the seed, as on a fresh install.
      */
     private function writeSetupData(string $dataOut): void
     {
@@ -1071,6 +1071,16 @@ TXT;
         $setting = static function (string $key, float $default) use ($seed): float {
             return preg_match("~\\('" . preg_quote($key, '~') . "',\\s*'([0-9.]+)'~", $seed, $m) === 1 ? (float) $m[1] : $default;
         };
+        $text = static fn (string $key, string $default): string => preg_match("~\\('" . $key . "',\\s*'([0-9:]+)'~", $seed, $m) === 1 ? $m[1] : $default;
+        // The rows of the tariffs table: place type, class, name, flat, off-peak and peak price.
+        preg_match_all("~\\('([A-Z_]+)',\\s*'([A-Z]+-[A-Z0-9]+)',\\s*'[^']*',\\s*([0-9.]+),\\s*([0-9.]+),\\s*([0-9.]+),~", $seed, $rows, PREG_SET_ORDER);
+        $tariffs = [];
+        foreach ($rows as $r) {
+            $tariffs[$r[1]] = ['code' => $r[2], 'flat' => (float) $r[3], 'off_peak' => (float) $r[4], 'peak' => (float) $r[5]];
+        }
+        if ($tariffs === []) {
+            $this->errors[] = 'database/seed.sql has no rows for the tariffs table: the demo has no prices';
+        }
         $data = [
             'options' => [
                 'place_types' => \App\Services\SetupService::PLACE_TYPES,
@@ -1088,7 +1098,8 @@ TXT;
                     'devices' => \App\Services\SetupService::MAX_DEVICES,
                 ],
             ],
-            'tariff_bdt_per_kwh' => $setting('tariff_bdt_per_kwh', 8.0),
+            'tariffs' => $tariffs,
+            'peak' => ['start' => $text('peak_start', '17:00'), 'end' => $text('peak_end', '23:00')],
             'carbon_factor_kg_per_kwh' => $setting('carbon_factor_kg_per_kwh', 0.55),
             'catalogue' => (new \App\Devices\ApplianceCatalogue())->toArray(),
         ];

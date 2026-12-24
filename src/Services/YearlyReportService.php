@@ -13,8 +13,8 @@ use DateTimeZone;
  * Yearly energy report (SCRUM-124): the twelve monthly reports of a year side by side. Each month
  * row is taken from MonthlyReportService::report() for that month, and every yearly total is the sum
  * of the month rows, so the year always agrees with its months. Without a year, the year of the
- * simulated day. The header's tariff and carbon factor are the months' common value, or null with
- * tariff_varies / carbon_factor_varies true when the months use different ones.
+ * simulated day. The header's carbon factor is the months' common value, or null with carbon_factor_varies
+ * true when the months use different ones; its price note is that of the months with data.
  */
 final class YearlyReportService
 {
@@ -56,12 +56,12 @@ final class YearlyReportService
         $sites = [];
         $nets = [];
         $factors = [];
-        $tariffs = [];
+        $notes = [];
         foreach (range(1, 12) as $m) {
             $month = $this->months->report(sprintf('%04d-%02d', $y, $m));
             $nets[] = $month['net'];
             $factors[] = $month['carbon_factor_kg_per_kwh'];
-            $tariffs[] = $month['tariff_bdt_per_kwh'];
+            $notes += array_fill_keys(explode('; ', $month['price_note']), true);
             $months[] = [
                 'month' => $month['month'],
                 'has_data' => $month['has_data'],
@@ -81,7 +81,6 @@ final class YearlyReportService
         }
 
         [$factor, $factorVaries] = self::commonValue($factors);
-        [$tariff, $tariffVaries] = self::commonValue($tariffs);
         $sum = static fn (string $key, int $digits): float => round(array_sum(array_column($months, $key)), $digits);
         $solarMonths = array_values(array_filter(array_column($months, 'solar')));
         return [
@@ -91,8 +90,7 @@ final class YearlyReportService
             'has_data' => in_array(true, array_column($months, 'has_data'), true),
             'carbon_factor_kg_per_kwh' => $factor,
             'carbon_factor_varies' => $factorVaries,
-            'tariff_bdt_per_kwh' => $tariff,
-            'tariff_varies' => $tariffVaries,
+            'price_note' => implode('; ', array_filter(array_keys($notes))),
             'totals' => ['kwh' => $sum('kwh', 3), 'co2_kg' => $sum('co2_kg', 3), 'bdt' => $sum('bdt', 2)],
             'net' => self::sumNet($nets, $months),
             'energy_basis' => ['measured_kwh' => $sum('measured_kwh', 3), 'estimated_kwh' => $sum('estimated_kwh', 3)],
@@ -108,8 +106,8 @@ final class YearlyReportService
     }
 
     /**
-     * The year's net bill: the months' net bills added up. A month with no net bill at all counts with its energy at
-     * the normal price, and its days are in days_missing, as a day does in a month.
+     * The year's net bill: the months' net bills added up. A month with no net bill at all counts with the cost of
+     * its energy, and its days are in days_missing, as a day does in a month.
      *
      * @param list<array<string, mixed>|null> $nets each month's 'net'
      * @param list<array<string, mixed>> $months the month rows
@@ -134,7 +132,7 @@ final class YearlyReportService
             'export_bdt' => $sum('export_bdt', 2),
             'days_recorded' => $recorded,
             'days_missing' => $missing,
-            'prices' => $known[array_key_first($known)]['prices'],
+            'export_rate' => $known[array_key_first($known)]['export_rate'],
         ];
     }
 

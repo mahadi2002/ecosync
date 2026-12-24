@@ -135,6 +135,7 @@ function render(answer, ids, scenarioFile, current) {
   $('kpi-kwh-sub').textContent = answer.baseline_kwh > 0 ? `${fmt((100 * answer.saved_kwh) / answer.baseline_kwh, 1)}% of the day` : '';
   $('kpi-co2').textContent = `${fmt(answer.kg, 2)} kg`;
   $('kpi-bdt').textContent = `BDT ${fmt(answer.bdt, 2)}`;
+  $('kpi-bdt-sub').textContent = answer.price_note ? `At ${answer.price_note}` : 'On that day';
   $('held-back').hidden = !(answer.held_back?.kwh > 0);
   $('held-back').textContent = Format.heldBack(answer.held_back);
   renderVs(answer, current);

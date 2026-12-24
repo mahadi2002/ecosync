@@ -140,7 +140,7 @@ final class EnergyFlowRepository
      * Each place's days added up from its minutes, for EnergyFlow::fromSums (grid_in: see EnergyFlow::gridChargeW).
      *
      * @return list<array{site_id: int, day: string, peak_import_w: float,
-     *     sums: array{solar: float, load: float, used: float, in: float, grid_in: float, out: float, export: float, import: float, import_peak: float}}>
+     *     sums: array{solar: float, load: float, used: float, in: float, grid_in: float, out: float, export: float, import: float, import_peak: float, used_peak: float}}>
      */
     public function daySums(string $from, string $to, SpaceScope $scope): array
     {
@@ -149,7 +149,7 @@ final class EnergyFlowRepository
                     SUM(m.charge_w) AS charged, SUM(m.discharge_w) AS discharged, SUM(m.export_w) AS sold, SUM(m.import_w) AS bought,
                     SUM(IF(m.charge_w - GREATEST(0, m.solar_w - m.solar_used_w - m.export_w - m.curtailed_w) > 0.5,
                            m.charge_w - GREATEST(0, m.solar_w - m.solar_used_w - m.export_w - m.curtailed_w), 0)) AS grid_in,
-                    SUM(IF(m.peak = 1, m.import_w, 0)) AS import_peak, MAX(IF(m.peak = 1, m.import_w, 0)) AS peak_import_w
+                    SUM(IF(m.peak = 1, m.import_w, 0)) AS import_peak, SUM(IF(m.peak = 1, m.solar_used_w, 0)) AS used_peak, MAX(IF(m.peak = 1, m.import_w, 0)) AS peak_import_w
              FROM site_energy_minutes m
              WHERE m.minute_at BETWEEN ? AND ? AND ' . $scope->sql('m.site_id') . '
              GROUP BY m.site_id, DATE(m.minute_at) ORDER BY m.site_id, day'
@@ -163,6 +163,7 @@ final class EnergyFlowRepository
                 'solar' => (float) $r['solar'], 'load' => (float) $r['load'], 'used' => (float) $r['used'], 'in' => (float) $r['charged'],
                 'grid_in' => (float) $r['grid_in'], 'out' => (float) $r['discharged'], 'export' => (float) $r['sold'],
                 'import' => (float) $r['bought'], 'import_peak' => (float) $r['import_peak'],
+                'used_peak' => (float) $r['used_peak'],
             ],
         ], $stmt->fetchAll(PDO::FETCH_ASSOC));
     }

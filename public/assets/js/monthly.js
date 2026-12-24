@@ -130,7 +130,7 @@ function renderSavings(savings) {
     return;
   }
   $('savings-summary').textContent = `Latest savings comparison, run on ${latest.created_at.slice(0, 10)}: `
-    + `saved ${fmt(latest.saved_kwh, 2)} kWh, ${fmt(latest.co2_saved_kg, 2)} kg CO2 and BDT ${fmt(latest.bdt_saved, 2)}. ${Format.heldBack(latest.held_back)}`.trim();
+    + `saved ${fmt(latest.saved_kwh, 2)} kWh, ${fmt(latest.co2_saved_kg, 2)} kg CO2 and BDT ${fmt(latest.bdt_saved, 2)}${latest.price_note ? ` (at ${latest.price_note})` : ''}. ${Format.heldBack(latest.held_back)}`.trim();
   const split = latest.by_rule;
   if (!split) {
     $('savings-summary').textContent += ' The per-rule split is not available for this run.';
@@ -167,7 +167,7 @@ function renderAlerts(alerts) {
   }));
 }
 
-// SCRUM-124: rooftop solar for the month, at the report's own tariff and carbon factor.
+// SCRUM-124: rooftop solar for the month, at the report's own prices and carbon factor.
 const SOLAR_BASIS = { measured: 'Measured by the inverter', estimated: 'Estimated from sunlight', mixed: 'Partly measured' };
 function renderSolar(report) {
   const solar = report.solar;
@@ -189,7 +189,7 @@ function renderSolar(report) {
     return row;
   }));
   $('solar-note').textContent = `Estimates use size x sunlight x ${solar.performance_ratio}. Grid energy avoided is the solar used on the site, directly or from its battery; solar sent back to the grid is not counted. `
-    + 'BDT saved is at the normal price; the net bill also counts the peak price, solar sold and power bought for the battery.';
+    + 'BDT saved is the grid price of the hour the solar was used in; the net bill also counts solar sold and power bought for the battery.';
 }
 
 // The User's own budget (api/account.php) against the month on screen. Undefined: the recorded demo, no budget there.
@@ -197,7 +197,7 @@ let budget;
 function renderBudget() {
   $('budget').hidden = budget === undefined;
   if (budget === undefined || !lastReport) return;
-  // The net bill when the month has one, else all energy used at the normal price.
+  // The net bill when the month has one, else the cost of all energy used.
   const net = lastReport.net;
   const hasNet = Boolean(net) && net.bdt !== null;
   const used = !lastReport.has_data ? 0 : hasNet ? Math.max(0, net.bdt) : lastReport.totals.bdt;
@@ -267,7 +267,7 @@ function render(report) {
     $('kpi-co2').textContent = `${fmt(report.totals.co2_kg, 2)} kg`;
     $('kpi-co2-sub').textContent = `At ${fmt(report.carbon_factor_kg_per_kwh, 2)} kg per kWh for all energy used, before solar`;
     $('kpi-bdt').textContent = `BDT ${fmt(report.totals.bdt, 2)}`;
-    $('kpi-bdt-sub').textContent = `At BDT ${fmt(report.tariff_bdt_per_kwh, 2)} per kWh for all energy used, before solar`;
+    $('kpi-bdt-sub').textContent = `${report.price_note ? `At ${report.price_note}, for` : 'For'} all energy used, before solar`;
     renderWeeks(report);
     renderDays(report);
     renderDevices(report);

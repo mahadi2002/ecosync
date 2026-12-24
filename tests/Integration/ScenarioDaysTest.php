@@ -132,6 +132,7 @@ final class ScenarioDaysTest extends DatabaseTestCase
                 new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'),
                 new SavingsRepository($pdo),
                 new SettingsRepository($pdo),
+                \App\Energy\Prices::create($pdo),
                 $rules,
             ))->run();
         } finally {

@@ -19,7 +19,8 @@ namespace App\Simulation;
  * - For HVAC devices above 24.0 C setpoint, load is reduced by 6% per C (floored at 0.0).
  *
  * kgCo2ByDevice() counts the same draw again, each second weighted by the grid carbon in force
- * then, so a kWh used at 680 g/kWh weighs more than one used at 550 g/kWh.
+ * then, so a kWh used at 680 g/kWh weighs more than one used at 550 g/kWh. bdtByDevice() does the
+ * same with the device's price, so a kWh of the peak hours counts at the peak price.
  */
 final class EnergyIntegrator
 {
@@ -82,12 +83,30 @@ final class EnergyIntegrator
         float $kgPerKwhBefore,
         int $dayEnd = self::DAY_END_SECOND,
     ): array {
-        $weighted = self::carbonWeighted($carbonFrom, $kgPerKwhBefore);
+        $weighted = self::weighted($carbonFrom, $kgPerKwhBefore);
         $kg = [];
         foreach (self::byDevice($readings, $changes) as $deviceId => $events) {
             $kg[$deviceId] = self::deviceWattSeconds($events, $initialStates[$deviceId] ?? 'ON', $dayEnd, $weighted) / 3_600_000;
         }
         return $kg;
+    }
+
+    /**
+     * BDT per device: the same draw as kwhByDevice(), each second at the device's price then.
+     *
+     * @param list<array{device_id: int, second: int, watts: float}> $readings
+     * @param list<array{device_id: int, second: int, state: string, category?: string, setpoint_c?: ?float}> $changes
+     * @param array<int, string> $initialStates
+     * @param array<int, array<int, float>> $priceFrom device id => second of the day => BDT per kWh from then on
+     * @return array<int, float> device id => BDT; devices with no reading or change are left out
+     */
+    public static function bdtByDevice(array $readings, array $changes, array $initialStates, array $priceFrom, int $dayEnd = self::DAY_END_SECOND): array
+    {
+        $bdt = [];
+        foreach (self::byDevice($readings, $changes) as $deviceId => $events) {
+            $bdt[$deviceId] = self::deviceWattSeconds($events, $initialStates[$deviceId] ?? 'ON', $dayEnd, self::weighted($priceFrom[$deviceId] ?? [], 0.0)) / 3_600_000;
+        }
+        return $bdt;
     }
 
     /**
@@ -99,13 +118,15 @@ final class EnergyIntegrator
      * @param list<array{device_id: int, second: int, watts: float}> $readings
      * @param list<array{device_id: int, second: int, state: string, category?: string, setpoint_c?: ?float, rule_id?: int}> $changes
      * @param array<int, float> $carbonFrom second of the day => kg CO2 per kWh from that second until the next entry
-     * @return array<int, array<int, array{kwh: float, kg: float}>> device id => rule id => saving; rule 0 when no rule is known
+     * @param array<int, array<int, float>> $priceFrom device id => second of the day => BDT per kWh from then on
+     * @return array<int, array<int, array{kwh: float, kg: float, bdt: float}>> device id => rule id => saving; rule 0 when no rule is known
      */
-    public static function savedByRule(array $readings, array $changes, array $carbonFrom, float $kgPerKwhBefore, int $dayEnd = self::DAY_END_SECOND): array
+    public static function savedByRule(array $readings, array $changes, array $carbonFrom, float $kgPerKwhBefore, array $priceFrom, int $dayEnd = self::DAY_END_SECOND): array
     {
-        $weighted = self::carbonWeighted($carbonFrom, $kgPerKwhBefore);
+        $weighted = self::weighted($carbonFrom, $kgPerKwhBefore);
         $saved = [];
         foreach (self::byDevice($readings, $changes) as $deviceId => $events) {
+            $priced = self::weighted($priceFrom[$deviceId] ?? [], 0.0);
             $events[] = ['second' => $dayEnd, 'order' => PHP_INT_MAX];
             $watts = 0.0;
             $state = 'ON';
@@ -119,9 +140,10 @@ final class EnergyIntegrator
                 $notDrawn = $watts * (1.0 - self::stateFactor($state, $category, $setpointC));
                 if ($at > $from && $notDrawn > 0.0) {
                     $rule = $state === 'ON' ? $setpointRule : $stateRule;
-                    $saved[$deviceId][$rule] ??= ['kwh' => 0.0, 'kg' => 0.0];
+                    $saved[$deviceId][$rule] ??= ['kwh' => 0.0, 'kg' => 0.0, 'bdt' => 0.0];
                     $saved[$deviceId][$rule]['kwh'] += $notDrawn * ($at - $from) / 3_600_000;
                     $saved[$deviceId][$rule]['kg'] += $notDrawn * $weighted($from, $at) / 3_600_000;
+                    $saved[$deviceId][$rule]['bdt'] += $notDrawn * $priced($from, $at) / 3_600_000;
                 }
                 $from = $at;
                 $watts = $event['watts'] ?? $watts;
@@ -141,17 +163,17 @@ final class EnergyIntegrator
     }
 
     /**
-     * @param array<int, float> $carbonFrom second of the day => kg CO2 per kWh from that second until the next entry
-     * @return \Closure(int, int): float the seconds between two times, each weighted by the grid carbon in force then
+     * @param array<int, float> $rateFrom second of the day => rate per kWh (kg CO2 or BDT) from that second until the next entry
+     * @return \Closure(int, int): float the seconds between two times, each weighted by the rate in force then
      */
-    private static function carbonWeighted(array $carbonFrom, float $kgPerKwhBefore): \Closure
+    private static function weighted(array $rateFrom, float $rateBefore): \Closure
     {
-        ksort($carbonFrom);
-        return static function (int $from, int $to) use ($carbonFrom, $kgPerKwhBefore): float {
+        ksort($rateFrom);
+        return static function (int $from, int $to) use ($rateFrom, $rateBefore): float {
             $sum = 0.0;
-            $rate = $kgPerKwhBefore;
+            $rate = $rateBefore;
             $at = $from;
-            foreach ($carbonFrom as $second => $next) {
+            foreach ($rateFrom as $second => $next) {
                 if ($second >= $to) {
                     break;
                 }

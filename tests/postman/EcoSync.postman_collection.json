@@ -6939,7 +6939,7 @@
                   "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
                   "pm.test('The agreed shape, nothing stored', () => {",
                   "    const d = pm.response.json().data;",
-                  "    pm.expect(Object.keys(d)).to.eql(['baseline_kwh', 'automated_kwh', 'saved_kwh', 'kg', 'bdt', 'by_rule', 'scenario']);",
+                  "    pm.expect(Object.keys(d)).to.eql(['baseline_kwh', 'automated_kwh', 'saved_kwh', 'kg', 'bdt', 'held_back', 'by_rule', 'price_note', 'scenario', 'coverage']);",
                   "    pm.expect(d.scenario.file).to.eql('uiu-weekday.csv');",
                   "    pm.expect(Number(d.saved_kwh)).to.be.above(0);",
                   "});"
@@ -9392,7 +9392,7 @@
                   "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
                   "pm.test('Has the tariff and the place types', () => {",
                   "    const d = pm.response.json().data;",
-                  "    pm.expect(d).to.have.property('tariff_bdt_per_kwh');",
+                  "    pm.expect(d).to.have.property('tariffs');",
                   "    pm.expect(d).to.have.property('place_types');",
                   "});"
                 ]

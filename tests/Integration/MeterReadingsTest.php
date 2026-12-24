@@ -70,7 +70,7 @@ final class MeterReadingsTest extends DatabaseTestCase
     private function week(string $week, bool $live): array
     {
         $pdo = $this->pdo();
-        return (new WeeklyReportService(new WeeklyReportRepository($pdo), new SettingsRepository($pdo), new SimulationRepository($pdo), live: $live))->report($week);
+        return (new WeeklyReportService(new WeeklyReportRepository($pdo), new SettingsRepository($pdo), new SimulationRepository($pdo), \App\Energy\Prices::create($pdo), live: $live))->report($week);
     }
 
     private function liveTick(string $at): void

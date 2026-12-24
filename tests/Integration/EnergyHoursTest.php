@@ -5,6 +5,7 @@ namespace Tests\Integration;
 
 use App\Energy\FlowDays;
 use App\Models\User;
+use App\Energy\Prices;
 use App\Repositories\SensorRepository;
 use App\Repositories\SettingsRepository;
 use App\Repositories\SimulationRepository;
@@ -53,7 +54,7 @@ final class EnergyHoursTest extends DatabaseTestCase
     private function weekly(): WeeklyReportService
     {
         $pdo = $this->pdo();
-        return new WeeklyReportService(new WeeklyReportRepository($pdo), new SettingsRepository($pdo), new SimulationRepository($pdo), FlowDays::create($pdo));
+        return new WeeklyReportService(new WeeklyReportRepository($pdo), new SettingsRepository($pdo), new SimulationRepository($pdo), Prices::create($pdo), FlowDays::create($pdo));
     }
 
     /** @return array<string, mixed> the card of site 1 for the simulated day so far */
@@ -156,7 +157,7 @@ final class EnergyHoursTest extends DatabaseTestCase
         self::assertSame($card['money']['net_bdt'], $report['days'][0]['net_bdt']);
         self::assertNull($report['days'][1]['net_bdt'], 'a day with no energy has no bill');
 
-        $solar = (new SolarReportService(new \App\Repositories\SolarRepository($pdo), $flows))->period(self::DAY . ' 00:00:00', self::DAY . ' 23:59:59', 8.0, 0.55);
+        $solar = (new SolarReportService(new \App\Repositories\SolarRepository($pdo), $flows))->period(self::DAY . ' 00:00:00', self::DAY . ' 23:59:59', 0.55);
         $site = array_column($solar['sites'], null, 'site_id')[1];
         self::assertSame($card['totals']['solar_kwh'], $site['solar_kwh']);
         self::assertSame($card['totals']['on_site_kwh'], $site['grid_avoided_kwh']);
@@ -190,7 +191,7 @@ final class EnergyHoursTest extends DatabaseTestCase
         self::assertSame(['2026-12-22'], $report['net']['days_missing']);
         self::assertSame(1, $report['net']['days_recorded']);
         self::assertNull($report['days'][1]['net_bdt']);
-        self::assertEqualsWithDelta($report['days'][0]['net_bdt'] + 0.1 * 8, $report['net']['bdt'], 0.011, 'the day without flow data counts at the normal price');
+        self::assertEqualsWithDelta($report['days'][0]['net_bdt'] + 0.1 * 11.32, $report['net']['bdt'], 0.011, 'the day without flow data counts at the price of its hours');
 
         $pdo->exec('DELETE FROM site_energy_minutes');
         $none = $this->weekly()->report('2026-W52');

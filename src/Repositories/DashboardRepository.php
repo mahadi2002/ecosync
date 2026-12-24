@@ -131,7 +131,7 @@ class DashboardRepository
             return null; // CR-002: the savings run replays the UIU scenario day, so it is the UIU Space's figure
         }
         return $this->pdo->query(
-            'SELECT baseline_kwh, automated_kwh, co2_saved_kg, bdt_saved, by_rule, created_at, ' . SavingsRepository::PAUSE_RULES_SQL . ' AS pause_rules FROM savings_runs ORDER BY created_at DESC, id DESC LIMIT 1'
+            'SELECT baseline_kwh, automated_kwh, co2_saved_kg, bdt_saved, by_rule, price_note, created_at, ' . SavingsRepository::PAUSE_RULES_SQL . ' AS pause_rules FROM savings_runs ORDER BY created_at DESC, id DESC LIMIT 1'
         )->fetch() ?: null;
     }
 
