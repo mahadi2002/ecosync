@@ -163,7 +163,7 @@ own working hours."
 **Setup:** the clock paused (the report refuses while it runs). The UIU account on **Reports**.
 
 **Shots:**
-1. **Run savings comparison**. "Saved 63.61 kWh in this run." The three cards: energy, CO2 and cost saved.
+1. **Run savings comparison**. "Saved 43.21 kWh in this run." The three cards: energy, CO2 and cost saved.
 2. Scroll to **Saved by rule (latest run)**: "AC off in empty zones" saves the most.
 
 **Say:** "To measure the saving, EcoSync replays the same day twice: once with everything on

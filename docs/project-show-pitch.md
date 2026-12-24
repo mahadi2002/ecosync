@@ -91,10 +91,10 @@ the same day twice, rules off and rules on, and gives each saving to its rule."
 
 ### 5. The numbers from the pilot (Masud, slide 4)
 
-"On the UIU weekday, the floor uses 204 kilowatt-hours with everything on all day, and 141 with the rules. That is 64
-saved, 31 percent, 40 kilograms of CO2 and about 509 taka. About half comes from switching off the ACs of
-empty rooms, and a third from pausing the EV charger in the dirty evening. To be honest: nobody switches
-anything off by hand in that comparison, and this is a simulated pilot floor, not a meter."
+"On the UIU weekday, the floor uses 204 kilowatt-hours with everything on all day, and 141 with the rules. We count 43 of that
+as saved, 21 percent, 26 kilograms of CO2 and about 346 taka, mostly from the ACs of empty rooms. The other
+20 is car charging held back in the dirty evening: the car leaves with less, so we don't call it a saving. And to be
+honest: nobody switches anything off by hand in that comparison, and this is a simulated floor, not a meter."
 
 ### 6. What's next (Rohana, slide 5)
 
@@ -114,10 +114,11 @@ yourself. Thank you."
 | The AC that cools the server rack stays on | Rule 11 leaves the ACs of a room with a running safety-critical IT device of 500 W or more on | Report §2.4 |
 | No rule touches a safety-critical device | NFR-03, conflict order 1 | Report §2.3, §2.4 |
 | 204 kWh without the rules, 141 with them | 204.332 and 140.724 kWh | Report §6 |
-| 64 kWh, 31 percent | 63.608 kWh (31.1%) | Report §6 |
-| 40 kg of CO2 | 39.597 kg | Report §6 |
-| About 509 taka | BDT 508.87 at 8 BDT/kWh | Report §6 |
-| About half is ACs off in empty rooms, a third the EV charger | 33.82 (53%) and 20.40 (32%) of 63.61 kWh; lights 8.40 (13%), setpoint 0.98 (2%) | Report §6, saving per rule |
+| 43 kWh, 21 percent | 43.208 kWh (21.1%) | Report §6 |
+| The other 20 is car charging held back | 20.400 kWh (13.872 kg, BDT 163.20) | Report §6 |
+| 26 kg of CO2 | 25.725 kg | Report §6 |
+| About 346 taka | BDT 345.67 at 8 BDT/kWh | Report §6 |
+| Mostly the ACs of empty rooms | 33.82 of 43.21 kWh (78%); lights 8.40 (19%), setpoint 0.98 (2%) | Report §6, saving per rule |
 | Stand-in plug on a local broker | SCRUM-114 rehearsal | Report §10 |
 | Real sensors, shared Spaces, own hardware next | | Report §1.3, §10 |
 
@@ -125,16 +126,19 @@ yourself. Thank you."
 
 - **"Which rule switches off the AC in an empty room?"** The rule "AC off in empty zones", after 30 minutes. It never
   acts in a room whose AC cools a running server. "AC back on when a zone fills" brings the AC back when people return.
-- **"Why did the figure change from 15% to 31%?"** That rule was added on 23 December, after our audit showed that no
-  rule switched off an empty room's AC. The day and the baseline are the same; without the rule the result is still
-  30.99 kWh, 15%.
+- **"Why did the figure change from 31% to 21%?"** Until 24 December the car charging that rule 1 holds back was
+  counted as saved: 20.4 kWh. The car then leaves with 13.6 kWh instead of 34, so it was never a saving. We took it out
+  ourselves and show it apart. The replay itself did not change: 204.33 and 140.72 kWh.
+- **"What if people already switch things off?"** Then the rules add much less. If everyone switched the lights, AC and
+  projector off when a room's last use of the day ends, that day would use 150.7 kWh, and the rules would still
+  save about 8 kWh (5%), in the gaps between classes. The 43 kWh is the most this floor can save, against nobody switching anything off.
 
 ## Things not to claim
 
 - That the saving was measured on a meter. It comes from a modelled day (report §6, §10).
 - That a real smart plug has been switched. Only a stand-in plug on a local broker was (report §10).
 - That a Space can be shared today. Each Space has one owner and is private; inviting others is planned (report §10).
-- That a real building would save 31%. The comparison is with a day on which everything stays on; where people already
+- That a real building would save 21%. The comparison is with a day on which everything stays on; where people already
   switch things off, the saving is smaller.
 - That every AC of an empty room goes off. The Lab 4 AC stays on, because it cools the server rack.
 - That the automatic rules run in the visitor's own place from the start. They always run on the UIU building; another
@@ -143,8 +147,8 @@ yourself. Thank you."
   the pilot's five zones and thirteen devices (`docs/uiu-building.md`).
 - That anyone who scans the code gets straight in. A Super Admin or an Admin approves each new account first (Account panel); one
   of the team can approve visitors during the show.
-- If the app on the team laptop is used and a QR check-in happened, its savings run shows 63.32 kWh, not 63.61
-  (`docs/demo-script.md`). Say "more than 60" and it is right either way.
+- If the app on the team laptop is used and a QR check-in happened, its savings run shows 42.92 kWh, not 43.21
+  (`docs/demo-script.md`). Say "about 43" and it is right either way.
 
 ## If something fails
 
