@@ -1,18 +1,33 @@
-# PHPUnit on every pull request and every push to main (SCRUM-22, NFR-06).
+# PHPUnit, coverage and PHPStan on pull requests to main (SCRUM-22, NFR-06).
+# Pushes to main no longer run CI: the PR run already tested the same code.
+# Docs-only PRs skip CI. Start a run by hand from the Actions tab if needed.
 name: CI
 
 on:
   pull_request:
-  push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+      - '**.docx'
+      - '**.pdf'
+      - '**.png'
+      - '**.jpg'
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+# A new push to the same PR cancels the older run still in progress.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   phpunit:
     name: PHPUnit (PHP ${{ matrix.php }})
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -40,6 +55,17 @@ jobs:
           coverage: none
           tools: composer
 
+      - name: Find Composer cache folder
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer downloads
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.json') }}
+          restore-keys: composer-${{ runner.os }}-
+
       - name: Install dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
 
@@ -58,6 +84,7 @@ jobs:
     # or when RuleEngine or DeviceStateMachine loses a covered line (bin/coverage-gate.php).
     name: Coverage (PHP 8.2, PCOV)
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     services:
       mariadb:
         image: mariadb:10.11
@@ -79,6 +106,17 @@ jobs:
           extensions: pdo_mysql, mbstring, curl
           coverage: pcov
           tools: composer
+
+      - name: Find Composer cache folder
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer downloads
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.json') }}
+          restore-keys: composer-${{ runner.os }}-
 
       - name: Install dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
@@ -122,6 +160,7 @@ jobs:
     # Static analysis at level 6 (SCRUM-80). Config: phpstan.neon.
     name: PHPStan
     runs-on: ubuntu-latest
+    timeout-minutes: 8
 
     steps:
       - name: Checkout
@@ -134,6 +173,17 @@ jobs:
           extensions: pdo_mysql, mbstring, curl
           coverage: none
           tools: composer
+
+      - name: Find Composer cache folder
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer downloads
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.json') }}
+          restore-keys: composer-${{ runner.os }}-
 
       - name: Install dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
