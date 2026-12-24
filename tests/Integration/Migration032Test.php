@@ -27,6 +27,23 @@ final class Migration032Test extends DatabaseTestCase
                 "run $run"
             );
         }
+        // phpMyAdmin goes on with a stopped import in a new session, where the variables are gone: nothing may be left out.
+        $sql = (string) file_get_contents(dirname(__DIR__, 2) . '/database/migrations/032_energy_hours.sql');
+        $parts = explode("ON DUPLICATE KEY UPDATE watt_minutes = VALUES(watt_minutes);\n", $sql);
+        self::assertCount(17, $parts);
+        $pdo->exec('DELETE FROM device_energy_hours');
+        foreach (array_slice($parts, 0, 16) as $i => $part) {
+            $pdo->exec('SET @first = NULL, @part = NULL');
+            $body = (string) preg_replace('/^--.*$/m', '', $part) . 'ON DUPLICATE KEY UPDATE watt_minutes = VALUES(watt_minutes)';
+            foreach (array_filter(array_map('trim', preg_split('/;\s*\n/', $i === 0 ? substr($body, (int) strpos($body, 'SET @first')) : $body) ?: [])) as $statement) {
+                $pdo->exec($statement);
+            }
+        }
+        self::assertSame(
+            $pdo->query($sums)->fetchAll(),
+            $pdo->query('SELECT device_id, hour_start AS h, watt_minutes AS w FROM device_energy_hours ORDER BY device_id, hour_start')->fetchAll(),
+            'each part on its own'
+        );
         // Hours whose minutes were cleaned away stay when an update imports it again.
         $kept = $pdo->query('SELECT SUM(watt_minutes) FROM device_energy_hours')->fetchColumn();
         $pdo->exec('DELETE FROM energy_readings');

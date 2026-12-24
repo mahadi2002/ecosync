@@ -232,9 +232,13 @@ slower than its speed; open dashboards still move it at full speed.
 4. Build a new zip from `main` (step 0), upload it and extract it over `ecosync-app/`. `.env` stays: the zip has only
    `env.production`.
 5. Put the three files from step 3 back, then repeat the checks of step 9.
+6. When the update brought `032_energy_hours.sql`, import that file once more **after** the new code is up. The clock
+   keeps running during the update, and the hours it plays in between reach the reports only this way. It is safe to
+   run again.
 
 **Going back:** extract the previous zip the same way and put the three files back. A migration that only adds a table
-or a column can stay. Restore the export only if data was damaged, because that loses everything written since.
+or a column can stay. If the clock was Reset on the old code after 032, import 032 again and press **Reset** once after
+you return to the new code, or that day's old hours stay in the reports. Restore the export only if data was damaged, because that loses everything written since.
 
 **Backups between updates.** `deploy/backup.sh` is for a VPS and does not run here. Export the database by hand before
 the show and before any account is deleted, since a deleted account cannot be brought back in the app.
