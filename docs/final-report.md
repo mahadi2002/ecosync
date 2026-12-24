@@ -482,7 +482,7 @@ Every problem found by testing, the trial or a review is logged in [`docs/testin
 
 - SCRUM-125 (Major, found by manual case TC-48): an Admin/Operator could move a UIU campus room or device into their own place, and switch devices in a place someone else created. The fix limited such moves to the Super Admin and made switching by hand follow the place's edit rule; since CR-002 only the owner of a place can change or switch anything in it (89585e8, test `PlaceMovesTest`).
 - SCRUM-126 (Minor, found by the device run): the reports "Saved by rule" chart hid most rule names. The chart now shows only the rules that saved something, with short names, and every rule stays in the table under it (bb15df9).
-- Sudden sign-outs (Major, reported by Masud and Rohana on the live site): the host deleted a session after about 24 idle minutes, and an old tab could replace a new sign-in. A sign-in now lasts 12 idle hours, and a form keeps what was typed (PR #129, test `SessionLifetimeTest`).
+- Sudden sign-outs (Major, reported by Masud and Rohana on the live site): the host deleted a session after about 24 idle minutes, and an old tab could replace a new sign-in. A sign-in then lasted 12 idle hours (7 days since 24 December), and a form keeps what was typed (PR #129, test `SessionLifetimeTest`).
 
 ## 6. Results: savings
 One savings run on the seeded "UIU weekday" scenario:
@@ -501,7 +501,7 @@ One savings run on the seeded "UIU weekday" scenario:
 What this means:
 
 - The baseline is the recorded day with everything on all day: nobody switches anything off by hand. Both sides are simulated on the pilot floor, not metered.
-- A floor where people switch things off themselves would save much less. If the lights, ACs and projector went off by hand when each room's last use of the day ends, the day would use 150.70 kWh, and the rules would still save 7.73 kWh (5.1%), in the gaps between classes. So 43.21 kWh is the upper end for this floor. These figures come from a separate script that reads only the scenario file; it also reproduces Table 13.
+- A floor where people switch things off themselves would save much less. If the lights, ACs and projector went off by hand when each room's last use of the day ends, the day would use 150.70 kWh, and the rules would still save 7.73 kWh (5.1%), in the gaps between classes. So 43.21 kWh is the upper end for this floor. A plain timer is a third comparison: if it switched lights and ACs off at the last use of each room (except the AC that cools the server rack), it would save 37.30 kWh, 86% of the result, but only with a perfect closing time for every room. These figures come from a separate script that reads only the scenario file; it also reproduces Table 13.
 - The floor is four rooms and one 7 kW EV charger that charges from 16:00 to 21:00.
 - The research summary (`docs/research-figures.md`, section 4) compares this with published occupancy-control savings.
 - Most of the saving (33.8 kWh, 78%) is rule 11 switching off the ACs of empty rooms, and rule 12 switches them back on when people return. The ACs use 56.90 kWh in empty rooms. Of that, 16.67 kWh is the Lab 4 AC, which stays on for the Server Rack, and 6.41 kWh is the 30 minutes before each switch-off.
@@ -732,6 +732,7 @@ Status is **Met** when the code is on `main` and a test or check shows it, **Par
 | FR-27 Report a problem | `ProblemReportServiceTest` (`::testAUserSendsAReportAndSeesOnlyTheirOwn`, `::testAnAdminSeesUsersReportsOnlyAndEveryActionIsAudited`) | Met |
 | FR-28 Place plans | `PlacePlanTest` (`::testGoingDownSetsRoomsAsideAndGoingUpBringsThemBack`, `::testARealDeviceIsNeverLeftBehind`), `Migration025Test` | Met |
 | FR-29 User names, confirmed email, password reset | `AccountServiceTest` (`::testAResetLinkWorksOnceAndEndsTheOldPassword`, `::testAVerifyLinkCannotResetAPassword`), `AccountRecoveryApiTest`, `Migration026Test`; a real reset email arrived on 23 December 2026 | Met |
+| FR-30 Close or delete an account | `DeleteAccountApiTest`, `ManagerToolsApiTest` | Met |
 
 ### 9.3 Non-functional requirements (§2.3)
 

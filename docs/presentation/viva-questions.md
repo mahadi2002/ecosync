@@ -100,6 +100,12 @@ cools a running server (Lab 4). "AC back on when a zone fills" brings it back.
 counted as saved. The car leaves with 13.6 kWh instead of 34, so it is now shown apart. The replays did not change.
 **"What if people already switch things off?"** If lights, ACs and projector went off by hand at the end of each room's last use,
 the day would use 150.7 kWh and the rules would still save about 8 kWh (5%), between classes. 43 kWh is against nobody doing it.
+A plain timer that switches lights and ACs off at each room's perfect closing time would save 37.3 kWh, 86% of our figure. The rules add the gaps between classes,
+need no timetable per room, bring lights and ACs back when people return, and never touch the server rack.
+
+**"Your dashboard and your report give different kWh for the same day."** The dashboard counts the day as it is played, minute by minute,
+from whichever devices were on at midnight, with manual switches and check-ins: about 57 kWh by 14:31 and 108 kWh for the day. The report replays the day
+twice with every device on at midnight, so it is higher: 140.72 kWh with the rules. Only the replay is used for the saving.
 
 **16. How do you split the saving per rule?**
 Each device's saving goes to the rule that changed it. An AC changed by two rules is split by time: the hours it was off go
@@ -127,7 +133,7 @@ by hand: a zip built from a commit is uploaded after CI passes and the owner agr
 We ran a trial with 5 students on 21 December 2026 (SCRUM-43). The average SUS score was 74.0, just below our target
 of above 75. 25 of 40 tasks are recorded as done without help, but the planner question was answered wrong by all
 five, so 20 of 40 is correct. The recorded tasks also differ from the trial script. Three problems were logged
-(SCRUM-132 to 134) and are still open (`docs/final-report.md` §5.7).
+(SCRUM-132 to 134) and were worked on on 23 December (`docs/final-report.md` §5.7).
 
 ## Process and teamwork
 

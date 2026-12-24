@@ -131,10 +131,10 @@ Fallbacks:
    **20.40 kWh**, "Lights off in empty zones" **8.36 kWh** and "Raise AC setpoint at high carbon" **0.98 kWh**. The comfort rules show 0: what they give
    back is already netted into the saving rule they undo. Say: "The charger restarts at 20:00 when the grid is cleaner."
    Say: "Each device's saving goes to the rule that changed it, so we know which rule pays off."
-   Back on the dashboard (F5), the Carbon saved card shows **39.44 kg CO2**.
-4. **What-if planner** (Masud, 30 s, SCRUM-84). Window 1, **Planner** in the menu. Untick "Pause EV chargers at high
-   carbon" and click **Compare** (about 2 seconds). Audience sees about **42.9 kWh** saved and
-   "Compared with the rules that are on now: **−20.40 kWh**". Say: "Before turning a rule on or off, the facility
+   Back on the dashboard (F5), the Carbon saved card shows **25.57 kg CO2**.
+4. **What-if planner** (Masud, 30 s, SCRUM-84). Window 1, **Planner** in the menu. Untick "AC off in empty
+   zones" and click **Compare** (about 2 seconds). Audience sees about **10.6 kWh** saved and
+   "Compared with the rules that are on now: about **−32 kWh**". Say: "Before turning a rule on or off, the facility
    manager sees what it is worth on that kind of day. Nothing changes until the building operator clicks Turn these rules on."
    Do not click it in the demo.
 
@@ -143,12 +143,12 @@ Fallback: "409" or "while the simulation plays": the clock is running. Click **P
 ## 4:10 to 4:40 Masud: weekly report and the lobby screen
 
 1. **Weekly report** (10 s). Window 1, tab 7, press F5. A one-page report for the simulated week with the energy,
-   CO2 and cost, and the line "Latest savings comparison ... saved 63.32 kWh, 39.44 kg CO2 and BDT 506.57".
+   CO2 and cost, and the line "Latest savings comparison ... saved 42.92 kWh, 25.57 kg CO2 and BDT 343.37".
    Point at **Print or save as PDF**: "The facility manager prints this every Monday."
 2. **Eco Board** (20 s). Back on tab 1 (dashboard), click **Step 15 min** twice: the clock shows **09:31**.
    Window 1, tab 8 (Eco Board), press F5. **Greenest rooms today**: **1. Room 301**, **2. Lab 4**.
    Say: "The lobby screen ranks rooms by energy per hour in use, so rooms compete to be green.
-   A room needs an hour of use today to be ranked." The cards at the bottom show the 63.3 kWh saved.
+   A room needs an hour of use today to be ranked." The cards at the bottom show the 42.92 kWh saved.
 
 Fallback: "Not enough data yet today" on the Eco Board: the clock is before 09:30. Step once more and press F5.
 
