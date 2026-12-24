@@ -39,6 +39,8 @@ use App\Simulation\StateTrackingRunner;
  * scenario's first carbon row, or in a scenario with none, the carbon_factor_kg_per_kwh setting
  * is used. So a kWh a rule saves in the high-carbon evening counts for more CO2 than one saved
  * at noon. Money stays one tariff for the whole day.
+ *
+ * A paused EV charger is not a saving: savedAndHeldBack() reports that charge on its own.
  */
 final class SavingsCalculator
 {
@@ -123,13 +125,16 @@ final class SavingsCalculator
                 $byRule,
             );
             $stored = $this->savings->findRun($id);
+            $pauses = $this->savings->chargingPauseRuleIds();
+            $parts = self::savedAndHeldBack($result, $byRule, $pauses);
 
             return [
                 'id' => $id,
                 'scenario' => $state['scenario'],
                 'day' => $day,
                 ...$result,
-                'by_rule' => $byRule,
+                ...$parts,
+                'by_rule' => self::markHeldBack($byRule, $pauses),
                 'carbon_factor_kg_per_kwh' => $factor,
                 'carbon_by_time' => $replays['carbon_by_time'],
                 'tariff_bdt_per_kwh' => $tariff,
@@ -292,6 +297,72 @@ final class SavingsCalculator
     }
 
     /**
+     * Energy saved, apart from charging held back. A rule that pauses an EV charger saves no energy: the car leaves with
+     * less charge, or takes it later. So its kWh, CO2 and money are reported on their own, never as a saving.
+     *
+     * @param array{baseline_kwh: float|string, automated_kwh: float|string, co2_saved_kg: float|string, bdt_saved: float|string} $totals
+     * @param array{rules: list<array{rule_id: int, kwh: float, kg: float, bdt: float}>}|null $byRule
+     * @param list<int> $pauseRuleIds the rules that pause charging
+     * @return array{saved_kwh: float, co2_saved_kg: float, bdt_saved: float, held_back: array{kwh: float, kg: float, bdt: float}}
+     */
+    public static function savedAndHeldBack(array $totals, ?array $byRule, array $pauseRuleIds): array
+    {
+        $held = ['kwh' => 0.0, 'kg' => 0.0, 'bdt' => 0.0];
+        foreach ($byRule['rules'] ?? [] as $rule) {
+            if (in_array($rule['rule_id'], $pauseRuleIds, true)) {
+                foreach ($held as $key => $sum) {
+                    $held[$key] = round($sum + $rule[$key], 3);
+                }
+            }
+        }
+        return [
+            'saved_kwh' => round((float) $totals['baseline_kwh'] - (float) $totals['automated_kwh'] - $held['kwh'], 3) + 0.0, // + 0.0: a rounded -0.0 becomes 0.0
+            'co2_saved_kg' => round((float) $totals['co2_saved_kg'] - $held['kg'], 3) + 0.0,
+            'bdt_saved' => round((float) $totals['bdt_saved'] - $held['bdt'], 2) + 0.0,
+            'held_back' => $held,
+        ];
+    }
+
+    /**
+     * The same for a stored run; pause_rules is SavingsRepository::PAUSE_RULES_SQL.
+     *
+     * @param array<string, mixed> $row
+     * @return array{saved_kwh: float, co2_saved_kg: float, bdt_saved: float, held_back: array{kwh: float, kg: float, bdt: float}}
+     */
+    public static function savedInRow(array $row): array
+    {
+        return self::savedAndHeldBack(
+            $row,
+            isset($row['by_rule']) ? json_decode((string) $row['by_rule'], true) : null,
+            self::pauseRules($row),
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @return list<int>
+     */
+    private static function pauseRules(array $row): array
+    {
+        return array_map(intval(...), array_values(array_filter(explode(',', (string) ($row['pause_rules'] ?? '')))));
+    }
+
+    /**
+     * Each rule of the split says whether its kWh are charge held back rather than a saving.
+     *
+     * @param array<string, mixed>|null $byRule
+     * @param list<int> $pauseRuleIds
+     * @return array<string, mixed>|null
+     */
+    private static function markHeldBack(?array $byRule, array $pauseRuleIds): ?array
+    {
+        foreach ($byRule['rules'] ?? [] as $i => $rule) {
+            $byRule['rules'][$i]['held_back'] = in_array($rule['rule_id'], $pauseRuleIds, true);
+        }
+        return $byRule;
+    }
+
+    /**
      * @param array<string, mixed> $row a savings_runs row with scenario_name
      * @return array<string, mixed>
      */
@@ -304,11 +375,9 @@ final class SavingsCalculator
             'scenario' => ['id' => (int) $row['scenario_id'], 'name' => $row['scenario_name']],
             'baseline_kwh' => $baseline,
             'automated_kwh' => $automated,
-            'saved_kwh' => round($baseline - $automated, 3),
-            'co2_saved_kg' => (float) $row['co2_saved_kg'],
-            'bdt_saved' => (float) $row['bdt_saved'],
+            ...self::savedInRow($row),
             // null for runs stored before SCRUM-78: the page says the split is not available
-            'by_rule' => isset($row['by_rule']) ? json_decode((string) $row['by_rule'], true) : null,
+            'by_rule' => self::markHeldBack(isset($row['by_rule']) ? json_decode((string) $row['by_rule'], true) : null, self::pauseRules($row)),
             'created_at' => $row['created_at'],
         ];
     }
@@ -354,7 +423,7 @@ final class SavingsCalculator
      * the real tables are not touched, as in run().
      *
      * @return array{baseline_kwh: float, automated_kwh: float, saved_kwh: float, kg: float, bdt: float,
-     *               by_rule: array<string, mixed>, scenario: array{id: int, name: string, file: string},
+     *               held_back: array{kwh: float, kg: float, bdt: float}, by_rule: array<string, mixed>, scenario: array{id: int, name: string, file: string},
      *               coverage: array{devices: int, total: int}|null}
      * @throws ValidationException 400 for a file that is not a registered scenario
      * @throws ConflictException 409 while the simulation plays or another run is going
@@ -383,23 +452,27 @@ final class SavingsCalculator
             $tariff,
             array_sum($replays['baseline_kg']) - array_sum($replays['automated_kg']),
         );
+        $byRule = self::splitByRule(
+            $replays['baseline_kwh'],
+            $replays['automated_kwh'],
+            $this->automatedRunner->touchedBy(),
+            $this->automatedRunner->rules(),
+            $factor,
+            $tariff,
+            $replays['baseline_kg'],
+            $replays['automated_kg'],
+            $this->savedByRule,
+        );
+        $pauses = $this->savings->chargingPauseRuleIds();
+        $parts = self::savedAndHeldBack($result, $byRule, $pauses);
         return [
             'baseline_kwh' => $result['baseline_kwh'],
             'automated_kwh' => $result['automated_kwh'],
-            'saved_kwh' => $result['saved_kwh'],
-            'kg' => $result['co2_saved_kg'],
-            'bdt' => $result['bdt_saved'],
-            'by_rule' => self::splitByRule(
-                $replays['baseline_kwh'],
-                $replays['automated_kwh'],
-                $this->automatedRunner->touchedBy(),
-                $this->automatedRunner->rules(),
-                $factor,
-                $tariff,
-                $replays['baseline_kg'],
-                $replays['automated_kg'],
-                $this->savedByRule,
-            ),
+            'saved_kwh' => $parts['saved_kwh'],
+            'kg' => $parts['co2_saved_kg'],
+            'bdt' => $parts['bdt_saved'],
+            'held_back' => $parts['held_back'],
+            'by_rule' => self::markHeldBack($byRule, $pauses),
             'scenario' => $scenario,
             'coverage' => $this->coverage($scenario['file']),
         ];

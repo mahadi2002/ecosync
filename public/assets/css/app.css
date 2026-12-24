@@ -169,6 +169,9 @@ textarea { display: block; min-height: 7.5rem; resize: vertical; }
 .auth-panels > [role="tabpanel"] { grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; }
 .auth-panels > [role="tabpanel"][hidden] { display: flex !important; visibility: hidden; }
 .auth-panels > [role="tabpanel"][hidden] > * { animation: none; }
+/* signup.html before its script runs: its own form, not the sign-in one. */
+[data-mode="signup"] #panel-signin { visibility: hidden; }
+[data-mode="signup"] #panel-signup[hidden] { visibility: visible; }
 .auth-panels form { display: flex; flex: 1; flex-direction: column; }
 .auth-panels form button[type="submit"] { margin-top: calc(var(--g) * 1.5); }
 #panel-signin { justify-content: center; } /* the shorter form sits in the middle of the card */
@@ -353,6 +356,7 @@ button.profile-btn:hover, .profile-btn[aria-expanded="true"] { background: var(-
    needs about 1,250 px with the bell and an alert count and no name, plus the Super Admin's Users link (AUDIT.md D1). Up to 1439 px the name is left out; the role stays. */
 .topbar-menu { display: contents; }
 .menu-toggle { display: none; }
+.updated-line .badge { white-space: normal; border-radius: 14px; }
 .updated-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 @media (min-width: 1270.02px) and (max-width: 1439.98px) { .topbar:not(.short-nav) #who { display: none; } .topbar:not(.short-nav) .profile-btn { padding-right: 6px; } .topbar.short-nav #who { max-width: 120px; } }
 @media (min-width: 1270.02px) and (max-width: 1599.98px) { .topbar { gap: 8px 10px; padding-left: 16px; padding-right: 16px; } .topbar .nav { gap: 0; } .topbar .nav a { padding: 6px 10px; } .top-actions { gap: 8px; } #who { max-width: 110px; } .bell-list { right: 16px; } }
@@ -408,7 +412,7 @@ td button { padding: 5px 14px; font-size: .875rem; }
 .page.settling > .panel { visibility: hidden; }
 
 /* 6 cards: 3 columns give two full rows (auto-fit made 5, leaving one card alone). Phones: 2 columns below. */
-.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
 .kpi { padding: 16px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
 .kpi h2 { margin: 0; color: var(--text-2); font-size: .875rem; font-weight: 600; font-family: "Inter", system-ui, sans-serif; letter-spacing: 0; }
 .kpi .value { margin: 6px 0 2px; font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
@@ -538,7 +542,7 @@ label.check input { width: auto; }
   .auth main { padding-inline: 20px; }
   .topbar, .page { padding-left: 16px; padding-right: 16px; }
   .topbar button:not(.icon-btn) { padding: 5px 14px; font-size: .875rem; }
-  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpis > :last-child:nth-child(odd) { grid-column: 1 / -1; } /* no lone card beside a gap */
   .kpi { padding: 12px; }
   .kpi .value { font-size: 1.25rem; }
@@ -746,7 +750,7 @@ label.check.rule-check input { margin-top: 3px; flex: none; }
 .step-panel h2:focus, .done h2:focus { outline: none; }
 .sub-title { margin: 20px 0 4px; font-size: 1rem; }
 .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin: 12px 0 0; padding: 0; border: 0; min-width: 0; }
-label.choice { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--surface); font-weight: 400; cursor: pointer; }
+label.choice { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--surface); font-weight: 400; cursor: pointer; }
 label.choice input { width: auto; margin-top: 4px; flex: none; accent-color: var(--text); }
 label.choice > span { display: grid; gap: 2px; min-width: 0; }
 label.choice:has(input:checked) { border-color: var(--text); background: var(--primary-soft); }
@@ -1167,7 +1171,7 @@ tr.idle td { color: var(--text-3); }
   text-align: left; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
   transition: border-color var(--dur-hover) var(--ease-hover), background-color var(--dur-hover) var(--ease-hover);
 }
-.floor:hover { background: var(--surface-2); border-color: var(--border-strong); }
+.floor:hover { background: var(--surface-2); border-color: var(--border-strong); color: var(--text); }
 .floor[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
 .floor-name { font-weight: 600; min-width: 0; }
 .floor-load { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1444,3 +1448,76 @@ button.kpi:hover { border-color: var(--border-strong); background: var(--surface
   .me-card .me-avatar { width: 44px; height: 44px; font-size: 1.125rem; }
   .form-pair { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- Second audit, 24 December 2026: one leading figure, pictures, and one left edge ---------- */
+/* Tight letter spacing shrinks the space between words as well. */
+h1, .value, .big, .mid, .auth-headline { word-spacing: .08em; }
+h2, h3, h4 { word-spacing: .05em; }
+
+/* Dashboard: the load leads, in the brand's yellow, with the pylon and the building of the start page. */
+#banner ~ .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#banner ~ .kpis .kpi.kpi-lead { grid-column: span 2; grid-row: span 2; justify-content: flex-end; padding: 24px; border-color: transparent; background: var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 150' fill='none' stroke='%2318181B' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' opacity='.38'%3E%3Cpath d='M0 148h220M96 148V52h84v96M108 52l8-14h52l8 14M116 45h52M112 66h12v12h-12zM132 66h12v12h-12zM152 66h12v12h-12zM112 90h12v12h-12zM132 90h12v12h-12zM152 90h12v12h-12zM112 114h12v12h-12zM152 114h12v12h-12zM132 148v-32h12v32M24 148 40 30l16 118M28 118h24M32 88h16M18 46h44M28 118l20-30M52 118 32 88M62 46q18 22 34 18'/%3E%3C/svg%3E") right 16px top 12px / 220px no-repeat; color: var(--on-primary); }
+#banner ~ .kpis .kpi.kpi-lead :is(h2, .sub) { color: var(--on-primary); }
+#banner ~ .kpis .kpi.kpi-lead .value { font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1; }
+#banner ~ .kpis .kpi:has(#kpi-weather) { background: var(--solar-soft); border-color: transparent; }
+#banner ~ .kpis .kpi:has(#kpi-saved) { grid-column: 1 / -1; background: var(--save-soft); border-color: transparent; }
+#energy { padding: 20px 24px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
+@media (max-width: 860px) {
+  #banner ~ .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #banner ~ .kpis .kpi.kpi-lead { min-height: 170px; padding: 16px; background-size: 150px; }
+}
+
+/* Reports for a User, who has no savings run: three ways in, each with its picture. */
+.report-tabs .tab-note { display: none; }
+.report-tabs.cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; max-width: none; margin-top: 20px; }
+.report-tabs.cards #savings-link { display: none; }
+.report-tabs.cards .button { display: flex; flex-direction: column; justify-content: flex-end; min-height: 190px; padding: 20px; border-color: var(--border); border-radius: 22px; background: var(--surface) var(--pic) left 20px top 20px / 150px 84px no-repeat; box-shadow: var(--shadow); font-size: 1.125rem; text-align: left; }
+.report-tabs.cards .button:hover { background-color: var(--surface-2); }
+.report-tabs.cards .tab-note { display: block; color: var(--text-2); font-size: .875rem; font-weight: 400; }
+.report-tabs.cards [href^="weekly"] { --pic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 84'%3E%3Cg fill='%23FACC15'%3E%3Crect x='2' y='40' width='14' height='42' rx='3'/%3E%3Crect x='24' y='22' width='14' height='60' rx='3'/%3E%3Crect x='46' y='34' width='14' height='48' rx='3'/%3E%3Crect x='68' y='10' width='14' height='72' rx='3'/%3E%3Crect x='90' y='28' width='14' height='54' rx='3'/%3E%3Crect x='112' y='52' width='14' height='30' rx='3'/%3E%3Crect x='134' y='58' width='14' height='24' rx='3'/%3E%3C/g%3E%3C/svg%3E"); }
+.report-tabs.cards [href^="monthly"] { --pic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 84' fill='none' stroke='%23A1A1AA' stroke-width='2'%3E%3Crect x='2' y='8' width='100' height='74' rx='10'/%3E%3Cpath d='M2 28h100M28 2v12M76 2v12'/%3E%3Cg fill='%23FACC15' stroke='none'%3E%3Ccircle cx='22' cy='44' r='5'/%3E%3Ccircle cx='42' cy='44' r='5'/%3E%3Ccircle cx='62' cy='44' r='5'/%3E%3Ccircle cx='22' cy='64' r='5'/%3E%3C/g%3E%3C/svg%3E"); }
+.report-tabs.cards [href^="yearly"] { --pic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 84' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 76C22 70 30 40 52 44s26 22 46 8 24-40 50-42v72H2z' fill='%23FACC15' opacity='.3'/%3E%3Cpath d='M2 76C22 70 30 40 52 44s26 22 46 8 24-40 50-42' stroke='%23A16207' stroke-width='3'/%3E%3C/svg%3E"); }
+@media (max-width: 640px) { .report-tabs.cards { grid-template-columns: minmax(0, 1fr); } }
+#run-row:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 20px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); }
+#run-row button { flex: none; }
+#run-row > span { flex: 1 1 260px; }
+@media screen { .report-sheet { max-width: none; margin-left: 0; margin-right: 0; } }
+
+/* Set up a place, step 1: six cards in full rows, with a picture each. */
+#place-types { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+#place-types label.choice { position: relative; padding: 70px 16px 16px; border-radius: 18px; }
+#place-types label.choice > input { position: absolute; top: 16px; right: 16px; margin: 0; }
+#place-types label.choice::before { content: ""; position: absolute; top: 14px; left: 16px; width: 44px; height: 44px; border-radius: 12px; background: var(--primary-soft); }
+#place-types label.choice:has(input:checked)::before { background: var(--surface); }
+#place-types label.choice::after { content: ""; position: absolute; top: 23px; left: 25px; width: 26px; height: 26px; background: var(--primary-text); -webkit-mask: var(--pic) center / 26px no-repeat; mask: var(--pic) center / 26px no-repeat; }
+#place-types label:nth-of-type(1) { --pic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A16207' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11 12 4l9 7M6 9v11h12V9M10 20v-6h4v6'/%3E%3C/svg%3E"); }
+#place-types label:nth-of-type(2) { --pic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A16207' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 21V3h16v18zM4 12h16M12 3v9M9 21v-5h6v5'/%3E%3C/svg%3E"); }
+#place-types label:nth-of-type(3) { --pic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A16207' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18v12H3zM9 6v12M15 6v12'/%3E%3C/svg%3E"); }
+#place-types label:nth-of-type(4) { --pic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A16207' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V3h14v18M3 21h18M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M11 21v-3h2v3'/%3E%3C/svg%3E"); }
+#place-types label:nth-of-type(5) { --pic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A16207' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 21h20M3 21V9h7v12M14 21V4h7v17M6 13h1M6 17h1M17 8h1M17 12h1M17 16h1'/%3E%3C/svg%3E"); }
+#place-types label:nth-of-type(6) { --pic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A16207' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9l2-5h14l2 5M4 9v12h16V9M3 9h18M12 12v6M9 15h6'/%3E%3C/svg%3E"); }
+@media (max-width: 700px) { #place-types { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Rooms: 21 red outlines pulled the eye away from the names. */
+:is(#zone-rows, #device-rows) button.danger:not(:hover, :focus-visible) { border-color: transparent; }
+@media (min-width: 721px) { #zone-rows td:nth-child(2) { min-width: 6.5rem; white-space: nowrap; } }
+.floors { margin-top: 14px; }
+
+/* Small alignments */
+.rule-check-text strong { font-weight: 600; }
+.rule-check-text .muted { font-weight: 400; }
+.leave-choice { margin-top: 12px; }
+@media (min-width: 861px) { .account-layout { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); } }
+.account-side .facts { font-size: .875rem; }
+@media (min-width: 1270.02px) and (max-width: 1599.98px) { .here-bar { padding-left: 16px; padding-right: 16px; } }
+@media (max-width: 560px) { label.level.now::after { top: auto; right: 14px; bottom: 14px; } }
+@media (min-width: 1024px) and (max-height: 860px) { .auth .message { bottom: 8px; } }
+#run-savings.running::after { transition-duration: 20s; }
+/* One look for a chosen tab, here and on the reports. */
+.tabs [role="tab"][aria-selected="true"], .tabs [role="tab"][aria-selected="true"]:hover { background: var(--primary); color: var(--on-primary); box-shadow: none; }
+.topbar.team-nav #who { max-width: 240px; }
+.not-operator .nav :is(a[href="rules.html"], a[href="planner.html"]) { display: none; }
+/* The saving is green here too, as on the start page and the Eco Board. */
+.kpis:has(#kpi-kwh) .kpi { background: var(--save-soft); border-color: transparent; }
+/* On a phone the drawing stays above the figure, not behind it. */
+@media (max-width: 560px) { #banner ~ .kpis .kpi.kpi-lead { min-height: 190px; background-size: 130px; background-position: right 14px top 12px; } }

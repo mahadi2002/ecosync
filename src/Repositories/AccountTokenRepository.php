@@ -31,6 +31,12 @@ class AccountTokenRepository
         return (int) $stmt->fetchColumn();
     }
 
+    /** The mail server refused the link, so nobody has it and it does not count towards the hourly limit. */
+    public function drop(string $token): void
+    {
+        $this->pdo->prepare('DELETE FROM account_tokens WHERE token_hash = ?')->execute([hash('sha256', $token)]);
+    }
+
     /**
      * Uses the link up. The UPDATE decides, so two requests at once cannot both use it.
      *

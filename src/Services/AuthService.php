@@ -84,6 +84,9 @@ final class AuthService
         if (mb_strlen($password) < 8 || mb_strlen($password) > 72) {
             throw new ValidationException('Password must be 8 to 72 characters');
         }
+        if (trim($password) === '') {
+            throw new ValidationException('A password cannot be only spaces');
+        }
         if (strlen($password) > 72) {
             throw new ValidationException('This password is too long. A Bangla letter counts as three: use 24 or fewer');
         }
@@ -205,7 +208,8 @@ final class AuthService
         foreach ($this->users->all() as $user) {
             if ($viewer->isSuperAdmin() || $user->role === User::USER) {
                 $rows[] = $user->toArray() + ($counts[$user->id] ?? ['spaces' => 0, 'rooms' => 0])
-                    + ['deletable' => $viewer->isSuperAdmin() && !$user->isSuperAdmin() && $user->id !== $operator];
+                    + ['deletable' => $viewer->isSuperAdmin() && !$user->isSuperAdmin() && $user->id !== $operator,
+                        'operator' => $user->id === $operator];
             }
         }
         return $rows;

@@ -66,6 +66,12 @@ final class Session
         return is_string($stamp) && hash_equals(self::passwordStamp($passwordHash), $stamp);
     }
 
+    /** False when a User's session is still open after that person was made an Admin: it has the longer limits. */
+    public static function fitsRole(User $user): bool
+    {
+        return !$user->isAccountManager() || ($_SESSION['manager'] ?? true);
+    }
+
     /** A digest of the hash, so the session store never holds the hash itself. */
     private static function passwordStamp(string $passwordHash): string
     {

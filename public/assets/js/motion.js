@@ -111,11 +111,13 @@
     var from = first ? 0 : Number(el.dataset.countValue);
     el.dataset.countValue = String(to);
     if (running.has(el)) cancelAnimationFrame(running.get(el));
-    if (!enabled() || document.hidden || !isFinite(to) || from === to) {
+    // A first value appears at once: counting up from 0 would show wrong figures as if they were real.
+    // A page that wants the count on a fixed figure (the start page) asks for it with a duration.
+    if (!enabled() || document.hidden || !isFinite(to) || from === to || (first && !duration)) {
       el.textContent = fmt(to);
       return;
     }
-    var ms = duration || (first ? 900 : 600);
+    var ms = duration || 600;
     var start = null;
     function frame(now) {
       if (start === null) start = now;

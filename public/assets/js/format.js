@@ -32,6 +32,10 @@ const Format = (() => {
   }
 
   return {
+    // Charge a rule held back from a car: shown on its own, because it is not energy saved.
+    HELD_BACK: '(charge held back, not a saving)',
+    heldBack: (part) => (part?.kwh > 0
+      ? `Not counted as saved: ${number(part.kwh, 2)} kWh of car charging that the rules held back. The car left with less charge.` : ''),
     date,
     time,
     dateTime,
@@ -41,3 +45,6 @@ const Format = (() => {
     taka: (value, fallback = '-') => (number(value, 0, '') === '' ? fallback : `${number(value)} BDT`),
   };
 })();
+
+// The charts use the font of the page, not the chart library's Arial.
+if (typeof Chart !== 'undefined') Chart.defaults.font.family = '"Inter", system-ui, sans-serif';

@@ -319,6 +319,12 @@ class SimulationRepository
             ->execute([$dayStart, $dayEnd]);
     }
 
+    /** On a reset by a person: a door code scanned in the earlier run would keep its room in use in the next one. */
+    public function clearCheckIns(string $dayStart, string $dayEnd): void
+    {
+        $this->pdo->prepare("DELETE FROM occupancy_log WHERE source = 'QR' AND sim_time BETWEEN ? AND ?")->execute([$dayStart, $dayEnd]);
+    }
+
     /**
      * Ends the manual overrides that reach past $at (audit M7): after a reset the clock is back at
      * 00:00, and an override set later in the earlier run would keep the rules, schedules and comfort

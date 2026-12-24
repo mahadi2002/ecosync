@@ -79,7 +79,7 @@ final class AccountService
     private function mailReset(User $user, string $why): bool
     {
         $link = $this->link($user, AccountTokenRepository::RESET, $user->email, self::RESET_MINUTES);
-        return $link !== null && $this->mailer->send($user->email, 'Reset your EcoSync password', self::greeting($user)
+        return $link !== null && $this->send($link, $user->email, 'Reset your EcoSync password', self::greeting($user)
             . "$why\n"
             . ($user->username !== null ? "Your user name is: {$user->username}\n" : '')
             . "\nChoose a new password here. The link works once, for 60 minutes:\n$link\n\n"
@@ -131,7 +131,7 @@ final class AccountService
     {
         $email = $newEmail ?? $user->email;
         $link = $this->link($user, AccountTokenRepository::VERIFY, $email, self::VERIFY_MINUTES);
-        return $link !== null && $this->mailer->send($email, 'Confirm your email for EcoSync', ($newEmail === null ? self::greeting($user) : "Hello,\n\n")
+        return $link !== null && $this->send($link, $email, 'Confirm your email for EcoSync', ($newEmail === null ? self::greeting($user) : "Hello,\n\n")
             . "Open this link to confirm this email address for your EcoSync account. It works once, for 24 hours:\n$link\n\n"
             . "If you did not ask for this, ignore this email.\n\nEcoSync\n");
     }
@@ -279,6 +279,15 @@ final class AccountService
         $this->tokens->add($user->id, $purpose, $email, $token, $minutes);
         // After the #, so the token never reaches a server log or a Referer header.
         return PhpMailer::appUrl() . '/recover.html#' . strtolower($purpose) . "=$token";
+    }
+
+    private function send(string $link, string $to, string $subject, string $text): bool
+    {
+        $sent = $this->mailer->send($to, $subject, $text);
+        if (!$sent) {
+            $this->tokens->drop(substr($link, (int) strrpos($link, '=') + 1));
+        }
+        return $sent;
     }
 
     /** @return array{0: User, 1: string} the account and the address the link was sent to */

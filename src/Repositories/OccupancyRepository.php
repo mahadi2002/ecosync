@@ -17,7 +17,9 @@ class OccupancyRepository
     public function findZoneByToken(string $token): ?array
     {
         $stmt = $this->pdo->prepare('SELECT z.id, z.name, z.floor, z.occupied, f.label AS floor_name FROM zones z
-             LEFT JOIN units u ON u.id = z.unit_id LEFT JOIN floors f ON f.id = u.floor_id WHERE z.qr_token = ?');
+             LEFT JOIN units u ON u.id = z.unit_id LEFT JOIN floors f ON f.id = u.floor_id
+             JOIN sites s ON s.id = z.site_id LEFT JOIN users o ON o.id = s.created_by
+             WHERE z.qr_token = ? AND s.parked_for IS NULL AND (o.id IS NULL OR o.status = \'ACTIVE\')');
         $stmt->execute([$token]);
         $row = $stmt->fetch();
         if ($row === false) {

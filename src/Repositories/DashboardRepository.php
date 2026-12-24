@@ -68,13 +68,22 @@ class DashboardRepository
         return $access;
     }
 
-    /** @return list<array<string, mixed>> every device, by zone and name */
+    /**
+     * Every device, by zone and name. now_watts is what it draws while it is ON: its latest reading of the
+     * simulated day, else its rated watts, the rule of the clock and of the energy flow
+     * (SimulationRepository::logMinuteReadings, EnergyFlowRepository::loadNow).
+     *
+     * @return list<array<string, mixed>>
+     */
     public function devices(): array
     {
         return $this->pdo->query(
             'SELECT d.id, d.zone_id, d.name, d.category, d.rated_watt, d.watt_source, d.priority, d.safety_critical, d.state,
-                    d.override_until, d.active_hours, d.energy_kwh, d.sensor_seen_at
-             FROM devices d JOIN zones z ON z.id = d.zone_id
+                    d.override_until, d.active_hours, d.energy_kwh, d.sensor_seen_at,
+                    ROUND(COALESCE(IF(d.state = \'ON\', (SELECT r.watts FROM energy_readings r
+                        WHERE r.device_id = d.id AND r.sim_time BETWEEN DATE(s.sim_time) AND s.sim_time
+                        ORDER BY r.sim_time DESC, r.id DESC LIMIT 1), NULL), d.rated_watt)) AS now_watts
+             FROM devices d JOIN zones z ON z.id = d.zone_id LEFT JOIN sim_state s ON s.id = 1
              WHERE ' . $this->scope->sql('z.site_id') . '
              ORDER BY d.zone_id, d.name, d.id'
         )->fetchAll();
@@ -102,7 +111,7 @@ class DashboardRepository
     /**
      * The newest savings run (FR-16), for the carbon-saved card.
      *
-     * @return array{baseline_kwh: string, automated_kwh: string, co2_saved_kg: string, bdt_saved: string, created_at: string}|null
+     * @return array{baseline_kwh: string, automated_kwh: string, co2_saved_kg: string, bdt_saved: string, by_rule: string|null, created_at: string, pause_rules: string|null}|null
      */
     public function latestSavingsRun(): ?array
     {
@@ -110,7 +119,7 @@ class DashboardRepository
             return null; // CR-002: the savings run replays the UIU scenario day, so it is the UIU Space's figure
         }
         return $this->pdo->query(
-            'SELECT baseline_kwh, automated_kwh, co2_saved_kg, bdt_saved, created_at FROM savings_runs ORDER BY created_at DESC, id DESC LIMIT 1'
+            'SELECT baseline_kwh, automated_kwh, co2_saved_kg, bdt_saved, by_rule, created_at, ' . SavingsRepository::PAUSE_RULES_SQL . ' AS pause_rules FROM savings_runs ORDER BY created_at DESC, id DESC LIMIT 1'
         )->fetch() ?: null;
     }
 

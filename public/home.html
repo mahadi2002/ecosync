@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <script src="/assets/js/theme.js"></script>
-  <script src="/assets/js/motion.js"></script>
+  <script src="/assets/js/theme.js?v=20261236"></script>
+  <script src="/assets/js/motion.js?v=20261232"></script>
   <title>EcoSync: energy management for any building, office or home</title>
   <meta name="description" content="EcoSync is a building energy management system for electricity: it shows where power goes in each room, switches off what empty rooms do not need, and runs heavy loads when the grid is cleaner.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -20,9 +20,9 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://ecosync.mahadihasantanmay.com/">
-  <link rel="stylesheet" href="/assets/css/app.css?v=20261230">
-  <link rel="stylesheet" href="/assets/css/home.css?v=20261228">
-  <script src="/assets/js/home.js?v=20261228" defer></script>
+  <link rel="stylesheet" href="/assets/css/app.css?v=20261236">
+  <link rel="stylesheet" href="/assets/css/home.css?v=20261232">
+  <script src="/assets/js/home.js?v=20261232" defer></script>
 </head>
 <!-- The start page for visitors who are not logged in (public/index.php serves it at /). Static: no API calls. -->
 <body class="home">
@@ -42,6 +42,16 @@
       </button>
       <a class="button secondary" href="/login.html">Sign in</a>
       <a class="button home-hide-narrow" href="/signup.html">Create account</a>
+      <details class="home-menu">
+        <summary>Menu</summary>
+        <nav aria-label="Menu">
+          <a href="#how">How it works</a>
+          <a href="#solar">Solar</a>
+          <a href="#results">Results</a>
+          <a href="/ecoboard.html">Eco Board</a>
+          <a href="/signup.html">Create account</a>
+        </nav>
+      </details>
     </div>
   </header>
 
@@ -53,10 +63,10 @@
         <h1 id="hero-title">From the grid to every room, use less and use it cleaner.</h1>
         <p class="lead">Map your place, its floors, rooms and appliances. EcoSync switches off what empty rooms don't need, runs heavy loads when the grid is cleaner, and shows what every rule saved.</p>
         <div class="hero-cta">
-          <a class="button" href="/signup.html">Create an account</a>
+          <a class="button" href="/signup.html">Create account</a>
           <a class="button secondary" href="/login.html">Sign in</a>
         </div>
-        <p class="hero-proof">Pilot floor model, one simulated weekday: <strong>31% less energy</strong> than with everything left on (63.61 kWh, BDT 508.87 saved). <a href="/ecoboard.html">See the Eco Board</a></p>
+        <p class="hero-proof">Pilot floor model, one simulated weekday: <strong>21% less energy</strong> than with everything left on (43.21 kWh, BDT 345.67 saved). <a href="/ecoboard.html">See the Eco Board</a></p>
         <p class="hero-note">The EcoSync team approves new accounts. The first building on EcoSync is the UIU campus in Dhaka, as a simulation. The automatic energy rules run there, and you can switch them on for your own place.</p>
       </div>
 
@@ -246,17 +256,17 @@
     <section id="results" class="results reveal-group" aria-labelledby="results-title">
       <p class="eyebrow">Pilot results</p>
       <h2 id="results-title">One weekday, replayed twice</h2>
-      <p class="muted">The UIU pilot floor's simulated weekday, run with the rules off and on. Without the rules every device stays on all day and nobody switches anything off by hand. About half of the saving is air conditioners switched off in empty rooms; a third is electric car charging held back while the grid is dirty. CO2 is counted at each hour's grid carbon; money at BDT 8 per kWh.</p>
-      <div class="bars reveal" role="img" aria-label="204.33 kWh with the rules off, 140.72 kWh with the rules on">
+      <p class="muted">The UIU pilot floor's simulated weekday, run with the rules off and on. Without the rules every device stays on all day and nobody switches anything off by hand. Most of the saving is air conditioners switched off in empty rooms. A place where people already switch things off would save less. CO2 is counted at each hour's grid carbon; money at BDT 8 per kWh.</p>
+      <div class="bars reveal" role="img" aria-label="204.33 kWh with the rules off. With the rules on: 140.72 kWh used, 20.40 kWh of car charging held back and 43.21 kWh saved">
         <div class="bar-row"><span class="bar-label">Rules off</span><span class="bar"><span class="fill base"></span></span><span class="bar-value">204.33 kWh</span></div>
-        <div class="bar-row"><span class="bar-label">Rules on</span><span class="bar"><span class="fill auto"></span></span><span class="bar-value">140.72 kWh</span></div>
+        <div class="bar-row"><span class="bar-label">Rules on</span><span class="bar"><span class="fill auto"></span><span class="fill held"></span></span><span class="bar-value">140.72 kWh</span></div>
       </div>
       <div class="stats">
-        <div class="stat reveal"><span class="big">63.61</span><span class="unit">kWh saved (31%)</span></div>
-        <div class="stat reveal"><span class="big">39.60</span><span class="unit">kg CO2 avoided</span></div>
-        <div class="stat reveal"><span class="big">508.87</span><span class="unit">BDT saved in a day</span></div>
+        <div class="stat reveal"><span class="big">43.21</span><span class="unit">kWh saved (21%)</span></div>
+        <div class="stat reveal"><span class="big">25.73</span><span class="unit">kg CO2 avoided</span></div>
+        <div class="stat reveal"><span class="big">345.67</span><span class="unit">BDT saved in a day</span></div>
       </div>
-      <p class="small muted">Per rule: 33.82 kWh from ACs switched off in empty rooms, 20.40 kWh from pausing the EV charger in the high-carbon evening, 8.40 kWh from lights off in empty rooms and 0.98 kWh from raising the AC setpoint at high carbon. A simulated pilot floor, not a meter.</p>
+      <p class="small muted">Saved: 33.82 kWh from ACs switched off in empty rooms, 8.40 kWh from lights off in empty rooms and 0.98 kWh from raising the AC setpoint at high carbon. Not counted: 20.40 kWh of car charging held back while the grid was dirty (the striped part), because the car left with less charge. A simulated pilot floor, not a meter.</p>
     </section>
 
     <section class="who reveal-group" aria-labelledby="who-title">
@@ -274,7 +284,7 @@
       <h2 id="final-title" class="reveal">Set up your place in a few minutes.</h2>
       <p class="reveal">Create an account, and once it is approved the set-up wizard walks you through your rooms and appliances.</p>
       <div class="hero-cta reveal">
-        <a class="button" href="/signup.html">Create an account</a>
+        <a class="button" href="/signup.html">Create account</a>
         <a class="button secondary" href="/ecoboard.html">See the Eco Board</a>
       </div>
     </section>

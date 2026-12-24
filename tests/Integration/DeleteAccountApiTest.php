@@ -108,12 +108,14 @@ final class DeleteAccountApiTest extends HttpApiTestCase
         $this->pdo()->exec("UPDATE users SET full_name = 'Leaving Person' WHERE email = 'leaving@delete.test'");
         $this->pdo()->exec("INSERT INTO account_events (actor_user_id, target_user_id, action) VALUES ($boss, {$this->id('leaving@delete.test')}, 'DEACTIVATE')");
         $csrf = $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
+        $gone = $this->id('leaving@delete.test');
         foreach (['boss@delete.test', 'leaving@delete.test'] as $email) {
             self::assertSame(200, $this->call('DELETE', 'api/users.php?id=' . $this->id($email), ['confirm' => $email], $csrf)[0]);
         }
         [, , $events] = $this->call('GET', 'api/users.php?view=events');
         $old = array_values(array_filter($events['data'], static fn (array $e): bool => $e['action'] === 'DEACTIVATE'))[0];
-        self::assertSame(['Boss Person', 'Leaving Person'], [$old['actor'], $old['target']]);
+        // The number tells two people with one name apart.
+        self::assertSame(["Boss Person (account $boss)", "Leaving Person (account $gone)"], [$old['actor'], $old['target']]);
     }
 
     public function testASecondDeletionOfTheSameAccountDoesNothing(): void

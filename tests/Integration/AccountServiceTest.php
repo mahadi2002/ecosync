@@ -236,4 +236,31 @@ final class AccountServiceTest extends DatabaseTestCase
             self::assertCount($sent, $this->sent);
         }
     }
+
+    public function testALinkTheMailServerRefusedDoesNotCount(): void
+    {
+        $down = new class implements Mailer {
+            public function send(string $to, string $subject, string $text): bool
+            {
+                return false;
+            }
+        };
+        for ($i = 0; $i < 4; $i++) {
+            try {
+                (new AccountService($this->pdo(), $down))->sendResetFor($this->fresh());
+                self::fail('the refusal is reported');
+            } catch (ConflictException $e) {
+                self::assertStringContainsString('did not accept', $e->getMessage());
+            }
+        }
+        $this->accounts()->sendResetFor($this->fresh());
+        self::assertCount(1, $this->sent, 'the next real one still goes out');
+    }
+
+    public function testAPasswordOfOnlySpacesIsRefused(): void
+    {
+        $this->expectException(ValidationException::class);
+        $this->expectExceptionMessage('only spaces');
+        AuthService::validPassword('          ');
+    }
 }

@@ -126,7 +126,7 @@ function deviceRow(device, zone) {
 
   const state = el('span', `badge state-${device.state.toLowerCase()}`, device.state);
 
-  const share = device.state === 'ON' && zone.load_watts > 0 ? device.rated_watt / zone.load_watts : 0;
+  const share = device.state === 'ON' && zone.load_watts > 0 ? (device.now_watts ?? device.rated_watt) / zone.load_watts : 0;
   const label = el('label', `switch dial ${device.state.toLowerCase()}`);
   if (share > 0) label.title = `${Math.round(share * 100)}% of the power in ${zone.name}`;
   const input = el('input');
@@ -270,7 +270,7 @@ let layoutShown = null;
 function cardShows(zone) {
   const plans = typeof Schedules !== 'undefined';
   return JSON.stringify([zone.name, zone.floor, zone.occupied, zone.load_watts, zone.climate, plans && Schedules.canManage(zone.site_id),
-    zone.devices.map((d) => [d.id, d.name, d.category, d.rated_watt, d.safety_critical, d.source, d.state, d.can_manage, d.override_until, plans ? Schedules.of(d.id) : null])]);
+    zone.devices.map((d) => [d.id, d.name, d.category, d.rated_watt, d.now_watts, d.safety_critical, d.source, d.state, d.can_manage, d.override_until, plans ? Schedules.of(d.id) : null])]);
 }
 
 function drawZones(zones) {

@@ -144,7 +144,7 @@ final class SavingsCalculatorTest extends DatabaseTestCase
         self::assertNull($split['combined'], 'every device has one saving rule');
 
         $parts = array_sum(array_column($split['rules'], 'kwh')) + ($split['combined']['kwh'] ?? 0.0);
-        self::assertEqualsWithDelta($result['saved_kwh'], $parts, 0.01, 'the rows add up to the total');
+        self::assertEqualsWithDelta($result['saved_kwh'] + $result['held_back']['kwh'], $parts, 0.01, 'the rows add up to the total');
         self::assertSame(0, (int) $this->pdo()->query("SELECT COUNT(*) FROM device_state_log WHERE source = 'RULE'")->fetchColumn(),
             'the replay\'s rule log is still put back');
 

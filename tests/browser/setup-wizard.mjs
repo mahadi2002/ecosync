@@ -8,9 +8,9 @@
 //   2. every step fits a 390 px phone with no sideways scroll, in light and dark theme;
 //   3. a 75 W fan for 8 hours a day reads 0.6 kWh a day (the JS estimate);
 //   4. "Try with a sample flat" fills the wizard, and saving puts the flat, its rooms and appliances on
-//      the dashboard under the site, floor and unit headings;
+//      the dashboard under its floor heading, and under its own name once the account has a second place;
 //   5. the page logs no errors.
-// Each run adds one account and one place; re-import schema.sql and seed.sql to clean up.
+// Each run adds one account and two places; re-import schema.sql and seed.sql to clean up.
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -55,7 +55,7 @@ try {
   await admin.waitForFunction(() => typeof Api !== 'undefined');
   await api(admin, 'post', 'api/auth/signup.php', { full_name: USER.name, email: USER.email, password: USER.password });
   await login(admin, SA);
-  await admin.waitForURL(/dashboard/);
+  await admin.waitForURL(/users\.html/);
   const users = await api(admin, 'get', 'api/users.php');
   const id = users.find((u) => u.email === USER.email).id;
   await api(admin, 'patch', `api/users.php?id=${id}`, { action: 'approve' });
@@ -70,6 +70,7 @@ try {
 
     await login(page, USER);
     await page.waitForURL(/setup\.html/);
+    await page.waitForSelector('#sample:not([disabled])'); // the wizard has loaded its lists and opened step 1
     await page.locator('#skip', { hasText: 'Skip for now' }).waitFor();
     step(`${theme}: the first login opens the wizard`);
     await noSidewaysScroll(page, `${theme} step 1`);
@@ -88,7 +89,11 @@ try {
     // SCRUM-129: the new row starts empty, and Next refuses it until an appliance is chosen.
     check((await row.getByLabel('Appliance', { exact: true }).inputValue()) === '', `${theme}: a new appliance row is not empty`);
     await page.click('#next');
-    check(/choose an appliance/.test(await page.textContent('#message')), `${theme}: an empty appliance row is not refused`);
+    // The error sits under the field it belongs to, and the keyboard goes there.
+    const refused = row.getByLabel('Appliance', { exact: true });
+    const errorId = await refused.getAttribute('data-error-id');
+    check(errorId !== null && /choose an appliance/.test(await page.locator(`[id="${errorId}"]`).textContent()), `${theme}: an empty appliance row is not refused`);
+    check(await page.isVisible('#step-4') && await refused.evaluate((node) => node === document.activeElement), `${theme}: the refused row does not keep the step and take the keyboard`);
     await row.getByLabel('Appliance', { exact: true }).selectOption('ceiling_fan');
     await row.getByLabel('Watts (W)').fill('75');
     await row.getByLabel('Hours a day').fill('8');
@@ -119,11 +124,17 @@ try {
       await noSidewaysScroll(page, 'saved panel');
       await page.click('#finish');
       await page.waitForURL(/dashboard/);
-      await page.locator('.site-title', { hasText: 'Sample flat' }).waitFor();
+      await page.locator('#zones .zone').first().waitFor();
       const zones = await page.textContent('#zones');
       for (const text of ['Main floor', 'Bedroom', 'Living room', 'Ceiling fan 1', 'Refrigerator']) {
         check(zones.includes(text), `the dashboard does not show ${text}`);
       }
+      // The dashboard names its places only when the account has more than one.
+      await api(page, 'post', 'api/setup.php', { type: 'HOME', name: 'Second home', scope: 'WHOLE', rooms: [{ name: 'Study', type: 'HOME_ROOM', appliances: [] }] });
+      await page.reload();
+      await page.locator('.site-title', { hasText: 'Sample flat' }).waitFor();
+      check(await page.locator('.site-title', { hasText: 'Second home' }).isVisible(), 'the dashboard does not name the second place');
+      await page.locator('#setup-link').waitFor();
       check(await page.locator('#setup-link').isVisible(), 'the dashboard has no Set up a place link');
       await noSidewaysScroll(page, 'dashboard');
       step('dark: the sample flat is saved and shows on the dashboard');

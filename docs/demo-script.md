@@ -86,7 +86,7 @@ Window 1, tab 1 (Dashboard). Press F5 once so Room 303 shows.
 
 1. **Manual switch** (15 s). In Room 302, turn **AC-302** on.
    Audience sees "AC-302 switched ON. Rules leave it alone until 09:15." Active load becomes
-   **11.85 kW, 5 of 14 devices on** (14 because AC-303 was just added; the idle EV charger counts at its rated 7 kW).
+   **3.26 kW, 5 of 14 devices on** (14 because AC-303 was just added; the EV charger is on but draws nothing without a car).
 2. **Safety** (15 s). Point at **Server Rack** (Lab 4) and its **Safety-critical** label. Do not click its switch: the
    owner may switch it off by hand, so it would really go off.
    Say: "No rule, schedule or after-hours timer can switch this off; if a rule tries, the Alerts page gets a critical
@@ -102,7 +102,7 @@ Window 1, tab 1 (Dashboard). Press F5 once so Room 303 shows.
    "Room 302, Now: Empty". Tap **I am using this room**.
    Phone shows "Thank you. The room is marked as in use." The dashboard's Room 302 card
    turns **Occupied** within about a second.
-5. Click **Pause**. Status shows Paused (about 09:01). Active load: **14.11 kW, 9 of 14 devices on**
+5. Click **Pause**. Status shows Paused (about 09:01). Active load: **6.92 kW, 9 of 14 devices on**
    (the Faculty Office lights came back on at 09:00).
 
 Fallbacks:
@@ -124,17 +124,17 @@ Fallbacks:
 2. **Alerts** (Rohana, 20 s). Window 1, tab 5, press F5. About **4 groups (6 alerts)**: for example "AC-302 is ON outside
    working hours (08:30)" and "AC-Lab4 has been on overnight in an empty room" (it cools the server rack). Click **Mark all read**.
 3. **Savings** (Masud, 30 s). Window 1, tab 6. Click **Run savings comparison**.
-   Audience sees "Saved 63.32 kWh in this run." and **63.32 kWh, about 39.44 kg CO2, BDT 506.57**
-   (the simulated day without the demo's check-in gives 63.61 kWh).
-   Say: "We replay the same day twice: once with everything on all day, nobody switching anything off, and once with the rules. CO2 is counted at the grid carbon of each hour, so the evening pause counts at 680 grams; money is 8 taka per kWh."
+   Audience sees "Saved 42.92 kWh in this run." and **42.92 kWh, about 25.57 kg CO2, BDT 343.37**
+   (the simulated day without the demo's check-in gives 43.21 kWh), and under it "Not counted as saved: 20.40 kWh of car charging".
+   Say: "We replay the same day twice: once with everything on all day, nobody switching anything off, and once with the rules. CO2 is counted at the grid carbon of each hour, and money is 8 taka per kWh. Pausing the car charger is not counted as a saving, because the car then leaves with less charge."
    Scroll to **Saving per rule**: "AC off in empty zones" **33.58 kWh**, "Pause EV chargers at high carbon"
    **20.40 kWh**, "Lights off in empty zones" **8.36 kWh** and "Raise AC setpoint at high carbon" **0.98 kWh**. The comfort rules show 0: what they give
    back is already netted into the saving rule they undo. Say: "The charger restarts at 20:00 when the grid is cleaner."
    Say: "Each device's saving goes to the rule that changed it, so we know which rule pays off."
-   Back on the dashboard (F5), the Carbon saved card shows **39.44 kg CO2**.
-4. **What-if planner** (Masud, 30 s, SCRUM-84). Window 1, **Planner** in the menu. Untick "Pause EV chargers at high
-   carbon" and click **Compare** (about 2 seconds). Audience sees about **42.9 kWh** saved and
-   "Compared with the rules that are on now: **−20.40 kWh**". Say: "Before turning a rule on or off, the facility
+   Back on the dashboard (F5), the Carbon saved card shows **25.57 kg CO2**.
+4. **What-if planner** (Masud, 30 s, SCRUM-84). Window 1, **Planner** in the menu. Untick "AC off in empty
+   zones" and click **Compare** (about 2 seconds). Audience sees about **10.6 kWh** saved and
+   "Compared with the rules that are on now: about **−32 kWh**". Say: "Before turning a rule on or off, the facility
    manager sees what it is worth on that kind of day. Nothing changes until the building operator clicks Turn these rules on."
    Do not click it in the demo.
 
@@ -143,12 +143,12 @@ Fallback: "409" or "while the simulation plays": the clock is running. Click **P
 ## 4:10 to 4:40 Masud: weekly report and the lobby screen
 
 1. **Weekly report** (10 s). Window 1, tab 7, press F5. A one-page report for the simulated week with the energy,
-   CO2 and cost, and the line "Latest savings comparison ... saved 63.32 kWh, 39.44 kg CO2 and BDT 506.57".
+   CO2 and cost, and the line "Latest savings comparison ... saved 42.92 kWh, 25.57 kg CO2 and BDT 343.37".
    Point at **Print or save as PDF**: "The facility manager prints this every Monday."
 2. **Eco Board** (20 s). Back on tab 1 (dashboard), click **Step 15 min** twice: the clock shows **09:31**.
    Window 1, tab 8 (Eco Board), press F5. **Greenest rooms today**: **1. Room 301**, **2. Lab 4**.
    Say: "The lobby screen ranks rooms by energy per hour in use, so rooms compete to be green.
-   A room needs an hour of use today to be ranked." The cards at the bottom show the 63.3 kWh saved.
+   A room needs an hour of use today to be ranked." The cards at the bottom show the 42.92 kWh saved.
 
 Fallback: "Not enough data yet today" on the Eco Board: the clock is before 09:30. Step once more and press F5.
 
