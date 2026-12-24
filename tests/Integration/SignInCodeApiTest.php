@@ -135,6 +135,7 @@ final class SignInCodeApiTest extends HttpApiTestCase
     {
         [$key] = $this->turnOn('admin@code.test');
         $this->pdo()->exec('DELETE FROM login_attempts');
+        $this->pdo()->exec('DELETE FROM login_addresses'); // a stranger's place, not the owner's
         $answers = [];
         for ($i = 0; $i < 11; $i++) {
             if ($i % 4 === 0) {

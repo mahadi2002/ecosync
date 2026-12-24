@@ -15,6 +15,7 @@ use App\Http\Guard;
 use App\Http\Request;
 use App\Http\Response;
 use App\Http\TextInput;
+use App\Repositories\LoginAddressRepository;
 use App\Repositories\LoginAttemptRepository;
 use App\Services\AccountService;
 use App\Services\SignupThrottle;
@@ -31,7 +32,9 @@ switch ($input['action'] ?? null) {
         EvenTime::toWholeSecond(); // sending an email takes longer than sending none
         Response::ok(['requested' => true]);
     case 'reset':
-        $service->resetPassword(TextInput::get($input, 'token'), $input['password'] ?? null);
+        $user = $service->resetPassword(TextInput::get($input, 'token'), $input['password'] ?? null);
+        // X4: the owner of the mailbox is here, so guessing from other places does not keep them out of this one.
+        (new LoginAddressRepository(Database::connection()))->remember($user->id, $_SERVER['REMOTE_ADDR']);
         Response::ok(['reset' => true]);
     case 'verify':
         $service->verifyEmail(TextInput::get($input, 'token'));

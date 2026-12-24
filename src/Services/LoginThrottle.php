@@ -13,6 +13,8 @@ final class LoginThrottle
     private const MAX_PER_EMAIL = 5;
     /** Higher, because a whole lab can share one campus IP. */
     private const MAX_PER_IP = 30;
+    /** X4: wrong passwords for one account from everywhere together. Only places its owner never signed in from are held to it. */
+    private const MAX_PER_ACCOUNT = 20;
     private const MAX_CODES = 10;
 
     public function __construct(private readonly LoginAttemptRepository $attempts)
@@ -22,8 +24,11 @@ final class LoginThrottle
     /**
      * Call before checking the password. The attempt is stored first and counted
      * second, so parallel requests cannot all slip in under the limit.
+     *
+     * $known: this account signed in from here before (LoginAddressRepository), or is signed in now. Guessing from many
+     * addresses must not lock its owner out, so the limit for the whole account leaves these places alone.
      */
-    public function attempt(string $email, string $ip): void
+    public function attempt(string $email, string $ip, bool $known = true): void
     {
         $hash = self::hash($email);
         $id = $this->attempts->add($hash, $ip);
@@ -38,17 +43,22 @@ final class LoginThrottle
             $this->attempts->remove($id); // a refused try must not make the wait longer
             $this->refuse('Too many login attempts', $wait);
         }
+        $everywhere = $known ? ['count' => 0, 'wait' => 0] : $this->attempts->recentAnywhere($hash, self::WINDOW_MINUTES);
+        if ($everywhere['count'] > self::MAX_PER_ACCOUNT) {
+            $this->attempts->remove($id);
+            $this->refuse('Too many login attempts for this account from other places. A password reset link lets you in at once', $everywhere['wait']);
+        }
     }
 
     /**
      * Call before checking a sign-in code (SEC-12). Counted for the account from every address: whoever gets here has the
-     * password, and a million codes must not be tried from a thousand addresses.
+     * password, and a million codes must not be tried from a thousand addresses. A place the owner signed in from has its own count.
      */
-    public function attemptCode(int $userId, string $ip): void
+    public function attemptCode(int $userId, string $ip, bool $known = true): void
     {
         $hash = self::hash("code:$userId");
         $id = $this->attempts->add($hash, $ip);
-        $recent = $this->attempts->recentAnywhere($hash, self::WINDOW_MINUTES);
+        $recent = $known ? $this->attempts->recent($ip, self::WINDOW_MINUTES, $hash) : $this->attempts->recentAnywhere($hash, self::WINDOW_MINUTES);
         if ($recent['count'] > self::MAX_CODES) {
             $this->attempts->remove($id);
             $this->refuse('Too many codes tried', $recent['wait']);

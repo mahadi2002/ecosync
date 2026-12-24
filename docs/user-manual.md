@@ -153,7 +153,9 @@ that address gets an email instead, and nothing changes.
 ### 3.2 Log in
 
 Go to the app's address, type your email and password, and click **Sign in**. After 5 wrong passwords for one email,
-login is blocked for 15 minutes.
+login is blocked for 15 minutes. If somebody guesses your password from many places, sign-in for your account also stops
+for a while in places you never signed in from. Your usual places keep working, and a password reset link opens a new one.
+An Admin or the Super Admin with the sign-in code on then types the code from their authenticator app (section 3.2b).
 
 ![The login page, with Log in boxed](user-manual/03-log-in.png)
 
@@ -818,6 +820,7 @@ leave, scan again and tap **The room is empty now**.
 | The wrong person's name at the top | The browser is still signed in as that person. One browser holds one sign-in for all its tabs, and may fill in a saved email. **Sign out**, then type your own email or user name. Use a second browser or a private window for a second account. If another account signs in in a second window, the first window opens again for that account and says so. |
 | "Please sign in" or "Your sign-in ended" | You signed out, did not use EcoSync for 7 days (24 hours for the Super Admin and Admins), the password was changed, or an admin deactivated your account. In a form, sign in again in a new tab, come back and press the button again: what you typed is still there. |
 | Forgot your password | On the sign-in page, open the password reset link and enter your user name or email. It needs a real email on your account (**My account**). |
+| "Too many login attempts for this account from other places" | Somebody is guessing your password. Click **Forgot your password or user name?**: the link in the email lets you in at once. |
 | "Too many login attempts. Try again in 15 minutes" | Wait 15 minutes, or ask the Super Admin to unblock it. |
 | "Pause the simulation before running the savings report" | Click **Pause** on the dashboard, then run the report again. |
 | A switch flips back | You cancelled the question for a safety-critical device, or someone changed it a moment before you. Read the message at the top. |
