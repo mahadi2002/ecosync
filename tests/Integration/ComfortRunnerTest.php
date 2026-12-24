@@ -164,6 +164,24 @@ final class ComfortRunnerTest extends DatabaseTestCase
         self::assertSame(['source' => 'COMFORT', 'reason' => 'no recent temperature reading for Room 301'], $this->lastLog());
     }
 
+    public function testAnAcComfortSwitchedOnStaysOnWhileItCoolsARunningRack(): void
+    {
+        $lab = (int) $this->pdo()->query("SELECT id FROM zones WHERE name = 'Lab 4'")->fetchColumn();
+        $this->pdo()->exec("UPDATE devices SET state = IF(name = 'AC-Lab4', 'OFF', 'ON') WHERE name IN ('AC-Lab4', 'Server Rack')");
+        $this->occupied($lab, 1, '09:00:00');
+        $this->temperature($lab, 33.0, '10:00:00');
+        $this->runner()->run($this->at('10:01:00'));
+        self::assertSame('ON', $this->state('AC-Lab4'));
+
+        $this->occupied($lab, 0, '10:02:00');
+        $this->runner()->run($this->at('10:03:00'));
+        self::assertSame('ON', $this->state('AC-Lab4'), 'people left, the rack still runs');
+
+        $this->pdo()->exec("UPDATE devices SET state = 'OFF' WHERE name = 'Server Rack'");
+        $this->runner()->run($this->at('10:04:00'));
+        self::assertSame('OFF', $this->state('AC-Lab4'), 'nothing left to cool');
+    }
+
     public function testAManualOffWinsForSixtyMinutes(): void
     {
         $pdo = $this->pdo();

@@ -41,4 +41,15 @@ final class Migration031Test extends DatabaseTestCase
         self::runSqlFile(dirname(__DIR__, 2) . self::FILE);
         self::assertSame($before, $this->rules());
     }
+
+    public function testANameThatIsTakenDoesNotStopTheRule(): void
+    {
+        $pdo = $this->pdo();
+        $pdo->exec("DELETE FROM rules WHERE action_key IN ('AC_OFF_EMPTY', 'AC_ON_RETURN')");
+        $pdo->exec("INSERT INTO rules (name, condition_key, action_key, priority, grace_minutes, enabled) VALUES ('AC off in empty zones', 'ZONE_EMPTY', 'LIGHTS_OFF', 50, 5, 0)");
+        for ($run = 1; $run <= 2; $run++) {
+            self::runSqlFile(dirname(__DIR__, 2) . self::FILE);
+            self::assertSame(['AC off in empty zones (built in)'], $pdo->query("SELECT name FROM rules WHERE action_key = 'AC_OFF_EMPTY'")->fetchAll(\PDO::FETCH_COLUMN));
+        }
+    }
 }

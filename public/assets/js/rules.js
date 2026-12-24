@@ -130,7 +130,7 @@ function ruleSwitch(rule, card) {
     input.disabled = true;
     const ok = await run(input, async () => {
       await Api.patch(`api/rules.php?id=${rule.id}`, { enabled });
-    }, `${rule.name} is now ${enabled ? 'on' : 'off'}.`);
+    }, `${rule.name} is now ${enabled ? 'on' : 'off. Devices it switched off stay off until you switch them on'}.`);
     input.disabled = false;
     if (ok) {
       rule.enabled = enabled;
