@@ -453,17 +453,22 @@ $('logout').addEventListener('click', async () => {
   $('users-link').hidden = me.role !== 'SUPER_ADMIN';
   // SCRUM-112: add another place later. Stays hidden where the set-up API is not there.
   Api.get('api/setup.php').then(() => { $('setup-link').hidden = false; }).catch(() => {});
+  // The clock first and beside the rest, so its panel is not blank until every device is drawn.
+  const clock = SimPanel.start({ onTick: onSimTick });
+  clock.catch(() => {}); // awaited below, where a failure is shown
   // SCRUM-121: schedules first, so the first drawing has their badges. A server without the
   // schedules API (an older copy, the recorded demo) just shows no Schedule buttons.
   if (typeof Schedules !== 'undefined') await Schedules.load().catch(() => {});
-  await refresh();
+  refreshing = true; // a tick meanwhile waits for this first load
+  try {
+    await refresh();
+  } finally {
+    refreshing = false;
+  }
   ActivityFeed.start();
-  await SimPanel.start({
-    onTick: onSimTick,
-  }).then((state) => {
-    simMinute = state.sim_time.slice(0, 16); // the first refresh above is for this minute
-    onSimTick(state, false); // reloads only if occupancy moved since the first refresh
-  });
+  const state = await clock;
+  if (!refreshAgain) simMinute = state.sim_time.slice(0, 16); // the first load above is for this minute
+  onSimTick(state, refreshAgain); // reloads if the clock or the rooms moved during the first load
 })().catch((error) => {
   // A panel still reserving never got its data: hide it, so no empty gap is left. A filled one stays.
   ['banner', 'simulation'].forEach((id) => { if ($(id).classList.contains('reserving')) $(id).hidden = true; });

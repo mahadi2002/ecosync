@@ -229,6 +229,7 @@ final class SimulationEngine
                 // The replay never passes 23:59:59, so an unanswered after-hours alert or a Keep on until a
                 // later time would outlive the reset. The savings replays (no alerts) leave them alone.
                 $this->repo->endAfterHoursAlerts("$day 00:00:00");
+                $this->repo->readAlertsFrom("$day 00:00:00");
                 $this->repo->clearOverridesAfter("$day 00:00:00");
                 $this->repo->restartSchedules("$day 00:00:00");
             }
