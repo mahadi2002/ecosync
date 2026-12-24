@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Exceptions\ConflictException;
+use App\Exceptions\EmailTakenException;
 use App\Models\User;
 use PDO;
 use PDOException;
@@ -104,9 +105,11 @@ class UserRepository
             if (($e->errorInfo[1] ?? 0) !== 1062) { // 1062 = duplicate entry
                 throw $e;
             }
-            throw new ConflictException(str_contains($e->getMessage(), 'uk_users_super_admin')
-                ? 'A Super Admin already exists'
-                : (str_contains($e->getMessage(), 'uk_users_username') ? 'Try again: that user name was just taken' : 'This email is already registered'));
+            throw match (true) {
+                str_contains($e->getMessage(), 'uk_users_super_admin') => new ConflictException('A Super Admin already exists'),
+                str_contains($e->getMessage(), 'uk_users_username') => new ConflictException('Try again: that user name was just taken'),
+                default => new EmailTakenException(),
+            };
         }
         return (int) $this->pdo->lastInsertId();
     }

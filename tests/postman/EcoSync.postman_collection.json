@@ -350,10 +350,8 @@
                   "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
                   "pm.test('New account is a PENDING User', () => {",
                   "    const u = pm.response.json().data;",
-                  "    pm.expect(u.role).to.eql('USER');",
                   "    pm.expect(u.status).to.eql('PENDING');",
                   "    pm.expect(u).to.not.have.property('password_hash');",
-                  "    pm.collectionVariables.set('op_id', u.id);",
                   "});"
                 ]
               }
@@ -362,7 +360,7 @@
         },
         {
           "id": "7e4ddbdb-30f8-5c34-8e3e-2de9610f8ec6",
-          "name": "signup: same email again (409)",
+          "name": "signup: same email again looks like a new one (201)",
           "request": {
             "method": "POST",
             "header": [
@@ -403,11 +401,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
-                  "pm.test('Body has ok: false and an error message', () => {",
-                  "    const b = pm.response.json();",
-                  "    pm.expect(b.ok).to.eql(false);",
-                  "    pm.expect(b.error).to.be.a('string').and.not.empty;",
+                  "pm.test('Status is 201, as for a new address', () => pm.response.to.have.status(201));",
+                  "pm.test('The body says nothing about the account', () => {",
+                  "    const u = pm.response.json().data;",
+                  "    pm.expect(Object.keys(u).sort()).to.eql(['email', 'status', 'verification_sent']);",
+                  "    pm.expect(u.status).to.eql('PENDING');",
                   "});"
                 ]
               }
@@ -1361,6 +1359,7 @@
                   "    pm.expect(list.some(u => u.role === 'SUPER_ADMIN')).to.eql(true);",
                   "    const op = list.find(u => u.email === pm.collectionVariables.get('op_email'));",
                   "    pm.expect(op && op.status).to.eql('PENDING');",
+                  "    pm.collectionVariables.set('op_id', op.id);",
                   "    pm.expect(JSON.stringify(list)).to.not.include('password');",
                   "});"
                 ]
@@ -12136,8 +12135,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status is 201', () => pm.response.to.have.status(201));",
-                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
-                  "pm.collectionVariables.set('admin_id', pm.response.json().data.id);"
+                  "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));"
                 ]
               }
             }
@@ -12513,6 +12511,41 @@
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "pm.test('Body has ok: true', () => pm.expect(pm.response.json().ok).to.eql(true));",
                   "pm.test('One pending account and one open report at least', () => { const c = pm.response.json().data; pm.expect(c.pending).to.be.at.least(1); pm.expect(c.open_reports).to.be.at.least(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "7c41f9ba-de28-474d-9bc6-67da6adcfa9e",
+          "name": "users: find the second User (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/users.php",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "users.php"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('The second User is in the list', () => {",
+                  "    const u = pm.response.json().data.find(x => x.email === pm.collectionVariables.get('admin_email'));",
+                  "    pm.expect(u && u.status).to.eql('PENDING');",
+                  "    pm.collectionVariables.set('admin_id', u.id);",
+                  "});"
                 ]
               }
             }

@@ -30,6 +30,12 @@ final class PhpMailer implements Mailer
         return rtrim(Env::get('APP_URL') ?: 'https://ecosync.mahadihasantanmay.com', '/');
     }
 
+    /** Whether a message to this address leaves at all. It depends on the address and the settings only, never on an account. */
+    public function canReach(string $to): bool
+    {
+        return $this->logFile !== '' || (preg_match(self::NO_MAIL, $to) !== 1 && filter_var($this->from, FILTER_VALIDATE_EMAIL) !== false);
+    }
+
     public function send(string $to, string $subject, string $text): bool
     {
         if (filter_var($to, FILTER_VALIDATE_EMAIL) === false) {
@@ -38,7 +44,7 @@ final class PhpMailer implements Mailer
         if ($this->logFile !== '') {
             return file_put_contents($this->logFile, "To: $to\nSubject: $subject\n\n$text\n----\n", FILE_APPEND | LOCK_EX) !== false;
         }
-        if (preg_match(self::NO_MAIL, $to) === 1 || filter_var($this->from, FILTER_VALIDATE_EMAIL) === false) {
+        if (!$this->canReach($to)) {
             return false;
         }
         $sent = mail($to, $subject, str_replace("\n", "\r\n", $text), [
