@@ -316,9 +316,9 @@ final class SavingsCalculator
             }
         }
         return [
-            'saved_kwh' => round((float) $totals['baseline_kwh'] - (float) $totals['automated_kwh'] - $held['kwh'], 3),
-            'co2_saved_kg' => round((float) $totals['co2_saved_kg'] - $held['kg'], 3),
-            'bdt_saved' => round((float) $totals['bdt_saved'] - $held['bdt'], 2),
+            'saved_kwh' => round((float) $totals['baseline_kwh'] - (float) $totals['automated_kwh'] - $held['kwh'], 3) + 0.0, // + 0.0: a rounded -0.0 becomes 0.0
+            'co2_saved_kg' => round((float) $totals['co2_saved_kg'] - $held['kg'], 3) + 0.0,
+            'bdt_saved' => round((float) $totals['bdt_saved'] - $held['bdt'], 2) + 0.0,
             'held_back' => $held,
         ];
     }

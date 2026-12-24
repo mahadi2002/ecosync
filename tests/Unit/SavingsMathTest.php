@@ -87,6 +87,18 @@ final class SavingsMathTest extends TestCase
         self::assertSame([204.332, 140.724], [$row['baseline_kwh'], $row['automated_kwh']], 'the replays themselves do not change');
     }
 
+    /** With only the charger rule on, everything is held back: the page said "-0.00 kWh". */
+    public function testNothingSavedIsAPlainZero(): void
+    {
+        $saved = SavingsCalculator::savedAndHeldBack(
+            ['baseline_kwh' => 204.332, 'automated_kwh' => 177.132, 'co2_saved_kg' => 18.496, 'bdt_saved' => 217.6],
+            ['rules' => [['rule_id' => 1, 'kwh' => 27.2, 'kg' => 18.496, 'bdt' => 217.6]]],
+            [1]
+        );
+
+        self::assertSame('[0,0,0]', json_encode([$saved['saved_kwh'], $saved['co2_saved_kg'], $saved['bdt_saved']]));
+    }
+
     public function testARunWithoutASplitKeepsItsTotal(): void
     {
         $saved = SavingsCalculator::savedAndHeldBack(['baseline_kwh' => 10.0, 'automated_kwh' => 8.0, 'co2_saved_kg' => 1.1, 'bdt_saved' => 16.0], null, [1]);
