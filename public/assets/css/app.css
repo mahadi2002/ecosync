@@ -1303,6 +1303,12 @@ main:focus { outline: none; }
 /* U-09: a long name without spaces breaks inside its cell and never widens the page. */
 #zone-rows td:first-child, #device-rows td:first-child, #device-rows td:nth-child(2), #key-rows td:first-child, .comfort-table td:first-child, .comfort-table td:nth-child(2), #schedule-rows td, .group-toggle { overflow-wrap: anywhere; }
 .group-toggle { white-space: normal; }
+/* D-12: a closed room is one line on a phone; the whole name opens it. */
+.room-toggle, .room-toggle:hover { min-height: 44px; margin: -8px 0; padding: 0; border: 0; background: transparent; box-shadow: none; color: var(--text); font-size: 1rem; font-weight: 700; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.room-toggle::before { content: ""; display: inline-block; flex: none; width: 8px; height: 8px; margin: 0 10px 2px 2px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.room-toggle[aria-expanded="true"]::before { transform: rotate(45deg); }
+.room-count { flex-basis: 100%; font-size: .875rem; }
+.zone-head:last-child { border-bottom: 0; }
 #after-hours .check .muted, .zone-head h4 { min-width: 0; overflow-wrap: anywhere; }
 @media (min-width: 721px) { #zone-rows td:nth-child(2) { min-width: 5rem; } #zone-rows td:first-child, #device-rows td:first-child, #device-rows td:nth-child(2), .comfort-table td:first-child { min-width: 8rem; } }
 #zone-filter, #key-room, #key-target, .floors { max-width: 100%; }
