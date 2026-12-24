@@ -7,6 +7,8 @@ use App\Models\User;
 
 final class Session
 {
+    public const NAME = 'ecosync_session';
+
     /**
      * [idle seconds, seconds in all]: a User's sign-in ends after 7 days without use and after 30 days whatever happens.
      * It survives closing the browser, which a phone does by itself all day. The Super Admin and Admins can change
@@ -20,7 +22,7 @@ final class Session
         if (session_status() === PHP_SESSION_ACTIVE) {
             return;
         }
-        session_name('ecosync_session');
+        session_name(self::NAME);
         $folder = self::folder();
         session_start(($folder === null ? [] : ['save_path' => $folder]) + [
             'gc_maxlifetime' => self::USER_LIMITS[0],
@@ -50,6 +52,7 @@ final class Session
 
     public static function logIn(User $user): void
     {
+        self::start();
         // New ID at login, so an ID planted before login is useless (session fixation).
         session_regenerate_id(true);
         $_SESSION = ['user_id' => $user->id, 'password_stamp' => self::passwordStamp($user->passwordHash), 'since' => time(), 'seen' => time(),
@@ -86,6 +89,7 @@ final class Session
 
     public static function logOut(): void
     {
+        self::start();
         $_SESSION = [];
         session_regenerate_id(true);
     }
@@ -105,8 +109,18 @@ final class Session
         return $_SESSION['user_id'] ?? null;
     }
 
+    /** True when $sent is this session's form token. A visitor without a session has none, and gets no session here. */
+    public static function isCsrfToken(string $sent): bool
+    {
+        $token = $_SESSION['csrf_token'] ?? null;
+        // hash_equals takes the same time for any wrong token, so timing gives nothing away.
+        return is_string($token) && hash_equals($token, $sent);
+    }
+
+    /** Starts the session of a visitor who has none: the pages ask for the token before a sign-in, a sign-up or a reset. */
     public static function csrfToken(): string
     {
+        self::start();
         return $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
     }
 }
