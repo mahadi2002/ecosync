@@ -87,7 +87,7 @@ final class EnergyHoursTest extends DatabaseTestCase
     {
         $pdo = $this->pdo();
         SimulationEngineFactory::create($pdo, false)->step(130);
-        $sensors = new SensorRepository($pdo);
+        $sensors = new SensorRepository($pdo, live: true);
         $device = (int) $pdo->query('SELECT device_id FROM energy_readings ORDER BY sim_time LIMIT 1')->fetchColumn();
         $before = $this->weekly()->report('2026-W52')['totals']['kwh'];
         $was = (float) $pdo->query("SELECT watts FROM energy_readings WHERE device_id = $device AND sim_time = '" . self::DAY . " 00:30:00'")->fetchColumn();

@@ -45,7 +45,7 @@ final class MqttBridgeTest extends DatabaseTestCase
             self::markTestSkipped('mosquitto and mosquitto-clients are not installed');
         }
         $pdo = $this->pdo();
-        $pdo->exec('DELETE FROM energy_readings');
+        $pdo->exec('DELETE FROM meter_readings');
         $pdo->exec("DELETE FROM occupancy_log WHERE source = 'SENSOR'");
 
         $socket = stream_socket_server('tcp://127.0.0.1:0');
@@ -93,10 +93,10 @@ final class MqttBridgeTest extends DatabaseTestCase
         self::assertStringContainsString('stored AC-301', $out, $err);
         self::assertStringContainsString('dropped: ecosync/AC-301/watts garbage', $err);
         self::assertEqualsWithDelta(1480.0, (float) $pdo->query(
-            "SELECT r.watts FROM energy_readings r JOIN devices d ON d.id = r.device_id WHERE d.name = 'AC-301' AND d.zone_id IN (SELECT id FROM zones WHERE site_id <> $home)"
+            "SELECT r.watts FROM meter_readings r JOIN devices d ON d.id = r.device_id WHERE d.name = 'AC-301' AND d.zone_id IN (SELECT id FROM zones WHERE site_id <> $home)"
         )->fetchColumn(), 0.001);
         self::assertEqualsWithDelta(700.0, (float) $pdo->query(
-            "SELECT r.watts FROM energy_readings r JOIN devices d ON d.id = r.device_id JOIN zones z ON z.id = d.zone_id WHERE z.site_id = $home"
+            "SELECT r.watts FROM meter_readings r JOIN devices d ON d.id = r.device_id JOIN zones z ON z.id = d.zone_id WHERE z.site_id = $home"
         )->fetchColumn(), 0.001);
         self::assertSame(1, (int) $pdo->query(
             "SELECT o.occupied FROM occupancy_log o JOIN zones z ON z.id = o.zone_id WHERE z.name = 'Room 302' AND z.site_id <> $home AND o.source = 'SENSOR'"
