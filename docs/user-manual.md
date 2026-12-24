@@ -488,7 +488,8 @@ the unread groups, and one more while after-hours questions wait. For example:
 
 **All**, **Unread** and **Kind** filter the list. **Mark this group as read** clears one group, and **Mark all as read**
 clears them all. Unread groups have a bold message. **Show more** adds older groups. A device its schedule keeps on, or
-one switched on less than an hour ago, is not reported as waste.
+one switched on less than an hour ago, is not reported as waste. A device left on in an empty room is reported once,
+and again when the room has been used and is empty again.
 
 A device left on after working hours gets its own alert, which you answer with one click (section 4.7).
 
@@ -508,7 +509,8 @@ Outside working hours, EcoSync asks about every device that is still on. A one-l
 <!-- ![The after-hours banner, open, with Turn off, Keep on and Until tomorrow boxed](user-manual/39-after-hours-banner.png) -->
 
 When a kept-on time ends and the device is still on, EcoSync asks again. The list starts open on the Alerts page and
-closed on the other pages. Once you show or hide it, that choice is kept for the browser tab.
+closed on the other pages, where **Escape** also closes it. Hidden on the Alerts page, it stays hidden there for the
+browser tab. After the last answer the notice says what was done; **Close** removes it.
 
 **Browser notifications.** Click **Get a browser notification for the next one** on the banner, then allow it in the
 browser. A new after-hours alert then also pops up as a notification while an EcoSync page is open. Nothing is sent
