@@ -379,8 +379,8 @@ FR-16: replays the scenario day twice, with automation off (baseline, `NoRules`)
 
 | Call | Who | Does |
 |---|---|---|
-| `POST /api/savings/run.php` | SA | Runs both replays (a second or less), stores a `savings_runs` row, returns it with 201 |
-| `GET /api/savings.php` | SA, AO | `{ automation_available, latest, runs }`, the last 10 runs, newest first; each run has `by_rule` |
+| `POST /api/savings/run.php` | the building operator | Runs both replays (a second or less), stores a `savings_runs` row, returns it with 201 |
+| `GET /api/savings.php` | Users; the runs only for the building operator | `{ automation_available, latest, runs }`, the last 10 runs, newest first; each run has `by_rule` |
 
 A run returns `baseline_kwh`, `automated_kwh`, `saved_kwh`, `co2_saved_kg` (each saved kWh at the grid carbon the scenario sets for its hour; `carbon_factor_kg_per_kwh`, 0.55, where it sets none) and `bdt_saved` (saved kWh x `tariff_bdt_per_kwh`, 8), plus `automation_available` and `rule_decisions`. It is refused with 409 while the simulation plays or while another run is going.
 
@@ -402,7 +402,7 @@ What a chosen set of rules would save on a chosen scenario day, before anyone tu
 
 | Call | Who | Does |
 |---|---|---|
-| `POST /api/savings/whatif.php` | SA, AO (not the demo account) | Body `{ "rule_ids": [1, 3], "scenario": "uiu-weekday.csv" }`. Returns 200 with `{ baseline_kwh, automated_kwh, saved_kwh, kg, bdt, by_rule, scenario: { id, name, file } }` |
+| `POST /api/savings/whatif.php` | the building operator | Body `{ "rule_ids": [1, 3], "scenario": "uiu-weekday.csv" }`. Returns 200 with `{ baseline_kwh, automated_kwh, saved_kwh, kg, bdt, by_rule, scenario: { id, name, file } }` |
 
 - `rule_ids`: a list of 0 to 100 ids of existing rules. An empty list saves nothing.
 - `scenario`: a `csv_path` stored in the `scenarios` table, exactly. The table is the allowlist, so a path such as `../../etc/passwd` is refused.
@@ -433,7 +433,7 @@ A one-page summary of one ISO week, for the facility manager to print or save as
 
 | Call | Who | Does |
 |---|---|---|
-| `GET /api/reports/weekly.php?week=2026-W52` | SA, AO | The report for that week. Without `week`, the week of the simulated day (`sim_state.sim_time`, else today in Asia/Dhaka). 401 logged out, 405 for other methods, 400 for a bad week |
+| `GET /api/reports/weekly.php?week=2026-W52` | Users, their own places | The report for that week. Without `week`, the week of the simulated day (`sim_state.sim_time`, else today in Asia/Dhaka). 401 logged out, 405 for other methods, 400 for a bad week |
 
 The week is `YYYY-Www`, years 2020 to 2100, weeks 01 to 53 (a week 53 must exist in that year), and runs Monday 00:00 to Sunday 23:59:59 of simulated time. The answer has `totals` (kWh = SUM(watts) / 60000, kg CO2 and BDT from the settings `carbon_factor_kg_per_kwh` and `tariff_bdt_per_kwh`), `days` (7 entries, zero-filled), `busiest_day`, `savings` (`latest`: the newest savings comparison of all, whatever the week, with its `by_rule` split, or `null`; runs are stamped with the real clock, so they cannot be matched to a simulated week) and `alerts` (`total` and `by_type` for alerts whose `sim_time` is in the week).
 
@@ -488,9 +488,9 @@ Outside working hours EcoSync asks about every device that is still ON (FR-14's 
 
 | Call | Body | Who |
 |---|---|---|
-| `GET /api/after-hours.php` | | SA, AO: the unanswered after-hours alerts the viewer may answer, newest first (`id`, `device`, `zone`, `site`, `message`, `sim_time`, `deadline`, `auto_off`) |
-| `POST /api/after-hours.php` | `{"alert_id": 12, "action": "TURN_OFF"}` or `{"alert_id": 12, "action": "KEEP_ON", "until": "21:00" \| "TOMORROW"}` | SA, AO, not the demo account; 403 for a device in someone else's place; 409 when it was already answered or is no longer needed |
-| `GET /api/after-hours.php?site_id=N` | | SA, AO: the place's hours (its own or the defaults, `own_hours`), `can_manage`, and its devices with `auto_off_after_hours` |
+| `GET /api/after-hours.php` | | Users: the unanswered after-hours alerts the viewer may answer, newest first (`id`, `device`, `zone`, `site`, `message`, `sim_time`, `deadline`, `auto_off`) |
+| `POST /api/after-hours.php` | `{"alert_id": 12, "action": "TURN_OFF"}` or `{"alert_id": 12, "action": "KEEP_ON", "until": "21:00" \| "TOMORROW"}` | Users, not the demo account; 403 for a device in someone else's place; 409 when it was already answered or is no longer needed |
+| `GET /api/after-hours.php?site_id=N` | | Users: the place's hours (its own or the defaults, `own_hours`), `can_manage`, and its devices with `auto_off_after_hours` |
 | `PUT /api/after-hours.php?site_id=N` | `{"work_start": "09:00", "work_end": "17:00", "work_days": ["SUN", "MON", "TUE", "WED", "THU"], "grace_minutes": 30}` | The place's owner |
 | `PUT /api/after-hours.php?device_id=N` | `{"auto_off": true}` | The same; 400 for a safety-critical device |
 
@@ -528,7 +528,7 @@ The same report for a whole month, on `monthly.html` (linked from the weekly sum
 
 | Call | Who | Does |
 |---|---|---|
-| `GET /api/reports/monthly.php?month=2026-12` | SA, AO | The report for that month. Without `month`, the month of the simulated day. 401 logged out, 405 for other methods, 400 for a bad month |
+| `GET /api/reports/monthly.php?month=2026-12` | Users, their own places | The report for that month. Without `month`, the month of the simulated day. 401 logged out, 405 for other methods, 400 for a bad month |
 
 The month is `YYYY-MM`, years 2020 to 2100, and runs from the 1st 00:00 to the last day 23:59:59 of simulated time. The answer has the weekly report's `totals`, `savings` and `alerts`, plus `days` (every day of the month, zero-filled), `weeks` (one row per ISO week, counting only its days in this month, with kWh, kg CO2 and BDT) and `busiest_day`. The total is the sum of the days and of the weeks.
 
@@ -559,7 +559,7 @@ The yearly report (`yearly.html`, linked from Reports, the weekly and the monthl
 | `GET /api/solar.php` | Anyone logged in | `{radiation_w_m2, radiation_source, performance_ratio, sites: [{site_id, name, can_manage, solar_kw, battery_kwh, last_reading_at, now}]}`; `now` is null for a place with no size and no readings, else `{solar_kw, solar_basis, load_kw, used_from_solar_kw, grid_kw, flow_basis}` |
 | `PATCH /api/sites.php?id=N` | The place's owner, not the demo account | `{"solar_kw": 3.5, "battery_kwh": 5}`; a key left out keeps its value; empty, null or 0 means none; 0 to 5000 each, else 400 |
 | `POST /api/setup.php` | As before | Takes an optional `solar_kw` |
-| `GET /api/reports/yearly.php?year=2026` | SA, AO | `{year, totals, energy_basis, carbon_factor_kg_per_kwh, carbon_factor_varies, tariff_bdt_per_kwh, tariff_varies, months: [{month, kwh, co2_kg, bdt, solar}], solar: {totals, sites}}`; the factor and tariff are the months' common value, or null with `*_varies: true` (the page then says "varies by month"). Without `year`, the year of the simulated day; 400 for a bad year |
+| `GET /api/reports/yearly.php?year=2026` | Users, their own places | `{year, totals, energy_basis, carbon_factor_kg_per_kwh, carbon_factor_varies, tariff_bdt_per_kwh, tariff_varies, months: [{month, kwh, co2_kg, bdt, solar}], solar: {totals, sites}}`; the factor and tariff are the months' common value, or null with `*_varies: true` (the page then says "varies by month"). Without `year`, the year of the simulated day; 400 for a bad year |
 
 Tests: `tests/Unit/SolarMathTest.php` (the 2 kW at 600 W/m² case, readings, the battery, the dashboard figures), `tests/Integration/SolarReportTest.php` (estimated and measured months, the battery, the radiation history, and yearly totals equal to the sum of the monthly reports), `SolarFollowupsTest.php` (partly covered hours, readings split across hours and months, stale weather, the watts limit, the yearly rates), `SolarApiTest.php` and `Migration018Test.php`.
 
