@@ -356,6 +356,7 @@ button.profile-btn:hover, .profile-btn[aria-expanded="true"] { background: var(-
    needs about 1,250 px with the bell and an alert count and no name, plus the Super Admin's Users link (AUDIT.md D1). Up to 1439 px the name is left out; the role stays. */
 .topbar-menu { display: contents; }
 .menu-toggle { display: none; }
+.updated-line .badge { white-space: normal; border-radius: 14px; }
 .updated-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 @media (min-width: 1270.02px) and (max-width: 1439.98px) { .topbar:not(.short-nav) #who { display: none; } .topbar:not(.short-nav) .profile-btn { padding-right: 6px; } .topbar.short-nav #who { max-width: 120px; } }
 @media (min-width: 1270.02px) and (max-width: 1599.98px) { .topbar { gap: 8px 10px; padding-left: 16px; padding-right: 16px; } .topbar .nav { gap: 0; } .topbar .nav a { padding: 6px 10px; } .top-actions { gap: 8px; } #who { max-width: 110px; } .bell-list { right: 16px; } }
@@ -411,7 +412,7 @@ td button { padding: 5px 14px; font-size: .875rem; }
 .page.settling > .panel { visibility: hidden; }
 
 /* 6 cards: 3 columns give two full rows (auto-fit made 5, leaving one card alone). Phones: 2 columns below. */
-.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
 .kpi { padding: 16px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
 .kpi h2 { margin: 0; color: var(--text-2); font-size: .875rem; font-weight: 600; font-family: "Inter", system-ui, sans-serif; letter-spacing: 0; }
 .kpi .value { margin: 6px 0 2px; font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
@@ -541,7 +542,7 @@ label.check input { width: auto; }
   .auth main { padding-inline: 20px; }
   .topbar, .page { padding-left: 16px; padding-right: 16px; }
   .topbar button:not(.icon-btn) { padding: 5px 14px; font-size: .875rem; }
-  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpis > :last-child:nth-child(odd) { grid-column: 1 / -1; } /* no lone card beside a gap */
   .kpi { padding: 12px; }
   .kpi .value { font-size: 1.25rem; }
@@ -749,7 +750,7 @@ label.check.rule-check input { margin-top: 3px; flex: none; }
 .step-panel h2:focus, .done h2:focus { outline: none; }
 .sub-title { margin: 20px 0 4px; font-size: 1rem; }
 .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin: 12px 0 0; padding: 0; border: 0; min-width: 0; }
-label.choice { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--surface); font-weight: 400; cursor: pointer; }
+label.choice { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--surface); font-weight: 400; cursor: pointer; }
 label.choice input { width: auto; margin-top: 4px; flex: none; accent-color: var(--text); }
 label.choice > span { display: grid; gap: 2px; min-width: 0; }
 label.choice:has(input:checked) { border-color: var(--text); background: var(--primary-soft); }

@@ -85,4 +85,18 @@ final class OccupancyRepositoryTest extends DatabaseTestCase
             $pdo->exec("DELETE FROM occupancy_log WHERE source = 'QR'");
         }
     }
+
+    /** Like a sensor key: the code of a switched-off owner, or of a room set aside, opens nothing. */
+    public function testADoorCodeStopsWithItsOwnersAccountAndWithARoomSetAside(): void
+    {
+        $pdo = $this->pdo();
+        [$token, $site, $owner] = $pdo->query("SELECT z.qr_token, s.id, s.created_by FROM zones z JOIN sites s ON s.id = z.site_id WHERE z.name = 'Lab 4'")->fetch(\PDO::FETCH_NUM);
+        $repo = new OccupancyRepository($pdo);
+        $pdo->exec("UPDATE users SET status = 'INACTIVE' WHERE id = $owner");
+        self::assertNull($repo->findZoneByToken($token));
+        $pdo->exec("UPDATE users SET status = 'ACTIVE' WHERE id = $owner");
+        self::assertNotNull($repo->findZoneByToken($token));
+        $pdo->exec("UPDATE sites SET parked_for = $site WHERE id = $site");
+        self::assertNull($repo->findZoneByToken($token));
+    }
 }

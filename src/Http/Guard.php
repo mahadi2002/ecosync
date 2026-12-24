@@ -47,7 +47,7 @@ final class Guard
         // locks it out at once and not at its next login. A changed password does the
         // same for sessions opened with the old one (SCRUM-108).
         $user = (new UserRepository(Database::connection()))->findById($id);
-        if ($user === null || !$user->isActive() || !Session::matchesPassword($user->passwordHash)) {
+        if ($user === null || !$user->isActive() || !Session::matchesPassword($user->passwordHash) || !Session::fitsRole($user)) {
             Session::logOut();
             return null;
         }

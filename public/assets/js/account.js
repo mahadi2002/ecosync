@@ -54,13 +54,15 @@ function render(user) {
     : 'They need a real email that you have confirmed. Until then, only the bell tells you.';
 }
 
-async function run(button, work) {
+async function run(button, work, password = null) {
   button.disabled = true;
   showMessage('', false);
   try {
     showMessage(await work(), false);
   } catch (error) {
-    showMessage(error.message, true);
+    // A wrong password is said beside its field, and the keyboard goes there.
+    if (password && /current password/i.test(error.message)) Fields.fail(password, error.message);
+    else showMessage(error.message, true);
   } finally {
     button.disabled = false;
   }
@@ -69,7 +71,7 @@ async function run(button, work) {
 function onSubmit(id, work) {
   $(id).addEventListener('submit', (event) => {
     event.preventDefault();
-    run(event.target.querySelector('button[type=submit]'), work);
+    run(event.target.querySelector('button[type=submit]'), work, event.target.querySelector('[autocomplete="current-password"]'));
   });
 }
 
@@ -175,6 +177,8 @@ $('logout').addEventListener('click', async () => {
   document.querySelector('.brand').href = manager ? 'users.html' : './';
   const stays = me.role === 'SUPER_ADMIN' || me.operator === true;
   $('leave').hidden = (await Api.session()).is_demo === true;
+  if (manager) $('delete-what').textContent = 'Your account is removed. The list of account actions keeps your name. Nobody can bring it back.';
+  if (manager) $('close-what').textContent = 'You are signed out and cannot sign in. The Super Admin can open the account again.';
   $('leave-form').hidden = stays;
   $('leave-refused').hidden = !stays;
   $('leave-refused').textContent = me.role === 'SUPER_ADMIN'

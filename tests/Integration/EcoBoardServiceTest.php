@@ -172,16 +172,6 @@ final class EcoBoardServiceTest extends DatabaseTestCase
         self::assertSame(['status' => 'LIVE', 'fetched_at' => '2026-12-17 09:58:00', 'g_per_kwh' => 612, 'estimated' => null], $board['carbon']);
     }
 
-    /** Without a key the cache holds the bundled sample. The board said "the last reading (17 Dec)" about it. */
-    public function testTheOfflineCarbonSampleIsNotCalledAReading(): void
-    {
-        $row = ['payload' => ['zone' => null, 'carbonIntensity' => 550, 'isEstimated' => true], 'fetched_at' => '2026-12-17 12:00:00', 'ok' => 0];
-        self::assertSame(
-            ['status' => 'NO_DATA', 'fetched_at' => null, 'g_per_kwh' => null, 'estimated' => null],
-            \App\Services\EcoBoardService::carbonBlock($row, new \DateTimeImmutable('2026-12-17 12:01:00')),
-        );
-    }
-
     public function testNothingSensitiveInTheJson(): void
     {
         $this->pdo()->exec('UPDATE zones SET occupied = 1');

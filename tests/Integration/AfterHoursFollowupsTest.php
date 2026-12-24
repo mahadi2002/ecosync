@@ -216,6 +216,15 @@ final class AfterHoursFollowupsTest extends DatabaseTestCase
         self::assertSame('2026-12-20 18:00:00', $override['AC-301'], 'an override that already ended is left as it was');
     }
 
+    /** A door code scanned in a rehearsal kept its room in use in every replay after it. */
+    public function testResetForgetsTheDoorCodeCheckInsOfTheReplayedDay(): void
+    {
+        $this->pdo()->exec("INSERT INTO occupancy_log (zone_id, occupied, source, sim_time) VALUES
+            (1, 1, 'QR', '" . $this->time('09:00:00') . "'), (1, 1, 'QR', '2026-12-20 09:00:00')");
+        SimulationEngineFactory::create($this->pdo(), false)->reset();
+        self::assertSame(['2026-12-20 09:00:00'], $this->pdo()->query("SELECT sim_time FROM occupancy_log WHERE source = 'QR'")->fetchAll(PDO::FETCH_COLUMN));
+    }
+
     public function testResetInLiveModeIsRefusedAndTheSavingsReplayLeavesAlertsAlone(): void
     {
         $alert = $this->raise('Lights-301', $this->time('19:00:00'));

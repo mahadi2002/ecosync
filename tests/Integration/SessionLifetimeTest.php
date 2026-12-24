@@ -89,4 +89,24 @@ final class SessionLifetimeTest extends HttpApiTestCase
             self::assertStringContainsString("X-Account: $id", $headers, $path);
         }
     }
+
+    /** A User's sign-in has the longer limits, so a new Admin signs in again. */
+    public function testAPromotedUserSignsInAgain(): void
+    {
+        $this->logIn(self::EMAIL, 'Long#Pass123');
+        self::assertSame(200, $this->call('GET', 'api/account.php')[0]);
+        $this->pdo()->exec("UPDATE users SET role = 'ADMIN' WHERE email = '" . self::EMAIL . "'");
+        self::assertSame(401, $this->call('GET', 'api/account.php')[0]);
+        $this->logIn(self::EMAIL, 'Long#Pass123');
+        self::assertSame(200, $this->call('GET', 'api/account.php')[0]);
+    }
+
+    /** Every page view of a guest used to leave a session file behind for a week. */
+    public function testTheStartPageOpensNoSessionForAGuest(): void
+    {
+        $this->cookie = '';
+        [$status, $headers] = $this->call('GET', 'index.php');
+        self::assertSame(200, $status);
+        self::assertStringNotContainsStringIgnoringCase('Set-Cookie', $headers);
+    }
 }
