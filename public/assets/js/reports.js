@@ -281,6 +281,8 @@ $('logout').addEventListener('click', async () => {
   if (!savings) {
     $('title').textContent = 'Reports';
     $('own-reports').hidden = false;
+    document.querySelector('.report-tabs').classList.add('cards');
+    $('here').textContent = 'All reports';
     nameSavingsLink(me);
   }
   await refresh();
