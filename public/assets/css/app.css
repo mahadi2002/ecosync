@@ -125,6 +125,15 @@ textarea { display: block; min-height: 7.5rem; resize: vertical; }
 /* Messages */
 .message { margin: 16px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); color: var(--text); }
 .message.error { background: var(--high-soft); color: var(--high); }
+.message:not([hidden]) { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+/* The close button (api.js): an x drawn with two lines, so it needs no text. */
+.message-close, .message-close:hover { position: relative; flex: none; width: 28px; min-height: 28px; height: 28px; margin: -2px -4px -2px 0; padding: 0; border: 0; border-radius: 999px; background: transparent; box-shadow: none; color: inherit; }
+.message-close:hover { background: rgb(127 127 127 / .2); }
+.message-close::before, .message-close::after { content: ""; position: absolute; top: 13px; left: 7px; width: 14px; height: 2px; border-radius: 2px; background: currentColor; transform: rotate(45deg); }
+.message-close::after { transform: rotate(-45deg); }
+#password-hint[data-look="bad"] { color: var(--high); font-weight: 600; }
+#password-hint[data-look="weak"] { color: var(--mid); font-weight: 600; }
+#password-hint[data-look="good"] { color: var(--low); font-weight: 600; }
 
 /* Login and signup */
 .auth { display: grid; min-height: 100vh; place-items: center; padding: 24px 16px; }
