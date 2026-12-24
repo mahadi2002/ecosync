@@ -249,7 +249,7 @@ $('resend').addEventListener('click', (event) => run(event.target, async () => {
   return linkSent((await change({ action: 'resend' })).sent, user.email);
 }));
 
-$('refresh').addEventListener('click', () => Api.get('api/account.php').then(render).catch((error) => showMessage(error.message, true)));
+$('refresh').addEventListener('click', () => reload().catch((error) => showMessage(error.message, true)));
 
 $('logout').addEventListener('click', async () => {
   try {
