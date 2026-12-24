@@ -62,6 +62,38 @@ final class AssignSpaceOwnerTest extends DatabaseTestCase
         self::assertSame($second, $this->owner(1));
     }
 
+    /** M1: the old owner knows the keys, so they stop with the ownership; other places' keys are left alone. */
+    public function testReplacingTheOwnerRevokesThePlacesSensorKeys(): void
+    {
+        $pdo = $this->pdo();
+        $pdo->exec('DELETE FROM sensor_keys');
+        $first = $this->addUser('first@owner.test');
+        $second = $this->addUser('second@owner.test');
+        $zone = [];
+        foreach (['Keys place', 'Other place'] as $name) {
+            $pdo->exec("INSERT INTO sites (name, type, created_by) VALUES ('$name', 'HOME', $first)");
+            $site = (int) $pdo->lastInsertId();
+            $pdo->exec("INSERT INTO zones (site_id, name, floor, type, qr_token) VALUES ($site, 'Bedroom', '1', 'HOME_ROOM', MD5(RAND()))");
+            $zone[$site] = (int) $pdo->lastInsertId();
+        }
+        [$place, $other] = array_keys($zone);
+        $pdo->exec("INSERT INTO sites (name, type, created_by, parked_for) VALUES ('Keys place', 'HOME', $first, $place)");
+        $aside = (int) $pdo->lastInsertId();
+        $pdo->exec("INSERT INTO zones (site_id, name, floor, type, qr_token) VALUES ($aside, 'Attic', '1', 'HOME_ROOM', MD5(RAND()))");
+        $zone[$aside] = (int) $pdo->lastInsertId();
+        $pdo->exec("INSERT INTO devices (zone_id, name, category, rated_watt) VALUES ({$zone[$place]}, 'AC', 'HVAC', 1000)");
+        $device = (int) $pdo->lastInsertId();
+        foreach (["$device, NULL", "NULL, {$zone[$place]}", "NULL, {$zone[$aside]}", "NULL, {$zone[$other]}"] as $i => $target) {
+            $pdo->exec("INSERT INTO sensor_keys (device_id, zone_id, key_hash) VALUES ($target, '" . hash('sha256', "owner$i") . "')");
+        }
+
+        $said = $this->service()->assign('second@owner.test', $place, true);
+        self::assertStringContainsString('3 sensor keys were revoked', $said);
+        self::assertStringContainsString('QR codes', $said);
+        self::assertSame([$second, $second, $first], [$this->owner($place), $this->owner($aside), $this->owner($other)]);
+        self::assertSame([$zone[$other]], array_map(intval(...), $pdo->query('SELECT zone_id FROM sensor_keys WHERE revoked_at IS NULL')->fetchAll(\PDO::FETCH_COLUMN)));
+    }
+
     public function testRefusesAccountManagersAndAccountsThatAreNotActive(): void
     {
         $before = $this->owner(1);

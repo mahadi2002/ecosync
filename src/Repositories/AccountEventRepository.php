@@ -8,16 +8,17 @@ use PDO;
 /** The audit trail of account managers' actions (CR-002, migration 023): who did what to whom, and when. */
 class AccountEventRepository
 {
-    public const ACTIONS = ['APPROVE', 'DEACTIVATE', 'REACTIVATE', 'PROMOTE_ADMIN', 'DEMOTE_ADMIN', 'REPORT_RESOLVE', 'REPORT_REOPEN', 'REPORT_REPLY'];
+    public const ACTIONS = ['APPROVE', 'DEACTIVATE', 'REACTIVATE', 'PROMOTE_ADMIN', 'DEMOTE_ADMIN', 'REPORT_RESOLVE', 'REPORT_REOPEN', 'REPORT_REPLY', 'RESET_LINK', 'DELETE',
+        'REJECT', 'ANNOUNCE', 'ANNOUNCE_REMOVE', 'SELF_CLOSE', 'SELF_DELETE'];
 
     public function __construct(private readonly PDO $pdo)
     {
     }
 
-    public function record(int $actorId, ?int $targetId, string $action, ?int $reportId = null): void
+    public function record(?int $actorId, ?int $targetId, string $action, ?int $reportId = null, ?string $targetName = null): void
     {
-        $this->pdo->prepare('INSERT INTO account_events (actor_user_id, target_user_id, action, report_id) VALUES (?, ?, ?, ?)')
-            ->execute([$actorId, $targetId, $action, $reportId]);
+        $this->pdo->prepare('INSERT INTO account_events (actor_user_id, target_user_id, target_name, action, report_id) VALUES (?, ?, ?, ?, ?)')
+            ->execute([$actorId, $targetId, $targetName, $action, $reportId]);
     }
 
     /**
@@ -28,7 +29,7 @@ class AccountEventRepository
     public function recent(int $limit, ?int $actorId = null): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT e.id, e.action, e.created_at, e.report_id, a.full_name AS actor, t.full_name AS target, t.email AS target_email
+            'SELECT e.id, e.action, e.created_at, e.report_id, COALESCE(a.full_name, e.actor_name) AS actor, COALESCE(t.full_name, e.target_name) AS target, t.email AS target_email
              FROM account_events e
              LEFT JOIN users a ON a.id = e.actor_user_id
              LEFT JOIN users t ON t.id = e.target_user_id

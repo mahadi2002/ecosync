@@ -117,7 +117,7 @@ def user_account(new_browser, base_url, super_admin):
 
     driver = new_browser()
     message = ui.sign_up(driver, base_url, account["full_name"], account["email"], account["password"])
-    assert message.startswith("Account created. You can sign in after a Super Admin approves it."), message
+    assert message.startswith("Account created. You can sign in after the EcoSync team approves it."), message
 
     ui.log_in_as_manager(driver, base_url, super_admin["email"], super_admin["password"])
     ui.approve_user(driver, account["email"])

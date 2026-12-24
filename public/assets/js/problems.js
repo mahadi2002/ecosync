@@ -27,7 +27,7 @@ async function load() {
     const head = el('p');
     head.append(el('strong', '', report.subject), ' ', el('span', `badge ${report.status.toLowerCase()}`, STATUS_NAMES[report.status] ?? report.status));
     if (report.unread) head.append(' ', el('span', 'badge', 'New answer'));
-    item.append(head, el('p', 'muted', `Sent ${report.created_at.slice(0, 16)}`), el('p', 'report-message', report.message));
+    item.append(head, el('p', 'muted', `Sent ${Format.dateTime(report.created_at)}`), el('p', 'report-message', report.message));
     if (report.reply) item.append(el('p', '', `Reply from ${report.replied_by ?? 'the EcoSync team'}: ${report.reply}`));
     return item;
   }));
@@ -41,10 +41,10 @@ $('report-form').addEventListener('submit', async (event) => {
   const button = event.target.querySelector('button');
   const subject = $('report-subject').value.trim();
   const message = $('report-message').value.trim();
-  if (subject === '' || message === '') {
-    showMessage('Write a subject and what happened.', true);
-    return;
-  }
+  // The last one shown is where the keyboard goes: the first empty field.
+  if (message === '') Fields.fail($('report-message'), 'Write what happened.');
+  if (subject === '') Fields.fail($('report-subject'), 'Write a subject.');
+  if (subject === '' || message === '') return;
   button.disabled = true;
   try {
     await Api.post('api/problems.php', { subject, message });

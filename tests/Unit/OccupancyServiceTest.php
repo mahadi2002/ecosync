@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
 final class OccupancyServiceTest extends TestCase
 {
     private const TOKEN = '0123456789abcdef0123456789abcdef';
-    private const ZONE = ['id' => 7, 'name' => 'Room 301', 'floor' => '3', 'occupied' => false];
+    private const ZONE = ['id' => 7, 'name' => 'Room 301', 'floor' => '3', 'floor_name' => null, 'occupied' => false];
 
     public function testLookupGivesTheRoomWithoutItsId(): void
     {
@@ -24,7 +24,7 @@ final class OccupancyServiceTest extends TestCase
 
         $result = (new OccupancyService($repo))->lookup(self::TOKEN);
 
-        self::assertSame(['zone' => ['name' => 'Room 301', 'floor' => '3', 'occupied' => false]], $result);
+        self::assertSame(['zone' => ['name' => 'Room 301', 'floor' => '3', 'floor_name' => null, 'occupied' => false]], $result);
     }
 
     public function testLookupReadsOccupancyAtTheSimulatedTime(): void

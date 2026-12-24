@@ -236,7 +236,7 @@ final class AuthServiceTest extends DatabaseTestCase
             $this->auth()->login('new@ecosync.local', 'pending password');
             self::fail('Expected ForbiddenException');
         } catch (ForbiddenException $e) {
-            self::assertSame('Account not active', $e->getMessage());
+            self::assertMatchesRegularExpression('/waiting for approval|not active/', $e->getMessage());
         }
     }
 
@@ -392,7 +392,7 @@ final class AuthServiceTest extends DatabaseTestCase
 
         self::assertSame([
             ['APPROVE', 'EcoSync Super Admin', 'Pat Pending'],
-            ['DEACTIVATE', 'EcoSync Super Admin', 'Spam Signup'],
+            ['REJECT', 'EcoSync Super Admin', 'Spam Signup'],
             ['PROMOTE_ADMIN', 'EcoSync Super Admin', 'Pat Pending'],
             ['DEMOTE_ADMIN', 'EcoSync Super Admin', 'Pat Pending'],
         ], $this->events());
@@ -483,5 +483,24 @@ final class AuthServiceTest extends DatabaseTestCase
         $rows = array_column($this->auth()->listUsers($this->superAdmin()), null, 'email');
         self::assertSame(1, $rows['owner@ecosync.local']['spaces'], 'the Users page counts the Spaces, never shows them');
         $this->pdo()->exec("DELETE FROM sites WHERE name = 'Owner flat'");
+    }
+
+    public function testSignupRefusesPasswordsAndNamesThatHelpAnAttacker(): void
+    {
+        $bad = [
+            'a very common password' => ['password' => 'Password'],
+            'the email as the password' => ['email' => 'same@example.test', 'password' => 'same@example.test'],
+            'a link in the name' => ['full_name' => 'Locked, open http://evil.example'],
+            'a line break in the name' => ['full_name' => "A B\r\nYour account is locked"],
+        ];
+        foreach ($bad as $what => $input) {
+            try {
+                $this->auth()->signup($this->signupInput($input));
+                self::fail("$what was accepted");
+            } catch (\App\Exceptions\ValidationException) {
+                self::assertTrue(true);
+            }
+        }
+        self::assertSame('Md. O\'Neil-Rahman', $this->auth()->signup($this->signupInput(['full_name' => 'Md. O\'Neil-Rahman', 'email' => 'oneil@example.test']))->fullName);
     }
 }

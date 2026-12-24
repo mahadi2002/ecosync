@@ -8,6 +8,9 @@ final class Session
     /** A sign-in ends after 12 idle hours, or when the browser closes. PHP's default is 24 minutes. */
     private const IDLE_SECONDS = 43200;
 
+    /** Whatever happens, a sign-in ends after 7 days: a stolen or forgotten session does not live for ever. */
+    private const MAX_SECONDS = 604800;
+
     public static function start(): void
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
@@ -44,7 +47,7 @@ final class Session
     {
         // New ID at login, so an ID planted before login is useless (session fixation).
         session_regenerate_id(true);
-        $_SESSION = ['user_id' => $userId, 'password_stamp' => self::passwordStamp($passwordHash)];
+        $_SESSION = ['user_id' => $userId, 'password_stamp' => self::passwordStamp($passwordHash), 'since' => time()];
     }
 
     /**
@@ -71,6 +74,10 @@ final class Session
 
     public static function userId(): ?int
     {
+        // A session from before this limit has no start time: it counts from now.
+        if (isset($_SESSION['user_id']) && time() - ($_SESSION['since'] ??= time()) > self::MAX_SECONDS) {
+            self::logOut();
+        }
         return $_SESSION['user_id'] ?? null;
     }
 

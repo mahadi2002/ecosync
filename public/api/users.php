@@ -9,6 +9,7 @@ declare(strict_types=1);
 //   send_reset: email the person a link to choose a new password; the manager never sees it.
 //   make_admin and make_user: the Super Admin only. Nobody changes their own account here.
 // POST {action: "make_admin", email}: "Add admin", the Super Admin makes an existing active User an Admin.
+// DELETE ?id= {confirm: <the account's email>}: delete the account and its places for good. The Super Admin only.
 // Every change is written to the audit trail (account_events). Writes need the CSRF token.
 require __DIR__ . '/../../src/bootstrap.php';
 
@@ -25,7 +26,7 @@ use App\Services\AccountService;
 use App\Services\AuthService;
 use App\Services\ProblemReportService;
 
-Guard::method('GET', 'PATCH', 'POST');
+Guard::method('GET', 'PATCH', 'POST', 'DELETE');
 $actor = Guard::requireLogin();
 Guard::requireRole($actor, User::SUPER_ADMIN, User::ADMIN);
 
@@ -47,6 +48,11 @@ if (Request::method() === 'POST') {
         throw new ValidationException('POST takes {"action": "make_admin", "email": ...}');
     }
     Response::ok($auth->promoteByEmail($body['email'] ?? null, $actor)->toArray());
+}
+if (Request::method() === 'DELETE') {
+    Guard::requireCsrf();
+    $auth->deleteAccount(Request::queryId(), Request::json()['confirm'] ?? null, $actor);
+    Response::ok(['deleted' => true]);
 }
 if (Request::method() === 'PATCH') {
     Guard::requireCsrf();

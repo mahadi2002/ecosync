@@ -18,6 +18,9 @@ use PDOException;
  * bin/refresh-external.php can be run by hand or by Windows Task Scheduler.
  * A failed fetch keeps the last good value; the dashboard then shows it with its time.
  * With no value yet and no network, scenarios/fallback-external.json is stored instead.
+ * A value no real place can have (RANGES) is refused like a failed fetch, so it is never shown or used by a rule.
+ * One caller at a time refreshes, the others get the last value at once; and that one caller waits at most its budget
+ * for all sources together (A-8), the source that was tried longest ago first, so a dead one never keeps the others out.
  */
 final class ExternalDataService
 {
@@ -31,7 +34,23 @@ final class ExternalDataService
     public const CACHE_MINUTES = 5;
     /** After any try, good or not, wait this long before the next one. */
     public const RETRY_SECONDS = 60;
+    /** The longest wait for one source, and for all of them together: for a cron job or after the page has its answer... */
     private const TIMEOUT_SECONDS = 5;
+    public const PATIENT_SECONDS = 15;
+    /** ...and while a person waits for the page. */
+    private const QUICK_TIMEOUT_SECONDS = 2;
+    public const QUICK_SECONDS = 3;
+
+    /** The lowest and highest value a real place can have: °C, %, W/m2 at the ground, US AQI, ug/m3, g CO2/kWh. */
+    private const RANGES = [
+        'temperature_2m' => [-60, 60],
+        'cloud_cover' => [0, 100],
+        'shortwave_radiation' => [0, 1500],
+        'us_aqi' => [0, 1000],
+        'pm2_5' => [0, 2000],
+        'pm10' => [0, 5000],
+        'carbon' => [0, 2000],
+    ];
 
     private const WEATHER_URL = 'https://api.open-meteo.com/v1/forecast';
     private const CARBON_URL = 'https://api.electricitymaps.com/v5/carbon-intensity/actuals/latest';
@@ -50,15 +69,18 @@ final class ExternalDataService
     /**
      * Refreshes each source whose cache is older than 5 minutes. Never throws on an API failure.
      *
-     * @return array<string, string> source => REFRESHED, FAILED, SKIPPED or BUSY
+     * @param int $budgetSeconds the longest this may take: QUICK_SECONDS while a person waits, or PATIENT_SECONDS
+     * @return array<string, string> source => REFRESHED, FAILED, SKIPPED (not due, or no time left: the next call takes it) or BUSY
      */
-    public function refreshIfDue(DateTimeImmutable $now): array
+    public function refreshIfDue(DateTimeImmutable $now, int $budgetSeconds = self::QUICK_SECONDS): array
     {
+        $giveUpAt = microtime(true) + $budgetSeconds;
         $states = $this->cache->states();
         $due = array_values(array_filter(
             self::SOURCES,
             static fn (string $source): bool => self::isDue($states[$source] ?? null, $now)
         ));
+        usort($due, static fn (string $a, string $b): int => ($states[$a]['last_attempt_at'] ?? '') <=> ($states[$b]['last_attempt_at'] ?? ''));
         $result = array_fill_keys(self::SOURCES, 'SKIPPED');
         if ($due === []) {
             return $result;
@@ -71,8 +93,13 @@ final class ExternalDataService
         }
         try {
             foreach ($due as $source) {
+                $left = (int) round($giveUpAt - microtime(true));
+                if ($left < 1) {
+                    break;
+                }
+                $timeout = min($left, $budgetSeconds > self::QUICK_SECONDS ? self::TIMEOUT_SECONDS : self::QUICK_TIMEOUT_SECONDS);
                 try {
-                    $result[$source] = $this->refresh($source, $now, isset($states[$source]));
+                    $result[$source] = $this->refresh($source, $now, isset($states[$source]), $timeout);
                 } catch (PDOException $e) {
                     // e.g. a database not yet migrated for a new source (020 for AIR): the others still refresh
                     error_log(sprintf('EcoSync: %s cache write failed: %s', $source, $e->getMessage()));
@@ -102,13 +129,13 @@ final class ExternalDataService
         return $nowTs - (new DateTimeImmutable($state['fetched_at']))->getTimestamp() >= self::CACHE_MINUTES * 60;
     }
 
-    private function refresh(string $source, DateTimeImmutable $now, bool $hasRow): string
+    private function refresh(string $source, DateTimeImmutable $now, bool $hasRow, int $timeout): string
     {
         try {
             $payload = match ($source) {
-                self::WEATHER => $this->fetchWeather(),
-                self::AIR => $this->fetchAir(),
-                default => $this->fetchCarbon(),
+                self::WEATHER => $this->fetchWeather($timeout),
+                self::AIR => $this->fetchAir($timeout),
+                default => $this->fetchCarbon($timeout),
             };
             $this->cache->saveGood($source, $payload, $now);
             return 'REFRESHED';
@@ -124,7 +151,7 @@ final class ExternalDataService
     }
 
     /** @return array<mixed> Open-Meteo answer with its "current" block and today's hourly solar (SCRUM-85) */
-    private function fetchWeather(): array
+    private function fetchWeather(int $timeout): array
     {
         $url = self::WEATHER_URL . '?' . http_build_query([
             'latitude' => $this->latitude,
@@ -135,12 +162,12 @@ final class ExternalDataService
             'forecast_days' => 1,
             'timezone' => 'Asia/Dhaka',
         ]);
-        $data = $this->client->get($url, [], self::TIMEOUT_SECONDS);
+        $data = $this->client->get($url, [], $timeout);
         return self::normalizeWeather($data);
     }
 
     /** @return array{time: string|null, us_aqi: int|null, pm2_5: float|null, pm10: float|null, hourly: list<array{hour: string, us_aqi: int}>} */
-    private function fetchAir(): array
+    private function fetchAir(int $timeout): array
     {
         $url = self::AIR_URL . '?' . http_build_query([
             'latitude' => $this->latitude,
@@ -151,22 +178,22 @@ final class ExternalDataService
             'forecast_days' => 1,
             'timezone' => 'Asia/Dhaka',
         ]);
-        return self::normalizeAir($this->client->get($url, [], self::TIMEOUT_SECONDS));
+        return self::normalizeAir($this->client->get($url, [], $timeout));
     }
 
     /** @return array{zone: string|null, carbonIntensity: int, datetime: string|null, isEstimated: bool|null} */
-    private function fetchCarbon(): array
+    private function fetchCarbon(int $timeout): array
     {
         if ($this->carbonApiKey === '') {
             throw new ExternalFetchException('CARBON_API_KEY is empty in .env');
         }
         $url = self::CARBON_URL . '?' . http_build_query(['lat' => $this->latitude, 'lon' => $this->longitude]);
-        $data = $this->client->get($url, ['auth-token' => $this->carbonApiKey], self::TIMEOUT_SECONDS);
+        $data = $this->client->get($url, ['auth-token' => $this->carbonApiKey], $timeout);
         return self::normalizeCarbon($data);
     }
 
     /**
-     * Keeps only what the dashboard reads, and checks it is there.
+     * Keeps only what the dashboard reads, and checks it is there and possible.
      *
      * @param array<mixed> $data
      * The hourly block becomes forecast: [{hour: "11:00", solar_w_m2: 610}, ...] (SCRUM-85); an answer
@@ -178,15 +205,19 @@ final class ExternalDataService
     public static function normalizeWeather(array $data): array
     {
         $current = $data['current'] ?? null;
-        if (!is_array($current) || !self::isNumber($current['temperature_2m'] ?? null)) {
-            throw new ExternalFetchException('Weather answer has no current temperature');
+        $temperature = is_array($current) ? self::possible('temperature_2m', $current['temperature_2m'] ?? null) : null;
+        if ($temperature === null) {
+            throw new ExternalFetchException('Weather answer has no possible current temperature');
         }
-        $number = static fn (mixed $v): ?float => self::isNumber($v) ? (float) $v : null;
+        $sun = $current['shortwave_radiation'] ?? null;
+        if (self::isNumber($sun) && self::possible('shortwave_radiation', $sun) === null) {
+            throw new ExternalFetchException('Weather answer has an impossible solar radiation'); // the solar figures and rules use it: keep the last one
+        }
         return ['current' => [
             'time' => $current['time'] ?? null,
-            'temperature_2m' => (float) $current['temperature_2m'],
-            'cloud_cover' => $number($current['cloud_cover'] ?? null),
-            'shortwave_radiation' => $number($current['shortwave_radiation'] ?? null),
+            'temperature_2m' => $temperature,
+            'cloud_cover' => self::possible('cloud_cover', $current['cloud_cover'] ?? null),
+            'shortwave_radiation' => self::possible('shortwave_radiation', $sun),
         ], 'forecast' => self::hourlySolar($data['hourly'] ?? null)];
     }
 
@@ -205,9 +236,9 @@ final class ExternalDataService
         }
         $out = [];
         foreach (array_values($times) as $i => $time) {
-            $value = array_values($values)[$i] ?? null;
-            if (is_string($time) && preg_match('/T(\d{2}):00$/', $time, $m) === 1 && self::isNumber($value)) {
-                $out[] = ['hour' => $m[1] . ':00', 'solar_w_m2' => (float) $value];
+            $value = self::possible('shortwave_radiation', array_values($values)[$i] ?? null);
+            if (is_string($time) && preg_match('/T(\d{2}):00$/', $time, $m) === 1 && $value !== null) {
+                $out[] = ['hour' => $m[1] . ':00', 'solar_w_m2' => $value];
             }
         }
         return array_slice($out, 0, 24);
@@ -223,20 +254,20 @@ final class ExternalDataService
     public static function normalizeCarbon(array $data): array
     {
         $point = is_array($data['data'] ?? null) ? $data['data'] : $data;
-        $value = $point['value'] ?? $point['carbonIntensity'] ?? null;
-        if (!self::isNumber($value) || $value < 0) {
-            throw new ExternalFetchException('Carbon answer has no carbon intensity');
+        $value = self::possible('carbon', $point['value'] ?? $point['carbonIntensity'] ?? null);
+        if ($value === null) {
+            throw new ExternalFetchException('Carbon answer has no possible carbon intensity');
         }
         return [
             'zone' => is_string($data['zone'] ?? null) ? $data['zone'] : null,
-            'carbonIntensity' => (int) round((float) $value),
+            'carbonIntensity' => (int) round($value),
             'datetime' => is_string($point['datetime'] ?? null) ? $point['datetime'] : null,
             'isEstimated' => is_bool($point['isEstimated'] ?? null) ? $point['isEstimated'] : null,
         ];
     }
 
     /**
-     * Open-Meteo Air Quality's "current" block. The US AQI is an integer 0-500; PM in micrograms per m3.
+     * Open-Meteo Air Quality's "current" block. The US AQI is an integer (its bands end at 500); PM in micrograms per m3.
      * An answer with neither an AQI nor a PM2.5 value is refused.
      *
      * Its hourly block becomes hourly: [{hour: "13:00", us_aqi: 158}, ...] (at most 24; bad pairs skipped).
@@ -247,10 +278,9 @@ final class ExternalDataService
     public static function normalizeAir(array $data): array
     {
         $current = is_array($data['current'] ?? null) ? $data['current'] : [];
-        $number = static fn (mixed $v): ?float => self::isNumber($v) && $v >= 0 ? (float) $v : null;
-        $aqi = $number($current['us_aqi'] ?? null);
-        $pm25 = $number($current['pm2_5'] ?? null);
-        $pm10 = $number($current['pm10'] ?? null);
+        $aqi = self::possible('us_aqi', $current['us_aqi'] ?? null);
+        $pm25 = self::possible('pm2_5', $current['pm2_5'] ?? null);
+        $pm10 = self::possible('pm10', $current['pm10'] ?? null);
         if ($aqi === null && $pm25 === null) {
             throw new ExternalFetchException('Air quality answer has no AQI or PM2.5');
         }
@@ -274,9 +304,9 @@ final class ExternalDataService
         $values = array_values($values);
         $out = [];
         foreach (array_values($times) as $i => $time) {
-            $value = $values[$i] ?? null;
-            if (is_string($time) && preg_match('/T(\d{2}):00$/', $time, $m) === 1 && self::isNumber($value) && $value >= 0) {
-                $out[] = ['hour' => $m[1] . ':00', 'us_aqi' => (int) round((float) $value)];
+            $value = self::possible('us_aqi', $values[$i] ?? null);
+            if (is_string($time) && preg_match('/T(\d{2}):00$/', $time, $m) === 1 && $value !== null) {
+                $out[] = ['hour' => $m[1] . ':00', 'us_aqi' => (int) round($value)];
             }
         }
         return array_slice($out, 0, 24);
@@ -294,6 +324,13 @@ final class ExternalDataService
         }
         $recordedAt = is_string($json['recorded_at'] ?? null) ? $json['recorded_at'] : $now->format('Y-m-d H:i:s');
         $this->cache->saveFallback($source, $json[$source], $recordedAt, $now);
+    }
+
+    /** The number, or null when it is missing or outside its RANGES. */
+    private static function possible(string $what, mixed $value): ?float
+    {
+        [$low, $high] = self::RANGES[$what];
+        return self::isNumber($value) && $value >= $low && $value <= $high ? (float) $value : null;
     }
 
     private static function isNumber(mixed $value): bool

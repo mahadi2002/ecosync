@@ -73,12 +73,6 @@ final class SpaceScope
         return $this->siteIds === null || ($siteId !== null && in_array($siteId, $this->siteIds, true));
     }
 
-    /** @return list<int>|null null for everything() */
-    public function siteIds(): ?array
-    {
-        return $this->siteIds;
-    }
-
     /** The owner of the UIU Space (the default site): runs the clock, the rules, sensor keys and the savings run. */
     public function isOperator(): bool
     {

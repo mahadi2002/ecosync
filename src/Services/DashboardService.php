@@ -51,7 +51,8 @@ final class DashboardService
         $settings = $this->settings->all();
         $cache = $this->dashboard->externalCache();
         $sensorSince = $now->modify('-' . AppMode::SENSOR_SILENT_MINUTES . ' minutes')->format('Y-m-d H:i:s');
-        $devices = array_map(static fn (array $row): array => self::device($row, $sensorSince, $now), $this->dashboard->devices());
+        $simTime = $this->dashboard->simTime() ?? $now->format('Y-m-d H:i:s');
+        $devices = array_map(static fn (array $row): array => self::device($row, $sensorSince, $now, $simTime), $this->dashboard->devices());
 
         $carbonRow = $cache['CARBON'] ?? null;
         $weatherRow = $cache['WEATHER'] ?? null;
@@ -297,7 +298,7 @@ final class DashboardService
      * @param array<string, mixed> $row
      * @return array<string, mixed>
      */
-    private static function device(array $row, string $sensorSince, DateTimeImmutable $now): array
+    private static function device(array $row, string $sensorSince, DateTimeImmutable $now, string $simTime): array
     {
         return [
             'id' => (int) $row['id'],
@@ -308,7 +309,8 @@ final class DashboardService
             'priority' => $row['priority'],
             'safety_critical' => (bool) $row['safety_critical'],
             'state' => $row['state'],
-            'override_until' => $row['override_until'],
+            // Only while it holds: a hand switch keeps the rules away for an hour of the building's clock.
+            'override_until' => $row['override_until'] !== null && $row['override_until'] > $simTime ? $row['override_until'] : null,
             'active_hours' => (float) $row['active_hours'],
             'energy_kwh' => (float) $row['energy_kwh'],
             // CR-001: a real sensor reported in the last few minutes, else the scenario stands in.

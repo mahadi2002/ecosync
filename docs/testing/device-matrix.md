@@ -71,7 +71,7 @@ The acceptance criterion is all 10 pages on at least 4 of the 5 devices.
 
 | Step | Result |
 |---|---|
-| 1. Super Admin: Zones, open Room 302's **Check-in page** link and show its QR code on screen (or print it). | To run |
+| 1. Super Admin: Zones, press **QR code** in Room 302's row to show the code on screen (or print it). | To run |
 | 2. Scan it with the phone's own camera app (not a QR app). Does `checkin.html` open with "Room 302"? | To run |
 | 3. Tap the check-in button. Does the page say the room is in use? | To run |
 | 4. On the laptop dashboard, does Room 302 show as in use? | To run |

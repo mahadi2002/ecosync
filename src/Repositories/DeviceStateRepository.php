@@ -90,6 +90,7 @@ class DeviceStateRepository
      * simulated clock from sim_state (SCRUM-77), so manual switches and rule decisions read as one timeline;
      * it stays NULL only when there is no simulation.
      * Checking safety_critical inside the UPDATE also catches a device marked safety-critical a moment ago.
+     * The rules and the comfort settings check override_until there too, for a "Keep on" pressed while they run.
      * After the commit, the optional listener hears about the change (SCRUM-93: it drives the real device).
      * This is the single place every state change passes, so no caller can forget it. The listener runs
      * outside the transaction and must not throw; the repository itself runs no process.
@@ -111,9 +112,13 @@ class DeviceStateRepository
             $update = $this->pdo->prepare(
                 'UPDATE devices
                  SET state = ?, override_until = IF(? IS NULL, override_until, COALESCE((SELECT sim_time FROM sim_state WHERE id = 1), NOW()) + INTERVAL ? MINUTE)
-                 WHERE id = ? AND state = ? AND (safety_critical = 0 OR ? = \'ON\' OR ? = 1)'
+                 WHERE id = ? AND state = ? AND (safety_critical = 0 OR ? = \'ON\' OR ? = 1)
+                   AND (? = 0 OR override_until IS NULL OR override_until <= ?)'
             );
-            $update->execute([$to, $overrideMinutes, $overrideMinutes ?? 0, $deviceId, $from, $to, (int) $mayStopSafetyCritical]);
+            $update->execute([
+                $to, $overrideMinutes, $overrideMinutes ?? 0, $deviceId, $from, $to, (int) $mayStopSafetyCritical,
+                (int) ($simTime !== null && in_array($source, ['RULE', 'COMFORT'], true)), $simTime,
+            ]);
             if ($update->rowCount() !== 1) {
                 $this->pdo->rollBack();
                 return false;
@@ -135,7 +140,7 @@ class DeviceStateRepository
      * Puts a raised setpoint back to $normalC (SCRUM-90, rule 7) and logs it as a RULE row with the
      * device's state on both sides. False when the setpoint is not above $normalC any more.
      */
-    public function restoreSetpoint(int $deviceId, float $normalC, int $ruleId, string $simTime): bool
+    public function restoreSetpoint(int $deviceId, float $normalC, int $ruleId, string $simTime, ?string $reason = null): bool
     {
         $this->pdo->beginTransaction();
         try {
@@ -149,9 +154,9 @@ class DeviceStateRepository
                 return false;
             }
             $this->pdo->prepare(
-                "INSERT INTO device_state_log (device_id, from_state, to_state, source, user_id, rule_id, sim_time)
-                 SELECT id, state, state, 'RULE', NULL, ?, ? FROM devices WHERE id = ?"
-            )->execute([$ruleId, $simTime, $deviceId]);
+                "INSERT INTO device_state_log (device_id, from_state, to_state, source, user_id, rule_id, sim_time, reason)
+                 SELECT id, state, state, 'RULE', NULL, ?, ?, ? FROM devices WHERE id = ?"
+            )->execute([$ruleId, $simTime, $reason, $deviceId]);
             $this->pdo->commit();
         } catch (Throwable $e) {
             $this->pdo->rollBack();
@@ -170,6 +175,7 @@ class DeviceStateRepository
         float $maxC,
         int $ruleId,
         string $simTime,
+        ?string $reason = null,
     ): bool {
         $this->pdo->beginTransaction();
         try {
@@ -188,9 +194,9 @@ class DeviceStateRepository
                 return false;
             }
             $this->pdo->prepare(
-                'INSERT INTO device_state_log (device_id, from_state, to_state, source, user_id, rule_id, sim_time)
-                 VALUES (?, \'ON\', \'ON\', \'RULE\', NULL, ?, ?)'
-            )->execute([$deviceId, $ruleId, $simTime]);
+                'INSERT INTO device_state_log (device_id, from_state, to_state, source, user_id, rule_id, sim_time, reason)
+                 VALUES (?, \'ON\', \'ON\', \'RULE\', NULL, ?, ?, ?)'
+            )->execute([$deviceId, $ruleId, $simTime, $reason]);
             $this->pdo->commit();
         } catch (Throwable $e) {
             $this->pdo->rollBack();

@@ -20,6 +20,7 @@ use App\Simulation\SimulationEngineFactory;
 Guard::method('GET', 'POST');
 $user = Guard::requireUserAccount(Guard::requireLogin());
 
+set_time_limit(120); // a step of 240 minutes runs the rules 16 times
 $engine = SimulationEngineFactory::create(Database::connection());
 
 if (Request::method() === 'GET') {

@@ -29,13 +29,13 @@ final class SavingsCalculatorFactory
         );
     }
 
-    /** At most this many rules in one what-if (SCRUM-83). */
-    public const WHAT_IF_MAX_RULES = 10;
+    /** A sanity limit on one what-if (SCRUM-83). The planner sends every enabled rule, so it must stay above what an operator adds. */
+    public const WHAT_IF_MAX_RULES = 100;
 
     /**
      * A calculator whose rules-on replay runs only $ruleIds, enabled or not (SCRUM-83).
      *
-     * @throws ValidationException 400 unless $ruleIds is a list of 0 to 10 ids of existing rules
+     * @throws ValidationException 400 unless $ruleIds is a list of 0 to 100 ids of existing rules
      */
     public static function whatIf(PDO $pdo, mixed $ruleIds): SavingsCalculator
     {

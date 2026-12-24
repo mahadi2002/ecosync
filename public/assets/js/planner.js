@@ -57,6 +57,17 @@ function renderScenarios() {
     return option;
   }));
   if (scenarios.some((s) => s.file === keep)) $('scenario').value = keep;
+  renderCoverage();
+}
+
+// CALC-13: a comparison counts only the devices the chosen day has readings for.
+const count = (n) => Number(n).toLocaleString('en-US');
+function renderCoverage() {
+  const day = scenarios.find((s) => s.file === $('scenario').value);
+  $('coverage').hidden = !day || !day.coverage;
+  if (day && day.coverage) {
+    $('coverage').textContent = `This day has readings for ${count(day.coverage.devices)} of the building's ${count(day.coverage.total)} devices. Only those are counted.`;
+  }
 }
 
 function setBusy(busy) {
@@ -81,7 +92,7 @@ function renderSplit(split) {
   }));
   $('split-note').textContent = rows.length === 0
     ? 'None of the ticked rules acted on this day.'
-    : 'A rule that gives comfort back (rules 5 to 8) shows 0: what it gives back is counted in the saving rule it undoes.';
+    : 'A rule that gives comfort back (one that switches on, restarts or restores) shows 0: what it gives back is counted in the saving rule it undoes.';
   if (ruleChart) { ruleChart.destroy(); ruleChart = null; }
   // The chart shows the rules that saved something; the 0 kWh comfort rules are in the table.
   const bars = rows.filter((r) => r.kwh !== 0);
@@ -117,7 +128,8 @@ function render(answer, ids, scenarioFile, current) {
   lastResult = { answer, ids, scenario: scenarioFile };
   $('result').hidden = false;
   $('result-what').textContent = `${ids.length} ${ids.length === 1 ? 'rule' : 'rules'} on "${answer.scenario.name}": `
-    + `${fmt(answer.baseline_kwh, 2)} kWh with automation off, ${fmt(answer.automated_kwh, 2)} kWh with these rules.`;
+    + `${fmt(answer.baseline_kwh, 2)} kWh with automation off, ${fmt(answer.automated_kwh, 2)} kWh with these rules.`
+    + (answer.coverage ? ` Counted: ${count(answer.coverage.devices)} of ${count(answer.coverage.total)} devices, the ones this day has readings for.` : '');
   $('kpi-kwh').textContent = `${fmt(answer.saved_kwh, 2)} kWh`;
   $('kpi-kwh-sub').textContent = answer.baseline_kwh > 0 ? `${fmt((100 * answer.saved_kwh) / answer.baseline_kwh, 1)}% of the day` : '';
   $('kpi-co2').textContent = `${fmt(answer.kg, 2)} kg`;
@@ -196,6 +208,7 @@ $('tick-current').addEventListener('click', () => {
   const on = new Set(enabledIds());
   document.querySelectorAll('#rule-list input').forEach((box) => { box.checked = on.has(Number(box.value)); });
 });
+$('scenario').addEventListener('change', renderCoverage);
 $('apply').addEventListener('click', apply);
 $('refresh').addEventListener('click', () => { currentRuns.clear(); load().catch((error) => showMessage(error.message, true)); });
 $('logout').addEventListener('click', async () => {
@@ -216,10 +229,12 @@ document.addEventListener('themechange', () => {
   $('who').textContent = me.full_name;
   $('role').textContent = ROLE_NAMES[me.role];
   $('users-link').hidden = me.role !== 'SUPER_ADMIN';
-  await load();
   if (me.operator === false) {
-    // CR-002: the what-if replays the UIU scenario day on the shared clock, so it is the building operator's.
-    $('compare').disabled = true;
-    showMessage('Only the building operator (the UIU account) can run a what-if: it replays the UIU scenario day.', false);
+    // CR-002: the what-if replays the UIU building's scenario day, so it is the building operator's. No form that cannot work.
+    $('planner').hidden = true;
+    $('refresh').hidden = true;
+    showMessage('Only the UIU building\'s account can compare rules here: the planner replays that building\'s day. Your own energy is under Reports.', false);
+    return;
   }
+  await load();
 })().catch((error) => showMessage(error.message, true));

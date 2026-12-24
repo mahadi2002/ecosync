@@ -157,6 +157,14 @@ final class ZoneRepository
         }
     }
 
+    /** SEC-02: a new check-in token. The old one stops working with this one statement. */
+    public function replaceQrToken(int $id, int $siteId, string $token): bool
+    {
+        $stmt = $this->pdo->prepare('UPDATE zones SET qr_token = ? WHERE id = ? AND site_id = ?');
+        $stmt->execute([$token, $id, $siteId]);
+        return $stmt->rowCount() === 1;
+    }
+
     public function delete(int $id): void
     {
         try {
@@ -250,6 +258,14 @@ final class ZoneRepository
     public function ownedSiteIds(int $userId): array
     {
         $stmt = $this->pdo->prepare('SELECT id FROM sites WHERE created_by = ? AND parked_for IS NULL ORDER BY id');
+        $stmt->execute([$userId]);
+        return array_map(intval(...), $stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    /** @return list<int> the sites that hold what is set aside from the places $userId owns (CR-005) */
+    public function setAsideSiteIds(int $userId): array
+    {
+        $stmt = $this->pdo->prepare('SELECT p.id FROM sites p JOIN sites s ON s.id = p.parked_for WHERE s.created_by = ? ORDER BY p.id');
         $stmt->execute([$userId]);
         return array_map(intval(...), $stmt->fetchAll(PDO::FETCH_COLUMN));
     }

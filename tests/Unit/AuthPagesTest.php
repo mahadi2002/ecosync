@@ -19,7 +19,7 @@ final class AuthPagesTest extends TestCase
 
     private static function card(string $html): string
     {
-        self::assertSame(1, preg_match('~<main class="auth-card">.*</main>~s', $html, $m));
+        self::assertSame(1, preg_match('~<main id="main" class="auth-card"[^>]*>.*</main>~s', $html, $m));
         return $m[0];
     }
 

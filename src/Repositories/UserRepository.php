@@ -164,4 +164,97 @@ class UserRepository
     {
         $this->pdo->prepare('UPDATE users SET monthly_budget_bdt = ? WHERE id = ?')->execute([$bdt, $id]);
     }
+
+    /** The owner of the default site (the UIU campus), which the scenarios need. */
+    public function defaultSiteOwner(): ?int
+    {
+        $owner = $this->pdo->query('SELECT created_by FROM sites WHERE id = ' . SiteRepository::DEFAULT_SITE_SQL)->fetchColumn();
+        return is_numeric($owner) ? (int) $owner : null;
+    }
+
+    /**
+     * Deletes the account with its places: rooms, devices, readings, alerts, schedules, reports and links. The
+     * foreign keys keep a place from vanishing by accident (RESTRICT), so its parts go in order. What the person did
+     * elsewhere (a rule, an announcement) stays without their name; the audit trail keeps it.
+     *
+     * The account is switched off first and its long history goes in small steps, so other people's places never wait
+     * for a large delete. The rest, with the audit line, is one transaction; if it fails, the account is as it was,
+     * apart from the history already removed.
+     *
+     * @param ?int $actorId who deletes it; null when the person does it themselves
+     * @return bool false when the account was already gone (a second click)
+     */
+    public function deleteWithPlaces(int $id, ?int $actorId = null): bool
+    {
+        $user = $this->findById($id);
+        if ($user === null) {
+            return false;
+        }
+        $this->pdo->prepare('UPDATE users SET status = ? WHERE id = ?')->execute([User::INACTIVE, $id]);
+        try {
+            $this->deleteHistory($id);
+            $this->pdo->beginTransaction();
+            // Nobody adds a place for a locked account, so the list below stays complete.
+            $lock = $this->pdo->prepare('SELECT id FROM users WHERE id = ? FOR UPDATE');
+            $lock->execute([$id]);
+            if ($lock->fetchColumn() === false) {
+                $this->pdo->rollBack();
+                return false;
+            }
+            $sites = $this->siteIdsOf($id);
+            if ($sites !== '') {
+                $this->pdo->query("SELECT id FROM sites WHERE id IN ($sites) FOR UPDATE")->fetchAll();
+                $this->pdo->exec("DELETE d FROM devices d JOIN zones z ON z.id = d.zone_id WHERE z.site_id IN ($sites)");
+                foreach (['zones', 'units', 'floors'] as $table) {
+                    $this->pdo->exec("DELETE FROM $table WHERE site_id IN ($sites)");
+                }
+                $this->pdo->exec("DELETE FROM sites WHERE id IN ($sites) AND parked_for IS NOT NULL"); // rooms set aside (CR-005)
+                $this->pdo->exec("DELETE FROM sites WHERE id IN ($sites)");
+            }
+            foreach (['actor', 'target'] as $who) {
+                $this->pdo->prepare("UPDATE account_events e JOIN users u ON u.id = e.{$who}_user_id SET e.{$who}_name = u.full_name WHERE u.id = ?")->execute([$id]);
+            }
+            (new AccountEventRepository($this->pdo))->record($actorId, null, $actorId === null ? 'SELF_DELETE' : 'DELETE', null, $user->fullName);
+            $this->pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$id]);
+            $this->pdo->commit();
+            return true;
+        } catch (\Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            $this->pdo->prepare('UPDATE users SET status = ? WHERE id = ?')->execute([$user->status, $id]);
+            throw $e;
+        }
+    }
+
+    /** The ids of the account's places, with its rooms set aside, for an SQL IN list; '' for none. */
+    private function siteIdsOf(int $id): string
+    {
+        $stmt = $this->pdo->prepare('SELECT s.id FROM sites s LEFT JOIN sites p ON p.id = s.parked_for WHERE s.created_by = ? OR p.created_by = ?');
+        $stmt->execute([$id, $id]);
+        return implode(', ', array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN)));
+    }
+
+    /** The tables that grow every minute, 5,000 rows at a time, each step on its own. */
+    private function deleteHistory(int $id): void
+    {
+        $sites = $this->siteIdsOf($id);
+        if ($sites === '') {
+            return;
+        }
+        $zones = $this->pdo->query("SELECT id FROM zones WHERE site_id IN ($sites)")->fetchAll(PDO::FETCH_COLUMN);
+        $devices = $this->pdo->query("SELECT d.id FROM devices d JOIN zones z ON z.id = d.zone_id WHERE z.site_id IN ($sites)")->fetchAll(PDO::FETCH_COLUMN);
+        foreach ([
+            'energy_readings' => ['device_id', $devices], 'device_energy_hours' => ['device_id', $devices], 'device_state_log' => ['device_id', $devices],
+            'occupancy_log' => ['zone_id', $zones], 'climate_readings' => ['zone_id', $zones],
+            'site_energy_minutes' => ['site_id', explode(', ', $sites)],
+        ] as $table => [$column, $ids]) {
+            foreach (array_chunk(array_map('intval', $ids), 50) as $chunk) {
+                $in = implode(', ', $chunk);
+                do {
+                    $rows = $this->pdo->exec("DELETE FROM $table WHERE $column IN ($in) LIMIT 5000");
+                } while ($rows === 5000);
+            }
+        }
+    }
 }

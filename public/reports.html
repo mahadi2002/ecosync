@@ -6,18 +6,21 @@
   <script src="assets/js/theme.js"></script>
   <script src="assets/js/motion.js"></script>
   <title>Reports - EcoSync</title>
-  <meta name="description" content="EcoSync is a building energy management system for electricity: it shows where power goes in each room, switches off what empty rooms do not need, and shows the saving in kWh, CO2 and taka.">
+  <meta name="description" content="Energy reports on EcoSync: what your places used, what it cost, its CO2 and what was saved.">
+  <meta name="robots" content="noindex">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261226">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261228">
   <script src="assets/vendor/chartjs/chart.umd.js" defer></script>
   <script src="assets/js/api.js" defer></script>
+  <script src="assets/js/format.js" defer></script>
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
   <script src="assets/js/reports.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
     <a class="brand" href="./">EcoSync</a>
     <div class="topbar-menu" id="topbar-menu">
@@ -59,12 +62,12 @@
     </button>
   </header>
 
-  <main class="page">
+  <main id="main" class="page" tabindex="-1">
     <h1 id="title">Savings report</h1>
     <p class="muted" id="updated"></p>
     <p id="run-row" hidden>
       <button type="button" id="run-savings">Run savings comparison</button>
-      <span class="muted">Replays the scenario day with and without automation. Takes a few seconds.</span>
+      <span class="muted">Replays the scenario day with and without automation. <span id="day-coverage"></span> Can take 20 seconds.</span>
     </p>
     <p id="own-reports" hidden>The energy your places used and what it cost, by week, month and year.</p>
     <!-- SCRUM-129: the printable summaries as buttons, not links inside a sentence. -->
@@ -72,7 +75,7 @@
     <p class="message" id="message" role="status" hidden></p>
     <p class="message" id="note" hidden></p>
 
-    <div class="empty-state" id="empty" hidden><p>No savings comparison yet. It replays the recorded day with the rules off and on, and shows what each rule saved. The building operator runs it from this page.</p></div>
+    <div class="empty-state" id="empty" hidden><p>No savings comparison yet. It replays the simulated day with the rules off and on, and shows what each rule saved. The building operator runs it from this page.</p></div>
 
     <div id="content" hidden>
       <section class="kpis" aria-label="Latest run">
@@ -92,6 +95,7 @@
           <p class="sub">Latest run</p>
         </article>
       </section>
+      <p class="muted" id="baseline-note"><span id="run-coverage"></span> The baseline is the same simulated day with every counted device left on. Pausing an EV charger counts as saved, although the car then gets less charge. A model, not a meter.</p>
 
       <h2 class="section-title" id="by-rule">Saved by rule (latest run)</h2>
       <p class="message" id="split-empty" hidden></p>

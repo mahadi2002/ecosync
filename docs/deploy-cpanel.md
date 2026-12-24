@@ -103,7 +103,7 @@ you extract; cPanel does not move files when you change it.
    generated password, and give the user **ALL PRIVILEGES** on it. Keep the names and password for step 5.
 2. **phpMyAdmin**: select the new database, **Import** `database/schema.sql`, then **Import**
    `database/seed.sql` (download both from File Manager, or from the repo). `schema.sql` already includes
-   every migration up to 018; don't import the files in `database/migrations/`.
+   every migration; don't import the files in `database/migrations/`.
 
 ## 5. The settings (.env)
 
@@ -135,10 +135,12 @@ DEMO_EMAIL=
 - Put `demo@ecosync.local` in `DEMO_EMAIL` if you want the "Continue with the demo account" button (step 7).
   `LAT`/`LON` are the UIU campus; they set dusk and dawn for schedules.
 
-## 6. Change the Super Admin password (before you share the link)
+## 6. Change both seed passwords (before you share the link)
 
-The seed's Super Admin password is the one in the README, so anyone who has read the repo knows it. Use the
-first way your plan allows:
+The seed makes two accounts, `superadmin@ecosync.local` and `uiu@ecosync.local` (the UIU building's owner, who runs the
+clock, the rules and the sensor keys). Both start with the password in the README, so anyone who has read the repo
+knows it. Do this once for **each** of the two, the second time with `uiu@ecosync.local`. Use the first way your plan
+allows:
 
 - **cPanel Terminal** (if the plan has it): run this and type the new password when it asks (8 to 72 characters):
 
@@ -195,10 +197,10 @@ slower than its speed; open dashboards still move it at full speed.
 ## 9. Check it
 
 1. Open `https://ecosync-app.mahadihasantanmay.com/`: the log in page opens.
-2. Log in as the Super Admin with the new password. The dashboard shows the UIU campus.
+2. Log in as the Super Admin with the new password. The Account panel opens; this account never sees a building.
 3. In a private window, sign up a test account. As the Super Admin, open **Users** and approve it.
 4. Log in as the test account: the set-up wizard opens. Set up a home with two appliances; it shows on the dashboard.
-5. As the Super Admin, press **Play** on the dashboard: the clock moves and rules act.
+5. As `uiu@ecosync.local` (its own new password), press **Play** on the dashboard: the clock moves and rules act.
 6. Set the speed to 10x, note the clock, close every dashboard tab and wait 3 minutes. Open the dashboard again:
    the clock has moved about 30 simulated minutes (3 minutes x 10). If it has not moved, check the `sim-tick`
    cron job and `sim-tick-errors.log`.
@@ -221,6 +223,22 @@ slower than its speed; open dashboards still move it at full speed.
 
 ## Updating later
 
-Build a new zip from `main` (step 0) and upload it over `ecosync-app/`, keeping `.env` (the zip has no `.env`,
-only `env.production`). If the new code has a
-new file in `database/migrations/`, import just that file in phpMyAdmin, in number order.
+1. **Back up first.** phpMyAdmin, select the database, **Export**, **Quick**, **SQL**. Download the file and keep a copy
+   off the server. Keep the last upload zip too: it is the way back.
+2. If the new code has new files in `database/migrations/`, import just those in phpMyAdmin, in number order,
+   **before** the new code: a page may need the new column at once.
+3. Copy these three files on the server, because the zip replaces them: `.htaccess`, `public/.htaccess` and
+   `public/.user.ini`. They hold cPanel's PHP handler and the `error_log` line from step 3.
+4. Build a new zip from `main` (step 0), upload it and extract it over `ecosync-app/`. `.env` stays: the zip has only
+   `env.production`.
+5. Put the three files from step 3 back, then repeat the checks of step 9.
+6. When the update brought `032_energy_hours.sql`, import that file once more **after** the new code is up. The clock
+   keeps running during the update, and the hours it plays in between reach the reports only this way. It is safe to
+   run again.
+
+**Going back:** extract the previous zip the same way and put the three files back. A migration that only adds a table
+or a column can stay. If the clock was Reset on the old code after 032, import 032 again and press **Reset** once after
+you return to the new code, or that day's old hours stay in the reports. Restore the export only if data was damaged, because that loses everything written since.
+
+**Backups between updates.** `deploy/backup.sh` is for a VPS and does not run here. Export the database by hand before
+the show and before any account is deleted, since a deleted account cannot be brought back in the app.

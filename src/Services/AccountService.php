@@ -11,6 +11,7 @@ use App\Http\TextInput;
 use App\Mail\Mailer;
 use App\Mail\PhpMailer;
 use App\Models\User;
+use App\Repositories\AccountEventRepository;
 use App\Repositories\AccountTokenRepository;
 use App\Repositories\UserRepository;
 use Closure;
@@ -66,8 +67,11 @@ final class AccountService
         if (!$user->isActive()) {
             throw new ConflictException('Only an active account can get a reset link');
         }
+        if ($this->tokens->recentCount($user->id, AccountTokenRepository::RESET) >= self::MAX_LINKS_PER_HOUR) {
+            throw new ConflictException('This account has had ' . self::MAX_LINKS_PER_HOUR . ' links in the last hour. Try again later');
+        }
         if (!$this->mailReset($user, 'The EcoSync team sent you this link to reset your password.')) {
-            throw new ConflictException('The link was not sent. This account may have had several already; try again in an hour');
+            throw new ConflictException('The mail server did not accept the email. Try again, or check the mail settings of the site');
         }
     }
 
@@ -75,7 +79,7 @@ final class AccountService
     private function mailReset(User $user, string $why): bool
     {
         $link = $this->link($user, AccountTokenRepository::RESET, $user->email, self::RESET_MINUTES);
-        return $link !== null && $this->mailer->send($user->email, 'Reset your EcoSync password', "Hello {$user->fullName},\n\n"
+        return $link !== null && $this->mailer->send($user->email, 'Reset your EcoSync password', self::greeting($user)
             . "$why\n"
             . ($user->username !== null ? "Your user name is: {$user->username}\n" : '')
             . "\nChoose a new password here. The link works once, for 60 minutes:\n$link\n\n"
@@ -113,12 +117,21 @@ final class AccountService
         return $bdt;
     }
 
+    /**
+     * The name only for a confirmed address. A stranger can sign up with somebody else's email and any words as the
+     * name, and that text must not reach them in a mail from EcoSync.
+     */
+    private static function greeting(User $user): string
+    {
+        return $user->emailVerified ? "Hello {$user->fullName},\n\n" : "Hello,\n\n";
+    }
+
     /** Sends the link that confirms the account's own address. True if one was sent. */
     public function sendVerification(User $user, ?string $newEmail = null): bool
     {
         $email = $newEmail ?? $user->email;
         $link = $this->link($user, AccountTokenRepository::VERIFY, $email, self::VERIFY_MINUTES);
-        return $link !== null && $this->mailer->send($email, 'Confirm your email for EcoSync', "Hello {$user->fullName},\n\n"
+        return $link !== null && $this->mailer->send($email, 'Confirm your email for EcoSync', ($newEmail === null ? self::greeting($user) : "Hello,\n\n")
             . "Open this link to confirm this email address for your EcoSync account. It works once, for 24 hours:\n$link\n\n"
             . "If you did not ask for this, ignore this email.\n\nEcoSync\n");
     }
@@ -126,16 +139,16 @@ final class AccountService
     /** Confirms an address. A changed email takes effect only now, so a typing error locks nobody out. */
     public function verifyEmail(string $token): User
     {
-        [$user, $old] = $this->inTransaction(function () use ($token): array {
+        [$user, $before] = $this->inTransaction(function () use ($token): array {
             [$user, $email] = $this->take($token, AccountTokenRepository::VERIFY);
             $this->users->markVerified($user->id, $email);
             if ($email !== $user->email) {
                 $this->tokens->revokeAll($user->id); // a reset link in the old mailbox must not open the account
             }
-            return [$this->users->findById($user->id) ?? $user, $user->email];
+            return [$this->users->findById($user->id) ?? $user, $user];
         });
-        if ($old !== $user->email) {
-            $this->mailer->send($old, 'Your EcoSync email was changed', "Hello {$user->fullName},\n\n"
+        if ($before->email !== $user->email) {
+            $this->mailer->send($before->email, 'Your EcoSync email was changed', self::greeting($before)
                 . "The email of your EcoSync account was changed to another address.\n"
                 . "If this was not you, tell the Super Admin at once.\n\nEcoSync\n");
         }
@@ -161,6 +174,41 @@ final class AccountService
         $this->tokens->revokeAll($user->id);
         $this->notifyPasswordChanged($user);
         return $this->fresh($user);
+    }
+
+    /**
+     * The person closes ($delete false) or deletes their own account. Closing keeps everything and only stops the
+     * sign-in; the team can open it again. Deleting takes the account, its places, devices and history for good, so it
+     * also asks for the email.
+     */
+    public function leave(User $user, bool $delete, mixed $current, mixed $confirm): void
+    {
+        self::requireOwnAccount($user);
+        if ($user->isSuperAdmin()) {
+            throw new ForbiddenException('The Super Admin account cannot be closed or deleted: nobody else could manage the accounts');
+        }
+        if ($this->users->defaultSiteOwner() === $user->id) {
+            throw new ConflictException('This account runs the UIU building and the simulation, so it cannot be closed or deleted');
+        }
+        $this->checkPassword($user, $current);
+        if ($delete) {
+            if (!is_string($confirm) || strtolower(trim($confirm)) !== strtolower($user->email)) {
+                throw new ValidationException('Type your email to delete your account');
+            }
+            if (!$this->users->deleteWithPlaces($user->id)) {
+                throw new ConflictException('This account is already deleted');
+            }
+        } else {
+            if (!$this->users->changeStatus($user->id, User::ACTIVE, User::INACTIVE)) {
+                throw new ConflictException('This account is already closed');
+            }
+            $this->tokens->revokeAll($user->id);
+            (new AccountEventRepository($this->pdo))->record($user->id, $user->id, 'SELF_CLOSE');
+        }
+        $this->mailer->send($user->email, $delete ? 'Your EcoSync account was deleted' : 'Your EcoSync account was closed', self::greeting($user)
+            . ($delete ? "Your EcoSync account, your places, devices and history were deleted, as you asked. This cannot be undone.\n"
+                : "Your EcoSync account was closed, as you asked. Nothing was deleted. To use it again, ask the EcoSync team.\n")
+            . "If this was not you, tell the EcoSync team at once.\n\nEcoSync\n");
     }
 
     /** Sends a link to the new address; the old one stays until the link is opened. */
@@ -227,7 +275,7 @@ final class AccountService
 
     private function notifyPasswordChanged(User $user): void
     {
-        $this->mailer->send($user->email, 'Your EcoSync password was changed', "Hello {$user->fullName},\n\n"
+        $this->mailer->send($user->email, 'Your EcoSync password was changed', self::greeting($user)
             . "The password of your EcoSync account was just changed, and every other device was signed out.\n"
             . 'If this was not you, reset it here: ' . PhpMailer::appUrl() . "/recover.html\n\nEcoSync\n");
     }

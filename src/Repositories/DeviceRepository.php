@@ -78,14 +78,6 @@ final class DeviceRepository
         return $row;
     }
 
-    public function zoneExists(int $zoneId): bool
-    {
-        $stmt = $this->pdo->prepare('SELECT 1 FROM zones WHERE id = ? LIMIT 1');
-        $stmt->execute([$zoneId]);
-
-        return $stmt->fetchColumn() !== false;
-    }
-
     /**
      * The site a zone belongs to and who created it (SCRUM-112), for the device permission check.
      *
@@ -108,6 +100,13 @@ final class DeviceRepository
             'created_by' => $row['created_by'] === null ? null : (int) $row['created_by'],
             'is_default' => (int) $row['is_default'] === 1,
         ];
+    }
+
+    public function countOwnedBy(int $userId): int
+    {
+        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM devices d JOIN zones z ON z.id = d.zone_id JOIN sites s ON s.id = z.site_id WHERE s.created_by = ?');
+        $stmt->execute([$userId]);
+        return (int) $stmt->fetchColumn();
     }
 
     public function create(

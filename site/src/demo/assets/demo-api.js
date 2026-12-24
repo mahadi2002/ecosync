@@ -434,11 +434,71 @@ const Api = (() => {
       .slice(0, limit);
   }
 
-  // POST api/alerts.php {ids} or {all: true}: marked read in this tab only, until reload.
+  // Every alert so far with its room, for the grouped views (AlertRepository::groups and list).
+  function alertsWithRoom(data) {
+    const byZone = new Map(zones(data).map((z) => [z.id, z]));
+    const zoneOf = new Map(allDevicesAt(data, visibleMinute()).map((d) => [d.id, byZone.get(d.zone_id)]));
+    const upTo = visibleMinute();
+    return data.extras.alerts
+      .filter((a) => a.sim_time === null || minuteOf(a.sim_time) <= upTo)
+      .map((a) => ({ ...a, is_read: a.is_read || readAlerts.has(a.id), zone: zoneOf.get(a.device_id) ?? null }));
+  }
+
+  // GET api/alerts.php?view=groups: one group for each kind of alert in each room, the newest first.
+  function alertGroups(data, query) {
+    const order = ['INFO', 'WARNING', 'CRITICAL'];
+    const grouped = (list) => {
+      const out = new Map();
+      list.forEach((a) => {
+        const key = `${a.type}:${a.zone?.id ?? ''}`;
+        const g = out.get(key);
+        if (!g) {
+          out.set(key, {
+            type: a.type, zone_id: a.zone?.id ?? null, room: a.zone?.name ?? null, site: a.zone?.site_name ?? null, alerts: 1,
+            unread: a.is_read ? 0 : 1, ids: new Set([a.device_id]), severity: a.severity, latest_id: a.id, message: a.message,
+            sim_time: a.sim_time, created_at: a.created_at ?? a.sim_time,
+          });
+          return;
+        }
+        g.alerts += 1;
+        g.unread += a.is_read ? 0 : 1;
+        g.ids.add(a.device_id);
+        if (order.indexOf(a.severity) > order.indexOf(g.severity)) g.severity = a.severity;
+      });
+      return [...out.values()].map(({ ids, ...g }) => ({ ...g, devices: [...ids].filter((id) => id !== null).length }));
+    };
+    const all = alertsWithRoom(data).sort((a, b) => b.id - a.id);
+    const unread = grouped(all.filter((a) => !a.is_read));
+    const shown = query.get('unread') === '1' ? unread : grouped(all);
+    const ofType = query.has('type') ? shown.filter((g) => g.type === query.get('type')) : shown;
+    const offset = Number(query.get('offset') ?? 0);
+    return {
+      groups: ofType.slice(offset, offset + Number(query.get('limit') ?? 20)),
+      total: ofType.length,
+      unread_groups: unread.length,
+      unread_alerts: unread.reduce((sum, g) => sum + g.unread, 0),
+      types: [...new Set(shown.map((g) => g.type))],
+    };
+  }
+
+  const inGroup = (a, type, zoneId) => a.type === type && (a.zone?.id ?? null) === zoneId;
+
+  // GET api/alerts.php?view=group: the alerts of one group, newest first.
+  function alertsOfGroup(data, query) {
+    const zoneId = query.has('zone_id') ? Number(query.get('zone_id')) : null;
+    const before = query.has('before') ? Number(query.get('before')) : Infinity;
+    return alertsWithRoom(data)
+      .filter((a) => inGroup(a, query.get('type'), zoneId) && a.id < before && (query.get('unread') !== '1' || !a.is_read))
+      .sort((a, b) => b.id - a.id)
+      .slice(0, Number(query.get('limit') ?? 50));
+  }
+
+  // POST api/alerts.php {ids}, {group} or {all: true}: marked read in this tab only, until reload.
   function markRead(data, body) {
-    const unread = alerts(data, new URLSearchParams('unread=1&limit=200'));
+    const unread = alertsWithRoom(data).filter((a) => !a.is_read);
     let ids;
-    if (body.all === true) ids = unread.map((a) => a.id);
+    if (body.group) ids = unread.filter((a) => inGroup(a, body.group.type, body.group.zone_id) && a.id <= body.group.latest_id).map((a) => a.id);
+    else if (body.all === true) ids = unread.map((a) => a.id);
     else if (Array.isArray(body.ids)) ids = unread.filter((a) => body.ids.includes(a.id)).map((a) => a.id);
     else throw fail(422, 'Send {"ids": [1, 2]} or {"all": true}');
     ids.forEach((id) => readAlerts.add(id));
@@ -1060,7 +1120,11 @@ const Api = (() => {
         id: 100000 + d.id * 1440 + raised,
         device_id: d.id,
         device: d.name,
+        zone_id: d.zone_id,
         zone: zone?.name ?? '',
+        floor_id: zone?.floor_id ?? null,
+        floor: String(zone?.floor_name ?? zone?.floor ?? ''),
+        floor_order: 0,
         site: zone?.site_name ?? null,
         message: `${d.name} is ON outside working hours (${pad(Math.floor(raised / 60))}:${pad(raised % 60)})`,
         sim_time: stamp(data, raised * 60),
@@ -1072,7 +1136,14 @@ const Api = (() => {
   }
 
   // POST api/after-hours.php: Turn off is a manual switch (refusals apply); Keep on holds until a time or the next working day.
+  // {floor_id} or {zone_id} answers every question of that floor or room at once.
   function afterHoursAnswer(data, body) {
+    if (body.floor_id !== undefined || body.zone_id !== undefined) {
+      const items = afterHoursPending(data).filter((a) => (body.floor_id !== undefined ? a.floor_id === body.floor_id : a.zone_id === body.zone_id));
+      const done = items.map((a) => afterHoursAnswer(data, { alert_id: a.id, action: body.action, until: body.until }));
+      const off = body.action === 'TURN_OFF';
+      return { turned_off: off ? done.length : 0, kept_on: off ? 0 : done.length, keep_until: done[0]?.keep_until ?? null, left_on: [] };
+    }
     const id = body.alert_id;
     if (!Number.isInteger(id) || id < 1) throw fail(400, 'alert_id must be a positive number');
     const alert = afterHoursPending(data).find((a) => a.id === id);
@@ -1512,6 +1583,8 @@ const Api = (() => {
       case 'POST api/occupancy.php':
         return occupancyApi(data, method, query, body ?? {});
       case 'GET api/alerts.php':
+        if (query.get('view') === 'groups') return alertGroups(data, query);
+        if (query.get('view') === 'group') return alertsOfGroup(data, query);
         return alerts(data, query);
       case 'POST api/alerts.php':
         return markRead(data, body ?? {});

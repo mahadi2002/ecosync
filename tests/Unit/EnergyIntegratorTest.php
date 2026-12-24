@@ -9,6 +9,26 @@ use PHPUnit\Framework\TestCase;
 /** SCRUM-36 (FR-16): kWh from one simulated day of readings and state changes. No database needed. */
 final class EnergyIntegratorTest extends TestCase
 {
+    public function testTheSavingOfOneAcIsSplitBetweenTheRulesByTime(): void
+    {
+        $hour = 3600;
+        $readings = [['device_id' => 7, 'second' => 0, 'watts' => 1000.0]];
+        $changes = [
+            ['device_id' => 7, 'second' => 2 * $hour, 'state' => 'OFF', 'rule_id' => 11],
+            ['device_id' => 7, 'second' => 5 * $hour, 'state' => 'ON', 'rule_id' => 12],
+            ['device_id' => 7, 'second' => 10 * $hour, 'state' => 'ON', 'category' => 'HVAC', 'setpoint_c' => 26.0, 'rule_id' => 2],
+            ['device_id' => 7, 'second' => 12 * $hour, 'state' => 'OFF', 'rule_id' => 11],
+            ['device_id' => 7, 'second' => 13 * $hour, 'state' => 'ON', 'rule_id' => 12], // still at 26 C
+            ['device_id' => 7, 'second' => 15 * $hour, 'state' => 'ON', 'category' => 'HVAC', 'setpoint_c' => 24.0, 'rule_id' => 7],
+        ];
+        $saved = EnergyIntegrator::savedByRule($readings, $changes, [12 * $hour => 0.7], 0.5);
+        self::assertEqualsWithDelta(['kwh' => 4.0, 'kg' => 3 * 0.5 + 0.7], $saved[7][11], 1e-9);
+        self::assertEqualsWithDelta(['kwh' => 0.48, 'kg' => 0.24 * 0.5 + 0.24 * 0.7], $saved[7][2], 1e-9);
+        self::assertSame([11, 2], array_keys($saved[7]), 'a rule that gives back saves nothing itself');
+        $kwh = EnergyIntegrator::kwhByDevice($readings, $changes)[7];
+        self::assertEqualsWithDelta(24.0 - 4.48, $kwh, 1e-9, 'the parts add up to the saving');
+    }
+
     private const H = 3600;
 
     private static function reading(int $device, int $second, float $watts): array

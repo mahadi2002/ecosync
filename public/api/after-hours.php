@@ -1,13 +1,15 @@
 <?php
 declare(strict_types=1);
 
-// After-hours alerts that can be answered (SCRUM-122). Super Admin and Admin only, like the alerts.
+// After-hours alerts that can be answered (SCRUM-122). For Users, each for their own Spaces, like the alerts.
 //   GET                 the unanswered after-hours alerts, newest first, for the banner
 //   GET  ?site_id=N     the site's working hours (its own or the defaults) and its devices' auto-off marks
 //   POST {alert_id, action: "TURN_OFF" | "KEEP_ON", until: "21:00" | "TOMORROW"}   answer an alert
+//   POST {floor_id | zone_id, action, until, up_to}   the same answer for every waiting device of a floor or a room;
+//                       up_to: the newest alert id on the screen. Answers {turned_off, kept_on, keep_until, left_on: [{device, room, reason}]}
 //   PUT  ?site_id=N     {work_start, work_end, work_days: ["MON", ...], grace_minutes}   the site's own hours
 //   PUT  ?device_id=N   {auto_off: true | false}   may this device be switched off when nobody answers
-// Settings: the site's creator and the Super Admin. Writes need the CSRF token; never the demo account.
+// Answers and settings: the owner of the Space only. Writes need the CSRF token; never the demo account.
 require __DIR__ . '/../../src/bootstrap.php';
 
 use App\Database;
@@ -58,6 +60,18 @@ if (DemoAccountService::isDemo($user)) {
 
 if ($method === 'POST') {
     $body = Request::json();
+    $id = static function (string $key) use ($body): ?int {
+        $value = $body[$key] ?? null;
+        if ($value !== null && (!is_int($value) || $value < 1)) {
+            throw new ValidationException("$key must be a positive number");
+        }
+        return $value;
+    };
+    if (isset($body['floor_id']) || isset($body['zone_id'])) {
+        $where = array_filter(['floor_id' => $id('floor_id'), 'zone_id' => $id('zone_id')], static fn (?int $v): bool => $v !== null);
+        session_write_close(); // a whole floor takes seconds, and the person's other requests must not wait for it
+        Response::ok($service->answerTogether($where, $body['action'] ?? null, $body['until'] ?? null, $id('up_to'), $user));
+    }
     $alertId = filter_var($body['alert_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     if ($alertId === false) {
         throw new ValidationException('alert_id must be a positive number');

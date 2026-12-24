@@ -147,6 +147,79 @@ final class AlertServiceTest extends DatabaseTestCase
         self::assertSame(['EMPTY_ZONE:INFO'], $this->kinds());
     }
 
+    /** J-5, D-08: at 00:01 every light still on in an empty room was an alert, before the rules had their turn. */
+    public function testEmptyRoomIsWasteOnlyAfterAnHourOnAndEmpty(): void
+    {
+        $id = $this->on('AC-301');
+        $this->occupancy(1, 1, '09:00:00');
+        $this->occupancy(1, 0, '10:00:00');
+        $this->stateLog($id, 'ON', '09:00:00');
+        self::assertSame(0, $this->service()->scan(self::DAY . ' 10:30:00'), 'empty for 30 minutes');
+        self::assertSame(1, $this->service()->scan(self::DAY . ' 11:00:00'), 'empty for an hour');
+
+        $this->pdo()->exec('DELETE FROM alerts');
+        $this->stateLog($id, 'ON', '11:30:00');
+        self::assertSame(0, $this->service()->scan(self::DAY . ' 12:00:00'), 'switched on 30 minutes ago');
+    }
+
+    public function testADeviceItsScheduleKeepsOnInAnEmptyRoomIsNoAlert(): void
+    {
+        foreach (['Lights-301', 'AC-301'] as $name) {
+            $id = $this->on($name);
+            $this->reading($id, 100, '02:59:00');
+        }
+        $this->pdo()->prepare("INSERT INTO device_schedules (device_id, days, on_at, off_at) VALUES (?, 'SUN,MON', 'DUSK', 'DAWN')")
+            ->execute([$this->deviceId('Lights-301')]);
+        try {
+            $this->service()->scan(self::DAY . ' 03:00:00');
+        } finally {
+            $this->pdo()->exec('DELETE FROM device_schedules');
+        }
+        self::assertSame([$this->deviceId('AC-301')], array_values(array_unique(array_map(static fn (array $a): int => (int) $a['device_id'], $this->alerts()))),
+            'the light is on on purpose; the forgotten AC is told');
+        self::assertEqualsCanonicalizing(['EMPTY_ZONE:INFO', 'ANOMALY:WARNING', 'AFTER_HOURS:INFO'], $this->kinds());
+    }
+
+    public function testAReadEmptyRoomAlertComesBackOnlyAfterTheDeviceWasSwitchedAgain(): void
+    {
+        $id = $this->on('AC-301');
+        $this->stateLog($id, 'ON', '09:00:00');
+        $this->occupancy(1, 0, '09:00:00');
+        self::assertSame(1, $this->service()->scan(self::DAY . ' 11:00:00'));
+        $this->service()->markRead(null);
+        self::assertSame(0, $this->service()->scan(self::DAY . ' 11:01:00'), 'the person has seen it');
+
+        $this->stateLog($id, 'ON', '12:00:00'); // off and on again
+        self::assertSame(1, $this->service()->scan(self::DAY . ' 13:00:00'));
+        $this->service()->markRead(null);
+
+        self::assertSame(0, $this->service()->scan(self::DAY . ' 13:30:00'));
+        self::assertSame(1, $this->service()->scan(self::DAY . ' 11:30:00'), 'after a reset the day is told afresh');
+    }
+
+    public function testAnEmptyRoomIsToldOnceEachTimeItIsLeftEmpty(): void
+    {
+        $id = $this->on('AC-301');
+        $this->stateLog($id, 'ON', '07:00:00');
+        $this->occupancy(1, 0, '08:00:00');
+        self::assertSame(1, $this->emptyRoomAlertsAfter(self::DAY . ' 10:00:00'));
+        $this->occupancy(1, 1, '10:30:00');
+        self::assertSame(1, $this->emptyRoomAlertsAfter(self::DAY . ' 11:00:00'), 'in use');
+        $this->occupancy(1, 0, '13:00:00');
+        self::assertSame(1, $this->emptyRoomAlertsAfter(self::DAY . ' 13:30:00'), 'empty for half an hour');
+        self::assertSame(2, $this->emptyRoomAlertsAfter(self::DAY . ' 14:00:00'), 'used, and empty again for an hour');
+        self::assertSame(2, $this->emptyRoomAlertsAfter(self::DAY . ' 16:30:00'), 'once for this time');
+        self::assertSame(2, $this->emptyRoomAlertsAfter('2026-12-23 09:00:00'), 'nor two days later');
+    }
+
+    /** Scans, reads every alert, and counts the EMPTY_ZONE alerts so far. */
+    private function emptyRoomAlertsAfter(string $simTime): int
+    {
+        $this->service()->scan($simTime);
+        $this->service()->markRead(null);
+        return count(array_keys($this->kinds(), 'EMPTY_ZONE:INFO', true));
+    }
+
     public function testOccupancyIsTheLatestRowAtOrBeforeSimTime(): void
     {
         $id = $this->on('AC-301');
@@ -217,7 +290,7 @@ final class AlertServiceTest extends DatabaseTestCase
         self::assertSame([], $this->alerts());
     }
 
-    public function testSafetyCriticalDeviceStillGetsOverRatedAndLongRuntime(): void
+    public function testSafetyCriticalDeviceStillGetsOverRatedButNoLongRuntime(): void
     {
         $id = $this->on('Server Rack');
         $this->stateLog($id, 'ON', '06:00:00');
@@ -226,7 +299,7 @@ final class AlertServiceTest extends DatabaseTestCase
 
         $this->service()->scan(self::DAY . ' 19:00:00');
 
-        self::assertEqualsCanonicalizing(['OVER_RATED:CRITICAL', 'LONG_RUNTIME:WARNING'], $this->kinds());
+        self::assertSame(['OVER_RATED:CRITICAL'], $this->kinds()); // it is meant to run all day
     }
 
     public function testOffDeviceRaisesNothing(): void
@@ -250,7 +323,7 @@ final class AlertServiceTest extends DatabaseTestCase
 
         self::assertSame(['API_DOWN:WARNING'], $this->kinds());
         self::assertNull($this->alerts()[0]['device_id']);
-        self::assertStringContainsString('WEATHER', $this->alerts()[0]['message']);
+        self::assertStringContainsString('No fresh weather data', $this->alerts()[0]['message']);
     }
 
     public function testSecondScanDoesNotDuplicateUnreadAlerts(): void

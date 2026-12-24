@@ -192,7 +192,7 @@ def sign_up(driver, base_url, full_name, email, password):
     driver.find_element(By.ID, "signup-email").send_keys(email)
     driver.find_element(By.ID, "signup-password").send_keys(password)
     driver.find_element(By.CSS_SELECTOR, "#signup-form button[type=submit]").click()
-    return visible_message(driver)
+    return wait(driver).until(EC.visibility_of_element_located((By.ID, "signup-done"))).text
 
 
 def wait_for_users(driver):
@@ -201,8 +201,9 @@ def wait_for_users(driver):
 
 
 def _row(driver, table_body, email):
-    # The All accounts table adds " (confirmed)" after a confirmed email.
-    xpath = f"//tbody[@id='{table_body}']/tr[starts-with(normalize-space(td[2]), {_xpath_literal(email)})]"
+    # Pending approvals has a column for the email; All accounts shows it under the name, before the user name.
+    literal = _xpath_literal(email)
+    xpath = f"//tbody[@id='{table_body}']/tr[td[starts-with(normalize-space(.), {literal})] or td//span[starts-with(normalize-space(.), {literal})]]"
     return wait(driver).until(EC.presence_of_element_located((By.XPATH, xpath)))
 
 
@@ -210,11 +211,13 @@ def _press(driver, table_body, email, label, done):
     button = _row(driver, table_body, email).find_element(By.XPATH, f".//button[normalize-space(.)={_xpath_literal(label)}]")
     driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", button)
     button.click()
+    if label == "Deactivate":  # asks first: the person is signed out at once
+        wait(driver).until(EC.element_to_be_clickable((By.ID, "confirm-yes"))).click()
     wait(driver).until(lambda d: d.find_element(By.ID, "message").text.strip().endswith(f"was {done}."))
 
 
 def user_status(driver, email):
-    return _row(driver, "rows", email).find_element(By.XPATH, "td[4]").text.strip()
+    return _row(driver, "rows", email).find_element(By.XPATH, "td[3]").text.strip()
 
 
 def approve_user(driver, email):

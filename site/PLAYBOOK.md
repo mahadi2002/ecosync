@@ -92,7 +92,7 @@ Research and review: an independent review of every task. Fixes go back to whoev
 - Done: plan critique by an independent reviewer; 15 findings, 14 applied, 1 shortened (see ARCHITECTURE.md).
 - 2026-12-17: **G2 approved** by Mahadi ("Approve G2").
 - 2026-12-17: SCRUM-67 done on `feat/site-skeleton`. Checks: Site suite 61 OK, Unit 75 OK; real build (with the PR #19 diagrams) exit 0; smoke test 10/10 (5 pages at 390 and 1280 px), 0 console errors. Three reviews; the last approved. Regression proofs: leak check, output guard (`..` bypass needs both guards removed to fail), deploy-token blanking, demo-login redaction.
-- Accepted trade-offs: diagrams are 1.3 MB PNGs (compress later); the build fails until PR #19 merges (by design); `composer.lock` stays ignored like the rest of the repo.
+- Accepted trade-offs: diagrams are 1.3 MB PNGs (compress later); the build fails until PR #19 merges (by design).
 - Next step: SCRUM-68 (recorder + demo-api).
 
 ## Change log

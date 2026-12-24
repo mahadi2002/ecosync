@@ -6,17 +6,20 @@
   <script src="assets/js/theme.js"></script>
   <script src="assets/js/motion.js"></script>
   <title>My account - EcoSync</title>
-  <meta name="description" content="EcoSync is a building energy management system for electricity: it shows where power goes in each room, switches off what empty rooms do not need, and shows the saving in kWh, CO2 and taka.">
+  <meta name="description" content="Your EcoSync account: name, email address, password, monthly budget and closing the account.">
+  <meta name="robots" content="noindex">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261226">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261228">
   <script src="assets/js/api.js" defer></script>
+  <script src="assets/js/format.js" defer></script>
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
   <script src="assets/js/account.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
     <a class="brand" href="./">EcoSync</a>
     <div class="topbar-menu" id="topbar-menu">
@@ -58,7 +61,7 @@
     </button>
   </header>
 
-  <main class="page">
+  <main id="main" class="page" tabindex="-1">
     <h1>My account</h1>
     <p class="muted">How you sign in, and how you get back in if you forget your password.</p>
     <p class="message" id="message" role="status" hidden></p>
@@ -96,6 +99,25 @@
         <input id="new" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
         <p class="hint">At least 8 characters. Every other device is signed out.</p>
         <div class="row-actions"><button type="submit">Change password</button></div>
+      </form>
+    </section>
+
+    <section class="panel" id="leave" aria-labelledby="leave-title" hidden>
+      <h2 id="leave-title">Close or delete my account</h2>
+      <p id="leave-refused" class="hint" hidden></p>
+      <form class="card-form" id="leave-form" novalidate>
+        <fieldset class="leave-choice">
+          <legend class="sr-only">What to do with the account</legend>
+          <label><input type="radio" name="leave" value="close" checked> <span><strong>Close it for now.</strong> You are signed out and cannot sign in. Your places and history stay, and the EcoSync team can open the account again.</span></label>
+          <label><input type="radio" name="leave" value="delete"> <span><strong>Delete it for good.</strong> Your account, places, rooms, devices, reports and energy history are removed. Nobody can bring them back.</span></label>
+        </fieldset>
+        <label for="leave-password">Current password</label>
+        <input id="leave-password" type="password" autocomplete="current-password" required>
+        <div id="leave-confirm-row" hidden>
+          <label for="leave-confirm">Type your email to confirm</label>
+          <input id="leave-confirm" type="email" autocomplete="off" autocapitalize="none" spellcheck="false">
+        </div>
+        <div class="row-actions"><button type="submit" class="danger" id="leave-button">Close my account</button></div>
       </form>
     </section>
   </main>
