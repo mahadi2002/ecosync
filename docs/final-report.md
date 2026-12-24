@@ -224,6 +224,7 @@ Tables and columns that the later migrations added (`database/schema.sql` has th
 | `031_empty_room_ac_and_place_rules.sql` | Audit | rules 11 and 12 (the ACs of empty rooms); `sites.auto_rules`: the owner lets the rules run in a place |
 | `032_energy_hours.sql` | Audit | table `device_energy_hours`: the readings added up per device and hour, for the reports |
 | `033_state_log_sim_time.sql` | Audit | an index on `device_state_log`, so the check of every tick stays fast as the log grows |
+| `034_audience_and_manager_mail.sql` | Account panel | `announcements.audience`: a message for everyone, Users or admins; `users.notify_email`: emails to managers about sign-ups and reports |
 
 ![Use case](diagrams/use-case.png)
 
