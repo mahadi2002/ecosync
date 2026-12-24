@@ -275,6 +275,9 @@ final class AuthService
             return $this->changeRole($user, $action, $actor);
         }
         [$from, $to] = self::STATUS_ACTIONS[$action];
+        if ($action === 'deactivate' && $this->users->defaultSiteOwner() === $user->id) {
+            throw new ConflictException('This account runs the UIU building and its clock, so it cannot be deactivated');
+        }
         if ($user->status === $to) {
             return $user; // already done, for example by a double click
         }

@@ -101,7 +101,8 @@ one link, **Home**; everything else is in the panel's tabs, each showing only it
   Users only.
 - **Accounts.** Search by name, email or user name, and filter by role, status or last sign-in. **Download list** saves
   the shown accounts for a spreadsheet. Every option for an account is in its row, side by side:
-  - **Deactivate** signs the account out at once and keeps everything; **Reactivate** brings it back.
+  - **Deactivate** signs the account out at once and keeps everything; **Reactivate** brings it back. The UIU account has
+    no **Deactivate**: it runs the building and its clock.
   - **Make admin** and **Remove admin** (Super Admin only). The person signs up and is approved first. An account that
     owns a place cannot become an Admin: use a separate account.
   - **Reset link** emails the person a link to choose a new password; you never see the link or the password. It is not
