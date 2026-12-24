@@ -281,6 +281,9 @@ final class AuthService
         if ($user->status === $to) {
             return $user; // already done, for example by a double click
         }
+        if ($action === 'reactivate' && $user->isAccountManager()) {
+            $this->refuseTakenName($user);
+        }
         if (!$this->users->changeStatus($userId, $from, $to)) {
             throw new ConflictException("Cannot $action this account now. Refresh the list");
         }
@@ -309,6 +312,14 @@ final class AuthService
         }
     }
 
+    /** AUS-01: the trail names managers, so no two active ones share a name. */
+    private function refuseTakenName(User $user): void
+    {
+        if ($this->users->managerHasName($user->fullName, $user->id)) {
+            throw new ConflictException('Another manager is already called ' . $user->fullName . '. Ask one of them to change their name first');
+        }
+    }
+
     private function changeRole(User $user, string $action, User $actor): User
     {
         if (!$actor->isSuperAdmin()) {
@@ -330,6 +341,7 @@ final class AuthService
             if ($spaces > 0) {
                 throw new ConflictException("This account owns $spaces Space(s). An Admin cannot own a Space: use a separate account");
             }
+            $this->refuseTakenName($user);
         }
         if (!$this->users->changeRole($user->id, $from, $to)) {
             throw new ConflictException('Cannot change this account now. Refresh the list');
