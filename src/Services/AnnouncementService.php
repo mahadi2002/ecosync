@@ -73,7 +73,7 @@ final class AnnouncementService
                     throw new ForbiddenException('Only the Super Admin can remove an announcement somebody else wrote');
                 }
                 $this->announcements->delete($id);
-                $this->events?->record($manager->id, $a['created_by'], 'ANNOUNCE_REMOVE');
+                $this->events?->record($manager->id, $a['created_by'], 'ANNOUNCE_REMOVE', null, null, 'to ' . strtolower($a['audience']) . ": {$a['message']}");
                 return;
             }
         }
