@@ -117,7 +117,7 @@ final class ProblemReportService
             if ($reply !== $report['reply']) {
                 $seen = $input['seen_reply'] ?? null;
                 if (!$this->reports->setReply($id, $reply, $manager->id, is_string($seen) ? $seen : null)) {
-                    $who = ($this->reports->find($id) ?? $report)['replied_by'] ?? 'Another manager';
+                    $who = $this->reports->find($id)['replied_by'] ?? 'Another manager';
                     throw new ConflictException("$who has already answered this report. Press Refresh to read that answer first. Your text stays in the box");
                 }
                 $this->events->record($manager->id, $report['user_id'], 'REPORT_REPLY', $id);

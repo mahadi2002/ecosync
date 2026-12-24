@@ -79,7 +79,11 @@ class ProblemReportRepository
         return $stmt->rowCount() === 1;
     }
 
-    /** False when the reply is no longer $seen, the one the manager had on the screen: somebody else answered meanwhile. */
+    /**
+     * False when the reply is no longer $seen, the one the manager had on the screen: somebody else answered meanwhile.
+     *
+     * @phpstan-impure
+     */
     public function setReply(int $id, string $reply, int $by, ?string $seen): bool
     {
         $stmt = $this->pdo->prepare('UPDATE problem_reports SET reply = ?, replied_by = ?, owner_unread = 1, updated_at = NOW() WHERE id = ? AND BINARY reply <=> BINARY ?');
