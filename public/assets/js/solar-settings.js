@@ -62,6 +62,6 @@
         show();
       }
     });
-    load(null).catch(() => { $('solar-settings').hidden = true; }); // an older server without the solar API shows no panel
+    RoomTabs.whenOpen('sensors', () => load($('solar-site').value || null)); // an older server without the solar API shows no panel
   });
 })();

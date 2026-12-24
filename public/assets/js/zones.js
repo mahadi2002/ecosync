@@ -223,6 +223,7 @@ $('zone-form').addEventListener('submit', async (event) => {
   }
   if (!$('zone-site-field').hidden) body.site_id = Number($('zone-site').value);
   const id = editingZoneId;
+  if (id !== null) await SensorKeys.known();
   const saved = await run($('zone-save'), () => (id === null
     ? Api.post('api/zones.php', body)
     : Api.put(`api/zones.php?id=${id}`, body)), `${body.name} was saved.${SensorKeys.renamed('zone', id, id === null ? '' : zoneName(id), body.name)}`);
@@ -372,6 +373,7 @@ $('device-form').addEventListener('submit', async (event) => {
     return;
   }
   const id = editingDeviceId;
+  if (id !== null) await SensorKeys.known();
   const saved = await run($('device-save'), () => (id === null
     ? Api.post('api/devices.php', body)
     : Api.put(`api/devices.php?id=${id}`, body)), `${body.name} was saved.${SensorKeys.renamed('device', id, editingDeviceName, body.name)}`);
@@ -382,7 +384,10 @@ $('device-form').addEventListener('submit', async (event) => {
   }
 });
 
-$('refresh').addEventListener('click', () => reload());
+$('refresh').addEventListener('click', () => {
+  reload();
+  RoomTabs.refresh();
+});
 
 $('logout').addEventListener('click', async () => {
   try {
@@ -393,12 +398,13 @@ $('logout').addEventListener('click', async () => {
   }
 });
 
-(async () => {
+const started = (async () => { // sensor-keys.js waits for it too
   me = await Api.me();
   $('who').textContent = me.full_name;
   $('role').textContent = ROLE_NAMES[me.role];
   $('users-link').hidden = !isSuperAdmin();
   await loadZones();
-})().catch((error) => showMessage(error.message, true))
+})();
+started.catch((error) => showMessage(error.message, true))
   // The panels wait, invisible but in place, until the first rows and the fonts are in (no layout shift).
   .finally(() => document.fonts.ready.then(() => document.querySelector('main.page').classList.remove('settling')));
