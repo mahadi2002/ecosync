@@ -27,9 +27,12 @@ const EVENT_WORDS = {
   SELF_CLOSE: 'closed their own account',
   SELF_DELETE: 'deleted their own account',
   RENAME: 'changed their name',
+  CODE_ON: 'turned their sign-in code on',
+  CODE_OFF: 'turned their sign-in code off',
+  CODE_RESET: 'turned off the sign-in code of',
 };
 const AUDIENCE_NAMES = { EVERYONE: 'everyone', USERS: 'users', ADMINS: 'admins' };
-const ALONE_EVENTS = ['ANNOUNCE', 'ANNOUNCE_REMOVE', 'SELF_CLOSE', 'SELF_DELETE', 'RENAME'];
+const ALONE_EVENTS = ['ANNOUNCE', 'ANNOUNCE_REMOVE', 'SELF_CLOSE', 'SELF_DELETE', 'RENAME', 'CODE_ON', 'CODE_OFF'];
 // The one status action that fits each status in the accounts list.
 const ACTIONS = {
   PENDING: { action: 'approve', label: 'Approve', done: 'approved' },
@@ -251,6 +254,22 @@ function deactivateButton(user) {
   return button;
 }
 
+// SEC-12: for somebody who lost both the phone and the recovery codes.
+function codeButton(user) {
+  const button = el('button', 'secondary', 'Turn off sign-in code');
+  button.type = 'button';
+  button.addEventListener('click', () => {
+    $('details').close();
+    confirmThen(
+      `Turn off the sign-in code of ${user.full_name} (${user.email})? Their password alone then signs them in. Do this only if you are sure it is them who asks. They get an email about it.`,
+      () => act(button, patchUser(user, 'reset_code'), `The sign-in code of ${user.full_name} is off.`),
+      null,
+      true,
+    );
+  });
+  return button;
+}
+
 // Everything about one account. An event about it is a line of its history; nothing from inside its places is here.
 async function showDetails(user) {
   const box = $('details-body');
@@ -266,6 +285,7 @@ async function showDetails(user) {
   [['Email', `${user.email} (${user.email_verified ? 'confirmed' : 'not confirmed'})`], ['User name', user.username ?? 'None'],
     ['Signed up', Format.dateTime(user.created_at)], ['Last sign-in', Format.dateTime(user.last_login_at, 'Never')],
     ['Places', user.spaces > 0 ? `${count(user.spaces, 'place')} with ${count(user.rooms, 'room')}` : 'None']]
+    .concat(user.code_on ? [['Sign-in code', 'On']] : [])
     .forEach(([name, value]) => facts.append(el('dt', '', name), el('dd', '', value)));
   const history = el('ul', 'event-list');
   history.append(el('li', 'muted', 'Loading...'));
@@ -273,6 +293,7 @@ async function showDetails(user) {
   const close = el('button', 'secondary', 'Close');
   close.type = 'button';
   close.addEventListener('click', () => $('details').close());
+  if (user.code_on && user.role !== 'SUPER_ADMIN') actions.append(codeButton(user)); // the server sends it to the Super Admin only
   actions.append(close);
   box.replaceChildren(head, facts, el('h3', '', 'History'), history, actions);
   $('details').showModal();

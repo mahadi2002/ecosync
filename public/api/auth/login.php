@@ -2,9 +2,13 @@
 declare(strict_types=1);
 
 // POST {email, password}: start the session (FR-02). Public. email may also be the user name (CR-006).
+//   An account with a sign-in code (SEC-12) gets {code_needed: true} instead, and the same session then sends:
+// POST {code}: a code of the authenticator app, or a recovery code.
 require __DIR__ . '/../../../src/bootstrap.php';
 
 use App\Database;
+use App\Exceptions\ForbiddenException;
+use App\Exceptions\UnauthorizedException;
 use App\Http\Guard;
 use App\Http\Request;
 use App\Http\Response;
@@ -13,24 +17,45 @@ use App\Repositories\LoginAttemptRepository;
 use App\Repositories\UserRepository;
 use App\Services\AuthService;
 use App\Services\LoginThrottle;
+use App\Services\SignInCodeService;
 
 Guard::method('POST');
 Guard::requireCsrf();
 
 $input = Request::json();
-$email = is_string($input['email'] ?? null) ? $input['email'] : '';
-$password = is_string($input['password'] ?? null) ? $input['password'] : '';
-
 // REMOTE_ADDR only: a client can write anything into X-Forwarded-For.
 $ip = $_SERVER['REMOTE_ADDR'];
 $throttle = new LoginThrottle(new LoginAttemptRepository(Database::connection()));
+$users = new UserRepository(Database::connection());
+
+if (isset($input['code'])) {
+    $waiting = Session::codeFor();
+    $user = $waiting === null ? null : $users->findById($waiting);
+    if ($user === null || !$user->isActive() || !Session::matchesPassword($user->passwordHash) || !Session::matchesVersion($user)) {
+        throw new ForbiddenException('That took too long. Sign in with your password again');
+    }
+    $throttle->attemptCode($user->id, $ip);
+    if (!SignInCodeService::create()->accept($user, $input['code'])) {
+        throw new UnauthorizedException('That code is not right, or it was used already. Wait for the next one');
+    }
+    $throttle->clearCode($user->id, $ip);
+    $users->recordLogin($user->id);
+    Session::logIn($user);
+    Response::ok(['user' => $user->toArray(), 'csrf_token' => Session::csrfToken()]);
+}
+
+$email = is_string($input['email'] ?? null) ? $input['email'] : '';
+$password = is_string($input['password'] ?? null) ? $input['password'] : '';
 
 // CR-006: one allowance per account, whichever name is typed; an unknown name counts under itself.
-$users = new UserRepository(Database::connection());
 $account = $users->findByLogin($email)->email ?? $email;
 $throttle->attempt($account, $ip);
 $user = (new AuthService($users))->login($email, $password);
 $throttle->clear($account, $ip);
+if ($user->codeOn) {
+    Session::awaitCode($user);
+    Response::ok(['code_needed' => true]);
+}
 Session::logIn($user);
 
 Response::ok(['user' => $user->toArray(), 'csrf_token' => Session::csrfToken()]);
