@@ -18,7 +18,7 @@
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
   <script src="assets/js/rule-words.js" defer></script>
-  <script src="assets/js/planner.js?v=20261232" defer></script>
+  <script src="assets/js/planner.js?v=20261225002" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -89,33 +89,40 @@
           <button type="submit" id="compare">Compare</button>
         </div>
         <p class="muted planner-wait" id="wait" role="status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span> Comparing two whole days. This can take 20 seconds.</p>
+
+        <section id="result" aria-labelledby="result-title" hidden>
+          <h2 id="result-title" tabindex="-1">Saving with these rules</h2>
+          <p class="muted" id="result-what"></p>
+          <section class="kpis" id="result-figures" aria-label="What these rules would save">
+            <article class="kpi">
+              <h2>Energy saved</h2>
+              <p class="value" id="kpi-kwh">-</p>
+              <p class="sub" id="kpi-kwh-sub"></p>
+            </article>
+            <article class="kpi">
+              <h2>CO2 saved</h2>
+              <p class="value" id="kpi-co2">-</p>
+              <p class="sub">On that day</p>
+            </article>
+            <article class="kpi">
+              <h2>Cost saved</h2>
+              <p class="value" id="kpi-bdt">-</p>
+              <p class="sub">On that day</p>
+            </article>
+          </section>
+          <p class="muted" id="held-back" hidden></p>
+          <p class="planner-vs" id="vs" aria-live="polite"></p>
+          <div class="actions" id="apply-row" hidden>
+            <button type="button" id="apply">Turn these rules on</button>
+            <span class="muted">Turns on the ticked rules and turns off the others.</span>
+          </div>
+        </section>
       </div>
     </form>
 
-    <section id="result" aria-labelledby="result-title" hidden>
-      <h2 class="section-title" id="result-title" tabindex="-1">Saving with these rules</h2>
-      <p class="muted" id="result-what"></p>
-      <section class="kpis" aria-label="What these rules would save">
-        <article class="kpi">
-          <h2>Energy saved</h2>
-          <p class="value" id="kpi-kwh">-</p>
-          <p class="sub" id="kpi-kwh-sub"></p>
-        </article>
-        <article class="kpi">
-          <h2>CO2 saved</h2>
-          <p class="value" id="kpi-co2">-</p>
-          <p class="sub">On that day</p>
-        </article>
-        <article class="kpi">
-          <h2>Cost saved</h2>
-          <p class="value" id="kpi-bdt">-</p>
-          <p class="sub">On that day</p>
-        </article>
-      </section>
-      <p class="muted" id="held-back" hidden></p>
-      <p class="planner-vs" id="vs" aria-live="polite"></p>
-
-      <h2 class="section-title">Saved by rule</h2>
+    <!-- The result itself is in the column of the button; the rules one by one need the whole width. -->
+    <section id="result-detail" aria-labelledby="split-title" hidden>
+      <h2 class="section-title" id="split-title">Saved by rule</h2>
       <div class="chart-box chart-box-short">
         <canvas id="rule-chart" role="img" aria-label="Bar chart of the kWh each ticked rule would save. The same figures are in the table below it."></canvas>
       </div>
@@ -129,11 +136,6 @@
         </table>
       </div>
       <p class="muted" id="split-note"></p>
-
-      <div class="actions" id="apply-row" hidden>
-        <button type="button" id="apply">Turn these rules on</button>
-        <span class="muted">Turns on the ticked rules and turns off the others.</span>
-      </div>
     </section>
   </main>
 </body>

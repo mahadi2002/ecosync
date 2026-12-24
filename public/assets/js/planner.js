@@ -127,6 +127,7 @@ function renderVs(answer, current) {
 function render(answer, ids, scenarioFile, current) {
   lastResult = { answer, ids, scenario: scenarioFile };
   $('result').hidden = false;
+  $('result-detail').hidden = false;
   $('result-what').textContent = `${ids.length} ${ids.length === 1 ? 'rule' : 'rules'} on "${answer.scenario.name}": `
     + `${fmt(answer.baseline_kwh, 2)} kWh with automation off, ${fmt(answer.automated_kwh, 2)} kWh with these rules.`
     + (answer.coverage ? ` Counted: ${count(answer.coverage.devices)} of ${count(answer.coverage.total)} devices, the ones this day has readings for.` : '');
@@ -156,7 +157,9 @@ async function compare() {
       current = currentRuns.get(scenarioFile);
     }
     render(answer, ids, scenarioFile, current);
-    $('result-title').focus();
+    // The result is beside the choices, or right under the button on a phone: the page moves only as far as it takes to show it.
+    $('result-title').focus({ preventScroll: true });
+    $('result-figures').scrollIntoView({ block: 'nearest' });
   } catch (error) {
     showMessage(error.message, true);
   } finally {
