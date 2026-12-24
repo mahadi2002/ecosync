@@ -324,7 +324,8 @@ A real meter, smart plug or room sensor sends its readings with its own key. At 
 <!-- 16-sensor-keys.png shows the older form with a name field: take it again. -->
 
 The key is shown **once**. Copy it into the sensor's settings straight away. **Revoke** stops a key at once. How to
-connect a sensor is in [real-devices.md](real-devices.md).
+connect a sensor is in [real-devices.md](real-devices.md). The Dashboard and the key list then show what the meter
+measured **today, in real time**. While EcoSync plays the simulated day this is kept apart from the simulated totals.
 
 ### 3.9 Read and write rules
 
@@ -677,7 +678,7 @@ comparison is made for the UIU building only. Choose the **Week** and click
 
 The **Monthly summary** does the same for a whole month: the energy, CO2 and
 cost, a row for each week and each day, the busiest day, and the energy per device. A device's energy is marked
-**measured** when its sensor reported in that period, and **estimated** (from its label watts) otherwise. On a phone,
+**measured** when its sensor reported in that period in live mode, and **estimated** (from its label watts) otherwise. On a phone,
 days with no energy are left out of the day list, with a note saying how many; the chart above it still shows every
 day, and a computer or a printout lists them all.
 

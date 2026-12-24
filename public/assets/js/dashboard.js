@@ -110,6 +110,13 @@ function renderKpis({ grid_carbon: carbon, weather, active_load: load, today_car
   }
 }
 
+function meterNote(meter) {
+  const today = `Measured today, real time: ${Format.number(meter.kwh_today, 3)} kWh`;
+  return meter.silent
+    ? [el('span', 'badge manual', 'Sensor silent'), el('span', 'muted', `Last reading ${Format.dateTime(meter.last_at)}. ${today}`)]
+    : [el('span', 'muted', meter.watts === null ? today : `${today}, now ${watts(Math.round(meter.watts))}`)];
+}
+
 function deviceRow(device, zone) {
   const row = el('li', switchedDevice && switchedDevice.id === device.id ? 'device just-saved' : 'device');
   const info = el('div', 'device-info');
@@ -117,8 +124,9 @@ function deviceRow(device, zone) {
   info.append(name, el('span', 'muted', `${CATEGORY_NAMES[device.category] ?? device.category}, ${watts(device.rated_watt)}`));
   if (device.safety_critical) info.append(el('span', 'badge safety', 'Safety-critical'), el('span', 'muted', 'Rules never switch this off'));
   if (device.override_until) info.append(el('span', 'badge manual', `Manual until ${time(device.override_until)}`));
-  // CR-001: a real sensor reported in the last 10 minutes (live mode); the others follow the scenario.
+  // CR-001, J3-1: a real meter counts on the real clock, whatever the simulated day says, and is never added to its totals.
   if (device.source === 'SENSOR') info.append(el('span', 'badge active', 'Sensor'));
+  if (device.meter) info.append(...meterNote(device.meter));
   // SCRUM-121: the device's schedule, and the button to set one where this user may.
   const hasSchedules = typeof Schedules !== 'undefined';
   const schedule = hasSchedules ? Schedules.of(device.id) : undefined;
@@ -270,7 +278,7 @@ let layoutShown = null;
 function cardShows(zone) {
   const plans = typeof Schedules !== 'undefined';
   return JSON.stringify([zone.name, zone.floor, zone.occupied, zone.load_watts, zone.climate, plans && Schedules.canManage(zone.site_id),
-    zone.devices.map((d) => [d.id, d.name, d.category, d.rated_watt, d.now_watts, d.safety_critical, d.source, d.state, d.can_manage, d.override_until, plans ? Schedules.of(d.id) : null])]);
+    zone.devices.map((d) => [d.id, d.name, d.category, d.rated_watt, d.now_watts, d.safety_critical, d.source, d.meter, d.state, d.can_manage, d.override_until, plans ? Schedules.of(d.id) : null])]);
 }
 
 function drawZones(zones) {

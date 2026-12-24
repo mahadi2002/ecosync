@@ -21,7 +21,7 @@ final class MqttInboxTest extends DatabaseTestCase
 
     protected function setUp(): void
     {
-        $this->pdo()->exec('DELETE FROM energy_readings');
+        $this->pdo()->exec('DELETE FROM meter_readings');
         $this->pdo()->exec("DELETE FROM occupancy_log WHERE source = 'SENSOR'");
     }
 
@@ -64,8 +64,8 @@ final class MqttInboxTest extends DatabaseTestCase
     /** @return list<string> "HH:MM watts" of AC-301 */
     private function stored(): array
     {
-        return $this->pdo()->query("SELECT CONCAT(DATE_FORMAT(r.sim_time, '%H:%i '), ROUND(r.watts)) FROM energy_readings r JOIN devices d ON d.id = r.device_id
-                                    WHERE d.name = 'AC-301' ORDER BY r.sim_time, r.id")->fetchAll(PDO::FETCH_COLUMN);
+        return $this->pdo()->query("SELECT CONCAT(DATE_FORMAT(r.minute_at, '%H:%i '), ROUND(r.watts)) FROM meter_readings r JOIN devices d ON d.id = r.device_id
+                                    WHERE d.name = 'AC-301' ORDER BY r.minute_at")->fetchAll(PDO::FETCH_COLUMN);
     }
 
     public function testAReadingSentOverADeadConnectionIsStoredOnANewOne(): void

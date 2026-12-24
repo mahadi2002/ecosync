@@ -36,7 +36,7 @@ final class MonthlyReportServiceTest extends DatabaseTestCase
     private function weekly(): WeeklyReportService
     {
         $pdo = $this->pdo();
-        return new WeeklyReportService(new WeeklyReportRepository($pdo), new SettingsRepository($pdo), new SimulationRepository($pdo));
+        return new WeeklyReportService(new WeeklyReportRepository($pdo), new SettingsRepository($pdo), new SimulationRepository($pdo), live: true);
     }
 
     private function service(): MonthlyReportService
