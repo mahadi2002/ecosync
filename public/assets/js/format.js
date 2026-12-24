@@ -45,3 +45,6 @@ const Format = (() => {
     taka: (value, fallback = '-') => (number(value, 0, '') === '' ? fallback : `${number(value)} BDT`),
   };
 })();
+
+// The charts use the font of the page, not the chart library's Arial.
+if (typeof Chart !== 'undefined') Chart.defaults.font.family = '"Inter", system-ui, sans-serif';
