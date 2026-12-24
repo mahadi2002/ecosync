@@ -10,7 +10,7 @@ use PDOException;
 
 class UserRepository
 {
-    private const COLUMNS = 'id, full_name, email, password_hash, role, status, created_at, last_login_at, username, email_verified_at, monthly_budget_bdt, notify_email';
+    private const COLUMNS = 'id, full_name, email, password_hash, role, status, created_at, last_login_at, username, email_verified_at, monthly_budget_bdt, notify_email, session_version';
 
     public function __construct(private readonly PDO $pdo)
     {
@@ -129,11 +129,14 @@ class UserRepository
         return array_map(User::fromRow(...), $rows);
     }
 
-    /** False if the status was not $from any more, for example after a click in another tab. */
+    /**
+     * False if the status was not $from any more, for example after a click in another tab. Switching an account off
+     * also ends its sessions for good, so none comes back when the account is switched on again.
+     */
     public function changeStatus(int $id, string $from, string $to): bool
     {
-        $stmt = $this->pdo->prepare('UPDATE users SET status = ? WHERE id = ? AND status = ?');
-        $stmt->execute([$to, $id, $from]);
+        $stmt = $this->pdo->prepare('UPDATE users SET status = ?, session_version = session_version + ? WHERE id = ? AND status = ?');
+        $stmt->execute([$to, (int) ($to === User::INACTIVE), $id, $from]);
         return $stmt->rowCount() === 1;
     }
 

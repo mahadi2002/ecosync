@@ -53,7 +53,13 @@ final class Session
         // New ID at login, so an ID planted before login is useless (session fixation).
         session_regenerate_id(true);
         $_SESSION = ['user_id' => $user->id, 'password_stamp' => self::passwordStamp($user->passwordHash), 'since' => time(), 'seen' => time(),
-            'manager' => $user->isAccountManager()];
+            'manager' => $user->isAccountManager(), 'version' => $user->sessionVersion];
+    }
+
+    /** False for a session from before the account was switched off (AUS-02). One from before this check counts as version 0. */
+    public static function matchesVersion(User $user): bool
+    {
+        return ($_SESSION['version'] ?? 0) === $user->sessionVersion;
     }
 
     /**
