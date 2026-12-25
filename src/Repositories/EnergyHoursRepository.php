@@ -69,15 +69,17 @@ final class EnergyHoursRepository
      * readings and loses them in one transaction, so a stop half-way never loses energy from the reports.
      *
      * @param PlaceClock|null $clock only the devices of the places on this clock (CR-007); null: every device
+     * @param bool $estimates only devices that never had a real meter
      * @param int $maxHours at most this many hours, for a tick that has to be quick; the next one goes on
      * @return int the readings removed
      */
-    public function prune(string $before, int $maxHours = PHP_INT_MAX, ?PlaceClock $clock = null): int
+    public function prune(string $before, int $maxHours = PHP_INT_MAX, ?PlaceClock $clock = null, bool $estimates = false): int
     {
+        $which = ($clock?->places('z.site_id') ?? '1 = 1') . ($estimates ? ' AND d.sensor_seen_at IS NULL' : '');
         // Per device, along the index: the building's simulated day may be a million older rows that stay.
-        $oldestOf = $clock === null ? 'SELECT MIN(sim_time) FROM energy_readings'
-            : 'SELECT MIN((SELECT MIN(r.sim_time) FROM energy_readings r WHERE r.device_id = d.id)) FROM devices d JOIN zones z ON z.id = d.zone_id WHERE ' . $clock->places('z.site_id');
-        $ours = $clock === null ? '' : ' AND device_id IN (SELECT d.id FROM devices d JOIN zones z ON z.id = d.zone_id WHERE ' . $clock->places('z.site_id') . ')';
+        $oldestOf = $clock === null && !$estimates ? 'SELECT MIN(sim_time) FROM energy_readings'
+            : 'SELECT MIN((SELECT MIN(r.sim_time) FROM energy_readings r WHERE r.device_id = d.id)) FROM devices d JOIN zones z ON z.id = d.zone_id WHERE ' . $which;
+        $ours = $clock === null && !$estimates ? '' : ' AND device_id IN (SELECT d.id FROM devices d JOIN zones z ON z.id = d.zone_id WHERE ' . $which . ')';
         $before = self::hour($before);
         $removed = 0;
         while ($maxHours-- > 0) {
