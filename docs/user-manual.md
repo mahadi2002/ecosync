@@ -538,7 +538,7 @@ the unread groups, and one more while after-hours questions wait. For example:
 
 ![Alerts, with the All/Unread filter and Mark all read boxed](user-manual/25-alerts.png)
 
-**All**, **Unread** and **Kind** filter the list. **Mark this group as read** clears one group, and **Mark all as read**
+**All** and **Unread** filter the list, and so does **Kind**, once there are alerts of two kinds or more. **Mark this group as read** clears one group, and **Mark all as read**
 clears them all. Unread groups have a bold message. **Show more** adds older groups. A device its schedule keeps on, or
 one switched on less than an hour ago, is not reported as waste. A device left on in an empty room is reported once,
 and again when the room has been used and is empty again.
@@ -744,7 +744,7 @@ When a place has rooftop solar, the monthly summary also has a **Rooftop solar**
 The **Yearly summary** shows a whole year, month by month. Open it with the **Yearly summary** button on
 any report.
 
-1. Type the **Year**. It starts at this year (for the UIU account: the year of its simulated day).
+1. Pick the **Year** from the list. It starts at this year (for the UIU account: the year of its simulated day).
 2. Read the report, or click **Print or save as PDF**.
 
 <!-- ![Yearly summary, with Year and Print or save as PDF boxed](user-manual/45-yearly.png) -->

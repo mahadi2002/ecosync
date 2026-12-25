@@ -71,14 +71,14 @@
     <div class="no-print weekly-controls">
       <h1>Monthly summary</h1>
       <nav class="report-tabs no-print" aria-label="Reports">
-        <a class="button secondary" id="savings-link" href="reports.html">Savings report</a>
+        <a class="button secondary" id="savings-link" href="reports.html"><span class="for-operator">Savings report</span><span class="for-own">All reports</span></a>
         <a class="button secondary" id="weekly-link" href="weekly.html">Weekly summary</a>
         <a class="button secondary" href="monthly.html" aria-current="page">Monthly summary</a>
         <a class="button secondary" href="yearly.html">Yearly summary</a>
       </nav>
       <p class="weekly-pick">
         <label for="month">Month</label>
-        <input type="month" id="month" min="2020-01" max="2100-12" placeholder="2026-12" pattern="\d{4}-\d{2}">
+        <select id="month"></select>
         <button type="button" id="print">Print or save as PDF</button>
         <button type="button" class="secondary" id="csv">Download for Excel (CSV)</button>
       </p>

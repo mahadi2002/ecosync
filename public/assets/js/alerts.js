@@ -145,6 +145,7 @@ function render() {
   const kinds = [...new Set([...types, ...($('kind').value ? [$('kind').value] : [])])];
   const choice = $('kind').value;
   $('kind').replaceChildren(new Option('All kinds', ''), ...kinds.map((t) => new Option(NavAlerts.kind(t), t, false, t === choice)));
+  $('kind').parentElement.hidden = kinds.length < 2 && choice === ''; // one kind, or none: nothing to choose
   $('alert-list').replaceChildren(...groups.map(row));
   drawnIds = new Set([...(drawnIds ?? []), ...groups.map((g) => g.latest_id)]);
   $('more').hidden = groups.length >= total;

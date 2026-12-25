@@ -7,6 +7,13 @@
   var KEY = 'ecosync-theme';
   var root = document.documentElement;
 
+  // The report pages' first link, known from the last page in this tab (report-parts.js).
+  try {
+    root.toggleAttribute('data-own-reports', sessionStorage.getItem('ecosync-own-reports') === '1');
+  } catch (error) {
+    // Storage blocked: the page sets it once the account is known.
+  }
+
   function saved() {
     try {
       var value = localStorage.getItem(KEY);
