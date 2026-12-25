@@ -8,7 +8,7 @@ use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationException;
 use App\Models\User;
 use App\Repositories\ScheduleRepository;
-use App\Repositories\SimulationRepository;
+use App\Repositories\ClockRepository;
 use App\Repositories\SiteRepository;
 use App\Schedules\ScheduleWindow;
 use App\Schedules\SunTimes;
@@ -28,7 +28,7 @@ final class ScheduleService
     public function __construct(
         ?ScheduleRepository $schedules = null,
         ?SunTimes $sun = null,
-        private readonly ?SimulationRepository $simulation = null,
+        private readonly ?ClockRepository $clocks = null,
         private readonly ?SiteRepository $sites = null,
     ) {
         $this->schedules = $schedules ?? new ScheduleRepository();
@@ -58,7 +58,7 @@ final class ScheduleService
                 $manageable[] = $site['id'];
             }
         }
-        return ['schedules' => $rows, 'sun' => $this->sunToday(), 'can_manage_sites' => $manageable];
+        return ['schedules' => $rows, 'sun' => $this->sunToday($scope), 'can_manage_sites' => $manageable];
     }
 
     /**
@@ -136,11 +136,11 @@ final class ScheduleService
         return $device;
     }
 
-    /** @return array{date: string, dawn: string, dusk: string} dawn and dusk on the simulated day (or today) */
-    private function sunToday(): array
+    /** @return array{date: string, dawn: string, dusk: string} dawn and dusk on the day the viewer's pages show */
+    private function sunToday(SpaceScope $scope): array
     {
-        $simulation = $this->simulation ?? new SimulationRepository(Database::connection());
-        $simTime = $simulation->scenarioAndTime()['sim_time'] ?? null;
+        $clocks = $this->clocks ?? new ClockRepository(Database::connection());
+        $simTime = $clocks->time($clocks->forScope($scope));
         $date = $simTime !== null ? substr($simTime, 0, 10) : date('Y-m-d');
         $fmt = static fn (int $m): string => sprintf('%02d:%02d', intdiv($m, 60), $m % 60);
         return [

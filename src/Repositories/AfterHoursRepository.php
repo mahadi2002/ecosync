@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Simulation\PlaceClock;
 use App\Database;
 use PDO;
 
@@ -14,7 +15,7 @@ final class AfterHoursRepository
 
     private readonly PDO $pdo;
 
-    public function __construct(?PDO $pdo = null)
+    public function __construct(?PDO $pdo = null, private readonly ?PlaceClock $clock = null)
     {
         $this->pdo = $pdo ?? Database::connection();
     }
@@ -44,11 +45,17 @@ final class AfterHoursRepository
         )->execute([$siteId, $start, $end, implode(',', $days), $graceMinutes]);
     }
 
+    /** CR-007: a pass of the clock looks only at the places that follow it. */
+    private function onClock(): string
+    {
+        return $this->clock?->places('z.site_id') ?? '1 = 1';
+    }
+
     /** @return list<array{id: int, name: string, category: string, state: string, safety_critical: int, auto_off_after_hours: int, override_until: ?string, site_id: ?int}> */
     public function devicesOn(): array
     {
         $rows = $this->pdo->query(
-            'SELECT ' . self::DEVICE_COLUMNS . " FROM devices d JOIN zones z ON z.id = d.zone_id WHERE d.state = 'ON' ORDER BY d.id"
+            'SELECT ' . self::DEVICE_COLUMNS . " FROM devices d JOIN zones z ON z.id = d.zone_id WHERE d.state = 'ON' AND " . $this->onClock() . ' ORDER BY d.id'
         )->fetchAll(PDO::FETCH_ASSOC);
         return array_map(self::device(...), $rows);
     }
@@ -113,7 +120,7 @@ final class AfterHoursRepository
         $rows = $this->pdo->query(
             'SELECT a.id AS alert_id, a.deadline, ' . self::DEVICE_COLUMNS . "
              FROM alerts a JOIN devices d ON d.id = a.device_id JOIN zones z ON z.id = d.zone_id
-             WHERE a.type = 'AFTER_HOURS' AND a.action_status = 'PENDING' ORDER BY a.id"
+             WHERE a.type = 'AFTER_HOURS' AND a.action_status = 'PENDING' AND " . $this->onClock() . ' ORDER BY a.id'
         )->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static fn (array $r): array => [
             'alert_id' => (int) $r['alert_id'],
@@ -190,7 +197,7 @@ final class AfterHoursRepository
     public function pendingForDisplay(int $ownerId): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT a.id, a.device_id, d.name AS device, z.id AS zone_id, z.name AS zone, s.name AS site, f.id AS floor_id,
+            'SELECT a.id, a.device_id, d.name AS device, z.id AS zone_id, z.name AS zone, s.id AS site_id, s.name AS site, f.id AS floor_id,
                     COALESCE(f.label, z.floor) AS floor, f.sort_order, a.message, a.sim_time, a.deadline, d.auto_off_after_hours, d.safety_critical '
             . self::MINE_PENDING . ' ORDER BY a.id DESC'
         );
@@ -205,6 +212,7 @@ final class AfterHoursRepository
             'floor' => (string) $r['floor'],
             'floor_order' => (int) $r['sort_order'],
             'site' => (string) $r['site'],
+            'site_id' => (int) $r['site_id'],
             'message' => (string) $r['message'],
             'sim_time' => $r['sim_time'] !== null ? (string) $r['sim_time'] : null,
             'deadline' => $r['deadline'] !== null ? (string) $r['deadline'] : null,

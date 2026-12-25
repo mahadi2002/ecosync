@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Repositories\ClockRepository;
 use App\Database;
 use App\Energy\FlowDays;
 use App\Exceptions\ValidationException;
@@ -33,7 +34,7 @@ final class MonthlyReportService
     public static function create(?SpaceScope $scope = null): self
     {
         $flows = FlowDays::create(Database::connection(), $scope); // one read of the flow data for the net bill and the solar part
-        return new self(WeeklyReportService::create($scope, $flows), new SimulationRepository(Database::connection()), SolarReportService::create($scope, $flows));
+        return new self(WeeklyReportService::create($scope, $flows), new SimulationRepository(Database::connection(), (new ClockRepository(Database::connection()))->forScope($scope ?? SpaceScope::everything())), SolarReportService::create($scope, $flows));
     }
 
     /**

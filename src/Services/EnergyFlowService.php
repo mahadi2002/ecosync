@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Simulation\PlaceClock;
 use App\AppMode;
 use App\Energy\EnergyFlow;
 use App\Energy\Prices;
@@ -12,7 +13,7 @@ use App\Repositories\SimulationRepository;
 use PDO;
 
 /**
- * Each place's energy flow for the simulated day so far (CR-003): where the power is coming from and
+ * Each place's energy flow for the day so far, on the clock of the place (CR-003, CR-007): where the power is coming from and
  * going to now, the day's totals (solar, used on site, battery in and out, sold, bought, the peak
  * grid draw), the money (grid bought at the normal and the peak price, solar sold) and an hourly
  * series for a chart. Read from site_energy_minutes, which the clock writes.
@@ -23,6 +24,8 @@ final class EnergyFlowService
         private readonly EnergyFlowRepository $flows,
         private readonly SimulationRepository $simulation,
         private readonly Prices $prices,
+        /** CR-007: the clock of every place but UIU; null: one clock for all */
+        private readonly ?SimulationRepository $realClock = null,
     ) {
     }
 
@@ -32,6 +35,7 @@ final class EnergyFlowService
             new EnergyFlowRepository($pdo),
             new SimulationRepository($pdo),
             Prices::create($pdo),
+            AppMode::isLive() ? null : new SimulationRepository($pdo, PlaceClock::real()),
         );
     }
 
@@ -43,10 +47,10 @@ final class EnergyFlowService
     public function today(User $viewer, ?SpaceScope $scope = null): array
     {
         $state = $this->simulation->scenarioAndTime();
-        $now = $state['sim_time'] ?? date('Y-m-d H:i:s');
-        $day = substr($now, 0, 10);
-        // A live server's clock is the real time, so it always runs.
-        $running = AppMode::isLive() || ($state['running'] ?? false);
+        $building = [$state['sim_time'] ?? date('Y-m-d H:i:s'), AppMode::isLive() || ($state['running'] ?? false)];
+        // The real clock always runs, on a live server and for every place but UIU.
+        $others = $this->realClock === null ? $building : [$this->realClock->scenarioAndTime()['sim_time'] ?? date('Y-m-d H:i:s'), true];
+        $shown = null; // the card's own time: UIU's when it is among the places
         [$peakStart, $peakEnd] = $this->prices->window();
         $topUp = false;
         $sites = [];
@@ -54,6 +58,9 @@ final class EnergyFlowService
             if ($scope !== null ? !$scope->includes($site['id']) : !SiteService::canManage($viewer, $site['created_by'])) {
                 continue;
             }
+            [$now, $running] = $site['is_default'] ? $building : $others;
+            $day = substr($now, 0, 10);
+            $shown = $site['is_default'] ? $building : ($shown ?? $others);
             $topUp = $topUp || ($site['battery_kwh'] > 0 && $this->prices->peakCostsMore($site['id']));
             $minutes = $this->flows->minutes($site['id'], "$day 00:00:00", $now);
             $totals = EnergyFlow::totals($minutes);
@@ -75,6 +82,7 @@ final class EnergyFlowService
                 'hours' => self::hours($minutes),
             ];
         }
+        [$now, $running] = $shown ?? $others;
         return [
             'sim_time' => $now,
             'running' => $running,
