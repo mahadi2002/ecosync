@@ -16,14 +16,15 @@ It takes about an hour. You need: the cPanel login, the Cloudflare login for the
 |---|---|
 | Sign up, log in, Super Admin approval, users | Switching real plugs (needs an MQTT broker on a VPS) |
 | Places, set-up wizard, appliances, schedules, after-hours alerts | The MQTT bridge (`bin/mqtt-bridge.php`) |
-| Dashboard, rules, simulation: the Super Admin plays the day, and it keeps playing with the `bin/sim-tick.php` cron job (step 7) | |
+| Dashboard, rules, simulation: the owner of the UIU campus (the UIU account) plays the day, and it keeps playing with the `bin/sim-tick.php` cron job (step 7) | |
 | Reports: savings, weekly, monthly, yearly, solar; Eco Board; QR check-in | |
 | Sensor readings in over HTTPS with a key (`api/readings.php`, `api/solar-readings.php`) | |
 
-One simulation runs for everyone, and only the Super Admin can play, pause or reset it.
+One simulation runs for the UIU building, and only the owner of the UIU campus (the UIU account) can play, pause or
+reset it; the Super Admin gets a 403. Every other place follows the real time ([CR-007](CR-007-two-clocks.md)).
 
 **How the simulated devices move.** Nothing runs in the background by itself on shared hosting. While the
-Super Admin has pressed **Play**, two things move the clock, and each counts the real time since the last tick
+UIU account has pressed **Play**, two things move the clock, and each counts the real time since the last tick
 of either, so together they never count a second twice:
 
 - **Page loads:** every open dashboard, for any logged-in user, calls `api/simulation/tick.php` once a second.
