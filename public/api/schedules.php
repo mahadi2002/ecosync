@@ -9,7 +9,7 @@ declare(strict_types=1);
 //                             {"days": ["MON", ...], "on_at": "18:00" | "DUSK" | "DAWN", "off_at": ..., "enabled": true,
 //                              "more": [{"days": ["FRI"], "on_at": ..., "off_at": ...}]}   up to 4 further times, optional
 //   DELETE ?id=N              delete a schedule
-// Writes: the Super Admin and the user who created the device's site; never the demo account.
+// Writes: the owner of the device's place (CR-002); never the demo account.
 require __DIR__ . '/../../src/bootstrap.php';
 
 use App\Exceptions\ForbiddenException;
