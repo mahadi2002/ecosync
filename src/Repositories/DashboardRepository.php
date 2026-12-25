@@ -111,7 +111,7 @@ class DashboardRepository
     /**
      * The newest savings run (FR-16), for the carbon-saved card.
      *
-     * @return array{baseline_kwh: string, automated_kwh: string, co2_saved_kg: string, bdt_saved: string, by_rule: string|null, created_at: string, pause_rules: string|null}|null
+     * @return array{baseline_kwh: string, automated_kwh: string, co2_saved_kg: string, bdt_saved: string, by_rule: string|null, price_note: string|null, created_at: string, pause_rules: string|null}|null
      */
     public function latestSavingsRun(): ?array
     {
