@@ -7,7 +7,7 @@ The first round (103 items, 23 and 24 December) is in git history at f4c2ec2. It
 
 ## 1. Summary
 
-**Verdict: READY. The live version (fc9c4e1) is ready for the show,** once the UIU account has pressed **Reset**: its simulated day stood at its end (23:59:59) on the evening of 25 December.
+**Verdict: READY. The live version (f174406, PR #152, 26 December about 00:35) is ready for the show,** once the UIU account has pressed **Reset**: its simulated day still stood at its end (23:59:59) at 00:35 on 26 December. This release adds several times a day for schedules and working hours, and one appliance box in the wizard; the tests are in section 7 of the final report. The way back is the version fc9c4e1; the database backup from before is `mahadih5_ecosync-before-f174406.sql.gz`, and the old version also works with the new columns.
 
 | Judge | First round | This round |
 |---|---|---|
