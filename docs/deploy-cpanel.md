@@ -177,7 +177,7 @@ cPanel, **Cron Jobs**. The PHP path is shown on that page or in **MultiPHP Manag
 | When | Command | Why |
 |---|---|---|
 | Once (see below) | `php /home/<you>/ecosync-app/bin/create-demo-account.php` | Creates the demo account, only if `DEMO_EMAIL` is set |
-| `* * * * *` | `php /home/<you>/ecosync-app/bin/sim-tick.php > /dev/null 2>> /home/<you>/ecosync-app/sim-tick-errors.log` | Keeps the simulated day playing with no dashboard open (see "How the simulated devices move"). Only errors are logged |
+| `* * * * *` | `php /home/<you>/ecosync-app/bin/sim-tick.php > /dev/null 2>> /home/<you>/ecosync-app/sim-tick-errors.log` | Keeps UIU's simulated day and the real time of every other place moving with no dashboard open (see "How the simulated devices move"). Only errors are logged |
 | `0 3 * * *` | `php /home/<you>/ecosync-app/bin/demo-reset.php` | Puts the demo floor back every night at 03:00 |
 | `30 3 * * *` | `php /home/<you>/ecosync-app/bin/backup-database.php >> /home/<you>/ecosync-app/backup.log 2>&1` | Copies the database every night at 03:30 (see "Backups") |
 | `*/5 * * * *` | `php /home/<you>/ecosync-app/bin/refresh-external.php` | Optional: live weather every 5 minutes |
@@ -186,8 +186,8 @@ For "once": add it with every-minute timing (`* * * * *`), wait two minutes, che
 then delete that job. Don't add `bin/live-tick.php`: that is for live mode on a VPS.
 
 If the plan does not allow cron every minute (some allow every 5 or 15 minutes), add `bin/sim-tick.php` at the
-shortest interval offered. One run counts at most 2 minutes, so with no dashboard open the clock then moves
-slower than its speed; open dashboards still move it at full speed.
+shortest interval offered (15 minutes at most: after a longer stop the other places have a gap in their readings).
+One run counts at most 2 minutes of UIU's day, so with no dashboard open its clock then moves slower than its speed; open dashboards still move it at full speed.
 
 ## 8. HTTPS
 

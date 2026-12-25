@@ -75,7 +75,7 @@
         <div class="grid-3">
           <div class="card"><h3>Accounts</h3><p>Approve, deactivate or reactivate staff accounts on the Users page.</p></div>
           <div class="card"><h3>Rules</h3><p>Turn a rule on or off, change its priority, or edit its sentence on the Rules page.</p></div>
-          <div class="card"><h3>Simulation</h3><p>Play, pause, step or reset the simulated day at 1x, 10x or 60x from the dashboard.</p></div>
+          <div class="card"><h3>Simulation</h3><p>The UIU building plays a simulated day: play, pause, step or reset it at 1x, 10x or 60x. Every other place runs on the real time.</p></div>
           <div class="card"><h3>Safety devices</h3><p>Mark a device safety-critical, and switch one off by hand: the only role that may.</p></div>
           <div class="card"><h3>Savings runs</h3><p>Run the automation off vs on comparison from the Savings report.</p></div>
           <div class="card"><h3>Sensor keys</h3><p>Create a key per device or room under Sensor keys on the Rooms page. It is shown once; revoke it there.</p></div>
@@ -97,7 +97,7 @@
       <section id="api" class="doc-sec" aria-labelledby="api-title">
         <p class="eyebrow">API reference</p>
         <h2 id="api-title">Sensor API: <code>POST api/readings.php</code></h2>
-        <p>A meter, smart plug or room sensor sends one reading per request, with its own key from the Super Admin. No login and no CSRF token are needed. Devices without a sensor follow the simulated day.</p>
+        <p>A meter, smart plug or room sensor sends one reading per request, with its own key from the Super Admin. No login and no CSRF token are needed. Devices without a sensor show an estimate; in the UIU building they follow its simulated day.</p>
         <div class="grid-2">
           <div class="card">
             <h3>Key</h3>
