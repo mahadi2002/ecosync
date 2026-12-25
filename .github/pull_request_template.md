@@ -30,5 +30,5 @@ SCRUM-
 - [ ] API checks the role and CSRF with `Guard`
 - [ ] `textContent` only, no `innerHTML`
 - [ ] Schema change has a migration + `schema.sql` + `seed.sql` (or: no schema change)
-- [ ] Docs updated (README, demo script, report numbers) or not needed
+- [ ] Docs updated (README, docs/api.md, demo script, report numbers) or not needed
 - [ ] No unrelated changes, no secrets, no `vendor/` or `build/`

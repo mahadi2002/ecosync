@@ -16,14 +16,15 @@ It takes about an hour. You need: the cPanel login, the Cloudflare login for the
 |---|---|
 | Sign up, log in, Super Admin approval, users | Switching real plugs (needs an MQTT broker on a VPS) |
 | Places, set-up wizard, appliances, schedules, after-hours alerts | The MQTT bridge (`bin/mqtt-bridge.php`) |
-| Dashboard, rules, simulation: the Super Admin plays the day, and it keeps playing with the `bin/sim-tick.php` cron job (step 7) | |
+| Dashboard, rules, simulation: the owner of the UIU campus (the UIU account) plays the day, and it keeps playing with the `bin/sim-tick.php` cron job (step 7) | |
 | Reports: savings, weekly, monthly, yearly, solar; Eco Board; QR check-in | |
 | Sensor readings in over HTTPS with a key (`api/readings.php`, `api/solar-readings.php`) | |
 
-One simulation runs for everyone, and only the Super Admin can play, pause or reset it.
+One simulation runs for the UIU building, and only the owner of the UIU campus (the UIU account) can play, pause or
+reset it; the Super Admin gets a 403. Every other place follows the real time ([CR-007](CR-007-two-clocks.md)).
 
 **How the simulated devices move.** Nothing runs in the background by itself on shared hosting. While the
-Super Admin has pressed **Play**, two things move the clock, and each counts the real time since the last tick
+UIU account has pressed **Play**, two things move the clock, and each counts the real time since the last tick
 of either, so together they never count a second twice:
 
 - **Page loads:** every open dashboard, for any logged-in user, calls `api/simulation/tick.php` once a second.
@@ -225,8 +226,9 @@ One run counts at most 2 minutes of UIU's day, so with no dashboard open its clo
 
 ## Updating later
 
-1. **Back up first.** phpMyAdmin, select the database, **Export**, **Quick**, **SQL**. Download the file and keep a copy
-   off the server. Keep the last upload zip too: it is the way back.
+1. **Make a full backup of the running site, and prove it, before anything new goes to the server**: no new code, no
+   migration, no changed setting. How: "The full backup" below. If any part of it fails, do not deploy, not even a
+   one-line fix. Keep the last upload zip too: it is the quick way back for the code.
 2. If the new code has new files in `database/migrations/`, import just those in phpMyAdmin, in number order,
    **before** the new code: a page may need the new column at once.
 3. Copy these three files on the server, because the zip replaces them: `.htaccess`, `public/.htaccess` and
@@ -237,10 +239,57 @@ One run counts at most 2 minutes of UIU's day, so with no dashboard open its clo
 6. When the update brought `032_energy_hours.sql`, import that file once more **after** the new code is up. The clock
    keeps running during the update, and the hours it plays in between reach the reports only this way. It is safe to
    run again.
+7. **Files that were deleted from the repo stay on the server**, because extracting a zip only adds and replaces. List them
+   from the two commits:
+
+   ```bash
+   git diff --no-renames --diff-filter=D --name-only <old live commit> <new commit> -- public src database scenarios bin
+   ```
+
+   Remove exactly those files in File Manager, and only after the full backup is proven. Never empty the folder first:
+   `.env`, `var/` and cPanel's own files are not in the zip.
+
+### The full backup
+
+One zip, named **`ecosync-live-<date>-<time>-<live commit>.zip`**, for example `ecosync-live-20261226-0137-f167e4f.zip`. It
+must be enough to build the running site again on an empty server. A zip built from git (step 0) is not: it has no `.env`,
+no `var/`, no data and none of the host's settings.
+
+| In the zip | What |
+|---|---|
+| `app/` | The whole live app folder with its hidden files: `public/`, `src/`, `bin/`, `database/`, `scenarios/`, `.env`, `.htaccess`, `public/.htaccess`, `public/.user.ini`, `php.ini` if there is one, and `var/` with `app.key`. Leave out `var/sessions/` (people sign in again) and old logs |
+| `database/` | A fresh export of the whole database, made by `bin/backup-database.php` right before, not last night's |
+| `server/` | A text file with the cron jobs, the PHP version and its extensions, the document root, the database's name and user **without the password**, the MariaDB version and the DNS record |
+| `RESTORE.md` | The steps to bring the site back from this zip, for somebody who has only this zip |
+| `MANIFEST.txt` | Every file with its SHA-256, and the number of tables and rows of the database |
+
+1. Run `php ~/ecosync-app/bin/backup-database.php` (Terminal, or a one-time cron job as in step 6 above). It must say
+   `backup ok`, with the number of tables and rows.
+2. Put the five parts together in a folder in your home folder, **never inside `public/` or `public_html`**, and turn it into
+   the zip there. In File Manager, switch "Show hidden files" on first, or `.env` and `.htaccess` are missing.
+3. Note the zip's SHA-256 (`sha256sum <file>`), download the zip to a folder outside the repo, and compare: on Windows
+   `certutil -hashfile <file> SHA256`. Then delete the zip and the folder from the server.
+4. **Prove it by restoring it on a laptop.** Unpack it outside the repo, import the export into a **new, empty** database, and
+   change the copy's `.env`: the local `DB_*` values, `APP_URL=http://127.0.0.1:8090` and `MAIL_LOG=mail.log`, so that no real
+   person gets an email. Set up **no cron jobs**. Compare the files and the numbers of tables and rows with `MANIFEST.txt`,
+   start it with `php -S 127.0.0.1:8090 -t public`, sign in and open the dashboard. Delete the copy and its database after.
+5. Keep the last 3 full backups.
+
+**The zip holds passwords and personal data** (`.env`, the key, names, emails, password hashes). It never goes into git, a
+pull request, a chat or behind a public link.
+
+**Why `var/app.key` matters.** The app makes this key itself, and nothing can make the same one again (`src/Services/AppKey.php`).
+Without the file a new key is made without a word, and then:
+
+- the authenticator codes of the managers who turned on the sign-in code no longer work, because their keys in the database
+  cannot be read; only their recovery codes still do (`SignInCodeService`);
+- every caretaker's phone has to enter the caretaker code again (`CaretakerPass`);
+- sign-in forgets the sign-ups of the last week that used an address with an account, and answers "Invalid email or password" there
+  instead of "waiting for approval" (`SignupEcho`).
 
 **Going back:** extract the previous zip the same way and put the three files back. A migration that only adds a table
 or a column can stay. If the clock was Reset on the old code after 032, import 032 again and press **Reset** once after
-you return to the new code, or that day's old hours stay in the reports. Restore the export only if data was damaged, because that loses everything written since.
+you return to the new code, or that day's old hours stay in the reports. Restore the database export of the full backup only if data was damaged, because that loses everything written since.
 
 ## Backups
 
