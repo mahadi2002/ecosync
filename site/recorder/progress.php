@@ -34,7 +34,7 @@ function progressHttpGetJson(string $url, array $headers): array
     ]]);
     $body = @file_get_contents($url, false, $context);
     $status = 0;
-    foreach ($http_response_header ?? [] as $line) {
+    foreach ((function_exists('http_get_last_response_headers') ? http_get_last_response_headers() : ($http_response_header ?? null)) ?? [] as $line) {
         if (preg_match('~^HTTP/\S+ (\d{3})~', $line, $m) === 1) {
             $status = (int) $m[1];
         }

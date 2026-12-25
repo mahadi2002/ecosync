@@ -67,7 +67,8 @@ Tests, the showcase site, docs and the VPS kit are left out.
 
 ## 1. PHP version
 
-cPanel, **Select PHP Version** (or **MultiPHP Manager**): choose **PHP 8.1 or newer** (8.2 is fine) for the
+cPanel, **Select PHP Version** (or **MultiPHP Manager**): choose the newest version the plan offers from **8.3 to
+8.6** (8.1 and 8.2 also work, see "A newer PHP" below) for the
 domain. Make sure these extensions are ticked: `pdo_mysql`, `mbstring`, `curl`, `json`, `openssl`.
 
 ## 2. The address
@@ -273,3 +274,44 @@ names, email addresses and password hashes: keep it private.
    in `DB_NAME` in `.env`. Log in and look at the dashboard, then switch the cron job on again. The way back is the old
    name in `DB_NAME`.
 5. If the copy is older than the newest file in `database/migrations/`, import the missing migrations in number order.
+
+## A newer PHP and MariaDB
+
+PHP 8.1 gets no security fixes any more and 8.2 only until 31 December 2026
+([php.net](https://www.php.net/supported-versions.php), read on 25 December 2026). 8.3 has them until the end of 2027,
+8.4 until 2028, 8.5 until 2029 and 8.6 until 2030. The code runs on 8.1 to 8.6. To change it, not on the day of a show:
+
+1. Back up (above) and write down the PHP version that is set now.
+2. cPanel, **MultiPHP Manager** (or **Select PHP Version**): choose the new version for this domain only, and tick the
+   extensions of step 1 again: each version has its own list.
+3. **Cron Jobs**: if the commands name a version (`/opt/cpanel/ea-php82/...`), change it there too.
+4. cPanel may have rewritten its PHP handler block in `public/.htaccess` and the root `.htaccess`: leave it as cPanel
+   made it. Check that `error_log` is still in `public/.user.ini`.
+5. Repeat the checks of step 9 and look at `php-errors.log` and `sim-tick-errors.log` after ten minutes.
+
+**The way back:** choose the old version in the same place and put the old path back in the cron jobs. No data changes.
+
+**MariaDB** is updated by the host, not by you. 10.6 gets no community fixes since 6 July 2026
+([mariadb.org](https://mariadb.org/about/)). Ask the host: which MariaDB version runs now (phpMyAdmin's first page shows
+it), whether they get security fixes for it from another supplier, when they move to 10.11 or 11.4, and
+whether you hear about it before. The automatic tests run on 10.11. Before the date they name, download a backup.
+
+## Emails about problems
+
+The two cron jobs `sim-tick` (every ten minutes) and `backup-database` (every night) also look at the server and email
+the managers who confirmed their address and left emails on under **My account**. Each problem is mailed at most once a
+day while it lasts:
+
+- the app cannot reach its database (the mail goes to the managers known from the last good look);
+- the clock job has not worked for more than 15 minutes;
+- there is no backup, the newest is older than 26 hours, or tonight's failed;
+- less than 500 MB is free on the disk;
+- new entries in `php-errors.log` or `sim-tick-errors.log`. The mail gives only their number, never their text.
+
+Add the backup job first, or the first mail is about the missing backup. **What this cannot see:** a server that is
+completely down, a cron service that has stopped, or a mail program that does not send, because then nothing here runs
+or arrives. On shared hosting PHP often sees the whole server's disk, not your own quota, so look at **Disk Usage** in
+cPanel now and then. To hear about a server that is down you need something outside it, for example a person who opens the
+site every morning.
+
+What it has seen and mailed is kept in `var/server-check.json`, next to `public/` and readable by your account only.

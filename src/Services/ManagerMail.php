@@ -56,14 +56,19 @@ final class ManagerMail
             }
             $text .= "\n\nYou get this email because you manage EcoSync accounts. Switch it off under My account:\n"
                 . PhpMailer::appUrl() . "/account.html\n\nEcoSync\n";
-            $to = $this->pdo->query("SELECT email FROM users WHERE role IN ('SUPER_ADMIN', 'ADMIN') AND status = 'ACTIVE'
-                AND notify_email = 1 AND email_verified_at IS NOT NULL ORDER BY id LIMIT 20")->fetchAll(PDO::FETCH_COLUMN);
-            foreach ($to as $email) {
-                $this->mailer->send((string) $email, self::header($subject), $text);
+            foreach (self::recipients($this->pdo) as $email) {
+                $this->mailer->send($email, self::header($subject), $text);
             }
         } catch (Throwable $e) {
             error_log('EcoSync: the managers could not be emailed: ' . $e->getMessage());
         }
+    }
+
+    /** @return list<string> the managers who confirmed their address and want these emails */
+    public static function recipients(PDO $pdo): array
+    {
+        return array_map(strval(...), $pdo->query("SELECT email FROM users WHERE role IN ('SUPER_ADMIN', 'ADMIN') AND status = 'ACTIVE'
+            AND notify_email = 1 AND email_verified_at IS NOT NULL ORDER BY id LIMIT 20")->fetchAll(PDO::FETCH_COLUMN));
     }
 
     /** One line, and encoded when it is not plain ASCII, as a mail header must be. */

@@ -335,7 +335,7 @@ A new user describes their place in a guided wizard, `setup.html`, one step per 
 
 **Appliances.** Each row picks an item from the appliance catalogue (`GET /api/appliances.php`), with how many, the watts (filled with the typical value; type the W from the rating sticker if you can) and the hours a day it runs. A label that shows only amps can be entered as amps instead: the watts are 220 x A and marked estimated. A count above 1 makes that many devices, numbered "Ceiling fan 1", "Ceiling fan 2"; the hours are used only for the estimate.
 
-**Estimate.** kWh a day = watts x hours x count / 1000, so a 75 W fan for 8 hours a day is 0.6 kWh. A month is 30 days, and the bill uses `tariff_bdt_per_kwh` from the settings table. The same arithmetic is in `public/assets/js/estimate.js` (the summary) and `App\Devices\EnergyEstimate` (the answer after saving).
+**Estimate.** kWh a day = watts x hours x count / 1000, so a 75 W fan for 8 hours a day is 0.6 kWh. A month is 30 days, and the bill uses the flat price of the kind of place, from the `tariffs` table. The same arithmetic is in `public/assets/js/estimate.js` (the summary) and `App\Devices\EnergyEstimate` (the answer after saving).
 
 | Call | Body | Who |
 |---|---|---|
