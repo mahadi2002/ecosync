@@ -1,6 +1,6 @@
 # EcoSync audit, second round, 24 and 25 December 2026
 
-Base: `main` at f4c2ec2. The fixes of 24 December went live that evening (0c345c0, PR #141). On 25 December 27 of the 31 items left open were taken up as well: 23 are fixed, 4 partly. Their status names the commit. **The work of 25 December went live at 12:20 that day (05426dd, PR #144).**
+Base: `main` at f4c2ec2. The fixes of 24 December went live that evening (0c345c0, PR #141). On 25 December 27 of the 31 items left open were taken up as well: 23 were fixed, 4 partly; three of those four were finished the same afternoon and are **not live yet** (SEC-11, J3-3) or done on the host (REPO-4). Their status names the commit. **The work of 25 December went live at 12:20 that day (05426dd, PR #144).**
 The first round (103 items, 23 and 24 December) is in git history at f4c2ec2. Its open items are below under their old IDs.
 
 **Severity:** H = a figure or a main flow is wrong at the show. M = visible quality, security or upkeep cost. L = tidy-up. **Effort:** S = under an hour, M = a few hours, L = a day or more. **When:** DEMO = before 26 December, LATER = can wait.
@@ -22,8 +22,8 @@ The judges scored commit d381ffa. The judges and testers are simulated review ro
 
 |  | High | Medium | Low | Total |
 |---|---|---|---|---|
-| Fixed | 2 | 32 | 46 | 80 |
-| Partly fixed | 0 | 3 | 1 | 4 |
+| Fixed | 2 | 34 | 47 | 83 |
+| Partly fixed | 0 | 1 | 0 | 1 |
 | Open | 0 | 3 | 1 | 4 |
 | Kept | 0 | 1 | 8 | 9 |
 | **All** | 2 | 39 | 56 | 97 |
@@ -102,7 +102,7 @@ Critical: none, on the branch or live.
 
 | ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| REPO-4 | No nightly database backup on the live host | deploy/ | Add | M | S | LATER | Partly fixed, ed67482: `bin/backup-database.php` is ready. The owner adds the nightly job on cPanel | Copy and restore of 32 tables and 615,064 rows, equal checksums; DatabaseBackupTest |
+| REPO-4 | No nightly database backup on the live host | deploy/ | Add | M | S | LATER | Fixed, ed67482: `bin/backup-database.php` runs every night at 03:30 on the live host; first run 25 December, 12:30, 35 tables | Copy and restore of 32 tables and 615,064 rows, equal checksums; DatabaseBackupTest |
 | REPO-6 | PHP 8.1 and MariaDB 10.6 are both out of support (MariaDB since 6 July 2026) | the host | Fix | M | M | LATER | Partly fixed, fbc36ec: the code runs on PHP 8.1 to 8.6. The host's version is changed after the viva | Unit tests on 8.1, 8.2, 8.5 and 8.6; 828 database tests on 8.5 (the two of EcoBoardApiTest skip on Windows) |
 | REPO-13 | GitHub cannot run the checks (billing limit), so PRs were merged on local results | GitHub Actions | Fix | M | S | DEMO | Open: the owner's billing page | gh pr checks |
 | REPO-9 | Old commits carry tool names | git history | Keep | L | M | LATER | Open: the owner's decision, history is not rewritten | git log |
@@ -113,7 +113,7 @@ Critical: none, on the branch or live.
 | ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
 | J3-2 | Three gaps on the plug path: the sample access list lets no plug read commands, the bridge does not reconnect to the database, and a silent meter's last watts are copied on _(uncertain, read only)_ | deploy/mosquitto/ecosync.acl, bin/mqtt-bridge.php, SimulationRepository.php | Fix | M | M | LATER | Fixed, d504379 and c8d17cb: plugs may read their own commands, the bridge comes back after a database break, a silent meter counts nothing | MosquittoAclTest, MqttInboxTest, MeterReadingsTest; no real broker was used |
-| J3-3 | Up to 1.89 million readings a day for 1,311 devices, and one clock row for every place | SimulationRepository.php | Fix | M | L | LATER | Partly fixed, d19beac: finished minutes are removed and the hourly sums stay. One clock per place is only designed (`docs/CR-007-clock-per-place.md`, 4 to 6 days) | ReadingsGrowthTest: every report is the same before and after |
+| J3-3 | Up to 1.89 million readings a day for 1,311 devices, and one clock row for every place | SimulationRepository.php | Fix | M | L | LATER | Fixed, d19beac and 94b9f34: finished minutes are removed and the hourly sums stay. UIU keeps its simulated clock and every other place follows the real time, so UIU's Reset no longer reaches them (`docs/CR-007-two-clocks.md`). Needs `040_two_clocks.sql`; not live yet | ReadingsGrowthTest, TwoClocksTest, TwoClocksApiTest, Migration040Test |
 | TEST-2 | Two browser tests and the automatic run of the demo script no longer matched the app | tests/browser/, tests/rehearsal/ | Fix | M | S | DEMO | Fixed, 7b43557, a23cab7 | All three pass; the demo run took 206 s |
 | TEST-1 | The live-mode test replayed the whole day, so it failed late in the day | tests/Integration/SimulationControlLiveApiTest.php | Fix | L | S | LATER | Fixed, 8295992 | 0 answer at 18:00 before; passes after |
 
@@ -413,12 +413,9 @@ Each judge worked alone, without seeing the others or this file. Full reports: `
 |---|---|---|---|---|---|
 | 1 | LEAD-4 | The board looked dead at 14:42: the clock was paused at 00:00 after a Reset. It is not stuck and needs no job; the UIU account must press Play | M | S | DEMO |
 | 2 | REPO-13 | GitHub cannot run the checks (billing limit), so PRs were merged on local results | M | S | DEMO |
-| 3 | REPO-4 | No nightly database backup on the live host | M | S | LATER |
-| 4 | PERF-2 | This round did not slow the pages, but their speed on a normal computer or phone is not known: the test browser on this laptop adds a pause of its own | M | S | LATER |
-| 5 | REPO-6 | PHP 8.1 and MariaDB 10.6 are both out of support (MariaDB since 6 July 2026) | M | M | LATER |
-| 6 | J3-3 | Up to 1.89 million readings a day for 1,311 devices, and one clock row for every place | M | L | LATER |
-| 7 | REPO-9 | Old commits carry tool names | L | M | LATER |
-| 8 | SEC-11 | A07:2025. Sign-up says that an email is taken | L | M | LATER |
+| 3 | PERF-2 | This round did not slow the pages, but their speed on a normal computer or phone is not known: the test browser on this laptop adds a pause of its own | M | S | LATER |
+| 4 | REPO-6 | PHP 8.1 and MariaDB 10.6 are both out of support (MariaDB since 6 July 2026) | M | M | LATER |
+| 5 | REPO-9 | Old commits carry tool names | L | M | LATER |
 
 **Plan to 26 December.** Code freeze: 25 December, 18:00.
 

@@ -201,7 +201,7 @@ The sources were updated on 24 December 2026 (SCRUM-149) and the pictures render
 
 Tables and columns that the later migrations added (`database/schema.sql` has them all; an existing database gets them from the migration):
 
-**Table 7.** Database migrations 014 to 033
+**Table 7.** Database migrations 014 to 040
 
 | Migration | Ticket | Adds |
 |---|---|---|
@@ -226,6 +226,9 @@ Tables and columns that the later migrations added (`database/schema.sql` has th
 | `033_state_log_sim_time.sql` | Audit | an index on `device_state_log`, so the check of every tick stays fast as the log grows |
 | `034_audience_and_manager_mail.sql` | Account panel | `announcements.audience`: a message for everyone, Users or admins; `users.notify_email`: emails to managers about sign-ups and reports |
 | `035_account_security.sql` | Audit | `users.session_version`: a switched-off account ends its sessions for good; `users.totp_secret` (encrypted) and `users.totp_last_step`: the sign-in code of managers; `account_events.detail`; tables `recovery_codes` and `login_addresses` |
+| `037_meters_and_check_ins.sql` | Audit | table `meter_readings`: a real meter's readings on the real clock; `occupancy_log.visitor` and `occupancy_log.left_at`: which browser checked in, and when it left |
+| `038_tariffs.sql` | Audit | table `tariffs`: the electricity prices per place type; `savings_runs.price_note` |
+| `039_signup_echoes.sql` | Audit | table `signup_echoes`: a keyed digest, for a week, so that signing in after a sign-up answers the same whether or not the address had an account |
 | `040_two_clocks.sql` | CR-007 | `sim_state` holds two rows: UIU's simulated day and the real time of every other place; `sim_state.started_at` |
 
 ![Use case](diagrams/use-case.png)
