@@ -711,7 +711,8 @@ from the rule it undoes.
 
 For a one-page summary, open **Weekly summary**. The same four buttons (savings, weekly, monthly, yearly) stand at the top of
 every report, and the one you are on is yellow. In your own account the first one says **All reports**, because the savings
-comparison is made for the UIU building only. Choose the **Week** and click
+comparison is made for the UIU building only. That page also shows your month so far: energy, cost, CO2 and the five
+devices that used the most. Choose the **Week** and click
 **Print or save as PDF**.
 
 ![Weekly summary, with Week and Print or save as PDF boxed](user-manual/29-weekly.png)

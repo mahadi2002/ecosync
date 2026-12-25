@@ -1550,7 +1550,14 @@ h2, h3, h4 { word-spacing: .05em; }
 [data-own-reports] .report-tabs:has(.tab-note) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; max-width: none; margin-top: 20px; }
 [data-own-reports] .report-tabs:has(.tab-note) #savings-link { display: none; }
 [data-own-reports] .report-tabs:has(.tab-note) .button { display: flex; flex-direction: column; justify-content: flex-end; min-height: 190px; padding: 20px; border-color: var(--border); border-radius: 22px; background: var(--surface) var(--pic) left 20px top 20px / 150px 84px no-repeat; box-shadow: var(--shadow); font-size: 1.125rem; text-align: left; }
-[data-own-reports] .report-tabs:has(.tab-note) .button:hover { background-color: var(--surface-2); }
+[data-own-reports] .report-tabs:has(.tab-note) .button:hover { background: var(--surface-2) var(--pic) left 20px top 20px / 150px 84px no-repeat; }
+.own-month .section-title { margin-top: 28px; }
+.top-devices { display: grid; gap: 4px; margin: 12px 0 0; padding: 12px 16px; list-style: none; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
+.top-devices li { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 6.5rem; align-items: center; gap: 12px; padding: 8px 0; }
+.top-devices span { overflow-wrap: anywhere; }
+.top-devices i { height: 10px; border-radius: 999px; background: linear-gradient(var(--primary), var(--primary)) left / calc(var(--part) * 100%) 100% no-repeat var(--surface-2); }
+.top-devices b { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .top-devices li { grid-template-columns: minmax(0, 1fr) auto; } .top-devices i { grid-column: 1 / -1; order: 1; } }
 [data-own-reports] .report-tabs:has(.tab-note) .tab-note { display: block; color: var(--text-2); font-size: .875rem; font-weight: 400; }
 [data-own-reports] .report-tabs:has(.tab-note) [href^="weekly"] { --pic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 84'%3E%3Cg fill='%23FACC15'%3E%3Crect x='2' y='40' width='14' height='42' rx='3'/%3E%3Crect x='24' y='22' width='14' height='60' rx='3'/%3E%3Crect x='46' y='34' width='14' height='48' rx='3'/%3E%3Crect x='68' y='10' width='14' height='72' rx='3'/%3E%3Crect x='90' y='28' width='14' height='54' rx='3'/%3E%3Crect x='112' y='52' width='14' height='30' rx='3'/%3E%3Crect x='134' y='58' width='14' height='24' rx='3'/%3E%3C/g%3E%3C/svg%3E"); }
 [data-own-reports] .report-tabs:has(.tab-note) [href^="monthly"] { --pic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 84' fill='none' stroke='%23A1A1AA' stroke-width='2'%3E%3Crect x='2' y='8' width='100' height='74' rx='10'/%3E%3Cpath d='M2 28h100M28 2v12M76 2v12'/%3E%3Cg fill='%23FACC15' stroke='none'%3E%3Ccircle cx='22' cy='44' r='5'/%3E%3Ccircle cx='42' cy='44' r='5'/%3E%3Ccircle cx='62' cy='44' r='5'/%3E%3Ccircle cx='22' cy='64' r='5'/%3E%3C/g%3E%3C/svg%3E"); }
