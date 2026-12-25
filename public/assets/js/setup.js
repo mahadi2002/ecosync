@@ -8,11 +8,13 @@ const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin', USER: 'User' };
 const LAST_STEP = 5;
 const SINGLE = ['HOME', 'FLAT'];
 const PLACE_NAMES = { HOME: 'home', FLAT: 'flat', OFFICE_FLOOR: 'office floor', OFFICE_BUILDING: 'office building', SOCIETY: 'society' };
-const ROOM_TYPES = { HOME_ROOM: 'Home room', OFFICE: 'Office or other room', CLASSROOM: 'Classroom', LAB: 'Lab', EV_BAY: 'EV bay', COMMON: 'Common area' };
 const UNIT_TYPES = { FLAT: 'Flat', OFFICE: 'Office', SHOP: 'Shop', LAB: 'Lab', COMMON_AREA: 'Common area', OTHER: 'Other' };
-const HOME_ROOMS = [['Bedroom', 'HOME_ROOM'], ['Living room', 'HOME_ROOM'], ['Kitchen', 'HOME_ROOM'], ['Dining room', 'HOME_ROOM'], ['Bathroom', 'HOME_ROOM']];
-const OFFICE_ROOMS = [['Office room', 'OFFICE'], ['Meeting room', 'OFFICE'], ['Reception', 'OFFICE'], ['Server room', 'OFFICE']];
-const OTHER_ROOMS = [['Main hall', 'OFFICE'], ['Room', 'OFFICE'], ['Store room', 'OFFICE'], ['Washroom', 'OFFICE']]; // SCRUM-120
+const HOME_ROOMS = [['Bedroom', 'HOME_ROOM'], ['Living room', 'HOME_ROOM'], ['Kitchen', 'HOME_ROOM'], ['Dining room', 'HOME_ROOM'], ['Bathroom', 'HOME_ROOM'], ['Study room', 'HOME_ROOM'], ['Balcony', 'HOME_ROOM'], ['Store room', 'HOME_ROOM']];
+const OFFICE_ROOMS = [['Office room', 'OFFICE'], ['Meeting room', 'OFFICE'], ['Reception', 'OFFICE'], ['Server room', 'OFFICE'], ['Classroom', 'CLASSROOM'], ['Lab', 'LAB'], ['Pantry', 'OFFICE'], ['Washroom', 'OFFICE'], ['Store room', 'OFFICE'], ['Corridor', 'COMMON'], ['Parking', 'COMMON']];
+const OTHER_ROOMS = [['Main hall', 'OFFICE'], ['Room', 'OFFICE'], ['Store room', 'OFFICE'], ['Washroom', 'OFFICE'], ['Office room', 'OFFICE'], ['Prayer room', 'OFFICE'], ['Classroom', 'CLASSROOM'], ['Lab', 'LAB'], ['Kitchen', 'OFFICE'], ['Corridor', 'COMMON'], ['Parking', 'COMMON']]; // SCRUM-120
+// The type is only a label in the room list, so it is read from the room's name instead of asked. The Rooms page can change it.
+const TYPES_BY_NAME = [[/class ?room|lecture/i, 'CLASSROOM'], [/\blab(oratory)?\b/i, 'LAB'], [/\bev\b|charging bay/i, 'EV_BAY'], [/corridor|lobby|stair|parking|garage|hallway|common/i, 'COMMON']];
+const roomType = (room) => TYPES_BY_NAME.find(([word]) => word.test(room.name))?.[1] ?? roomPresets()[0][1];
 // A starting guess for hours a day; the user changes it.
 const HOURS_BY_KEY = {
   refrigerator: 24, deep_freezer: 24, wifi_router: 24, cctv_dvr: 24, medical_equipment: 24, microwave: 0.5, electric_kettle: 0.5, clothes_iron: 0.5, rice_cooker: 1, geyser: 1, washing_machine: 1, water_pump: 1,
@@ -457,7 +459,6 @@ function unitCard(floor, unit, u) {
     const li = el('li', 'room-row');
     room.inputId = uid('room-name');
     li.append(field('Room name', textInput(room.inputId, room.name, 100, (v) => { room.name = v; })));
-    li.append(field('Room type', select(uid('room-type'), ROOM_TYPES, room.type, (v) => { room.type = v; })));
     const remove = el('button', 'secondary small', 'Remove');
     remove.type = 'button';
     remove.setAttribute('aria-label', `Remove room ${room.name}`);
@@ -606,13 +607,15 @@ function applianceRow(room, a, i) {
     }
     keySelect.replaceChildren(...options);
     keySelect.value = list.some((c) => c.key === a.key) ? a.key : '';
+    const chosen = query !== '' && a.key && keySelect.value !== '' ? `${byKey(a.key).name} is chosen. ` : '';
     found.textContent = isNumber ? 'Type a name here, such as fan or light. The number goes in "How many" below.' : query === '' ? '' : list.length === 0
       ? 'No match. Try another word, or pick "Other".'
-      : `${list.length} ${list.length === 1 ? 'match' : 'matches'} in the list below.`;
+      : `${chosen}${list.length} ${list.length === 1 ? 'match' : 'matches'} in the list below.`;
     if (a.key && keySelect.value === '') found.textContent += ` ${byKey(a.key).name} stays chosen until you pick another.`;
   };
-  search.addEventListener('input', () => fill(search.value.trim()));
-  fill('');
+  search.value = a.query ?? ''; // what was typed stays after a pick, which draws this row again
+  search.addEventListener('input', () => { a.query = search.value; fill(search.value.trim()); });
+  fill(search.value.trim());
   grid.append(field('Find an appliance', search, 'field wide'));
   grid.append(found);
   grid.append(field('Appliance', keySelect, 'field wide'));
@@ -716,7 +719,7 @@ function cell(text, label, className) {
 function payload() {
   const rooms = (unit) => unit.rooms.map((room) => ({
     name: room.name.trim(),
-    type: room.type,
+    type: roomType(room),
     appliances: room.appliances.map((a) => ({
       appliance_key: a.key,
       name: a.name.trim(),

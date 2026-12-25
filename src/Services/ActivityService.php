@@ -139,6 +139,7 @@ final class ActivityService
             'kind' => $kind,
             'at' => (string) $row['created_at'],
             'sim_time' => $row['sim_time'] !== null ? (string) $row['sim_time'] : null,
+            'simulated' => (int) $row['simulated'] === 1, // UIU's day can be reset; the other places follow the real time
             'text' => $text,
             'id' => (int) $row['id'],
             'device' => $device,

@@ -764,6 +764,7 @@ label.check.rule-check input { margin-top: 3px; flex: none; }
    Every grid wraps to one column on a 390 px phone, so nothing scrolls sideways. */
 .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 32px; }
 .section-head .section-title { margin: 0; }
+.section-head.page-top { min-height: 46px; margin-top: 0; } /* the button comes a moment later and must not push the page down */
 .setup { max-width: 860px; }
 .steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 0; padding: 0; list-style: none; counter-reset: none; }
 .steps li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 4px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-2); font-size: .875rem; font-weight: 600; }
@@ -794,7 +795,7 @@ button.small { padding: 5px 14px; font-size: .875rem; flex: none; }
 .unit-head { margin-bottom: 8px; }
 .unit-head .field { margin-top: 8px; }
 .room-list { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
-.room-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.room-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
 .empty-row { margin: 8px 0 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 button.chip { padding: 5px 12px; font-size: .875rem; }
@@ -823,8 +824,6 @@ details.help p { margin: 8px 0 0; }
 .done .actions { margin-top: 16px; }
 @media (max-width: 560px) {
   .wizard { padding: 16px 12px; }
-  .room-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .room-row .field:first-child { grid-column: 1 / -1; }
   .appliance-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .appliance-grid .wide { grid-column: 1 / -1; }
   .steps .step-name { display: none; }
@@ -1047,7 +1046,7 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 /* Tracking: tight only on large headings; small headings and labels keep their letter shapes. */
 h2 { letter-spacing: -0.015em; }
 h3, h4 { letter-spacing: -0.01em; }
-.page > h1 { margin-bottom: 6px; font-size: clamp(1.625rem, 2.2vw, 2rem); letter-spacing: -0.03em; }
+.page > h1, .page-top h1 { margin-bottom: 6px; font-size: clamp(1.625rem, 2.2vw, 2rem); letter-spacing: -0.03em; }
 
 /* One content width for every app page, the landing page's 1120 px. */
 .page { max-width: 1120px; }
@@ -1226,10 +1225,13 @@ label.level:has(input:disabled) { cursor: default; }
 #builder .total { margin: 16px 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* The building builder draws the building: a floor drops in as its row is added, a window per room. */
-.tower { display: grid; justify-items: center; margin: 20px 0 0; padding: 16px 12px 0; overflow: hidden; border-bottom: 3px solid var(--border-strong); }
-.tower-floor { display: flex; gap: 3px; box-sizing: border-box; min-width: 76px; max-width: 100%; padding: 4px 6px; border: 1px solid var(--border-strong); border-bottom: 0; background: var(--surface-2); animation: floor-in .42s var(--ease-out) both; }
+.tower-hint { margin-top: 20px; }
+.tower { display: grid; justify-items: center; margin: 8px 0 0; padding: 16px 12px 0; overflow: hidden; border-bottom: 3px solid var(--border-strong); }
+.tower-floor { display: flex; align-items: center; gap: 4px; box-sizing: border-box; min-width: 76px; max-width: 100%; padding: 6px 10px; cursor: pointer; border: 1px solid var(--border-strong); border-bottom: 0; background: var(--surface-2); animation: floor-in .42s var(--ease-out) both; }
 .tower-floor:first-child { border-radius: 8px 8px 0 0; }
-.tower-floor i { flex: 0 1 10px; width: 10px; min-width: 2px; height: 9px; border-radius: 2px; background: var(--primary); animation: window-on .5s ease-out both; }
+.tower-floor:hover { background: var(--primary-soft, var(--surface)); outline: 2px solid var(--text); outline-offset: -2px; }
+.tower-floor b { color: var(--text); flex: 0 0 6.5rem; margin-right: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8125rem; font-weight: 600; }
+.tower-floor i { flex: 0 1 14px; width: 14px; min-width: 2px; height: 14px; border-radius: 2px; background: var(--primary); animation: window-on .5s ease-out both; }
 .tower-floor i:nth-child(3n) { animation-delay: .12s; } .tower-floor i:nth-child(3n + 1) { animation-delay: .24s; }
 .tower-floor.EMPTY i { background: var(--border-strong); }
 @keyframes floor-in { from { opacity: 0; transform: translateY(-18px); } to { opacity: 1; transform: none; } }
