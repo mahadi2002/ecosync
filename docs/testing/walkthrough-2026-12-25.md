@@ -95,7 +95,7 @@ CO2 on the reports uses 0.55 kg per kWh: 1.30 kWh gives 0.715, shown as 0.71.
 
 ## 6. Wrong or outdated sentences
 
-In `docs/user-manual.md`:
+In `docs/user-manual.md` (now `docs/archive/user-manual-2026-12-19/user-manual.md`):
 
 | Section | Now | Correct |
 |---|---|---|
