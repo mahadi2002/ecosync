@@ -16,7 +16,7 @@ use DateTimeZone;
  * from WeeklyReportService::period(), the same code as the weekly report, so a week inside the month
  * shows the same kWh in both. Each week row covers only the days of that week that fall in the month.
  * SCRUM-124: "solar" holds the rooftop solar figures for the month (SolarReportService), at the same
- * tariff and carbon factor; null when the service is built without it.
+ * prices and carbon factor; null when the service is built without it.
  */
 final class MonthlyReportService
 {
@@ -70,7 +70,6 @@ final class MonthlyReportService
         $range = self::parseMonth($month);
         $period = $this->periods->period($range['start'], $range['end']);
         $factor = $period['carbon_factor_kg_per_kwh'];
-        $tariff = $period['tariff_bdt_per_kwh'];
 
         $days = [];
         $weeks = [];
@@ -83,10 +82,11 @@ final class MonthlyReportService
                 $busiest = ['date' => $day['date'], 'weekday' => $weekday, 'kwh' => $day['kwh']];
             }
             $week = $date->format('o-\WW');
-            $weeks[$week] ??= ['week' => $week, 'start' => $day['date'], 'end' => $day['date'], 'days' => 0, 'kwh' => 0.0];
+            $weeks[$week] ??= ['week' => $week, 'start' => $day['date'], 'end' => $day['date'], 'days' => 0, 'kwh' => 0.0, 'bdt' => 0.0];
             $weeks[$week]['end'] = $day['date'];
             $weeks[$week]['days']++;
             $weeks[$week]['kwh'] += $day['kwh'];
+            $weeks[$week]['bdt'] += $day['bdt'];
         }
         $weekRows = array_map(static fn (array $w): array => [
             'week' => $w['week'],
@@ -95,7 +95,7 @@ final class MonthlyReportService
             'days' => $w['days'],
             'kwh' => round($w['kwh'], 3),
             'co2_kg' => round($w['kwh'] * $factor, 3),
-            'bdt' => round($w['kwh'] * $tariff, 2),
+            'bdt' => round($w['bdt'], 2),
         ], array_values($weeks));
 
         return [
@@ -104,7 +104,7 @@ final class MonthlyReportService
             'end' => $period['end'],
             'has_data' => $period['has_data'],
             'carbon_factor_kg_per_kwh' => $factor,
-            'tariff_bdt_per_kwh' => $tariff,
+            'price_note' => $period['price_note'],
             'totals' => $period['totals'],
             'net' => $period['net'],
             'weeks' => $weekRows,
@@ -117,7 +117,7 @@ final class MonthlyReportService
             'by_floor' => $period['by_floor'],
             'by_room' => $period['by_room'],
             // SCRUM-124: added field only
-            'solar' => $this->solar?->period($period['start'] . ' 00:00:00', $period['end'] . ' 23:59:59', $tariff, $factor),
+            'solar' => $this->solar?->period($period['start'] . ' 00:00:00', $period['end'] . ' 23:59:59', $factor),
         ];
     }
 }

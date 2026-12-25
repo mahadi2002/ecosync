@@ -78,7 +78,7 @@ final class ClimateApiTest extends HttpApiTestCase
         self::assertEquals(['hot_c' => 29.0, 'cold_c' => 18.0], $list['data']['defaults']);
         self::assertSame([], $list['data']['zones'], 'CR-002: another User sees no UIU room');
         $roomId = (int) $this->pdo()->query("SELECT id FROM zones WHERE name = 'Room 301'")->fetchColumn();
-        self::assertSame(403, $this->call('PUT', "api/comfort.php?zone_id=$roomId", ['hot_c' => 27, 'cold_c' => 17], $csrf)[0]);
+        self::assertSame(404, $this->call('PUT', "api/comfort.php?zone_id=$roomId", ['hot_c' => 27, 'cold_c' => 17], $csrf)[0]);
 
         $this->cookie = '';
         $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');

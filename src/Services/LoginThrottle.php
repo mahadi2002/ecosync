@@ -13,6 +13,9 @@ final class LoginThrottle
     private const MAX_PER_EMAIL = 5;
     /** Higher, because a whole lab can share one campus IP. */
     private const MAX_PER_IP = 30;
+    /** X4: wrong passwords for one account from everywhere together. Only places its owner never signed in from are held to it. */
+    private const MAX_PER_ACCOUNT = 20;
+    private const MAX_CODES = 10;
 
     public function __construct(private readonly LoginAttemptRepository $attempts)
     {
@@ -21,8 +24,11 @@ final class LoginThrottle
     /**
      * Call before checking the password. The attempt is stored first and counted
      * second, so parallel requests cannot all slip in under the limit.
+     *
+     * $wholeAccount: also count the wrong passwords from everywhere else. Guessing from many addresses must not lock the
+     * owner out, so the caller asks for it only where the owner has another way in (login.php).
      */
-    public function attempt(string $email, string $ip): void
+    public function attempt(string $email, string $ip, bool $wholeAccount = false): void
     {
         $hash = self::hash($email);
         $id = $this->attempts->add($hash, $ip);
@@ -35,13 +41,39 @@ final class LoginThrottle
         );
         if ($perEmail['count'] > self::MAX_PER_EMAIL || $perIp['count'] > self::MAX_PER_IP) {
             $this->attempts->remove($id); // a refused try must not make the wait longer
-            $wait = max(1, $wait);
-            $minutes = (int) ceil($wait / 60);
-            throw new TooManyRequestsException(
-                "Too many login attempts. Try again in $minutes " . ($minutes === 1 ? 'minute' : 'minutes'),
-                $wait
-            );
+            $this->refuse('Too many login attempts', $wait);
         }
+        $everywhere = $wholeAccount ? $this->attempts->recentAnywhere($hash, self::WINDOW_MINUTES) : ['count' => 0, 'wait' => 0];
+        if ($everywhere['count'] > self::MAX_PER_ACCOUNT) {
+            $this->attempts->remove($id);
+            $this->refuse('Too many login attempts for this account from other places. A password reset link lets you in at once', $everywhere['wait']);
+        }
+    }
+
+    /**
+     * Call before checking a sign-in code (SEC-12). Counted for the account from every address: whoever gets here has the
+     * password, and a million codes must not be tried from a thousand addresses. A place the owner signed in from has its own count.
+     */
+    public function attemptCode(int $userId, string $ip, bool $known = true): void
+    {
+        $hash = self::hash("code:$userId");
+        $id = $this->attempts->add($hash, $ip);
+        $recent = $known ? $this->attempts->recent($ip, self::WINDOW_MINUTES, $hash) : $this->attempts->recentAnywhere($hash, self::WINDOW_MINUTES);
+        if ($recent['count'] > self::MAX_CODES) {
+            $this->attempts->remove($id);
+            $this->refuse('Too many codes tried', $recent['wait']);
+        }
+    }
+
+    public function clearCode(int $userId, string $ip): void
+    {
+        $this->clear("code:$userId", $ip);
+    }
+
+    private function refuse(string $why, int $wait): never
+    {
+        $minutes = (int) ceil(max(1, $wait) / 60);
+        throw new TooManyRequestsException("$why. Try again in $minutes " . ($minutes === 1 ? 'minute' : 'minutes'), max(1, $wait));
     }
 
     /** Call after a successful login. */

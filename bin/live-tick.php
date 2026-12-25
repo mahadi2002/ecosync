@@ -14,6 +14,7 @@ require __DIR__ . '/../src/bootstrap.php';
 
 use App\AppMode;
 use App\Database;
+use App\Services\ReadingsCleanup;
 use App\Services\SolarService;
 use App\Simulation\SimulationEngineFactory;
 
@@ -33,6 +34,12 @@ try {
     SolarService::create()->recordRadiation(new DateTimeImmutable());
 } catch (Throwable $e) {
     fwrite(STDERR, date('c') . ' solar radiation not saved: ' . $e->getMessage() . "\n");
+}
+// J3-3: the oldest finished minutes, so that the readings do not grow without end. Never fails the tick.
+try {
+    (new ReadingsCleanup(Database::connection()))->afterTick(new DateTimeImmutable());
+} catch (Throwable $e) {
+    fwrite(STDERR, date('c') . ' old readings not removed: ' . $e->getMessage() . "\n");
 }
 printf(
     "%s clock %s, %d scenario events, %d rule decisions%s\n",

@@ -95,20 +95,24 @@ one link, **Home**; everything else is in the panel's tabs, each showing only it
   7 days; click a number to open its list. **Needs you now** lists what waits, the longest wait first. **Recent account
   actions** shows who did what to whom, and when. An Admin sees the actions they took.
 - **Approvals.** **Approve** lets the person sign in; **Reject** turns the sign-up down (the account becomes inactive).
+  The person gets one short email about it.
   **Approve all** appears when two or more wait.
 - **Reports.** Choose Open, Resolved or All. Write a reply (optional) and click **Mark resolved** or **Send reply**;
-  **Reopen** brings a report back. The User reads the reply on their **Report a problem** page. Admins see reports from
+  **Reopen** brings a report back. If another manager answered while you were writing, your answer is not saved: press
+  **Refresh** to read theirs first; your text stays in the box. The User reads the reply on their **Report a problem** page. Admins see reports from
   Users only.
 - **Accounts.** Search by name, email or user name, and filter by role, status or last sign-in. **Download list** saves
   the shown accounts for a spreadsheet. Every option for an account is in its row, side by side:
-  - **Deactivate** signs the account out at once and keeps everything; **Reactivate** brings it back.
+  - **Deactivate** signs the account out at once and keeps everything; **Reactivate** brings it back. The UIU account has
+    no **Deactivate**: it runs the building and its clock.
   - **Make admin** and **Remove admin** (Super Admin only). The person signs up and is approved first. An account that
     owns a place cannot become an Admin: use a separate account.
   - **Reset link** emails the person a link to choose a new password; you never see the link or the password. It is not
     offered for an account without a real email address.
   - **Delete** (Super Admin only) removes the account for good, with its places, rooms, devices and history. Type the
     account's email to confirm. The Super Admin and the UIU account cannot be deleted.
-  - **Details** shows the email, user name, dates, how many places and rooms the account has, and what was done to it.
+  - **Details** shows the email, user name, dates, how many places and rooms the account has, and what was done to it. The
+    Super Admin also turns off an Admin's sign-in code there.
     Nothing from inside a place is shown.
 - **Messages.** Choose who it is for (**Everyone**, **Only users** or **Only admins**), write up to 300 characters and
   choose how many days to show it. Those people see it in the bell. An Admin removes their own; the Super Admin removes
@@ -143,10 +147,16 @@ waiting for approval".
 
 ![The message after signing up](user-manual/02-sign-up-done.png)
 
+The page says the same when the email already has an account. The owner of that address gets an email instead, and nothing
+changes. Signing in afterwards with the password just chosen does differ: only a new account answers "waiting for approval".
+
 ### 3.2 Log in
 
 Go to the app's address, type your email and password, and click **Sign in**. After 5 wrong passwords for one email,
-login is blocked for 15 minutes.
+login is blocked for 15 minutes. If somebody guesses your password from many places, sign-in for your account also stops
+for a while in places you never signed in from. Your usual places keep working, and a password reset link opens a new one.
+An account whose email cannot receive mail is left out of this, because the link could not reach it.
+An Admin or the Super Admin with the sign-in code on then types the code from their authenticator app (section 3.2b).
 
 ![The login page, with Log in boxed](user-manual/03-log-in.png)
 
@@ -168,9 +178,19 @@ which account you are in. It works for every role.
 
 - **Email.** Shows whether your address is confirmed. To change it, type the new address and your current password,
   then open the link we send there. The old address stays until you do, and gets a notice afterwards.
-- **Full name.** Change it at any time.
+- **Full name.** Change it at any time. The account actions keep the old and the new name, and two managers cannot have
+  the same name.
 - **User name.** 3 to 30 letters, numbers, dots, hyphens or underscores.
 - **Password.** Needs the current one, and signs out your other devices.
+- **Sign-in code** (Super Admin and Admins). Off until you turn it on. Type your password, scan the QR code with an
+  authenticator app (or type the key), and type the six digits the app shows. From then on, signing in asks for a code
+  after the password, and every other device is signed out.
+  - Save the ten **recovery codes** it shows. Each one signs you in once when you do not have your phone.
+  - Turning it off needs your password and a code.
+  - An Admin who lost both asks the Super Admin: **Details**, then **Turn off sign-in code**. For the Super Admin's own
+    account, run this in the database: `UPDATE users SET totp_secret = NULL WHERE role = 'SUPER_ADMIN';`
+  - The keys are stored encrypted. The app makes its own key for that in `var/app.key`; keep that file when you move the
+    app to another server. Without it only the recovery codes and the two ways above work.
 - **Emails about your work** (Super Admin and Admins). Switches the emails about sign-ups and reports on or off.
 - **Close or delete my account.** Both ask for your current password.
   - **Close it for now** signs you out and stops the sign-in. Your places and history stay, and the EcoSync team can
@@ -236,7 +256,8 @@ for example to add a second place.
 
 ![Step 4, appliances with watts, hours and kWh a day](user-manual/09-wizard-appliances.png)
 
-5. **Summary:** check the estimate (kWh a day, kWh a month, and the monthly bill at 8 BDT per kWh), then click
+5. **Summary:** check the estimate (kWh a day, kWh a month, and the monthly bill at the usual price for
+   that kind of place; for a home that is an average, 8 BDT per kWh), then click
    **Save my place**. **Back** goes to any earlier step.
    - If the place has solar panels, type their size in **Rooftop solar (kW, optional)**, for example 3 for 3 kW.
      Leave it empty if there are none. You can change it later on the Rooms page (section 4.8).
@@ -283,7 +304,8 @@ A room is any room or area with its own devices: a classroom, a lab, an office o
 
 ![The Add room form, with Save room boxed](user-manual/13-add-zone.png)
 
-**Edit** changes a room, and **Delete** removes it. Only a room with no devices can be
+**Edit** changes a room, and **Delete** removes it. If the same room or device was changed on another page meanwhile, your
+save is refused and the form says what changed; **Load the new values** keeps what you typed. Only a room with no devices can be
 deleted (move or delete its devices first). Only the owner of a place adds, edits and deletes its rooms and devices. A room name can be used once per place. **Devices** shows only that room's devices.
 
 ### 3.6 Add a device
@@ -315,7 +337,7 @@ If a photo of a code goes round, click **New QR code**: the old one stops workin
 
 ### 3.8 Connect a sensor (real devices)
 
-A real meter, smart plug or room sensor sends its readings with its own key. At the bottom of **Rooms**:
+A real meter, smart plug or room sensor sends its readings with its own key. On **Rooms**, open the tab **Sensors and solar**:
 
 1. Under **Connect a sensor**, choose the **Room**.
 2. Choose **What the sensor measures**: one of the room's devices (watts), or the room itself (in use, temperature, CO2).
@@ -324,7 +346,8 @@ A real meter, smart plug or room sensor sends its readings with its own key. At 
 <!-- 16-sensor-keys.png shows the older form with a name field: take it again. -->
 
 The key is shown **once**. Copy it into the sensor's settings straight away. **Revoke** stops a key at once. How to
-connect a sensor is in [real-devices.md](real-devices.md).
+connect a sensor is in [real-devices.md](real-devices.md). The Dashboard and the key list then show what the meter
+measured **today, in real time**. While EcoSync plays the simulated day this is kept apart from the simulated totals.
 
 ### 3.9 Read and write rules
 
@@ -424,7 +447,8 @@ fan turns, a bulb lights. The green ring is the device's share of the power in t
 slows or pauses the device. With reduced motion set on your computer, nothing moves.
 
  A switch you change wins over the
-rules for 60 minutes. The message at the top says until when.
+rules for 60 minutes. The message at the top says until when. To end that hour early, press **Give back to the rules**
+under the device's **Manual until** label.
 
 ![A room card, with the Projector-301 switch boxed](user-manual/22-switch-device.png)
 
@@ -471,7 +495,7 @@ Every change a schedule makes shows in **Live activity**, for example "Schedule 
 **Who can change schedules.** The Super Admin, and the person who set up the device's place (section 3.4). On the UIU
 campus, only the Super Admin. Everyone else sees the badge but no **Schedule** link.
 
-**Device schedules** on the **Rooms** page lists every schedule, with its device, room, place and times. **Edit**
+**Device schedules**, on the tab **Schedules and after hours** of the **Rooms** page, lists every schedule, with its device, room, place and times. **Edit**
 opens the same form.
 
 <!-- ![Device schedules on the Rooms page](user-manual/38-device-schedules.png) -->
@@ -482,8 +506,9 @@ opens the same form.
 3.6. **QR code** shows a room's code to print (section 3.7);
 scanning it opens the check-in page (section 5.2).
 
-The Rooms page also has **Device schedules** (section 4.4), **After hours** (section 4.7) and **Rooftop solar**
-(section 4.8).
+The Rooms page has four tabs. **Rooms and devices** opens first; **Schedules and after hours** holds sections 4.4 and
+4.7, **Comfort** the temperature limits of each room, and **Sensors and solar** sections 3.8 and 4.8. What you have
+typed in a form stays there while you look at another tab.
 
 ### 4.6 Alerts
 
@@ -541,7 +566,7 @@ the Super Admin. The banner shows each person only the alerts they may answer. I
 before you, you get the message "This alert was already answered or is no longer needed." and nothing more is
 switched.
 
-**Working hours for each place.** On **Rooms**, under **After hours**:
+**Working hours for each place.** On **Rooms**, tab **Schedules and after hours**, under **After hours**:
 
 1. Choose the **Place**.
 2. Set **Work starts**, **Work ends**, the **Working days**, and **Wait for an answer (minutes)**: how long an alert
@@ -574,7 +599,7 @@ replayed day asks again.
 
 If a place has solar panels, EcoSync shows what they give and how much grid electricity they save.
 
-**Set the size.** Type it in the set-up wizard's summary (section 3.4), or later on **Rooms** under **Rooftop solar**:
+**Set the size.** Type it in the set-up wizard's summary (section 3.4), or later on **Rooms**, tab **Sensors and solar**, under **Rooftop solar**:
 
 1. Choose the **Place**.
 2. Type the **Solar size (kW)** printed on the system. Empty or 0 means no solar.
@@ -644,8 +669,9 @@ Two rules use it (section 3.9):
 - **Run EV chargers on surplus solar**: when the place's own sun is enough to run its chargers, a charger a rule
   paused starts again, and the high-carbon rule leaves it running, because it uses the place's solar, not the grid.
 
-The prices (normal, peak, and the export rate) and the peak hours are settings: set them from your own bill and
-agreement. The UIU campus has 30 kW of panels, a 15 kWh battery and a 6 kW peak limit. The savings
+Each kind of place has its own prices, off-peak and peak, from the June 2026 tariff order; a home has one average price
+all day, so its battery does not buy power before the peak. The export rate and the peak hours are settings. The person
+who runs the server sets them all from your bill and agreement. The UIU campus has 30 kW of panels, a 15 kWh battery and a 6 kW peak limit. The savings
 comparison (section 4.9) does not include these two rules; the Energy flow card reports their effect.
 
 ### 4.9 Reports and the per-rule savings
@@ -677,7 +703,7 @@ comparison is made for the UIU building only. Choose the **Week** and click
 
 The **Monthly summary** does the same for a whole month: the energy, CO2 and
 cost, a row for each week and each day, the busiest day, and the energy per device. A device's energy is marked
-**measured** when its sensor reported in that period, and **estimated** (from its label watts) otherwise. On a phone,
+**measured** when its sensor reported in that period in live mode, and **estimated** (from its label watts) otherwise. On a phone,
 days with no energy are left out of the day list, with a note saying how many; the chart above it still shows every
 day, and a computer or a printout lists them all.
 
@@ -716,8 +742,8 @@ It shows:
 - **Rooftop solar**, when a place has it: a row for each month and a table **By place**.
 
 Each month is that month's monthly summary, and the year is their sum, so the two pages always agree. Under the CO2
-and cost totals, the page gives the carbon factor and the tariff used. If they changed during the year, it says
-"Carbon factor varies by month" or "Tariff varies by month" instead. A year with no data says "No energy data for
+and cost totals, the page gives the carbon factor and the price used. If the factor changed during the year, it says
+"Carbon factor varies by month" instead. A year with no data says "No energy data for
 this year."
 
 ### 4.11 The Planner: try rules before switching them on
@@ -788,7 +814,9 @@ The buttons at the top right pause the animations (the choice is kept on every p
 ![The check-in page on a phone, with I am using this room boxed](user-manual/35-check-in-phone.png)
 
 The page says "Thank you. The room is marked as in use." The lights and AC stay on while the room is in use. When you
-leave, scan again and tap **The room is empty now**.
+leave, open the page again on the same phone and tap **I am leaving this room**. This ends your own check-in only: the
+room stays in use while somebody else is checked in, or while its sensor or timetable says so. The owner of the place,
+signed in, sees **The room is empty now** instead and can always mark the room empty.
 
 ![Checked in](user-manual/36-checked-in-phone.png)
 
@@ -801,6 +829,7 @@ leave, scan again and tap **The room is empty now**.
 | The wrong person's name at the top | The browser is still signed in as that person. One browser holds one sign-in for all its tabs, and may fill in a saved email. **Sign out**, then type your own email or user name. Use a second browser or a private window for a second account. If another account signs in in a second window, the first window opens again for that account and says so. |
 | "Please sign in" or "Your sign-in ended" | You signed out, did not use EcoSync for 7 days (24 hours for the Super Admin and Admins), the password was changed, or an admin deactivated your account. In a form, sign in again in a new tab, come back and press the button again: what you typed is still there. |
 | Forgot your password | On the sign-in page, open the password reset link and enter your user name or email. It needs a real email on your account (**My account**). |
+| "Too many login attempts for this account from other places" | Somebody is guessing your password. Click **Forgot your password or user name?**: the link in the email lets you in at once. |
 | "Too many login attempts. Try again in 15 minutes" | Wait 15 minutes, or ask the Super Admin to unblock it. |
 | "Pause the simulation before running the savings report" | Click **Pause** on the dashboard, then run the report again. |
 | A switch flips back | You cancelled the question for a safety-critical device, or someone changed it a moment before you. Read the message at the top. |
@@ -811,7 +840,7 @@ leave, scan again and tap **The room is empty now**.
 
 | Word | Meaning |
 |---|---|
-| **kWh** (kilowatt-hour) | A unit of energy: a 1,000 W device running for one hour. Electricity is billed by it, about BDT 8 each here |
+| **kWh** (kilowatt-hour) | A unit of energy: a 1,000 W device running for one hour. Electricity is billed by it, about BDT 8 each in an average home |
 | **kW** | A unit of power: how fast energy is being used right now |
 | **CO2 intensity** (g CO2/kWh) | How much CO2 the grid releases for each kWh it supplies. It changes through the day: highest in the evening peak in Bangladesh |
 | **Setpoint** | The temperature an AC aims for. 2 °C warmer uses noticeably less energy |

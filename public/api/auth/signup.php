@@ -1,14 +1,18 @@
 <?php
 declare(strict_types=1);
 
-// POST {full_name, email, password, role?}: create a PENDING account (FR-01). Public.
+// POST {full_name, email, password, role?}: create a PENDING account (FR-01). Public. The answer for an address that
+// already has an account is the same; its owner gets an email instead.
 require __DIR__ . '/../../../src/bootstrap.php';
 
 use App\Database;
+use App\Exceptions\EmailTakenException;
+use App\Http\EvenTime;
 use App\Http\Guard;
 use App\Http\Request;
 use App\Http\Response;
 use App\Mail\PhpMailer;
+use App\Models\User;
 use App\Repositories\LoginAttemptRepository;
 use App\Repositories\UserRepository;
 use App\Services\AccountService;
@@ -21,7 +25,19 @@ Guard::requireCsrf();
 // Audit M4: REMOTE_ADDR only, as for login (a client can write anything into X-Forwarded-For).
 (new SignupThrottle(new LoginAttemptRepository(Database::connection())))->attempt($_SERVER['REMOTE_ADDR']);
 
-$user = (new AuthService(new UserRepository(Database::connection())))->signup(Request::json());
-// CR-006: a link to confirm the address. The account works without it; the server's mail may be off.
-(new ManagerMail(Database::connection(), PhpMailer::fromEnv()))->newSignup($user);
-Response::created($user->toArray() + ['verification_sent' => AccountService::create()->sendVerification($user)]);
+$input = Request::json();
+$email = is_string($input['email'] ?? null) ? strtolower(trim($input['email'])) : '';
+$accounts = AccountService::create();
+try {
+    $user = (new AuthService(new UserRepository(Database::connection())))->signup($input);
+    $status = $user->status;
+    (new ManagerMail(Database::connection(), PhpMailer::fromEnv()))->newSignup($user);
+    // CR-006: a link to confirm the address. The account works without it; the server's mail may be off.
+    $accounts->sendVerification($user);
+} catch (EmailTakenException) {
+    $status = User::PENDING;
+    $accounts->tellSignupAgain($email);
+}
+// SEC-11: a known address and a new one get the same answer after the same time.
+EvenTime::hold();
+Response::created(['email' => $email, 'status' => $status, 'verification_sent' => PhpMailer::fromEnv()->canReach($email)]);

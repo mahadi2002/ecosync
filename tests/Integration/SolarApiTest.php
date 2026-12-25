@@ -66,7 +66,7 @@ final class SolarApiTest extends HttpApiTestCase
 
         $this->cookie = '';
         $csrf = $this->logIn(self::OTHER, self::PASSWORD);
-        self::assertSame(403, $this->call('PATCH', "api/sites.php?id=$id", ['solar_kw' => 9], $csrf)[0], 'another user');
+        self::assertSame(404, $this->call('PATCH', "api/sites.php?id=$id", ['solar_kw' => 9], $csrf)[0], 'another user');
         self::assertNull($this->solarSite($id), "CR-002: another User does not see the owner's Space");
 
         $this->cookie = '';

@@ -11,19 +11,19 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261236">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261225020">
   <script src="assets/js/api.js?v=20261236" defer></script>
   <script src="assets/js/format.js?v=20261235" defer></script>
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
   <script src="assets/js/simulation.js" defer></script>
-  <script src="assets/js/activity-feed.js?v=20261236" defer></script>
+  <script src="assets/js/activity-feed.js?v=20261225020" defer></script>
   <script src="assets/js/schedules.js" defer></script>
-  <script src="assets/js/floors.js" defer></script>
+  <script src="assets/js/floors.js?v=20261225020" defer></script>
   <script src="assets/js/device-art.js" defer></script>
-  <script src="assets/js/dashboard.js?v=20261236" defer></script>
+  <script src="assets/js/dashboard.js?v=20261225020" defer></script>
   <script src="assets/js/solar.js" defer></script>
-  <script src="assets/js/energy-flow.js" defer></script>
+  <script src="assets/js/energy-flow.js?v=20261225020" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -74,7 +74,7 @@
 
   <main id="main" class="page" tabindex="-1">
     <h1>Dashboard</h1>
-    <p class="muted updated-line"><span id="updated"></span> <span class="badge" id="api-status" title="Weather and grid carbon data">Weather and carbon: loading</span></p>
+    <p class="muted updated-line"><span id="updated"></span> <span class="badge" id="api-status" tabindex="-1" title="Weather and grid carbon data">Weather and carbon: loading</span> <button class="secondary small" type="button" id="load-again" hidden>Try again</button></p>
     <p class="message sticky" id="message" role="status" hidden></p>
 
     <!-- AUDIT P1: .reserving keeps the space while loading (visibility only), so the KPIs below never jump. -->

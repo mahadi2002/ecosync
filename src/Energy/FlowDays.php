@@ -4,9 +4,7 @@ declare(strict_types=1);
 namespace App\Energy;
 
 use App\Repositories\EnergyFlowRepository;
-use App\Repositories\SettingsRepository;
 use App\Services\SpaceScope;
-use App\Simulation\SimulationEngineFactory;
 use PDO;
 
 /**
@@ -21,15 +19,14 @@ final class FlowDays
 
     public function __construct(
         private readonly EnergyFlowRepository $flows,
-        private readonly SettingsRepository $settings,
-        private readonly EnergyRecorder $recorder,
+        private readonly Prices $prices,
         private readonly SpaceScope $scope,
     ) {
     }
 
     public static function create(PDO $pdo, ?SpaceScope $scope = null): self
     {
-        return new self(new EnergyFlowRepository($pdo), new SettingsRepository($pdo), SimulationEngineFactory::energy($pdo), $scope ?? SpaceScope::everything());
+        return new self(new EnergyFlowRepository($pdo), Prices::create($pdo), $scope ?? SpaceScope::everything());
     }
 
     /**
@@ -41,13 +38,12 @@ final class FlowDays
     public function days(string $from, string $to): array
     {
         if (!isset($this->read["$from $to"])) {
-            $prices = $this->prices();
             $out = [];
             foreach ($this->flows->daySums($from, $to, $this->scope) as $row) {
                 $totals = EnergyFlow::fromSums($row['sums'], $row['peak_import_w']);
                 $out[$row['site_id']][$row['day']] = [
                     'totals' => $totals,
-                    'money' => EnergyFlow::money($totals, $prices['tariff'], $prices['peak_tariff'], $prices['export_rate']),
+                    'money' => EnergyFlow::money($totals, $this->prices, $row['site_id']),
                 ];
             }
             $this->read = ["$from $to" => $out]; // the net bill and the solar part of one report ask for the same days
@@ -72,10 +68,10 @@ final class FlowDays
      * @param array<string, array{solar: float, load: float}> $hours "Y-m-d H:00:00" => kWh, all of one day
      * @return array<string, mixed> as EnergyFlow::totals()
      */
-    public function fromHours(array $hours, float $batteryKwh): array
+    public function fromHours(array $hours, float $batteryKwh, int $siteId): array
     {
-        [$peakStart, $peakEnd] = $this->recorder->peakWindow();
-        $topUp = $this->recorder->peakCostsMore();
+        [$peakStart, $peakEnd] = $this->prices->window();
+        $topUp = $this->prices->peakCostsMore($siteId);
         $capacityWh = $batteryKwh * 1000;
         $soc = EnergyFlow::startOfDayWh($capacityWh);
         $by = [];
@@ -96,24 +92,8 @@ final class FlowDays
         return EnergyFlow::totals($minutes);
     }
 
-    /** @return array{tariff: float, peak_tariff: float, export_rate: float} BDT per kWh */
-    public function prices(): array
+    public function prices(): Prices
     {
-        return self::pricesFrom($this->settings->all());
-    }
-
-    /**
-     * @param array<string, string> $settings
-     * @return array{tariff: float, peak_tariff: float, export_rate: float} BDT per kWh
-     */
-    public static function pricesFrom(array $settings): array
-    {
-        $number = static fn (string $key, float $default): float =>
-            isset($settings[$key]) && is_numeric($settings[$key]) && (float) $settings[$key] >= 0 ? (float) $settings[$key] : $default;
-        return [
-            'tariff' => $number('tariff_bdt_per_kwh', 8.0),
-            'peak_tariff' => $number('peak_tariff_bdt_per_kwh', 12.0),
-            'export_rate' => $number('export_rate_bdt_per_kwh', 6.0),
-        ];
+        return $this->prices;
     }
 }

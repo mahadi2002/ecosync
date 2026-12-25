@@ -134,12 +134,12 @@ final class EnergyFlow
      *
      * @param list<array<string, mixed>> $minutes rows with solar_w, load_w, solar_used_w, charge_w, discharge_w, export_w, curtailed_w, import_w and peak
      * @return array{solar_kwh: float, load_kwh: float, solar_used_kwh: float, battery_in_kwh: float, battery_out_kwh: float, battery_from_grid_kwh: float,
-     *               on_site_kwh: float, export_kwh: float, import_kwh: float, import_peak_kwh: float, peak_import_kw: float,
+     *               on_site_kwh: float, on_site_peak_kwh: float, export_kwh: float, import_kwh: float, import_peak_kwh: float, peak_import_kw: float,
      *               self_consumption: float|null, self_sufficiency: float|null}
      */
     public static function totals(array $minutes): array
     {
-        $sum = ['solar' => 0.0, 'load' => 0.0, 'used' => 0.0, 'in' => 0.0, 'grid_in' => 0.0, 'out' => 0.0, 'export' => 0.0, 'import' => 0.0, 'import_peak' => 0.0];
+        $sum = ['solar' => 0.0, 'load' => 0.0, 'used' => 0.0, 'in' => 0.0, 'grid_in' => 0.0, 'out' => 0.0, 'export' => 0.0, 'import' => 0.0, 'import_peak' => 0.0, 'used_peak' => 0.0];
         $peakImportW = 0.0;
         foreach ($minutes as $m) {
             $sum['solar'] += (float) $m['solar_w'];
@@ -152,6 +152,7 @@ final class EnergyFlow
             $sum['import'] += (float) $m['import_w'];
             if ((bool) $m['peak']) {
                 $sum['import_peak'] += (float) $m['import_w'];
+                $sum['used_peak'] += (float) $m['solar_used_w'];
                 $peakImportW = max($peakImportW, (float) $m['import_w']);
             }
         }
@@ -161,9 +162,9 @@ final class EnergyFlow
     /**
      * The day's totals from its minutes added up in watts (EnergyFlowRepository::daySums does it in SQL for the reports).
      *
-     * @param array{solar: float, load: float, used: float, in: float, grid_in: float, out: float, export: float, import: float, import_peak: float} $sum
+     * @param array{solar: float, load: float, used: float, in: float, grid_in: float, out: float, export: float, import: float, import_peak: float, used_peak: float} $sum
      * @return array{solar_kwh: float, load_kwh: float, solar_used_kwh: float, battery_in_kwh: float, battery_out_kwh: float, battery_from_grid_kwh: float,
-     *               on_site_kwh: float, export_kwh: float, import_kwh: float, import_peak_kwh: float, peak_import_kw: float,
+     *               on_site_kwh: float, on_site_peak_kwh: float, export_kwh: float, import_kwh: float, import_peak_kwh: float, peak_import_kw: float,
      *               self_consumption: float|null, self_sufficiency: float|null}
      */
     public static function fromSums(array $sum, float $peakImportW): array
@@ -173,7 +174,8 @@ final class EnergyFlow
         $load = $kwh($sum['load']);
         // Solar used on the place: directly, or later through the battery. Power the battery bought does not count.
         $solarIn = max(0.0, $sum['in'] - $sum['grid_in']);
-        $onSite = $kwh($sum['used'] + ($sum['in'] > 0 ? $sum['out'] * $solarIn / $sum['in'] : 0.0));
+        $fromBattery = $sum['in'] > 0 ? $sum['out'] * $solarIn / $sum['in'] : 0.0; // given in the peak hours only
+        $onSite = $kwh($sum['used'] + $fromBattery);
         return [
             'solar_kwh' => $solar,
             'load_kwh' => $load,
@@ -182,6 +184,7 @@ final class EnergyFlow
             'battery_out_kwh' => $kwh($sum['out']),
             'battery_from_grid_kwh' => $kwh($sum['grid_in']),
             'on_site_kwh' => $onSite, // grid power the place did not need
+            'on_site_peak_kwh' => $kwh($sum['used_peak'] + $fromBattery),
             'export_kwh' => $kwh($sum['export']),
             'import_kwh' => $kwh($sum['import']),
             'import_peak_kwh' => $kwh($sum['import_peak']),
@@ -193,16 +196,15 @@ final class EnergyFlow
     }
 
     /**
-     * Money for a day: grid bought at the normal and the peak price, minus solar sold.
+     * Money for a day: grid bought at the place's normal and peak price, minus solar sold.
      *
      * @param array{import_kwh: float, import_peak_kwh: float, export_kwh: float} $totals
      * @return array{import_bdt: float, export_bdt: float, net_bdt: float}
      */
-    public static function money(array $totals, float $tariff, float $peakTariff, float $exportRate): array
+    public static function money(array $totals, Prices $prices, int $siteId): array
     {
-        $offPeak = max(0.0, $totals['import_kwh'] - $totals['import_peak_kwh']);
-        $import = round($offPeak * $tariff + $totals['import_peak_kwh'] * $peakTariff, 2);
-        $export = round($totals['export_kwh'] * $exportRate, 2);
+        $import = round($prices->cost($siteId, max($totals['import_kwh'], $totals['import_peak_kwh']), $totals['import_peak_kwh']), 2);
+        $export = round($totals['export_kwh'] * $prices->exportRate(), 2);
         return ['import_bdt' => $import, 'export_bdt' => $export, 'net_bdt' => round($import - $export, 2)];
     }
 }

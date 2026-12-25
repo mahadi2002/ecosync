@@ -6,6 +6,7 @@ namespace App\Simulation;
 use App\AppMode;
 use App\Devices\DeviceDrivers;
 use App\Energy\EnergyRecorder;
+use App\Energy\Prices;
 use App\Repositories\EnergyFlowRepository;
 use App\Services\DashboardService;
 use App\Comfort\ComfortRunner;
@@ -99,12 +100,11 @@ final class SimulationEngineFactory
      */
     public static function energy(PDO $pdo): EnergyRecorder
     {
-        $settings = new SettingsRepository($pdo);
         $dashboard = new DashboardRepository($pdo);
         return new EnergyRecorder(
             new EnergyFlowRepository($pdo),
             new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'),
-            static fn (): array => $settings->all(),
+            static fn (): Prices => Prices::create($pdo),
             static fn (): ?float => DashboardService::weather($dashboard->externalCache()['WEATHER']['payload'] ?? null)['solar_w_m2'],
         );
     }

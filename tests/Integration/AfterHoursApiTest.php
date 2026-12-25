@@ -48,7 +48,7 @@ final class AfterHoursApiTest extends HttpApiTestCase
         $alert = $this->raise();
         $csrf = $this->logIn(self::ADMIN, self::PASSWORD);
         self::assertSame([], $this->call('GET', 'api/after-hours.php')[2]['data'], 'CR-002: another User does not see a UIU alert');
-        self::assertSame(403, $this->call('POST', 'api/after-hours.php', ['alert_id' => $alert, 'action' => 'TURN_OFF'], $csrf)[0], 'nor answers it');
+        self::assertSame(404, $this->call('POST', 'api/after-hours.php', ['alert_id' => $alert, 'action' => 'TURN_OFF'], $csrf)[0], 'nor answers it');
 
         $this->cookie = '';
         $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');
@@ -76,9 +76,9 @@ final class AfterHoursApiTest extends HttpApiTestCase
         $csrf = $this->logIn(self::ADMIN, self::PASSWORD);
         self::assertSame(404, $this->call('GET', 'api/after-hours.php?site_id=1')[0], "CR-002: another User's Space is not there");
         $hours = ['work_start' => '08:00', 'work_end' => '16:00', 'work_days' => ['SUN', 'MON'], 'grace_minutes' => 20];
-        self::assertSame(403, $this->call('PUT', 'api/after-hours.php?site_id=1', $hours, $csrf)[0]);
+        self::assertSame(404, $this->call('PUT', 'api/after-hours.php?site_id=1', $hours, $csrf)[0]);
         $lights = (int) $this->pdo()->query("SELECT id FROM devices WHERE name = 'Lights-301'")->fetchColumn();
-        self::assertSame(403, $this->call('PUT', "api/after-hours.php?device_id=$lights", ['auto_off' => true], $csrf)[0]);
+        self::assertSame(404, $this->call('PUT', "api/after-hours.php?device_id=$lights", ['auto_off' => true], $csrf)[0]);
 
         $this->cookie = '';
         $csrf = $this->logIn('uiu@ecosync.local', 'EcoSync@2026');

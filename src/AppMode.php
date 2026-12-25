@@ -13,7 +13,7 @@ final class AppMode
 {
     public const SIMULATION = 'simulation';
     public const LIVE = 'live';
-    /** A sensor that has not reported for this long counts as silent: its device falls back to the scenario. */
+    /** A sensor that has not reported for this long counts as silent: no energy is counted for its device, and its room falls back to the scenario. */
     public const SENSOR_SILENT_MINUTES = 10;
 
     public static function isLive(): bool

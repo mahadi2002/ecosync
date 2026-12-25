@@ -35,6 +35,7 @@ function setMode(mode, moveFocus) {
     $(m.tab).tabIndex = on ? 0 : -1;
     $(m.panel).hidden = !on;
   });
+  $('panel-code').hidden = true;
   document.body.dataset.mode = mode;
   charge();
   document.title = MODES[mode].title;
@@ -116,13 +117,43 @@ async function startPage(user) {
   return './'; // index.php picks the page
 }
 
+// SEC-12: the password was right and this account also asks for a code. The form keeps its place, so the card stays as it is.
+function askForCode() {
+  $('password').value = '';
+  $('panel-signin').hidden = true;
+  $('panel-code').hidden = false;
+  $('code').value = '';
+  $('code').focus();
+}
+
+$('code-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const button = event.target.querySelector('button[type=submit]');
+  button.disabled = true;
+  showMessage('', false);
+  try {
+    const { user } = await Api.post('api/auth/login.php', { code: $('code').value });
+    window.location.assign(await startPage(user));
+  } catch (error) {
+    if (error.status === 403) setMode('signin', true); // it took too long: the password again
+    else $('code').select();
+    showMessage(error.message, true);
+    button.disabled = false;
+  }
+});
+
 $('login-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const button = event.target.querySelector('button[type=submit]');
   button.disabled = true;
   showMessage('', false);
   try {
-    const { user } = await Api.post('api/auth/login.php', { email: $('email').value, password: $('password').value });
+    const { user, code_needed: codeNeeded } = await Api.post('api/auth/login.php', { email: $('email').value, password: $('password').value });
+    if (codeNeeded) {
+      button.disabled = false;
+      askForCode();
+      return;
+    }
     window.location.assign(await startPage(user));
   } catch (error) {
     showMessage(error.message, true);

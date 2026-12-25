@@ -7,6 +7,8 @@ use App\Models\User;
 
 final class Session
 {
+    public const NAME = 'ecosync_session';
+
     /**
      * [idle seconds, seconds in all]: a User's sign-in ends after 7 days without use and after 30 days whatever happens.
      * It survives closing the browser, which a phone does by itself all day. The Super Admin and Admins can change
@@ -14,13 +16,14 @@ final class Session
      */
     private const USER_LIMITS = [604800, 2592000];
     private const MANAGER_LIMITS = [86400, 604800];
+    private const CODE_SECONDS = 600;
 
     public static function start(): void
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             return;
         }
-        session_name('ecosync_session');
+        session_name(self::NAME);
         $folder = self::folder();
         session_start(($folder === null ? [] : ['save_path' => $folder]) + [
             'gc_maxlifetime' => self::USER_LIMITS[0],
@@ -50,10 +53,44 @@ final class Session
 
     public static function logIn(User $user): void
     {
+        self::start();
         // New ID at login, so an ID planted before login is useless (session fixation).
         session_regenerate_id(true);
         $_SESSION = ['user_id' => $user->id, 'password_stamp' => self::passwordStamp($user->passwordHash), 'since' => time(), 'seen' => time(),
-            'manager' => $user->isAccountManager()];
+            'manager' => $user->isAccountManager(), 'version' => $user->sessionVersion];
+    }
+
+    /** The password was right and the account has a sign-in code: nobody is signed in until the code comes, within 10 minutes. */
+    public static function awaitCode(User $user): void
+    {
+        self::start();
+        session_regenerate_id(true);
+        $_SESSION = ['csrf_token' => self::csrfToken(), 'code_for' => $user->id, 'code_until' => time() + self::CODE_SECONDS,
+            'password_stamp' => self::passwordStamp($user->passwordHash), 'version' => $user->sessionVersion];
+    }
+
+    /** The account whose code this session waits for, or null. */
+    public static function codeFor(): ?int
+    {
+        return ($_SESSION['code_until'] ?? 0) >= time() ? $_SESSION['code_for'] ?? null : null;
+    }
+
+    /** Keeps the new authenticator key until a code shows that the app has it. $key null: forgets it. */
+    public static function keepCodeKey(?string $key): void
+    {
+        $_SESSION['code_key'] = $key === null ? null : [$key, time() + self::CODE_SECONDS];
+    }
+
+    public static function codeKey(): ?string
+    {
+        [$key, $until] = $_SESSION['code_key'] ?? [null, 0];
+        return $until >= time() ? $key : null;
+    }
+
+    /** False for a session from before the account was switched off (AUS-02). One from before this check counts as version 0. */
+    public static function matchesVersion(User $user): bool
+    {
+        return ($_SESSION['version'] ?? 0) === $user->sessionVersion;
     }
 
     /**
@@ -80,6 +117,7 @@ final class Session
 
     public static function logOut(): void
     {
+        self::start();
         $_SESSION = [];
         session_regenerate_id(true);
     }
@@ -99,8 +137,25 @@ final class Session
         return $_SESSION['user_id'] ?? null;
     }
 
+    /** True when $sent is this session's form token. A visitor without a session has none, and gets no session here. */
+    public static function isCsrfToken(string $sent): bool
+    {
+        $token = $_SESSION['csrf_token'] ?? null;
+        // hash_equals takes the same time for any wrong token, so timing gives nothing away.
+        return is_string($token) && hash_equals($token, $sent);
+    }
+
+    /** This browser, for a QR check-in without an account (SEC-02). Only the digest leaves the session. */
+    public static function visitor(): string
+    {
+        self::start(); // a guest who only reads has no session
+        return hash('sha256', $_SESSION['visitor'] ??= bin2hex(random_bytes(16)));
+    }
+
+    /** Starts the session of a visitor who has none: the pages ask for the token before a sign-in, a sign-up or a reset. */
     public static function csrfToken(): string
     {
+        self::start();
         return $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
     }
 }

@@ -7,14 +7,15 @@ use App\Database;
 use App\Devices\ApplianceCatalogue;
 use App\Devices\EnergyEstimate;
 use App\Devices\RatedWatts;
+use App\Energy\Prices;
 use App\Exceptions\ForbiddenException;
 use App\Exceptions\ValidationException;
 use App\Http\TextInput;
 use App\Models\User;
 use App\Repositories\DeviceRepository;
-use App\Repositories\SettingsRepository;
 use App\Repositories\SiteRepository;
 use App\Repositories\SolarRepository;
+use App\Repositories\TariffRepository;
 use App\Repositories\ZoneRepository;
 use PDO;
 use Throwable;
@@ -48,7 +49,6 @@ final class SetupService
     /** Leaves room for " 50" when a count numbers the devices. */
     private const MAX_APPLIANCE_NAME = 90;
     private const SINGLE_FLOOR_LABEL = 'Main floor';
-    private const DEFAULT_TARIFF = 8.0;
 
     private PDO $pdo;
     private SiteRepository $sites;
@@ -56,7 +56,7 @@ final class SetupService
     private ZoneService $zoneService;
     private DeviceService $deviceService;
     private ApplianceCatalogue $catalogue;
-    private SettingsRepository $settings;
+    private TariffRepository $tariffs;
 
     public function __construct(?PDO $pdo = null, ?ApplianceCatalogue $catalogue = null)
     {
@@ -66,7 +66,7 @@ final class SetupService
         $this->siteService = new SiteService($this->sites);
         $this->zoneService = new ZoneService(new ZoneRepository($this->pdo));
         $this->deviceService = new DeviceService(new DeviceRepository($this->pdo), $this->catalogue);
-        $this->settings = new SettingsRepository($this->pdo);
+        $this->tariffs = new TariffRepository($this->pdo);
     }
 
     /**
@@ -84,14 +84,14 @@ final class SetupService
     /**
      * What the wizard needs before it starts.
      *
-     * @return array{needs_setup: bool, can_save: bool, tariff_bdt_per_kwh: float, days_per_month: int, place_types: list<string>, unit_types: list<string>, room_types: list<string>, limits: array<string, int>}
+     * @return array{needs_setup: bool, can_save: bool, tariffs: array<string, float>, days_per_month: int, place_types: list<string>, unit_types: list<string>, room_types: list<string>, limits: array<string, int>}
      */
     public function options(User $user): array
     {
         return [
             'needs_setup' => $this->needsSetup($user),
             'can_save' => $user->isActive() && !$user->isAccountManager() && !DemoAccountService::isDemo($user),
-            'tariff_bdt_per_kwh' => $this->tariff(),
+            'tariffs' => $this->tariffs->flatByType(), // the hour of use is not asked, so the class's flat price
             'days_per_month' => EnergyEstimate::DAYS_PER_MONTH,
             'place_types' => self::PLACE_TYPES,
             'scopes' => self::SCOPES,
@@ -157,7 +157,7 @@ final class SetupService
             throw $e;
         }
 
-        return ['site' => $site] + $counts + ['estimate' => EnergyEstimate::summary($dailyKwh, $this->tariff())];
+        return ['site' => $site] + $counts + ['estimate' => EnergyEstimate::summary($dailyKwh, $this->tariffs->flatByType()[$plan['type']] ?? Prices::HOME_PRICE)];
     }
 
     /**
@@ -353,12 +353,6 @@ final class SetupService
         }
         unset($floor);
         return $floors;
-    }
-
-    private function tariff(): float
-    {
-        $value = $this->settings->all()['tariff_bdt_per_kwh'] ?? null;
-        return is_numeric($value) && (float) $value >= 0 ? (float) $value : self::DEFAULT_TARIFF;
     }
 
     /** @param array<string, mixed> $input */

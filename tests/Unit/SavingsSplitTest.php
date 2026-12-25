@@ -24,7 +24,7 @@ final class SavingsSplitTest extends TestCase
             [10 => [3], 12 => [1]],                // lights 10 by rule 3, charger 12 by rule 1
             self::RULES,
             0.55,
-            8.0,
+            [10 => 24.0, 12 => 48.0],
         );
 
         self::assertSame([
@@ -36,7 +36,7 @@ final class SavingsSplitTest extends TestCase
 
     public function testADeviceChangedByTwoRulesIsShownAsCombinedNotGuessed(): void
     {
-        $split = SavingsCalculator::splitByRule([10 => 5.0], [10 => 1.0], [10 => [3, 1]], self::RULES, 0.55, 8.0);
+        $split = SavingsCalculator::splitByRule([10 => 5.0], [10 => 1.0], [10 => [3, 1]], self::RULES, 0.55, [10 => 32.0]);
 
         self::assertSame([0.0, 0.0], array_column($split['rules'], 'kwh'));
         self::assertSame(['kwh' => 4.0, 'kg' => 2.2, 'bdt' => 32.0], $split['combined']);
@@ -46,7 +46,7 @@ final class SavingsSplitTest extends TestCase
     {
         $baseline = [1 => 4.25, 2 => 9.5, 3 => 1.125, 4 => 0.0];
         $automated = [1 => 1.0, 2 => 9.0, 3 => 1.125, 5 => 0.75]; // device 5 only drew in the automated replay
-        $split = SavingsCalculator::splitByRule($baseline, $automated, [1 => [3], 2 => [3, 1], 5 => [1]], self::RULES, 0.55, 8.0);
+        $split = SavingsCalculator::splitByRule($baseline, $automated, [1 => [3], 2 => [3, 1], 5 => [1]], self::RULES, 0.55, []);
 
         $parts = array_sum(array_column($split['rules'], 'kwh')) + ($split['combined']['kwh'] ?? 0.0);
         self::assertEqualsWithDelta(array_sum($baseline) - array_sum($automated), $parts, 0.0005);
@@ -55,7 +55,7 @@ final class SavingsSplitTest extends TestCase
 
     public function testNoRulesMeansAnEmptySplit(): void
     {
-        self::assertSame(['rules' => [], 'combined' => null], SavingsCalculator::splitByRule([1 => 2.0], [1 => 2.0], [], [], 0.55, 8.0));
+        self::assertSame(['rules' => [], 'combined' => null], SavingsCalculator::splitByRule([1 => 2.0], [1 => 2.0], [], [], 0.55, []));
     }
 
     public function testPerDeviceEnergyAddsUpToTheTotal(): void
@@ -104,20 +104,20 @@ final class SavingsSplitTest extends TestCase
             [10 => [3], 12 => [1]],
             self::RULES,
             0.55,
-            8.0,
+            [10 => 24.0, 12 => 94.32],              // the charger's kWh at the peak price
             [10 => 2.75, 12 => 4.5],   // baseline kg: lights at 0.55, charger partly in the dirty evening
             [10 => 1.1, 12 => 0.42],
         );
 
         self::assertSame([
-            ['rule_id' => 1, 'name' => 'Pause EV', 'decisions' => 1, 'kwh' => 6.0, 'kg' => 4.08, 'bdt' => 48.0],
+            ['rule_id' => 1, 'name' => 'Pause EV', 'decisions' => 1, 'kwh' => 6.0, 'kg' => 4.08, 'bdt' => 94.32],
             ['rule_id' => 3, 'name' => 'Lights off', 'decisions' => 4, 'kwh' => 3.0, 'kg' => 1.65, 'bdt' => 24.0],
-        ], $split['rules'], 'money stays kWh x tariff');
+        ], $split['rules'], 'money is counted per device too');
     }
 
     public function testCombinedCo2IsCountedPerDeviceToo(): void
     {
-        $split = SavingsCalculator::splitByRule([10 => 5.0], [10 => 1.0], [10 => [3, 1]], self::RULES, 0.55, 8.0, [10 => 3.0], [10 => 0.5]);
+        $split = SavingsCalculator::splitByRule([10 => 5.0], [10 => 1.0], [10 => [3, 1]], self::RULES, 0.55, [10 => 32.0], [10 => 3.0], [10 => 0.5]);
 
         self::assertSame(['kwh' => 4.0, 'kg' => 2.5, 'bdt' => 32.0], $split['combined']);
     }

@@ -79,9 +79,16 @@ class ProblemReportRepository
         return $stmt->rowCount() === 1;
     }
 
-    public function setReply(int $id, string $reply, int $by): void
+    /**
+     * False when the reply is no longer $seen, the one the manager had on the screen: somebody else answered meanwhile.
+     *
+     * @phpstan-impure
+     */
+    public function setReply(int $id, string $reply, int $by, ?string $seen): bool
     {
-        $this->pdo->prepare('UPDATE problem_reports SET reply = ?, replied_by = ?, owner_unread = 1, updated_at = NOW() WHERE id = ?')->execute([$reply, $by, $id]);
+        $stmt = $this->pdo->prepare('UPDATE problem_reports SET reply = ?, replied_by = ?, owner_unread = 1, updated_at = NOW() WHERE id = ? AND BINARY reply <=> BINARY ?');
+        $stmt->execute([$reply, $by, $id, $seen]);
+        return $stmt->rowCount() === 1;
     }
 
     public function markRead(int $userId): void

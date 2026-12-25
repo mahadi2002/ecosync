@@ -92,7 +92,7 @@ the same day twice, rules off and rules on, and gives each saving to its rule."
 ### 5. The numbers from the pilot (Masud, slide 4)
 
 "On the UIU weekday, the floor uses 204 kilowatt-hours with everything on all day, and 141 with the rules. We count 43 of that
-as saved, 21 percent, 26 kilograms of CO2 and about 346 taka, mostly from the ACs of empty rooms. The other
+as saved, 21 percent, 26 kilograms of CO2 and about 616 taka, mostly from the ACs of empty rooms. The other
 20 is car charging held back in the dirty evening: the car leaves with less, so we don't call it a saving. And to be
 honest: nobody switches anything off by hand in that comparison, and this is a simulated floor, not a meter."
 
@@ -115,9 +115,9 @@ yourself. Thank you."
 | No rule touches a safety-critical device | NFR-03, conflict order 1 | Report §2.3, §2.4 |
 | 204 kWh without the rules, 141 with them | 204.332 and 140.724 kWh | Report §6 |
 | 43 kWh, 21 percent | 43.208 kWh (21.1%) | Report §6 |
-| The other 20 is car charging held back | 20.400 kWh (13.872 kg, BDT 163.20) | Report §6 |
+| The other 20 is car charging held back | 20.400 kWh (13.872 kg, BDT 320.69) | Report §6 |
 | 26 kg of CO2 | 25.725 kg | Report §6 |
-| About 346 taka | BDT 345.67 at 8 BDT/kWh | Report §6 |
+| About 616 taka | BDT 615.65 at 11.32 BDT/kWh, 15.72 from 17:00 to 23:00 | Report §6 |
 | Mostly the ACs of empty rooms | 33.82 of 43.21 kWh (78%); lights 8.40 (19%), setpoint 0.98 (2%) | Report §6, saving per rule |
 | Stand-in plug on a local broker | SCRUM-114 rehearsal | Report §10 |
 | Real sensors, shared Spaces, own hardware next | | Report §1.3, §10 |

@@ -146,7 +146,7 @@
       stat('Sold to the grid', kwh(t.export_kwh), `${bdt(m.export_bdt)} at BDT ${fmt(data.prices.export_rate)}/kWh`),
       stat('Bought from the grid', kwh(t.import_kwh), `${bdt(m.import_bdt)}, ${kwh(t.import_peak_kwh)} in the peak`),
       stat('Highest draw in peak hours', kw(t.peak_import_kw), limit === null ? 'no limit set' : `limit ${kw(limit)}`),
-      stat('Net grid bill today', bdt(m.net_bdt), 'bought minus sold'),
+      stat('Net grid bill today', bdt(m.net_bdt), `bought minus sold, at ${site.price_note}`),
     );
   }
 

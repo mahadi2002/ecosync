@@ -40,6 +40,7 @@ function render(user) {
     : 'Confirm this address, so you can be sure to get back in if you forget your password.';
   $('email-warning').hidden = user.email_verified && !noMail;
   $('resend').hidden = user.email_verified || noMail;
+  renderCode(user);
   if (user.work === undefined) return; // not a manager, or an answer without it
   const tiles = WORK.map(([name, actions]) => [name, actions.reduce((sum, action) => sum + (user.work[action] ?? 0), 0)]).filter(([, n]) => n > 0);
   $('work-empty').hidden = tiles.length > 0;
@@ -52,6 +53,50 @@ function render(user) {
   $('notify-hint').textContent = user.email_verified && !noMail
     ? `They go to ${user.email}. The bell shows everything either way.`
     : 'They need a real email that you have confirmed. Until then, only the bell tells you.';
+}
+
+// The whole account. Only this answer tells whether there is a sign-in code: an Admin who became a User has none to set up.
+async function reload() {
+  const user = await Api.get('api/account.php');
+  $('code-card').hidden = user.code_on === undefined;
+  render(user);
+}
+
+// SEC-12: the sign-in code, for the Super Admin and Admins. The answer to one changed field comes without code_on.
+function showCodePart(part) {
+  ['code-start', 'code-confirm', 'code-recovery', 'code-off'].forEach((id) => { $(id).hidden = id !== part; });
+}
+
+function renderCode(user) {
+  if (user.code_on === undefined) return;
+  const left = user.recovery_codes_left;
+  $('code-state').textContent = user.code_on
+    ? `On. Signing in asks for a code of your authenticator app after the password. ${left} recovery ${left === 1 ? 'code is' : 'codes are'} left.${left < 3 ? ' For ten new ones, turn it off and set it up again.' : ''}`
+    : 'Off. With it on, signing in asks for a code of an authenticator app on your phone after the password, so a stolen password is not enough.';
+  if ($('code-confirm').hidden && $('code-recovery').hidden) showCodePart(user.code_on ? 'code-off' : 'code-start');
+}
+
+// The same drawing as the room codes (qr-codes.js), by the same local library: the key never leaves this page.
+function qrPicture(text) {
+  const code = qrcode(0, 'M');
+  code.addData(text);
+  code.make();
+  const n = code.getModuleCount();
+  const SVG = 'http://www.w3.org/2000/svg';
+  let path = '';
+  for (let y = 0; y < n; y += 1) {
+    for (let x = 0; x < n; x += 1) {
+      if (code.isDark(y, x)) path += `M${x + 4} ${y + 4}h1v1h-1z`;
+    }
+  }
+  const make = (tag, attributes) => {
+    const node = document.createElementNS(SVG, tag);
+    Object.entries(attributes).forEach(([name, value]) => node.setAttribute(name, value));
+    return node;
+  };
+  const svg = make('svg', { viewBox: `0 0 ${n + 8} ${n + 8}`, class: 'qr', role: 'img', 'aria-label': 'QR code for your authenticator app', 'shape-rendering': 'crispEdges' });
+  svg.append(make('rect', { width: n + 8, height: n + 8, fill: '#fff' }), make('path', { d: path, fill: '#000' }));
+  return svg;
 }
 
 async function run(button, work, password = null) {
@@ -116,6 +161,54 @@ onSubmit('email-form', async () => {
   return linkSent(sent, email);
 });
 
+onSubmit('code-start', async () => {
+  const { key, link } = await change({ action: 'code_start', current_password: $('code-password').value });
+  $('code-start').reset();
+  $('code-key').textContent = key.match(/.{1,4}/g).join(' ');
+  $('code-link').href = link;
+  $('code-qr').replaceChildren(qrPicture(link));
+  showCodePart('code-confirm');
+  $('code-first').value = '';
+  $('code-first').focus();
+  return '';
+});
+
+onSubmit('code-confirm', async () => {
+  const { recovery_codes: codes } = await change({ action: 'code_on', code: $('code-first').value });
+  $('code-qr').replaceChildren();
+  $('code-key').textContent = '';
+  $('code-list').replaceChildren(...codes.map((code) => Object.assign(document.createElement('li'), { textContent: code })));
+  showCodePart('code-recovery');
+  await reload();
+  $('code-recovery').focus();
+  return 'The sign-in code is on. Your other devices are signed out.';
+});
+
+const closeCodeSetup = async () => {
+  $('code-qr').replaceChildren();
+  $('code-key').textContent = '';
+  $('code-list').replaceChildren();
+  showCodePart(null);
+  await reload();
+};
+$('code-cancel').addEventListener('click', () => closeCodeSetup().catch((error) => showMessage(error.message, true)));
+$('code-saved').addEventListener('click', () => closeCodeSetup().catch((error) => showMessage(error.message, true)));
+$('code-copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText([...$('code-list').children].map((li) => li.textContent).join('\n'));
+    showMessage('Copied. Keep them somewhere safe, not beside your password.', false);
+  } catch {
+    showMessage('The browser did not allow copying. Write the codes down.', true);
+  }
+});
+
+onSubmit('code-off', async () => {
+  await change({ action: 'code_off', current_password: $('code-off-password').value, code: $('code-off-code').value });
+  $('code-off').reset();
+  await reload();
+  return 'The sign-in code is off. Your password alone signs you in.';
+});
+
 // Close or delete. The words on the button always say which one it is; deleting also asks for the email.
 const leaving = () => document.querySelector('input[name=leave]:checked').value;
 document.querySelectorAll('input[name=leave]').forEach((radio) => radio.addEventListener('change', () => {
@@ -156,7 +249,7 @@ $('resend').addEventListener('click', (event) => run(event.target, async () => {
   return linkSent((await change({ action: 'resend' })).sent, user.email);
 }));
 
-$('refresh').addEventListener('click', () => Api.get('api/account.php').then(render).catch((error) => showMessage(error.message, true)));
+$('refresh').addEventListener('click', () => reload().catch((error) => showMessage(error.message, true)));
 
 $('logout').addEventListener('click', async () => {
   try {
@@ -177,12 +270,12 @@ $('logout').addEventListener('click', async () => {
   document.querySelector('.brand').href = manager ? 'users.html' : './';
   const stays = me.role === 'SUPER_ADMIN' || me.operator === true;
   $('leave').hidden = (await Api.session()).is_demo === true;
-  if (manager) $('delete-what').textContent = 'Your account is removed. The list of account actions keeps your name. Nobody can bring it back.';
+  if (manager) $('delete-what').textContent = 'Your account is removed. The list of account actions keeps your name and a masked email. Nobody can bring it back.';
   if (manager) $('close-what').textContent = 'You are signed out and cannot sign in. The Super Admin can open the account again.';
   $('leave-form').hidden = stays;
   $('leave-refused').hidden = !stays;
   $('leave-refused').textContent = me.role === 'SUPER_ADMIN'
     ? 'The Super Admin account cannot be closed or deleted here: nobody else could manage the accounts.'
     : 'This account runs the UIU building and its simulation, so it cannot be closed or deleted.';
-  render(await Api.get('api/account.php'));
+  await reload();
 })().catch((error) => showMessage(error.message, true));

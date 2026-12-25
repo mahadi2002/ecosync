@@ -12,9 +12,9 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261236">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261225020">
   <script src="assets/js/api.js?v=20261236" defer></script>
-  <script src="assets/js/checkin.js" defer></script>
+  <script src="assets/js/checkin.js?v=20261225020" defer></script>
 </head>
 <body class="auth checkin">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -44,7 +44,7 @@
       <p class="room-state">Now: <span class="badge" id="room-state"></span></p>
       <div class="checkin-buttons">
         <button type="button" id="check-in">I am using this room</button>
-        <button type="button" class="secondary" id="check-out">The room is empty now</button>
+        <button type="button" class="secondary" id="check-out" hidden>I am leaving this room</button>
       </div>
       <p class="hint">EcoSync keeps the lights and AC on while the room is in use, and saves energy when it is empty.</p>
     </section>

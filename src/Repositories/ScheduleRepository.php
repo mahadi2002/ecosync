@@ -149,7 +149,7 @@ final class ScheduleRepository
     /** Simulated time (Y-m-d H:i:s) of the device's latest logged state change, or null. */
     public function lastChangeAt(int $deviceId): ?string
     {
-        $stmt = $this->pdo->prepare('SELECT MAX(sim_time) FROM device_state_log WHERE device_id = ?');
+        $stmt = $this->pdo->prepare('SELECT MAX(sim_time) FROM device_state_log WHERE device_id = ? AND ' . DeviceStateRepository::A_CHANGE_SQL);
         $stmt->execute([$deviceId]);
         $value = $stmt->fetchColumn();
         return $value === false || $value === null ? null : (string) $value;

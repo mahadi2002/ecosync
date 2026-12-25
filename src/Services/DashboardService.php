@@ -31,13 +31,18 @@ final class DashboardService
         'UNKNOWN' => ['Grid carbon not available', 'No carbon data has been fetched yet. Devices keep running as they are.'],
     ];
 
+    private readonly bool $live;
+
     public function __construct(
         private readonly DashboardRepository $dashboard,
         private readonly SettingsRepository $settings,
         private readonly ?ScenarioLevels $scenarioLevels = null,
         /** SCRUM-123: room climate on each zone; without it the answer has no climate key (the recorded demo) */
         private readonly ?ClimateRepository $climate = null,
+        /** null reads APP_MODE; tests pass it */
+        ?bool $live = null,
     ) {
+        $this->live = $live ?? AppMode::isLive();
     }
 
     /**
@@ -52,7 +57,9 @@ final class DashboardService
         $cache = $this->dashboard->externalCache();
         $sensorSince = $now->modify('-' . AppMode::SENSOR_SILENT_MINUTES . ' minutes')->format('Y-m-d H:i:s');
         $simTime = $this->dashboard->simTime() ?? $now->format('Y-m-d H:i:s');
-        $devices = array_map(static fn (array $row): array => self::device($row, $sensorSince, $now, $simTime), $this->dashboard->devices());
+        $rows = $this->dashboard->devices();
+        $meters = $this->dashboard->meters(array_column($rows, 'sensor_seen_at', 'id'), $now);
+        $devices = array_map(fn (array $row): array => self::device($row, $meters[(int) $row['id']] ?? null, $sensorSince, $now, $simTime, $this->live), $rows);
 
         $carbonRow = $cache['CARBON'] ?? null;
         $weatherRow = $cache['WEATHER'] ?? null;
@@ -296,9 +303,10 @@ final class DashboardService
 
     /**
      * @param array<string, mixed> $row
+     * @param array{watts: ?float, last_at: string, silent: bool, kwh_today: float}|null $meter
      * @return array<string, mixed>
      */
-    private static function device(array $row, string $sensorSince, DateTimeImmutable $now, string $simTime): array
+    private static function device(array $row, ?array $meter, string $sensorSince, DateTimeImmutable $now, string $simTime, bool $live): array
     {
         return [
             'id' => (int) $row['id'],
@@ -306,7 +314,8 @@ final class DashboardService
             'name' => $row['name'],
             'category' => $row['category'],
             'rated_watt' => (int) $row['rated_watt'],
-            'now_watts' => (int) ($row['now_watts'] ?? $row['rated_watt']), // what it draws while ON
+            // What it draws while ON. In live mode nothing is known, and nothing counted, while its meter is silent.
+            'now_watts' => $live && $meter !== null && $meter['silent'] ? 0 : (int) ($row['now_watts'] ?? $row['rated_watt']),
             'priority' => $row['priority'],
             'safety_critical' => (bool) $row['safety_critical'],
             'state' => $row['state'],
@@ -318,7 +327,10 @@ final class DashboardService
             'source' => ($row['sensor_seen_at'] ?? null) !== null && $row['sensor_seen_at'] >= $sensorSince ? 'SENSOR' : 'SIMULATED',
             // SCRUM-111: added fields only (the showcase demo reads the ones above).
             'watt_source' => $row['watt_source'] ?? 'LABEL',
-            'energy_basis' => EnergyBasis::now($row['sensor_seen_at'] ?? null, $now),
+            // The figures above follow the app's clock: while that plays a simulated day they are never measured (J3-1).
+            'energy_basis' => $live ? EnergyBasis::now($row['sensor_seen_at'] ?? null, $now) : EnergyBasis::ESTIMATED,
+            // What its real meter says, on the real clock; null without one. Never part of a simulated total.
+            'meter' => $meter,
         ];
     }
 

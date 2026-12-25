@@ -9,14 +9,17 @@ use Throwable;
 /** Zone occupancy from a QR check-in on a phone (FR-13, SCRUM-32). */
 class OccupancyRepository
 {
+    /** A check-in nobody ended. After 12 hours it is forgotten: people walk out without saying so. */
+    private const OPEN = "source = 'QR' AND occupied = 1 AND left_at IS NULL AND created_at > NOW() - INTERVAL 12 HOUR";
+
     public function __construct(private readonly PDO $pdo)
     {
     }
 
-    /** @return array{id: int, name: string, floor: string, floor_name: ?string, occupied: bool}|null the zone whose QR code holds this token */
+    /** @return array{id: int, name: string, floor: string, floor_name: ?string, occupied: bool, owner_id: ?int, is_default: bool}|null the zone whose QR code holds this token */
     public function findZoneByToken(string $token): ?array
     {
-        $stmt = $this->pdo->prepare('SELECT z.id, z.name, z.floor, z.occupied, f.label AS floor_name FROM zones z
+        $stmt = $this->pdo->prepare('SELECT z.id, z.name, z.floor, z.occupied, s.created_by, s.id = ' . SiteRepository::DEFAULT_SITE_SQL . ' AS is_default, f.label AS floor_name FROM zones z
              LEFT JOIN units u ON u.id = z.unit_id LEFT JOIN floors f ON f.id = u.floor_id
              JOIN sites s ON s.id = z.site_id LEFT JOIN users o ON o.id = s.created_by
              WHERE z.qr_token = ? AND s.parked_for IS NULL AND (o.id IS NULL OR o.status = \'ACTIVE\')');
@@ -31,6 +34,8 @@ class OccupancyRepository
             'floor' => (string) $row['floor'],
             'floor_name' => $row['floor_name'] !== null ? (string) $row['floor_name'] : null,
             'occupied' => (int) $row['occupied'] === 1,
+            'owner_id' => $row['created_by'] !== null ? (int) $row['created_by'] : null,
+            'is_default' => (int) $row['is_default'] === 1,
         ];
     }
 
@@ -70,25 +75,81 @@ class OccupancyRepository
      * so a tick cannot slip a later scenario row in between. Without a clock row,
      * $fallbackTime is used. last_occupied_at keeps the last real time the room was in use.
      *
+     * @param string|null $visitor the browser that checked in, which may end this check-in later (leave)
      * @return string the time written to occupancy_log
      */
-    public function checkIn(int $zoneId, bool $occupied, string $fallbackTime): string
+    public function checkIn(int $zoneId, bool $occupied, string $fallbackTime, ?string $visitor = null): string
     {
         $this->pdo->beginTransaction();
         try {
-            $simTime = $this->pdo->query('SELECT sim_time FROM sim_state WHERE id = 1 FOR UPDATE')->fetchColumn();
-            $at = $simTime === false ? $fallbackTime : (string) $simTime;
-            $this->pdo->prepare(
-                'UPDATE zones SET occupied = ?, last_occupied_at = IF(? = 1, NOW(), last_occupied_at) WHERE id = ?'
-            )->execute([(int) $occupied, (int) $occupied, $zoneId]);
-            $this->pdo->prepare(
-                "INSERT INTO occupancy_log (zone_id, occupied, source, sim_time) VALUES (?, ?, 'QR', ?)"
-            )->execute([$zoneId, (int) $occupied, $at]);
+            $at = $this->lockedTime($fallbackTime);
+            $this->write($zoneId, $occupied, $at, $occupied ? $visitor : null);
             $this->pdo->commit();
             return $at;
         } catch (Throwable $e) {
             $this->pdo->rollBack();
             throw $e;
         }
+    }
+
+    /** True while this browser has a check-in in the room that it has not ended. */
+    public function hasCheckIn(int $zoneId, string $visitor): bool
+    {
+        $stmt = $this->pdo->prepare('SELECT 1 FROM occupancy_log WHERE zone_id = ? AND visitor = ? AND ' . self::OPEN . ' LIMIT 1');
+        $stmt->execute([$zoneId, $visitor]);
+        return $stmt->fetchColumn() !== false;
+    }
+
+    /**
+     * Ends this browser's own check-in (SEC-02). The room becomes empty only when nothing else says that it is in use:
+     * no other open check-in since it was last empty, and not the sensor or the scenario.
+     *
+     * @return array{at: string, occupied: bool} the time, and whether the room stays in use
+     */
+    public function leave(int $zoneId, string $visitor, string $fallbackTime): array
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $at = $this->lockedTime($fallbackTime);
+            $this->pdo->prepare('UPDATE occupancy_log SET left_at = NOW() WHERE zone_id = ? AND visitor = ? AND ' . self::OPEN)
+                ->execute([$zoneId, $visitor]);
+            $others = $this->pdo->prepare(
+                'SELECT 1 FROM occupancy_log WHERE zone_id = ? AND visitor IS NOT NULL AND ' . self::OPEN . ' AND sim_time <= ?
+                    AND id > COALESCE((SELECT MAX(e.id) FROM occupancy_log e WHERE e.zone_id = ? AND e.occupied = 0 AND e.sim_time <= ?), 0) LIMIT 1'
+            );
+            $others->execute([$zoneId, $at, $zoneId, $at]);
+            // The latest word of the sensor, the scenario or whoever marked the room empty: every row but the check-ins.
+            $known = $this->pdo->prepare(
+                "SELECT occupied FROM occupancy_log WHERE zone_id = ? AND sim_time <= ? AND NOT (source = 'QR' AND occupied = 1)
+                 ORDER BY sim_time DESC, id DESC LIMIT 1"
+            );
+            $known->execute([$zoneId, $at]);
+            $occupied = $others->fetchColumn() !== false || (int) $known->fetchColumn() === 1;
+            if (!$occupied) {
+                $this->write($zoneId, false, $at, null);
+            }
+            $this->pdo->commit();
+            return ['at' => $at, 'occupied' => $occupied];
+        } catch (Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    /** The clock of the app, under the lock a tick takes. */
+    private function lockedTime(string $fallbackTime): string
+    {
+        $simTime = $this->pdo->query('SELECT sim_time FROM sim_state WHERE id = 1 FOR UPDATE')->fetchColumn();
+        return $simTime === false ? $fallbackTime : (string) $simTime;
+    }
+
+    private function write(int $zoneId, bool $occupied, string $at, ?string $visitor): void
+    {
+        $this->pdo->prepare(
+            'UPDATE zones SET occupied = ?, last_occupied_at = IF(? = 1, NOW(), last_occupied_at) WHERE id = ?'
+        )->execute([(int) $occupied, (int) $occupied, $zoneId]);
+        $this->pdo->prepare(
+            "INSERT INTO occupancy_log (zone_id, occupied, source, sim_time, visitor) VALUES (?, ?, 'QR', ?, ?)"
+        )->execute([$zoneId, (int) $occupied, $at, $visitor]);
     }
 }

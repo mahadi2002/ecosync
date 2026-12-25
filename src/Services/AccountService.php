@@ -126,6 +126,40 @@ final class AccountService
         return $user->emailVerified ? "Hello {$user->fullName},\n\n" : "Hello,\n\n";
     }
 
+    /** Tells a person what the team decided about their sign-up (S-8). Not who decided, and nothing private. */
+    public function tellDecision(User $user): void
+    {
+        if ($user->isActive()) {
+            $this->notice($user, 'Your EcoSync account was approved', "The EcoSync team approved your account. You can sign in now:\n" . PhpMailer::appUrl()
+                . "/login.html\n\nIf you did not ask for an account, ignore this email.");
+        } else {
+            $this->notice($user, 'Your EcoSync account was not approved', "The EcoSync team did not approve the account that was asked for with this email address.\n"
+                . 'If you think this is a mistake, ask the EcoSync team.');
+        }
+    }
+
+    public function tellCodeOff(User $user, string $why): void
+    {
+        $this->mailer->send($user->email, 'Your EcoSync sign-in code was turned off', self::greeting($user)
+            . "Signing in to your EcoSync account no longer asks for a code of your authenticator app. $why\n"
+            . "If this was not you, tell the EcoSync team at once.\n\nEcoSync\n");
+    }
+
+    /** Somebody signed up with an address that has an account (SEC-11). The page does not say so; its owner reads it here. */
+    public function tellSignupAgain(string $email): void
+    {
+        $user = $this->users->findByEmail($email);
+        if ($user === null || DemoAccountService::isDemo($user)) {
+            return;
+        }
+        $this->notice($user, 'You already have an EcoSync account', "Somebody signed up at EcoSync with this email address, which already has an account. Nothing was changed.\n\n"
+            . match ($user->status) {
+                User::ACTIVE => "If it was you, sign in, or choose a new password here:\n" . PhpMailer::appUrl() . '/recover.html',
+                User::PENDING => 'If it was you, there is no need to sign up again: the account is waiting for the EcoSync team to approve it.',
+                default => 'If it was you, the account is closed. Ask the EcoSync team to open it again.',
+            } . "\n\nIf it was not you, ignore this email.", 1);
+    }
+
     /** Sends the link that confirms the account's own address. True if one was sent. */
     public function sendVerification(User $user, ?string $newEmail = null): bool
     {
@@ -164,7 +198,17 @@ final class AccountService
     public function changeName(User $user, mixed $name): User
     {
         self::requireOwnAccount($user);
-        $this->users->updateName($user->id, AuthService::validName($name));
+        $name = AuthService::validName($name);
+        if ($name === $user->fullName) {
+            return $user;
+        }
+        if ($user->isAccountManager() && $this->users->managerHasName($name, $user->id)) {
+            throw new ConflictException('Another manager already has this name. Choose one that tells you apart');
+        }
+        $this->inTransaction(function () use ($user, $name): void {
+            $this->users->updateName($user->id, $name);
+            (new AccountEventRepository($this->pdo))->record($user->id, $user->id, 'RENAME', null, null, "\"{$user->fullName}\" to \"$name\"");
+        });
         return $this->fresh($user);
     }
 
@@ -290,6 +334,22 @@ final class AccountService
         return $sent;
     }
 
+    /**
+     * An email that only tells something, counted like the links, so nobody can flood a mailbox with it. It never throws:
+     * whatever it is about has already happened. $most an hour: a notice that a stranger can cause keeps to one, so it never
+     * uses up the place of a decision.
+     */
+    private function notice(User $user, string $subject, string $text, int $most = self::MAX_LINKS_PER_HOUR): void
+    {
+        try {
+            if ($this->tokens->recentCount($user->id, AccountTokenRepository::NOTICE) < $most && $this->link($user, AccountTokenRepository::NOTICE, $user->email, 0) !== null) {
+                $this->mailer->send($user->email, $subject, self::greeting($user) . "$text\n\nEcoSync\n");
+            }
+        } catch (Throwable $e) {
+            error_log('EcoSync: an account notice could not be sent: ' . $e->getMessage());
+        }
+    }
+
     /** @return array{0: User, 1: string} the account and the address the link was sent to */
     private function take(string $token, string $purpose): array
     {
@@ -301,7 +361,7 @@ final class AccountService
         return [$user, $row['email']];
     }
 
-    private function checkPassword(User $user, mixed $password): void
+    public function checkPassword(User $user, mixed $password): void
     {
         if (!is_string($password) || str_contains($password, "\0") || !password_verify($password, $user->passwordHash)) {
             throw new ForbiddenException('Your current password is not right');

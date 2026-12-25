@@ -12,7 +12,7 @@ final class ReadingsApiTest extends HttpApiTestCase
     protected function setUp(): void
     {
         $pdo = $this->pdo();
-        foreach (['sensor_keys', 'energy_readings', 'login_attempts'] as $table) {
+        foreach (['sensor_keys', 'meter_readings', 'login_attempts'] as $table) {
             $pdo->exec("DELETE FROM $table");
         }
         $pdo->exec("DELETE FROM occupancy_log WHERE source = 'SENSOR'");
@@ -47,7 +47,7 @@ final class ReadingsApiTest extends HttpApiTestCase
         self::assertSame($at->format('Y-m-d H:i:00'), $body['data']['stored_at']);
         // A second reading in the same minute replaces the first: one row per device per minute.
         $this->post(['device' => 'AC-301', 'watts' => 1500.5, 'at' => $at->format(DATE_ATOM)], $this->deviceKey);
-        $rows = $this->pdo()->query("SELECT watts FROM energy_readings r JOIN devices d ON d.id = r.device_id WHERE d.name = 'AC-301'")->fetchAll();
+        $rows = $this->pdo()->query("SELECT watts FROM meter_readings r JOIN devices d ON d.id = r.device_id WHERE d.name = 'AC-301'")->fetchAll();
         self::assertCount(1, $rows);
         self::assertEqualsWithDelta(1500.5, (float) $rows[0]['watts'], 0.001);
         self::assertNotNull($this->pdo()->query("SELECT sensor_seen_at FROM devices WHERE name = 'AC-301'")->fetchColumn());
@@ -69,7 +69,7 @@ final class ReadingsApiTest extends HttpApiTestCase
         self::assertSame(401, $this->post($reading, 'not-a-key')[0], 'malformed key');
         self::assertSame(401, $this->post(['device' => 'AC-302', 'watts' => 100], $this->deviceKey)[0], 'another device');
         self::assertSame(401, $this->post(['zone' => 'Room 302', 'occupied' => true], $this->zoneKey)[0], 'another zone');
-        self::assertSame(0, (int) $this->pdo()->query('SELECT COUNT(*) FROM energy_readings')->fetchColumn());
+        self::assertSame(0, (int) $this->pdo()->query('SELECT COUNT(*) FROM meter_readings')->fetchColumn());
     }
 
     public function testTheOtherKeyHeaderWorksToo(): void
@@ -148,7 +148,7 @@ final class ReadingsApiTest extends HttpApiTestCase
 
         $this->cookie = '';
         self::assertSame(200, $this->post(['device' => 'AC', 'watts' => 900], $made['data']['key'])[0]);
-        self::assertSame([$ids['a']['device']], array_map(intval(...), $pdo->query('SELECT device_id FROM energy_readings')->fetchAll(\PDO::FETCH_COLUMN)));
+        self::assertSame([$ids['a']['device']], array_map(intval(...), $pdo->query('SELECT device_id FROM meter_readings')->fetchAll(\PDO::FETCH_COLUMN)));
         self::assertSame(401, $this->post(['device' => 'AC-301', 'watts' => 900], $made['data']['key'])[0]);
     }
 

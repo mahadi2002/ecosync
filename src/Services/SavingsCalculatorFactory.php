@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Energy\Prices;
 use App\Exceptions\ValidationException;
 use App\Repositories\RuleRepository;
 use App\Repositories\SavingsRepository;
@@ -25,6 +26,7 @@ final class SavingsCalculatorFactory
             new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'),
             new SavingsRepository($pdo),
             new SettingsRepository($pdo),
+            Prices::create($pdo),
             SimulationEngineFactory::rules($pdo),
         );
     }
@@ -60,6 +62,7 @@ final class SavingsCalculatorFactory
             new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'),
             new SavingsRepository($pdo),
             new SettingsRepository($pdo),
+            Prices::create($pdo),
             SimulationEngineFactory::rules($pdo, onlyRuleIds: array_values($ids)),
         );
     }

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration;
 
+use App\Energy\Prices;
 use App\Repositories\SettingsRepository;
 use App\Repositories\SimulationRepository;
 use App\Repositories\WeeklyReportRepository;
@@ -21,7 +22,6 @@ final class WeeklyReportServiceTest extends DatabaseTestCase
             $pdo->exec("DELETE FROM $table");
         }
         $pdo->exec("UPDATE settings SET setting_value = '0.55' WHERE setting_key = 'carbon_factor_kg_per_kwh'");
-        $pdo->exec("UPDATE settings SET setting_value = '8' WHERE setting_key = 'tariff_bdt_per_kwh'");
         $pdo->exec("UPDATE sim_state SET sim_time = '2026-12-23 09:00:00' WHERE id = 1");
         $this->deviceId = (int) $pdo->query('SELECT id FROM devices ORDER BY id LIMIT 1')->fetchColumn();
         $this->scenarioId = (int) $pdo->query('SELECT id FROM scenarios ORDER BY id LIMIT 1')->fetchColumn();
@@ -30,7 +30,7 @@ final class WeeklyReportServiceTest extends DatabaseTestCase
     private function service(): WeeklyReportService
     {
         $pdo = $this->pdo();
-        return new WeeklyReportService(new WeeklyReportRepository($pdo), new SettingsRepository($pdo), new SimulationRepository($pdo));
+        return new WeeklyReportService(new WeeklyReportRepository($pdo), new SettingsRepository($pdo), new SimulationRepository($pdo), Prices::create($pdo));
     }
 
     private function reading(string $simTime, float $watts = 6000.0): void
@@ -78,7 +78,8 @@ final class WeeklyReportServiceTest extends DatabaseTestCase
         self::assertTrue($r['has_data']);
         self::assertEqualsWithDelta(0.6, $r['totals']['kwh'], 0.0005);
         self::assertEqualsWithDelta(0.33, $r['totals']['co2_kg'], 0.0005);
-        self::assertEqualsWithDelta(4.8, $r['totals']['bdt'], 0.005);
+        self::assertEqualsWithDelta(0.6 * 11.32, $r['totals']['bdt'], 0.005);
+        self::assertSame('BDT 11.32 per kWh, BDT 15.72 from 17:00 to 23:00 (class MT-5)', $r['price_note']);
 
     }
 
@@ -124,15 +125,20 @@ final class WeeklyReportServiceTest extends DatabaseTestCase
     {
         $this->seedTwoWeeks();
         $this->pdo()->exec("UPDATE settings SET setting_value = '0.5' WHERE setting_key = 'carbon_factor_kg_per_kwh'");
-        $this->pdo()->exec("UPDATE settings SET setting_value = '10' WHERE setting_key = 'tariff_bdt_per_kwh'");
+        $this->pdo()->exec("UPDATE settings SET setting_value = '10:01' WHERE setting_key = 'peak_start'");
         $r = $this->service()->report('2026-W52');
         self::assertEqualsWithDelta(0.3, $r['totals']['co2_kg'], 0.0005);
-        self::assertEqualsWithDelta(6.0, $r['totals']['bdt'], 0.005);
+        // 0.4 kWh in the hour from 10:00, of which 59 of 60 minutes are in the peak now.
+        self::assertEqualsWithDelta((0.2 + 0.4 / 60) * 11.32 + 0.4 * 59 / 60 * 15.72, $r['totals']['bdt'], 0.005);
 
-        $this->pdo()->exec('DELETE FROM settings WHERE setting_key IN ("carbon_factor_kg_per_kwh", "tariff_bdt_per_kwh")');
+        $this->pdo()->exec('DELETE FROM settings WHERE setting_key IN ("carbon_factor_kg_per_kwh", "peak_start")');
+        $this->pdo()->exec("UPDATE tariffs SET off_peak_bdt = 8, peak_bdt = 8 WHERE place_type = 'CAMPUS'");
         $d = $this->service()->report('2026-W52');
-        self::assertEqualsWithDelta(0.33, $d['totals']['co2_kg'], 0.0005); // defaults 0.55 and 8
-        self::assertEqualsWithDelta(4.8, $d['totals']['bdt'], 0.005);
+        self::assertEqualsWithDelta(0.33, $d['totals']['co2_kg'], 0.0005); // default 0.55
+        self::assertEqualsWithDelta(4.8, $d['totals']['bdt'], 0.005, 'the price is the one of the table');
+        self::assertStringContainsString('BDT 8.00 per kWh', $d['price_note']);
+        $this->pdo()->exec("UPDATE tariffs SET off_peak_bdt = 11.32, peak_bdt = 15.72 WHERE place_type = 'CAMPUS'");
+        $this->pdo()->exec("INSERT INTO settings (setting_key, setting_value) VALUES ('peak_start', '17:00'), ('carbon_factor_kg_per_kwh', '0.55')");
     }
 
     public function testLatestSavingsRunIsShownWhateverTheWeek(): void

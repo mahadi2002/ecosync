@@ -6,7 +6,8 @@ declare(strict_types=1);
 // GET ?view=counts: {pending, open_reports} for the header badge. GET ?view=events: recent account actions
 //   (the Super Admin: everyone's last 20; an Admin: their own). With &user=ID: what was done to that one account.
 // PATCH ?id= {action: approve | reject | deactivate | reactivate | make_admin | make_user}: change one account.
-//   send_reset: email the person a link to choose a new password; the manager never sees it.
+//   approve and reject also email the person, once. send_reset: email the person a link to choose a new password; the manager never sees it.
+//   reset_code: the Super Admin turns off the sign-in code of an Admin who lost it.
 //   make_admin and make_user: the Super Admin only. Nobody changes their own account here.
 // POST {action: "make_admin", email}: "Add admin", the Super Admin makes an existing active User an Admin.
 // DELETE ?id= {confirm: <the account's email>}: delete the account and its places for good. The Super Admin only.
@@ -26,6 +27,7 @@ use App\Repositories\UserRepository;
 use App\Services\AccountService;
 use App\Services\AuthService;
 use App\Services\ProblemReportService;
+use App\Services\SignInCodeService;
 
 Guard::method('GET', 'PATCH', 'POST', 'DELETE');
 $actor = Guard::requireLogin();
@@ -71,7 +73,15 @@ if (Request::method() === 'PATCH') {
         $events->record($actor->id, $user->id, 'RESET_LINK');
         Response::ok(['sent' => true]);
     }
+    if ($action === 'reset_code') { // SEC-12: the Super Admin, for an Admin without phone and recovery codes
+        SignInCodeService::create()->reset($auth->manageable(Request::queryId(), $actor), $actor);
+        Response::ok(['reset' => true]);
+    }
+    $before = $auth->manageable(Request::queryId(), $actor)->status;
     $user = $auth->changeStatus(Request::queryId(), $action, $actor);
+    if ($before === User::PENDING && $user->status !== $before) {
+        AccountService::create()->tellDecision($user);
+    }
     Response::ok($user->toArray());
 }
 

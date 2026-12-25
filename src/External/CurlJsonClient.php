@@ -33,7 +33,6 @@ final class CurlJsonClient implements JsonClient
         $body = curl_exec($handle);
         $error = curl_error($handle);
         $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
-        curl_close($handle);
 
         if ($body === false) {
             throw new ExternalFetchException('Request failed: ' . $error);

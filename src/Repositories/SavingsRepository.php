@@ -48,6 +48,12 @@ class SavingsRepository
         return $states;
     }
 
+    /** @return array<int, int> device id => the id of its place, whose price it pays */
+    public function deviceSites(): array
+    {
+        return array_map(intval(...), $this->pdo->query('SELECT d.id, z.site_id FROM devices d JOIN zones z ON z.id = d.zone_id')->fetchAll(PDO::FETCH_KEY_PAIR));
+    }
+
     /**
      * Gives this connection its own copy of the tables a replay writes to (CALC-6, A-7). Each copy is a temporary
      * table with the real table's name, so every query on this connection reads and writes the copy, while every
@@ -62,7 +68,7 @@ class SavingsRepository
             'sim_state' => ['1 = 1', []],
             'devices' => ['1 = 1', []],
             // The latest state change and the latest setpoint change of each device: the comfort rules ask who made them.
-            'device_state_log' => ['id IN (SELECT MAX(id) FROM device_state_log GROUP BY device_id, from_state = to_state)', []],
+            'device_state_log' => ['id IN (SELECT MAX(id) FROM device_state_log WHERE ' . DeviceStateRepository::A_CHANGE_SQL . ' GROUP BY device_id, from_state = to_state)', []],
             'occupancy_log' => ["sim_time <= ? AND NOT (source = 'SCENARIO' AND sim_time >= ?)", [$dayEnd, $dayStart]],
             'climate_readings' => null,
             'energy_readings' => null,
@@ -113,12 +119,13 @@ class SavingsRepository
     }
 
     /** @param array<string, mixed>|null $byRule the split per rule (SCRUM-78), stored as JSON */
-    public function insertRun(int $scenarioId, float $baselineKwh, float $automatedKwh, float $co2SavedKg, float $bdtSaved, ?array $byRule = null): int
+    public function insertRun(int $scenarioId, float $baselineKwh, float $automatedKwh, float $co2SavedKg, float $bdtSaved, ?array $byRule = null, ?string $priceNote = null): int
     {
         $this->pdo->prepare(
-            'INSERT INTO savings_runs (scenario_id, baseline_kwh, automated_kwh, co2_saved_kg, bdt_saved, by_rule) VALUES (?, ?, ?, ?, ?, ?)'
+            'INSERT INTO savings_runs (scenario_id, baseline_kwh, automated_kwh, co2_saved_kg, bdt_saved, by_rule, price_note) VALUES (?, ?, ?, ?, ?, ?, ?)'
         )->execute([$scenarioId, $baselineKwh, $automatedKwh, $co2SavedKg, $bdtSaved,
-            $byRule === null ? null : json_encode($byRule, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION)]);
+            $byRule === null ? null : json_encode($byRule, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION),
+            $priceNote === null ? null : mb_substr($priceNote, 0, 255)]);
         return (int) $this->pdo->lastInsertId();
     }
 
@@ -133,7 +140,7 @@ class SavingsRepository
     {
         $stmt = $this->pdo->prepare(
             'SELECT r.id, r.scenario_id, c.name AS scenario_name, r.baseline_kwh, r.automated_kwh,
-                    r.co2_saved_kg, r.bdt_saved, r.by_rule, r.created_at, ' . self::PAUSE_RULES_SQL . ' AS pause_rules
+                    r.co2_saved_kg, r.bdt_saved, r.by_rule, r.price_note, r.created_at, ' . self::PAUSE_RULES_SQL . ' AS pause_rules
              FROM savings_runs r JOIN scenarios c ON c.id = r.scenario_id WHERE r.id = ?'
         );
         $stmt->execute([$id]);
@@ -145,7 +152,7 @@ class SavingsRepository
     {
         $stmt = $this->pdo->prepare(
             'SELECT r.id, r.scenario_id, c.name AS scenario_name, r.baseline_kwh, r.automated_kwh,
-                    r.co2_saved_kg, r.bdt_saved, r.by_rule, r.created_at, ' . self::PAUSE_RULES_SQL . ' AS pause_rules
+                    r.co2_saved_kg, r.bdt_saved, r.by_rule, r.price_note, r.created_at, ' . self::PAUSE_RULES_SQL . ' AS pause_rules
              FROM savings_runs r JOIN scenarios c ON c.id = r.scenario_id
              ORDER BY r.created_at DESC, r.id DESC LIMIT ?'
         );

@@ -67,13 +67,14 @@ final class EnergyHoursRepository
      * Removes the minute readings before $before, hour by hour, oldest first. Each hour is added up from its
      * readings and loses them in one transaction, so a stop half-way never loses energy from the reports.
      *
+     * @param int $maxHours at most this many hours, for a tick that has to be quick; the next one goes on
      * @return int the readings removed
      */
-    public function prune(string $before): int
+    public function prune(string $before, int $maxHours = PHP_INT_MAX): int
     {
         $before = self::hour($before);
         $removed = 0;
-        while (true) {
+        while ($maxHours-- > 0) {
             $oldest = $this->pdo->query('SELECT MIN(sim_time) FROM energy_readings')->fetchColumn();
             if ($oldest === null || $oldest === false || (string) $oldest >= $before) {
                 return $removed;
@@ -91,6 +92,7 @@ final class EnergyHoursRepository
                 throw $e;
             }
         }
+        return $removed;
     }
 
     private static function hour(string $at): string
