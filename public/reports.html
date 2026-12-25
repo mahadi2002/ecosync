@@ -68,9 +68,10 @@
   </nav>
 
   <main id="main" class="page" tabindex="-1">
-    <h1 id="title">Savings report</h1>
+    <h1 id="title"><span class="for-operator">Savings report</span><span class="for-own">Reports</span></h1>
+    <p id="own-reports" class="for-own">The energy your places used and what it cost, by week, month and year.</p>
     <nav class="report-tabs no-print" aria-label="Reports">
-      <a class="button secondary" id="savings-link" href="reports.html" aria-current="page">Savings report</a>
+      <a class="button secondary" id="savings-link" href="reports.html" aria-current="page"><span class="for-operator">Savings report</span><span class="for-own">All reports</span></a>
       <a class="button secondary" id="weekly-link" href="weekly.html">Weekly summary<span class="tab-note">Seven days: energy, cost and carbon</span></a>
       <a class="button secondary" href="monthly.html">Monthly summary<span class="tab-note">Your budget, each day and each device</span></a>
       <a class="button secondary" href="yearly.html">Yearly summary<span class="tab-note">Twelve months and your rooftop solar</span></a>
@@ -80,7 +81,6 @@
       <button type="button" id="run-savings">Run savings comparison</button>
       <span class="muted">Replays the scenario day with and without automation. <span id="day-coverage"></span> Can take 20 seconds.</span>
     </p>
-    <p id="own-reports" hidden>The energy your places used and what it cost, by week, month and year.</p>
     <p id="csv-row" hidden><button type="button" class="secondary" id="csv">Download for Excel (CSV)</button></p>
     <p class="message" id="message" role="status" hidden></p>
     <p class="message" id="note" hidden></p>

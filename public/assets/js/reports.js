@@ -281,6 +281,9 @@ $('logout').addEventListener('click', async () => {
   }
 });
 
+const nameHere = () => { $('here').textContent = document.documentElement.hasAttribute('data-own-reports') ? 'All reports' : 'Savings'; };
+nameHere();
+
 (async () => {
   const me = await Api.me();
   $('who').textContent = me.full_name;
@@ -288,14 +291,8 @@ $('logout').addEventListener('click', async () => {
   $('users-link').hidden = me.role !== 'SUPER_ADMIN';
   $('run-row').hidden = me.operator !== true; // CR-002: the savings run is the building operator's
   savings = me.operator !== false;
-  if (!savings) {
-    $('title').textContent = 'Reports';
-    $('own-reports').hidden = false;
-    document.querySelector('.report-tabs').classList.add('cards');
-    document.querySelector('.report-tabs').before($('own-reports'));
-    $('here').textContent = 'All reports';
-    nameSavingsLink(me);
-  }
+  nameSavingsLink(me); // everyone but the UIU building's operator sees the list of reports instead of the comparison
+  nameHere();
   await refresh();
   // The dashboard links to #by-rule, which is hidden until the figures are in.
   if (window.location.hash === '#by-rule' && !$('content').hidden) $('by-rule').scrollIntoView();

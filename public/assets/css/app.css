@@ -277,6 +277,7 @@ textarea { display: block; min-height: 7.5rem; resize: vertical; }
 /* The four reports, the same row on each of them; the one you are on is filled, as in the menu. */
 .report-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 720px; margin: 12px 0 16px; }
 .report-tabs .button { padding-inline: 8px; text-align: center; }
+[data-own-reports] .for-operator, :root:not([data-own-reports]) .for-own { display: none; }
 .report-tabs a.button[aria-current] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 @media (max-width: 640px) { .report-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
@@ -670,10 +671,9 @@ html.motion-off *, html.motion-off *::before, html.motion-off *::after { transit
 
 
 /* Weekly report (SCRUM-92): an A4-shaped sheet on screen, the whole page on paper. */
-.weekly-controls h1 { margin-bottom: 8px; }
 .weekly-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0 0; }
 .weekly-pick label { margin: 0; }
-.weekly-pick input { width: auto; margin: 0; }
+.weekly-pick select { width: auto; min-width: 13.5rem; margin: 0; }
 .report-sheet { max-width: 794px; margin: 20px auto 0; padding: 28px 32px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
 .report-head { padding-bottom: 12px; border-bottom: 3px solid var(--primary); }
 .report-brand { margin: 0; font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-size: 1.125rem; font-weight: 700; }
@@ -962,6 +962,7 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 
 /* Every app page: the content rises in once. */
 .topbar ~ main.page { animation: rise-in var(--dur-enter) var(--ease-out) both; }
+.topbar ~ main.page:has(.report-tabs) { animation: none; } /* the tabs stay put from one report to the next */
 .topbar { position: relative; }
 
 /* Dashboard figures arrive one after another on first load. */
@@ -1067,7 +1068,7 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 /* Tracking: tight only on large headings; small headings and labels keep their letter shapes. */
 h2 { letter-spacing: -0.015em; }
 h3, h4 { letter-spacing: -0.01em; }
-.page > h1, .page-top h1 { margin-bottom: 6px; font-size: clamp(1.625rem, 2.2vw, 2rem); letter-spacing: -0.03em; }
+.page > h1, .page-top h1, .weekly-controls h1 { margin-bottom: 6px; font-size: clamp(1.625rem, 2.2vw, 2rem); letter-spacing: -0.03em; }
 
 /* One content width for every app page, the landing page's 1120 px. */
 .page { max-width: 1120px; }
@@ -1405,6 +1406,7 @@ html:has(.notices > :not([hidden])) { scroll-padding-bottom: 130px; }
 /* Alerts in groups. */
 .alert-kind { display: flex; align-items: center; gap: 8px; margin: 0 auto 0 0; font-size: .875rem; }
 .alert-kind select { width: auto; margin: 0; }
+#mark-all { margin-left: auto; }
 .alert-items { margin: 8px 0 0; padding: 0; list-style: none; }
 .alert-items li { padding: 8px 0; border-top: 1px solid var(--border); }
 .alert-items .read .alert-message { font-weight: 400; }
@@ -1545,15 +1547,15 @@ h2, h3, h4 { word-spacing: .05em; }
 
 /* Reports for a User, who has no savings run: three ways in, each with its picture. */
 .report-tabs .tab-note { display: none; }
-.report-tabs.cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; max-width: none; margin-top: 20px; }
-.report-tabs.cards #savings-link { display: none; }
-.report-tabs.cards .button { display: flex; flex-direction: column; justify-content: flex-end; min-height: 190px; padding: 20px; border-color: var(--border); border-radius: 22px; background: var(--surface) var(--pic) left 20px top 20px / 150px 84px no-repeat; box-shadow: var(--shadow); font-size: 1.125rem; text-align: left; }
-.report-tabs.cards .button:hover { background-color: var(--surface-2); }
-.report-tabs.cards .tab-note { display: block; color: var(--text-2); font-size: .875rem; font-weight: 400; }
-.report-tabs.cards [href^="weekly"] { --pic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 84'%3E%3Cg fill='%23FACC15'%3E%3Crect x='2' y='40' width='14' height='42' rx='3'/%3E%3Crect x='24' y='22' width='14' height='60' rx='3'/%3E%3Crect x='46' y='34' width='14' height='48' rx='3'/%3E%3Crect x='68' y='10' width='14' height='72' rx='3'/%3E%3Crect x='90' y='28' width='14' height='54' rx='3'/%3E%3Crect x='112' y='52' width='14' height='30' rx='3'/%3E%3Crect x='134' y='58' width='14' height='24' rx='3'/%3E%3C/g%3E%3C/svg%3E"); }
-.report-tabs.cards [href^="monthly"] { --pic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 84' fill='none' stroke='%23A1A1AA' stroke-width='2'%3E%3Crect x='2' y='8' width='100' height='74' rx='10'/%3E%3Cpath d='M2 28h100M28 2v12M76 2v12'/%3E%3Cg fill='%23FACC15' stroke='none'%3E%3Ccircle cx='22' cy='44' r='5'/%3E%3Ccircle cx='42' cy='44' r='5'/%3E%3Ccircle cx='62' cy='44' r='5'/%3E%3Ccircle cx='22' cy='64' r='5'/%3E%3C/g%3E%3C/svg%3E"); }
-.report-tabs.cards [href^="yearly"] { --pic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 84' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 76C22 70 30 40 52 44s26 22 46 8 24-40 50-42v72H2z' fill='%23FACC15' opacity='.3'/%3E%3Cpath d='M2 76C22 70 30 40 52 44s26 22 46 8 24-40 50-42' stroke='%23A16207' stroke-width='3'/%3E%3C/svg%3E"); }
-@media (max-width: 640px) { .report-tabs.cards { grid-template-columns: minmax(0, 1fr); } }
+[data-own-reports] .report-tabs:has(.tab-note) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; max-width: none; margin-top: 20px; }
+[data-own-reports] .report-tabs:has(.tab-note) #savings-link { display: none; }
+[data-own-reports] .report-tabs:has(.tab-note) .button { display: flex; flex-direction: column; justify-content: flex-end; min-height: 190px; padding: 20px; border-color: var(--border); border-radius: 22px; background: var(--surface) var(--pic) left 20px top 20px / 150px 84px no-repeat; box-shadow: var(--shadow); font-size: 1.125rem; text-align: left; }
+[data-own-reports] .report-tabs:has(.tab-note) .button:hover { background-color: var(--surface-2); }
+[data-own-reports] .report-tabs:has(.tab-note) .tab-note { display: block; color: var(--text-2); font-size: .875rem; font-weight: 400; }
+[data-own-reports] .report-tabs:has(.tab-note) [href^="weekly"] { --pic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 84'%3E%3Cg fill='%23FACC15'%3E%3Crect x='2' y='40' width='14' height='42' rx='3'/%3E%3Crect x='24' y='22' width='14' height='60' rx='3'/%3E%3Crect x='46' y='34' width='14' height='48' rx='3'/%3E%3Crect x='68' y='10' width='14' height='72' rx='3'/%3E%3Crect x='90' y='28' width='14' height='54' rx='3'/%3E%3Crect x='112' y='52' width='14' height='30' rx='3'/%3E%3Crect x='134' y='58' width='14' height='24' rx='3'/%3E%3C/g%3E%3C/svg%3E"); }
+[data-own-reports] .report-tabs:has(.tab-note) [href^="monthly"] { --pic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 84' fill='none' stroke='%23A1A1AA' stroke-width='2'%3E%3Crect x='2' y='8' width='100' height='74' rx='10'/%3E%3Cpath d='M2 28h100M28 2v12M76 2v12'/%3E%3Cg fill='%23FACC15' stroke='none'%3E%3Ccircle cx='22' cy='44' r='5'/%3E%3Ccircle cx='42' cy='44' r='5'/%3E%3Ccircle cx='62' cy='44' r='5'/%3E%3Ccircle cx='22' cy='64' r='5'/%3E%3C/g%3E%3C/svg%3E"); }
+[data-own-reports] .report-tabs:has(.tab-note) [href^="yearly"] { --pic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 84' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 76C22 70 30 40 52 44s26 22 46 8 24-40 50-42v72H2z' fill='%23FACC15' opacity='.3'/%3E%3Cpath d='M2 76C22 70 30 40 52 44s26 22 46 8 24-40 50-42' stroke='%23A16207' stroke-width='3'/%3E%3C/svg%3E"); }
+@media (max-width: 640px) { [data-own-reports] .report-tabs:has(.tab-note) { grid-template-columns: minmax(0, 1fr); } }
 #run-row:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 20px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); }
 #run-row button { flex: none; }
 #run-row > span { flex: 1 1 260px; }
