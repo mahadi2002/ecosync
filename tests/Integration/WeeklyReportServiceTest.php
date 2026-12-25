@@ -189,9 +189,11 @@ final class WeeklyReportServiceTest extends DatabaseTestCase
         $alerts = $this->service()->report('2026-W52')['alerts'];
         self::assertSame(3, $alerts['total']);
         self::assertSame(1, $alerts['by_type']['ANOMALY']);
-        $names = (string) file_get_contents(__DIR__ . '/../../public/assets/js/weekly.js');
-        foreach (AlertService::TYPES as $type) {
-            self::assertMatchesRegularExpression("/^  $type: '/m", $names, 'the page has a name for it');
+        foreach (['weekly.js', 'monthly.js'] as $page) { // the monthly report uses the same counts
+            $names = (string) file_get_contents(__DIR__ . "/../../public/assets/js/$page");
+            foreach (AlertService::TYPES as $type) {
+                self::assertMatchesRegularExpression("/^  $type: '/m", $names, "$page has a name for it");
+            }
         }
     }
 
