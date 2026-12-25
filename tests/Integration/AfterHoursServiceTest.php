@@ -11,7 +11,7 @@ use App\Repositories\ActivityRepository;
 use App\Repositories\AfterHoursRepository;
 use App\Repositories\DeviceStateRepository;
 use App\Repositories\SettingsRepository;
-use App\Repositories\SimulationRepository;
+use App\Repositories\ClockRepository;
 use App\Repositories\SiteRepository;
 use App\Services\ActivityService;
 use App\Services\AfterHoursService;
@@ -82,7 +82,7 @@ final class AfterHoursServiceTest extends DatabaseTestCase
             $settings,
             $states,
             new DeviceToggleService($states, $settings),
-            new SimulationRepository($pdo),
+            new ClockRepository($pdo),
             new SiteRepository($pdo),
             new DeviceStateMachine(static function (string $line): void {
             }),

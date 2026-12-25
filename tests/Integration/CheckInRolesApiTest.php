@@ -36,11 +36,11 @@ final class CheckInRolesApiTest extends HttpApiTestCase
         $this->token = bin2hex(random_bytes(16));
         $pdo->exec("INSERT INTO zones (site_id, name, floor, type, qr_token) VALUES ({$pdo->lastInsertId()}, 'Study', '1', 'HOME_ROOM', '{$this->token}')");
         $this->zone = (int) $pdo->lastInsertId();
-        $pdo->exec("UPDATE sim_state SET sim_time = '2026-12-21 10:00:00' WHERE id = 1");
+        $pdo->exec("UPDATE sim_state SET sim_time = '2026-12-21 10:00:00'"); // both clocks: the home follows the second (CR-007);
         $this->startServer();
     }
 
-    /** What a sensor or the scenario said at a time of the simulated day. */
+    /** What a sensor or the scenario said at a time of the test's day. */
     private function log(string $source, bool $occupied, string $time): void
     {
         $this->pdo()->prepare('INSERT INTO occupancy_log (zone_id, occupied, source, sim_time) VALUES (?, ?, ?, ?)')

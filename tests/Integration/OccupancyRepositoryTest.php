@@ -22,7 +22,7 @@ final class OccupancyRepositoryTest extends DatabaseTestCase
 
     public function testReadsTheSimulatedClock(): void
     {
-        self::assertSame('2026-12-21 00:00:00', (new OccupancyRepository($this->pdo()))->simTime());
+        self::assertSame('2026-12-21 00:00:00', (new OccupancyRepository($this->pdo()))->simTime(1));
     }
 
     public function testCheckInMarksTheZoneAndLogsAQrRow(): void
@@ -57,11 +57,11 @@ final class OccupancyRepositoryTest extends DatabaseTestCase
     {
         $pdo = $this->pdo();
         $zoneId = (int) $pdo->query("SELECT id FROM zones WHERE name = 'Room 301'")->fetchColumn();
-        $saved = $pdo->query('SELECT * FROM sim_state WHERE id = 1')->fetch();
-        $pdo->exec('DELETE FROM sim_state');
+        $saved = $pdo->query('SELECT id, scenario_id, sim_time, speed, running, last_tick_real FROM sim_state WHERE id = 1')->fetch();
+        $pdo->exec('DELETE FROM sim_state WHERE id = 1');
         try {
             $repo = new OccupancyRepository($pdo);
-            self::assertNull($repo->simTime());
+            self::assertNull($repo->simTime($zoneId));
             self::assertSame('2026-12-17 10:00:00', $repo->checkIn($zoneId, true, '2026-12-17 10:00:00'));
         } finally {
             $pdo->prepare('INSERT INTO sim_state (id, scenario_id, sim_time, speed, running, last_tick_real) VALUES (?, ?, ?, ?, ?, ?)')

@@ -12,7 +12,7 @@ use App\Models\User;
 use App\Repositories\AfterHoursRepository;
 use App\Repositories\DeviceStateRepository;
 use App\Repositories\SettingsRepository;
-use App\Repositories\SimulationRepository;
+use App\Repositories\ClockRepository;
 use App\Repositories\SiteRepository;
 
 /**
@@ -43,7 +43,7 @@ final class AfterHoursService
         private readonly SettingsRepository $settings,
         private readonly DeviceStateRepository $states,
         private readonly ?DeviceToggleService $toggle = null,
-        private readonly ?SimulationRepository $simulation = null,
+        private readonly ?ClockRepository $clocks = null,
         private readonly ?SiteRepository $sites = null,
         private readonly ?DeviceStateMachine $machine = null,
         /** @var (\Closure(string): list<int>)|null devices a schedule wants ON at a moment (Y-m-d H:i:s) */
@@ -182,8 +182,13 @@ final class AfterHoursService
             return [];
         }
         // Two hours from now, not from the alert: an old alert's own time may already have passed.
-        $suggested = date('H:i', (int) strtotime($this->now() . ' +2 hours'));
-        return array_map(static fn (array $row): array => $row + ['suggested_until' => $suggested], $rows);
+        $suggested = [];
+        foreach ($rows as $i => $row) {
+            $site = $row['site_id'];
+            unset($row['site_id']);
+            $rows[$i] = $row + ['suggested_until' => $suggested[$site] ??= date('H:i', (int) strtotime($this->now($site) . ' +2 hours'))];
+        }
+        return $rows;
     }
 
     /**
@@ -313,7 +318,7 @@ final class AfterHoursService
     /** The simulated time a Keep on answer ends: the next time it is $until, or when work next begins at the site. */
     private function keepUntil(mixed $until, ?int $siteId): string
     {
-        $now = $this->now();
+        $now = $this->now($siteId);
         if ($until === self::KEEP_TOMORROW) {
             return $this->hoursFor($siteId)->nextStart($now);
         }
@@ -412,11 +417,11 @@ final class AfterHoursService
         return new WorkingHours($row['work_start'], $row['work_end'], WorkingHours::parseDays($row['work_days']), $row['grace_minutes']);
     }
 
-    /** The simulated time (the real time in live mode, which the live tick keeps there). */
-    private function now(): string
+    /** The time in a place: UIU's simulated clock or the real one of the others (CR-007). */
+    private function now(?int $siteId): string
     {
-        $simulation = $this->simulation ?? new SimulationRepository(\App\Database::connection());
-        return $simulation->scenarioAndTime()['sim_time'] ?? date('Y-m-d H:i:s');
+        $clocks = $this->clocks ?? new ClockRepository(\App\Database::connection());
+        return ($siteId === null ? null : $clocks->ofSite($siteId)) ?? date('Y-m-d H:i:s');
     }
 
     private function siteRepo(): SiteRepository

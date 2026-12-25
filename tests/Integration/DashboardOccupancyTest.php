@@ -81,9 +81,9 @@ final class DashboardOccupancyTest extends DatabaseTestCase
     public function testWithoutASimulationClockUsesTheZoneFlag(): void
     {
         $pdo = $this->pdo();
-        $saved = $pdo->query('SELECT * FROM sim_state WHERE id = 1')->fetch();
+        $saved = $pdo->query('SELECT id, scenario_id, sim_time, speed, running, last_tick_real FROM sim_state WHERE id = 1')->fetch();
         $pdo->exec("UPDATE zones SET occupied = 1 WHERE name = 'Lab 4'");
-        $pdo->exec('DELETE FROM sim_state');
+        $pdo->exec('DELETE FROM sim_state WHERE id = 1');
         try {
             self::assertSame(1, $this->occupied()['Lab 4']);
         } finally {

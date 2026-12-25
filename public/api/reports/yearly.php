@@ -9,6 +9,7 @@ use App\Database;
 use App\Http\Guard;
 use App\Http\Response;
 use App\Services\SpaceScope;
+use App\Repositories\ClockRepository;
 use App\Services\YearlyReportService;
 
 Guard::method('GET');
@@ -16,4 +17,8 @@ $user = Guard::requireLogin();
 Guard::requireUserAccount($user); // CR-002: the report covers the user's own Spaces
 
 $year = $_GET['year'] ?? null;
-Response::ok(YearlyReportService::create(SpaceScope::of($user, Database::connection()))->report(is_string($year) || $year === null ? $year : '')); // ?year[]=x is refused as a bad year
+$pdo = Database::connection();
+$scope = SpaceScope::of($user, $pdo);
+$report = YearlyReportService::create($scope)->report(is_string($year) || $year === null ? $year : ''); // ?year[]=x is refused as a bad year
+// CR-007: UIU's simulated day and the real days of another place are in one total; the page says so.
+Response::ok($report + ['two_clocks' => (new ClockRepository($pdo))->hasBoth($scope)]);

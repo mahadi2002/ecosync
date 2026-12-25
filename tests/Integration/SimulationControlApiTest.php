@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration;
 
-/** CR-001 (SCRUM-98), CR-002: only the building operator (the UIU account) plays, pauses, steps or resets the shared clock. */
+/** CR-001 (SCRUM-98), CR-002: only the building operator (the UIU account) plays, pauses, steps or resets the building's clock. */
 final class SimulationControlApiTest extends HttpApiTestCase
 {
     protected function setUp(): void

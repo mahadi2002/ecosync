@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Repositories\ClockRepository;
 use App\AppMode;
 use App\Database;
 use App\Devices\EnergyBasis;
@@ -40,7 +41,7 @@ final class WeeklyReportService
     public static function create(?SpaceScope $scope = null, ?FlowDays $flows = null): self
     {
         $pdo = Database::connection();
-        return new self(new WeeklyReportRepository($pdo, $scope), new SettingsRepository($pdo), new SimulationRepository($pdo),
+        return new self(new WeeklyReportRepository($pdo, $scope), new SettingsRepository($pdo), new SimulationRepository($pdo, (new ClockRepository($pdo))->forScope($scope ?? SpaceScope::everything())),
             Prices::create($pdo), $flows ?? FlowDays::create($pdo, $scope));
     }
 
@@ -162,8 +163,8 @@ final class WeeklyReportService
         $rooms = [];
         $basis = [EnergyBasis::MEASURED => 0.0, EnergyBasis::ESTIMATED => 0.0];
         foreach ($this->reports->kwhByDevice($from, $to) as $row) {
-            // The energy of a simulated day was never measured, also when the device has a real meter (J3-1).
-            $kind = ($this->live ?? AppMode::isLive()) ? EnergyBasis::forPeriod($row['sensor_seen_at'], $from, $to) : EnergyBasis::ESTIMATED;
+            // The energy of UIU's simulated day was never measured, also when the device has a real meter (J3-1).
+            $kind = ($this->live ?? AppMode::isLive()) || $row['real_clock'] ? EnergyBasis::forPeriod($row['sensor_seen_at'], $from, $to) : EnergyBasis::ESTIMATED;
             $basis[$kind] += $row['kwh'];
             $where = ['place' => $row['place'], 'floor' => $row['floor']];
             self::addTo($floors, $row['place'] . "\n" . $row['floor'], $where, $row['kwh']);

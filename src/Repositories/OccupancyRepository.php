@@ -47,11 +47,10 @@ class OccupancyRepository
         return (int) $stmt->fetchColumn();
     }
 
-    /** The simulated clock, or null if sim_state has no row. */
-    public function simTime(): ?string
+    /** The time in the room's place (CR-007), or null if its clock has no row. */
+    public function simTime(int $zoneId): ?string
     {
-        $value = $this->pdo->query('SELECT sim_time FROM sim_state WHERE id = 1')->fetchColumn();
-        return $value === false ? null : (string) $value;
+        return (new ClockRepository($this->pdo))->ofZone($zoneId);
     }
 
     /**
@@ -82,7 +81,7 @@ class OccupancyRepository
     {
         $this->pdo->beginTransaction();
         try {
-            $at = $this->lockedTime($fallbackTime);
+            $at = $this->lockedTime($zoneId, $fallbackTime);
             $this->write($zoneId, $occupied, $at, $occupied ? $visitor : null);
             $this->pdo->commit();
             return $at;
@@ -110,7 +109,7 @@ class OccupancyRepository
     {
         $this->pdo->beginTransaction();
         try {
-            $at = $this->lockedTime($fallbackTime);
+            $at = $this->lockedTime($zoneId, $fallbackTime);
             $this->pdo->prepare('UPDATE occupancy_log SET left_at = NOW() WHERE zone_id = ? AND visitor = ? AND ' . self::OPEN)
                 ->execute([$zoneId, $visitor]);
             $others = $this->pdo->prepare(
@@ -136,11 +135,10 @@ class OccupancyRepository
         }
     }
 
-    /** The clock of the app, under the lock a tick takes. */
-    private function lockedTime(string $fallbackTime): string
+    /** The time in the room's place, under the lock a tick takes. */
+    private function lockedTime(int $zoneId, string $fallbackTime): string
     {
-        $simTime = $this->pdo->query('SELECT sim_time FROM sim_state WHERE id = 1 FOR UPDATE')->fetchColumn();
-        return $simTime === false ? $fallbackTime : (string) $simTime;
+        return (new ClockRepository($this->pdo))->lockForZone($zoneId) ?? $fallbackTime;
     }
 
     private function write(int $zoneId, bool $occupied, string $at, ?string $visitor): void

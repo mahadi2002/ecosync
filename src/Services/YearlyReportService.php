@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Repositories\ClockRepository;
 use App\Database;
 use App\Exceptions\ValidationException;
 use App\Repositories\SimulationRepository;
@@ -27,7 +28,7 @@ final class YearlyReportService
     /** $scope: the Spaces the report covers (CR-002); none means every site. */
     public static function create(?SpaceScope $scope = null): self
     {
-        return new self(MonthlyReportService::create($scope), new SimulationRepository(Database::connection()));
+        return new self(MonthlyReportService::create($scope), new SimulationRepository(Database::connection(), (new ClockRepository(Database::connection()))->forScope($scope ?? SpaceScope::everything())));
     }
 
     /** @throws ValidationException 400 for anything but a year from 2020 to 2100 */

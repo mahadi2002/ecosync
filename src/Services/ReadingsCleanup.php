@@ -9,10 +9,11 @@ use App\Repositories\EnergyHoursRepository;
 use App\Repositories\MeterRepository;
 use DateTimeImmutable;
 use InvalidArgumentException;
+use App\Simulation\PlaceClock;
 use PDO;
 
 /**
- * Removes old minute readings in live mode once their hours are added up (CALC-10). The clock's own job does it, a
+ * Removes old minute readings of the places on the real clock once their hours are added up (CALC-10, CR-007). The clock's own job does it, a
  * little every minute (J3-3), so energy_readings holds days and not years; bin/prune-readings.php does all at once.
  */
 final class ReadingsCleanup
@@ -33,7 +34,7 @@ final class ReadingsCleanup
     public function afterTick(DateTimeImmutable $now, ?bool $live = null, ?string $keepDays = null): int
     {
         (new MeterRepository($this->pdo))->prune($now->modify('-' . self::KEEP_METER_DAYS . ' days')->format('Y-m-d 00:00:00'));
-        return ($live ?? AppMode::isLive()) ? (new EnergyHoursRepository($this->pdo))->prune($this->before($now, $keepDays), self::HOURS_PER_TICK) : 0;
+        return (new EnergyHoursRepository($this->pdo))->prune($this->before($now, $keepDays), self::HOURS_PER_TICK, self::clock($live));
     }
 
     /**
@@ -43,11 +44,14 @@ final class ReadingsCleanup
      */
     public function run(DateTimeImmutable $now, ?bool $live = null, ?string $keepDays = null): string
     {
-        if (!($live ?? AppMode::isLive())) {
-            return 'APP_MODE is not live: nothing to do.';
-        }
         $before = $this->before($now, $keepDays);
-        return (new EnergyHoursRepository($this->pdo))->prune($before) . " minute readings before $before removed; their hours stay.";
+        return (new EnergyHoursRepository($this->pdo))->prune($before, PHP_INT_MAX, self::clock($live)) . " minute readings before $before removed; their hours stay.";
+    }
+
+    /** Whose minutes get old: everybody's in live mode, else those on the real clock. UIU's simulated day always stays (CR-007). */
+    private static function clock(?bool $live): ?PlaceClock
+    {
+        return ($live ?? AppMode::isLive()) ? null : PlaceClock::real();
     }
 
     private function before(DateTimeImmutable $now, ?string $keepDays): string

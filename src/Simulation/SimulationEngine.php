@@ -31,6 +31,10 @@ use Throwable;
  * at 00:00 without clearing the last one. Devices with a real meter, and zones whose sensor reported in the last
  * AppMode::SENSOR_SILENT_MINUTES, skip the scenario's rows: their own readings stand. Play, pause,
  * speed, step and reset are refused: nobody may stop or rewind a real building's clock.
+ *
+ * Two clocks (CR-007): in simulation mode the simulated day is UIU's alone. Every other place follows the real
+ * clock ($realClock), a second engine that ticks like live mode but plays no scenario. Each engine's repositories
+ * only touch the places of its own clock (PlaceClock).
  */
 final class SimulationEngine
 {
@@ -46,6 +50,8 @@ final class SimulationEngine
     private const DAY_SECONDS = 86_399;
     /** The most simulated time between two runs of the rules: the savings replay's step (audit CALC-11). */
     private const PASS_SECONDS = 900;
+    /** After a longer stop the real clock goes on from now: no reading is made up for the minutes nobody ran (CR-007). */
+    public const MAX_CATCH_UP_SECONDS = 900;
     /** Simulated seconds the current move still has to make after this pass. */
     private int $left = 0;
 
@@ -64,6 +70,8 @@ final class SimulationEngine
         private readonly bool $live = false,
         /** CR-003: each place's solar, battery and grid flow per minute. Only the real clock records it. */
         private readonly ?EnergyRecorder $energy = null,
+        /** CR-007: the real clock of every place but UIU. It ticks like live mode, without a scenario. */
+        private readonly bool $realClock = false,
     ) {
         $this->clock = $clock ?? static fn (): DateTimeImmutable => new DateTimeImmutable();
     }
@@ -118,6 +126,9 @@ final class SimulationEngine
         $sensored = $this->repo->sensored($silentSince);
         $result = $this->inPasses(function (array $s) use ($now, $sensored): array {
             $day = $now->format('Y-m-d');
+            if ($this->realClock && $s['started_at'] === null) {
+                $this->repo->startRealClock($now->format('Y-m-d H:i:s'));
+            }
             if (substr($s['sim_time'], 0, 10) !== $day) {
                 $s['sim_time'] = "$day 00:00:00"; // a new real day; yesterday's data stays
             }
@@ -134,6 +145,10 @@ final class SimulationEngine
                 $s['sim_time'] = $day . ' ' . gmdate('H:i:s', $start);
                 $from = $start;
             }
+            if ($this->realClock && $target - $from > self::MAX_CATCH_UP_SECONDS) {
+                $from = $target - 60;
+                $s['sim_time'] = $day . ' ' . gmdate('H:i:s', $from);
+            }
             if ($target <= $from) { // already at this minute; 00:00's rows are applied at 00:01
                 return [$s, [], false];
             }
@@ -148,7 +163,9 @@ final class SimulationEngine
     private function refuseInLiveMode(): void
     {
         if ($this->live) {
-            throw new ConflictException('The clock follows real time in live mode: it cannot be played, paused, stepped or reset.');
+            throw new ConflictException($this->realClock
+                ? 'This clock follows the real time: it cannot be played, paused, stepped or reset.'
+                : 'The clock follows real time in live mode: it cannot be played, paused, stepped or reset.');
         }
     }
 
@@ -396,7 +413,7 @@ final class SimulationEngine
             }
         }
         return [
-            'mode' => $this->live ? 'live' : 'simulation',
+            'mode' => $this->realClock ? 'real' : ($this->live ? 'live' : 'simulation'), // real: the places on the real clock while UIU plays its day
             'moved' => $moved,
             'scenario' => $s['scenario_id'] === null ? null : ['id' => $s['scenario_id'], 'name' => $s['scenario_name']],
             'sim_time' => $s['sim_time'],
