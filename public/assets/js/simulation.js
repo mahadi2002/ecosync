@@ -15,6 +15,7 @@ const SimPanel = (() => {
   let timerMs = 0;
   let ticking = false; // a slow tick is never overlapped by the next one
   let acting = false; // one button action at a time
+  let jump = null; // {stop} while the day is being played up to the chosen start time
   let actions = 0; // counts button actions, so a tick answer older than the last action is dropped
   let hooks = { onTick() {} };
   let last = null; // the latest state from the server
@@ -27,7 +28,8 @@ const SimPanel = (() => {
 
   // Play needs a day that is not over; reset always works.
   function enableButtons(state) {
-    document.querySelectorAll('#sim-speeds button, #sim-reset').forEach((button) => { button.disabled = false; });
+    if (jump) return; // only Stop works until the day is there
+    document.querySelectorAll('#sim-speeds button, #sim-reset, #sim-from, #sim-go').forEach((button) => { button.disabled = false; });
     $('sim-scenario').disabled = scenarios.length < 2;
     $('sim-play').disabled = state.day_over && !state.running;
     $('sim-step').disabled = state.day_over;
@@ -87,12 +89,79 @@ const SimPanel = (() => {
     hooks.onTick(state, changed);
   }
 
+  // The seconds of the day, 0 to 86399.
+  const secondOf = (time) => time.split(':').reduce((sum, part, i) => sum + Number(part) * [3600, 60, 1][i], 0);
+  const JUMP_MINUTES = 60; // per request: the clock and the bar move every second or two, and Stop acts soon
+
+  // Starts the day at the chosen time: the day is really played up to it, with every rule, reading and alert, so all
+  // figures are what Play would have given. Ahead of the clock it goes on from here; otherwise from 00:00.
+  async function startAt() {
+    if (acting || jump) return;
+    const field = $('sim-from');
+    if (!field.reportValidity()) return;
+    const target = secondOf(field.value);
+    const now = secondOf(last.sim_time.split(' ')[1]);
+    if (target <= now && now > 0
+      && !window.confirm(`Start the day at ${field.value}? The day is played again from 00:00, and what it recorded so far is cleared.`)) return;
+    jump = { stop: false };
+    acting = true;
+    actions += 1;
+    $('sim-last').textContent = '';
+    showError('');
+    document.querySelectorAll('#simulation button, #simulation input, #sim-scenario').forEach((control) => { control.disabled = true; });
+    $('sim-go').textContent = 'Stop';
+    $('sim-go').disabled = false;
+    $('sim-go').focus();
+    const post = async (action, body) => {
+      const state = await Api.post('api/simulation/control.php', { action, ...body });
+      stopTicking();
+      render(state);
+      return secondOf(state.sim_time.split(' ')[1]);
+    };
+    let at = now;
+    const start = target <= now ? 0 : now;
+    const show = () => {
+      $('sim-jump').hidden = false;
+      $('sim-jump-bar').value = target > start ? Math.max(0, at - start) / (target - start) : 1;
+      $('sim-jump-text').textContent = `Playing the day up to ${field.value}`;
+    };
+    try {
+      if (target <= now) {
+        at = 0;
+        show();
+        at = await post('reset');
+        ActivityFeed.restart();
+      } else if (last.running) {
+        at = await post('pause');
+      }
+      while (at < target && !jump.stop) {
+        show();
+        const before = at;
+        at = await post('step', { minutes: Math.min(JUMP_MINUTES, Math.ceil((target - at) / 60)) });
+        if (at <= before) break; // somebody else reset the day meanwhile
+      }
+    } catch (error) {
+      showError(`The day stopped at ${$('sim-clock').textContent}: ${error.message}`);
+    } finally {
+      const stopped = jump.stop;
+      jump = null;
+      acting = false;
+      $('sim-jump').hidden = true;
+      $('sim-go').textContent = 'Go';
+      apply(last, true);
+      if ($('sim-message').hidden) {
+        $('sim-last').textContent = `${stopped ? 'Stopped' : 'Ready'} at ${last.sim_time.slice(11, 16)}. Press Play to go on from here.`;
+      }
+      if (!$('sim-play').disabled) $('sim-play').focus();
+    }
+  }
+
   async function call(action, body) {
     if (acting) return;
     acting = true;
     actions += 1;
     const focused = document.activeElement; // SCRUM-81: disabling the buttons drops focus; put it back after
-    document.querySelectorAll('#simulation button, #sim-scenario').forEach((control) => { control.disabled = true; });
+    document.querySelectorAll('#simulation button, #simulation input, #sim-scenario').forEach((control) => { control.disabled = true; });
     try {
       const state = await Api.post('api/simulation/control.php', { action, ...body });
       showError('');
@@ -145,6 +214,19 @@ const SimPanel = (() => {
     hooks = { ...hooks, ...callbacks };
     $('sim-play').addEventListener('click', () => call(last.running ? 'pause' : 'play'));
     $('sim-step').addEventListener('click', () => call('step', { minutes: 15 }));
+    $('sim-go').addEventListener('click', () => {
+      if (!jump) {
+        startAt();
+      } else {
+        jump.stop = true; // after the hour that is being played
+        $('sim-go').disabled = true;
+      }
+    });
+    $('sim-from').addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault(); // startAt() moves the focus to Stop, and the same key press would click it
+      startAt();
+    });
     $('sim-reset').addEventListener('click', () => {
       if (window.confirm('Reset the simulated day to 00:00? Its readings and the people it put in the rooms are cleared.')) {
         $('sim-last').textContent = '';

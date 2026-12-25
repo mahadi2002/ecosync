@@ -93,7 +93,7 @@ Two names changed during the project. Until 22 December 2026 an ordinary account
 | FR-09 | Live weather and grid carbon, cached for 5 minutes, with fallback values. | `ExternalDataService`, `external_cache` | Done; without an Electricity Maps key the carbon is a sample value (§9.2) |
 | FR-10 | Energy-saving rules run automatically in priority order. | `RuleEngine` | Done (PR #35) |
 | FR-11 | The building operator (the owner of the UIU campus) edits, enables and disables rules. | `api/rules.php`, `rules.html` | Done (PR #32, #33) |
-| FR-12 | A simulation plays a scenario day: play, pause, speed 1x/10x/60x, step, reset. | `SimulationEngine`, `api/simulation/*` | Done |
+| FR-12 | A simulation plays a scenario day: play, pause, speed 1x/10x/60x, step, start at any time, reset. | `SimulationEngine`, `api/simulation/*` | Done |
 | FR-13 | Room occupancy from the scenario and from QR check-ins. | `OccupancyService`, `checkin.html` | Done |
 | FR-14 | Alerts (rule blocked by safety, API down, empty zone with devices on, after-hours use, long runtime, over rated power), with read and unread. | `AlertService`, `alerts.html` | Done (PR #29, #31) |
 | FR-15 | A live activity feed of device changes. | `api/activity.php` | Done (PR #26, #31) |
