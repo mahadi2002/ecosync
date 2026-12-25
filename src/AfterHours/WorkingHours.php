@@ -8,7 +8,8 @@ namespace App\AfterHours;
  *
  * Inside working hours: a chosen day, from start (inclusive) to end (exclusive). An end at or before
  * the start runs past midnight (a night shift) and belongs to the day it started on. Everything else,
- * including the whole of a day that is not chosen, is after hours.
+ * including the whole of a day that is not chosen, is after hours. $more holds further hours, each with its
+ * own days, for a place that closes in between or has other hours on Friday.
  */
 final class WorkingHours
 {
@@ -18,12 +19,16 @@ final class WorkingHours
     public const DEFAULT_GRACE_MINUTES = 30;
     public const MAX_GRACE_MINUTES = 1440;
 
-    /** @param list<string> $days */
+    /**
+     * @param list<string> $days
+     * @param list<array{string, string, list<string>}> $more
+     */
     public function __construct(
         public readonly string $start,
         public readonly string $end,
         public readonly array $days,
         public readonly int $graceMinutes,
+        public readonly array $more = [],
     ) {
     }
 
@@ -75,13 +80,15 @@ final class WorkingHours
         $hhmm = date('H:i', $time);
         $today = self::dayOf($time);
         $yesterday = self::dayOf((int) strtotime('-1 day', $time));
-        if ($this->end > $this->start) {
-            return !(in_array($today, $this->days, true) && $hhmm >= $this->start && $hhmm < $this->end);
+        foreach ([[$this->start, $this->end, $this->days], ...$this->more] as [$start, $end, $days]) {
+            // Past midnight: today's from the start, or yesterday's until the end.
+            $inToday = in_array($today, $days, true) && $hhmm >= $start && ($hhmm < $end || $end <= $start);
+            $inYesterday = $end <= $start && in_array($yesterday, $days, true) && $hhmm < $end;
+            if ($inToday || $inYesterday) {
+                return false;
+            }
         }
-        // A shift past midnight: today's from the start, or yesterday's until the end.
-        $inToday = in_array($today, $this->days, true) && $hhmm >= $this->start;
-        $inYesterday = in_array($yesterday, $this->days, true) && $hhmm < $this->end;
-        return !($inToday || $inYesterday);
+        return true;
     }
 
     /**
@@ -91,11 +98,15 @@ final class WorkingHours
     public function nextStart(string $at): string
     {
         $time = (int) strtotime($at);
+        $starts = [[$this->start, $this->days], ...array_map(static fn (array $p): array => [$p[0], $p[2]], $this->more)];
+        sort($starts); // by time
         for ($i = 0; $i <= 7; $i++) {
             $day = (int) strtotime("+$i day", $time);
-            $candidate = date('Y-m-d', $day) . ' ' . $this->start . ':00';
-            if (in_array(self::dayOf($day), $this->days, true) && $candidate > $at) {
-                return $candidate;
+            foreach ($starts as [$start, $days]) {
+                $candidate = date('Y-m-d', $day) . ' ' . $start . ':00';
+                if (in_array(self::dayOf($day), $days, true) && $candidate > $at) {
+                    return $candidate;
+                }
             }
         }
         return date('Y-m-d H:i:s', (int) strtotime('+1 day', $time));

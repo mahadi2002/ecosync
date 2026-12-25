@@ -262,6 +262,9 @@ final class AfterHoursServiceTest extends DatabaseTestCase
             ->execute([(int) $pdo->lastInsertId()]);
 
         $saved = $this->service()->saveSiteHours($site, ['work_start' => '10:00', 'work_end' => '20:00', 'work_days' => ['SAT', 'MON'], 'grace_minutes' => 15], $this->admin);
+        $split = $this->service()->saveSiteHours($site, ['work_start' => '10:00', 'work_end' => '20:00', 'work_days' => ['SAT', 'MON'], 'grace_minutes' => 15, 'more' => [['days' => ['FRI'], 'work_start' => '10:00', 'work_end' => '12:00']]], $this->admin);
+        self::assertSame([['days' => ['FRI'], 'work_start' => '10:00', 'work_end' => '12:00']], $split['more']);
+        self::assertSame([], $saved['more']);
         self::assertSame([true, '10:00', '20:00', ['MON', 'SAT'], 15, true], [$saved['own_hours'], $saved['work_start'], $saved['work_end'], $saved['work_days'], $saved['grace_minutes'], $saved['can_manage']]);
 
         $this->service()->tick($this->at('18:30:00'));
