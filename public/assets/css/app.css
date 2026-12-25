@@ -1610,3 +1610,13 @@ h2, h3, h4 { word-spacing: .05em; }
 .kpis:has(#kpi-kwh) .kpi { background: var(--save-soft); border-color: transparent; }
 /* On a phone the drawing stays above the figure, not behind it. */
 @media (max-width: 560px) { #banner ~ .kpis .kpi.kpi-lead { min-height: 190px; background-size: 130px; background-position: right 14px top 12px; } }
+
+/* A warm background on the signed-in pages, instead of plain white; sign-in, home page and Eco Board keep their own. */
+@media screen {
+  body:has(.here-bar) { background: linear-gradient(180deg, #FEF0B8 0, #FFF8DF 520px, #EEF7F0 100%) no-repeat #EEF7F0; }
+  body:has(.here-bar) .here-bar { background: #FFF6D6; }
+  body:has(.here-bar) .zone-head { background: #FFFBEA; border-radius: 22px 22px 0 0; }
+  [data-theme="dark"] body:has(.here-bar) { background: linear-gradient(180deg, #211C08 0, #0F0F0C 520px, #0A100C 100%) no-repeat #0A100C; }
+  [data-theme="dark"] body:has(.here-bar) .here-bar { background: #1D1A0E; }
+  [data-theme="dark"] body:has(.here-bar) .zone-head { background: #1B1910; }
+}
