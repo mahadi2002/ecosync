@@ -153,7 +153,7 @@ function render(report) {
   $('report').hidden = false;
   renderNet(report, 'week');
   $('range').textContent = `${longDate(report.start)} to ${longDate(report.end)} (${report.week})`;
-  $('week').value = report.week;
+  choosePeriod('week', report.week, 52, weekBefore, weekWords);
   $('empty').hidden = report.has_data;
   $('energy').hidden = !report.has_data;
   if (report.has_data) {
@@ -233,7 +233,7 @@ if (window.matchMedia) {
 
 $('print').addEventListener('click', () => window.print());
 $('week').addEventListener('change', () => {
-  if ($('week').value) load($('week').value);
+  load($('week').value);
 });
 $('refresh').addEventListener('click', () => load($('week').value || null));
 

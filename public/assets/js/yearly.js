@@ -135,7 +135,7 @@ function render(report) {
   $('report').hidden = false;
   renderNet(report, 'year');
   $('range').textContent = `January to December ${report.year}`;
-  $('year').value = report.year;
+  choosePeriod('year', report.year, 5, (year) => year - 1, String);
   $('empty').hidden = report.has_data;
   $('energy').hidden = !report.has_data;
   if (report.has_data) {
@@ -206,7 +206,7 @@ if (window.matchMedia) {
 
 $('print').addEventListener('click', () => window.print());
 $('year').addEventListener('change', () => {
-  if (/^\d{4}$/.test($('year').value)) load($('year').value);
+  load($('year').value);
 });
 $('refresh').addEventListener('click', () => load($('year').value || null));
 

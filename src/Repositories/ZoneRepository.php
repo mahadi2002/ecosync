@@ -45,7 +45,7 @@ final class ZoneRepository
                                            WHERE o.zone_id = z.id AND o.sim_time <= s.sim_time
                                            ORDER BY o.sim_time DESC, o.id DESC LIMIT 1), 0)
                        END AS occupied,
-                       z.last_occupied_at, z.qr_token, z.created_at,
+                       z.last_occupied_at, z.qr_token, st.caretaker_code IS NOT NULL AS caretakers, z.created_at,
                        (SELECT COUNT(*) FROM devices d WHERE d.zone_id = z.id) AS device_count,
                        z.site_id, st.name AS site_name, st.type_label AS site_type_label, f.id AS floor_id, f.label AS floor_name,
                        z.unit_id, u.name AS unit_name
@@ -95,6 +95,7 @@ final class ZoneRepository
         $row['floor'] = (int) $row['floor'];
         $row['occupied'] = (bool) $row['occupied'];
         $row['device_count'] = (int) $row['device_count'];
+        $row['caretakers'] = (int) $row['caretakers'] === 1; // only they update the room by QR code
         foreach (['site_id', 'floor_id', 'unit_id'] as $key) {
             $row[$key] = $row[$key] === null ? null : (int) $row[$key];
         }

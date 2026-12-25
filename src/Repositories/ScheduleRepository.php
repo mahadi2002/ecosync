@@ -141,6 +141,12 @@ final class ScheduleRepository
         return (int) $this->pdo->lastInsertId();
     }
 
+    /** A hand switch made before the schedule was saved holds the device no longer than $until (the clock of its place). */
+    public function endManualHourAt(int $deviceId, string $until): void
+    {
+        $this->pdo->prepare('UPDATE devices SET override_until = ? WHERE id = ? AND override_until > ?')->execute([$until, $deviceId, $until]);
+    }
+
     /** The windows that ended up to $end (simulated time) are done: the runner does not look at them again. */
     public function markHandled(int $id, string $end): void
     {

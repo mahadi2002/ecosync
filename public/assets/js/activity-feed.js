@@ -15,7 +15,9 @@ const ActivityFeed = (() => {
 
   function describe(item) {
     // A switch from before the last Reset has no place in the day that plays now, so it shows no clock time.
-    const when = item.sim_time ? item.sim_time.slice(11, 16) : 'Before Reset';
+    // Other places have no Reset: a switch from before they followed the real time shows when it really happened.
+    const real = () => `${new Date(item.at.replace(' ', 'T')).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${item.at.slice(11, 16)}`;
+    const when = item.sim_time ? item.sim_time.slice(11, 16) : item.simulated === false ? real() : 'Before Reset';
     const li = document.createElement('li');
     // A schedule (SCRUM-121) or an after-hours switch-off (SCRUM-122) is automatic like a rule, so it shares the rule style.
     li.className = `feed-item feed-${item.kind === 'toggle' ? 'toggle' : 'rule'}`;

@@ -94,7 +94,7 @@ Two names changed during the project. Until 22 December 2026 an ordinary account
 | FR-10 | Energy-saving rules run automatically in priority order. | `RuleEngine` | Done (PR #35) |
 | FR-11 | The building operator (the owner of the UIU campus) edits, enables and disables rules. | `api/rules.php`, `rules.html` | Done (PR #32, #33) |
 | FR-12 | A simulation plays a scenario day: play, pause, speed 1x/10x/60x, step, start at any time, reset. | `SimulationEngine`, `api/simulation/*` | Done |
-| FR-13 | Room occupancy from the scenario and from QR check-ins. | `OccupancyService`, `checkin.html` | Done |
+| FR-13 | Room occupancy from the scenario and from QR check-ins. A place may leave check-in to its caretakers, who enter a code once; their "Everyone has left" also switches off the room's lights, fans and ACs. | `OccupancyService`, `checkin.html` | Done |
 | FR-14 | Alerts (rule blocked by safety, API down, empty zone with devices on, after-hours use, long runtime, over rated power), with read and unread. | `AlertService`, `alerts.html` | Done (PR #29, #31) |
 | FR-15 | A live activity feed of device changes. | `api/activity.php` | Done (PR #26, #31) |
 | FR-16 | A savings report: the same day with automation off and on, in kWh, kg CO2 and BDT. | `SavingsCalculator`, `reports.html` | Done |
@@ -201,7 +201,7 @@ The sources were updated on 24 December 2026 (SCRUM-149) and the pictures render
 
 Tables and columns that the later migrations added (`database/schema.sql` has them all; an existing database gets them from the migration):
 
-**Table 7.** Database migrations 014 to 040
+**Table 7.** Database migrations 014 to 041
 
 | Migration | Ticket | Adds |
 |---|---|---|
@@ -230,6 +230,7 @@ Tables and columns that the later migrations added (`database/schema.sql` has th
 | `038_tariffs.sql` | Audit | table `tariffs`: the electricity prices per place type; `savings_runs.price_note` |
 | `039_signup_echoes.sql` | Audit | table `signup_echoes`: a keyed digest, for a week, so that signing in after a sign-up answers the same whether or not the address had an account |
 | `040_two_clocks.sql` | CR-007 | `sim_state` holds two rows: UIU's simulated day and the real time of every other place; `sim_state.started_at` |
+| `041_caretaker_check_in.sql` | Live test | `sites.caretaker_code` (a hash): only the caretakers of the place update its rooms by QR code; empty = everybody may |
 
 ![Use case](diagrams/use-case.png)
 
@@ -733,7 +734,7 @@ Status is **Met** when the code is on `main` and a test or check shows it, **Par
 | FR-10 Rules run in priority order | `RuleEngineTest`, `RuleEngineUnitTest`; PR #35, and PR #64 for rules 1 and 2 | Met |
 | FR-11 The building operator edits, enables and disables rules | `RuleServiceTest`; `DemoAccountApiTest` (the demo account gets 403 on a rule change) | Met |
 | FR-12 Simulation controls | `SimulationEngineTest` (speeds 1, 10 and 60 only, step limits, reset), `SimulationControlApiTest` (only the building operator controls the clock) | Met |
-| FR-13 Occupancy from the scenario and QR check-ins | `OccupancyServiceTest`, `ZoneOccupancyTest`, `SimulationEngineTest::testResetKeepsQrCheckIns` | Met |
+| FR-13 Occupancy from the scenario and QR check-ins | `OccupancyServiceTest`, `CaretakerCheckInApiTest`, `ZoneOccupancyTest`, `SimulationEngineTest::testResetKeepsQrCheckIns` | Met |
 | FR-14 Alerts with read and unread | `AlertServiceTest` (28 tests: the six alert types, no duplicates while unread, mark read); `AnomalyAlertTest` (SCRUM-91: overnight and spike anomalies, one per device per day, safety-critical devices left out, two queries for all devices) | Met |
 | FR-15 Live activity feed | `ActivityFeedTest` (newest first, `since`, no email or password hash in the output) | Met |
 | FR-16 Savings report in kWh, kg CO2 and BDT | `SavingsCalculatorTest`, `SavingsSplitTest`, `SavingsMathTest`; Reports page | Met |

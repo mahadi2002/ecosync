@@ -219,7 +219,7 @@ deactivated user is signed out at their next click. **Reactivate** brings them b
 
 When a new user (not the Super Admin) logs in for the first time, EcoSync opens **Set up a place** instead of the
 dashboard. It is a guided wizard with five steps, and nothing is saved until the last one. **Skip for now** goes
-to the dashboard, and the dashboard's **Set up a place** button (next to "Rooms and devices") opens it again later,
+to the dashboard, and the dashboard's **Set up a place** button (at the top of the page) opens it again later,
 for example to add a second place.
 
 1. **Type:** choose Home, Flat, Office floor, Office building, Society or **Something else**, then click **Next**.
@@ -237,21 +237,22 @@ for example to add a second place.
 
 ![Step 2, name and floors](user-manual/07-wizard-name.png)
 
-3. **Rooms:** add the rooms you want to manage, each with a **Room type**. Click a name such as **+ Bedroom** to add
-   it, or **+ Another room** and type its name. For an office floor, office building or society, add the units
+3. **Rooms:** add the rooms you want to manage. Click a name such as **+ Bedroom** to add it, or **+ Another
+   room** and type its name. EcoSync sets the room's type from its name; the **Rooms** page can change it. For an office floor, office building or society, add the units
    (offices, flats, shops) first, then the rooms in each.
 
 ![Step 3, units and rooms](user-manual/08-wizard-rooms.png)
 
 4. **Appliances:** for each room, pick an appliance from the list. Then set **How many**, the **Watts (W)** and the
    **Hours a day** it runs.
-   - To find an appliance quickly, type in **Find an appliance**, for example "fan". The list below then
-     shows only the matches. The list has more than 90 common household and office items.
+   - Type in **Find an appliance**, for example "fan", and pick one of the suggestions under the box. Or click the
+     box to see them all. The list has more than 90 common household and office items.
    - The watts start at a typical value. Change them to the number on the appliance's label if you can. **Where do I
      find this?** shows where the label is.
    - If the label shows only amps, tick **My label shows amps (A), not watts**. EcoSync then uses 220 × A, marked as
      an estimate.
-   - Each row shows its kWh a day.
+   - Each appliance shows its kWh a day, and the room its total. **Done**, or adding the next appliance, folds the form
+     into one line; **Edit** opens it again.
    - A fridge, freezer or water pump is made safety-critical automatically, so no rule ever switches it off.
 
 ![Step 4, appliances with watts, hours and kWh a day](user-manual/09-wizard-appliances.png)
@@ -334,6 +335,12 @@ EcoSync at its web address first, not at `localhost`: the code holds the address
 If a photo of a code goes round, click **New QR code**: the old one stops working at once, so print the new one.
 
 <!-- 15-qr-check-in-link.png shows the older Check-in page link: take it again. -->
+
+**Caretakers only.** In a mosque, a hall or a shop, not every visitor should scan. On **Rooms**, open **Plan, floors and
+energy rules**, find **Who updates the rooms by QR code**, type a 6-digit **Caretaker code** and click **Caretakers only**.
+Give the code to the people in charge, such as the imam, the muezzin and the khadem. Any of them can then update the
+rooms (section 5.2); other people who scan only see whether the room is in use. The code is not shown again. If it gets
+known, set a new one: every phone is then asked again. **Let everyone check in** goes back to the usual way.
 
 ### 3.8 Connect a sensor (real devices)
 
@@ -480,7 +487,8 @@ a corridor light or anything else that should run at the same times every day.
    for **Switch off**. The form shows today's dawn and dusk times. An off time before the on time ends the next
    morning, so **At dusk** to **At dawn** runs through the night.
 4. Leave **Schedule is on** ticked. Untick it to pause the schedule without deleting it.
-5. Click **Save schedule**. **Cancel** closes the form, and **Delete schedule** removes it.
+5. Click **Save schedule**. A message says what happens next, such as "It switches on today at 18:00." **Cancel**
+   closes the form, and **Delete schedule** removes it.
 
 <!-- ![The schedule form for a device, with Save schedule boxed](user-manual/37-schedule-form.png) -->
 
@@ -494,7 +502,7 @@ What a schedule does:
 - **Outside its times** the schedule has no say: the rules and people decide, as before. A classroom light on dusk to
   dawn still comes on in the day when a class fills the room.
 - **A switch you change by hand wins for 60 minutes** (section 4.3). Then the schedule puts the device back to what
-  it should be.
+  it should be. Saving the schedule again ends that wait: the newer wish wins.
 - **Safety-critical devices can't have a schedule.** They have no Schedule link.
 
 Every change a schedule makes shows in **Live activity**, for example "Schedule changed Lamp: OFF to ON".
@@ -530,7 +538,7 @@ the unread groups, and one more while after-hours questions wait. For example:
 
 ![Alerts, with the All/Unread filter and Mark all read boxed](user-manual/25-alerts.png)
 
-**All**, **Unread** and **Kind** filter the list. **Mark this group as read** clears one group, and **Mark all as read**
+**All** and **Unread** filter the list, and so does **Kind**, once there are alerts of two kinds or more. **Mark this group as read** clears one group, and **Mark all as read**
 clears them all. Unread groups have a bold message. **Show more** adds older groups. A device its schedule keeps on, or
 one switched on less than an hour ago, is not reported as waste. A device left on in an empty room is reported once,
 and again when the room has been used and is empty again.
@@ -703,7 +711,8 @@ from the rule it undoes.
 
 For a one-page summary, open **Weekly summary**. The same four buttons (savings, weekly, monthly, yearly) stand at the top of
 every report, and the one you are on is yellow. In your own account the first one says **All reports**, because the savings
-comparison is made for the UIU building only. Choose the **Week** and click
+comparison is made for the UIU building only. That page also shows your month so far: energy, cost, CO2 and the five
+devices that used the most. Choose the **Week** and click
 **Print or save as PDF**.
 
 ![Weekly summary, with Week and Print or save as PDF boxed](user-manual/29-weekly.png)
@@ -736,7 +745,7 @@ When a place has rooftop solar, the monthly summary also has a **Rooftop solar**
 The **Yearly summary** shows a whole year, month by month. Open it with the **Yearly summary** button on
 any report.
 
-1. Type the **Year**. It starts at this year (for the UIU account: the year of its simulated day).
+1. Pick the **Year** from the list. It starts at this year (for the UIU account: the year of its simulated day).
 2. Read the report, or click **Print or save as PDF**.
 
 <!-- ![Yearly summary, with Year and Print or save as PDF boxed](user-manual/45-yearly.png) -->
@@ -826,6 +835,13 @@ room stays in use while somebody else is checked in, or while its sensor or time
 signed in, sees **The room is empty now** instead and can always mark the room empty.
 
 ![Checked in](user-manual/36-checked-in-phone.png)
+
+**For caretakers** (section 3.7), one person scans for everybody:
+
+1. Scan the code. The first time, enter the caretaker code and tap **Continue**; the phone is remembered for half a year.
+2. When the room opens, tap **The room is in use**.
+3. When everyone has gone, tap **Everyone has left**. The room is marked as empty and its lights, fans and ACs go off.
+   A fridge, a computer and safety-critical devices stay on. A schedule may switch a device on again after 60 minutes.
 
 ## 6. Troubleshooting
 

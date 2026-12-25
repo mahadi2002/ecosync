@@ -73,7 +73,10 @@
   </nav>
 
   <main id="main" class="page" tabindex="-1">
-    <h1>Dashboard</h1>
+    <div class="section-head page-top">
+      <h1>Dashboard</h1>
+      <a class="button secondary" id="setup-link" href="setup.html" hidden>Set up a place</a>
+    </div>
     <p class="muted updated-line"><span id="updated"></span> <span class="badge" id="api-status" tabindex="-1" title="Weather and grid carbon data">Weather and carbon: loading</span> <button class="secondary small" type="button" id="load-again" hidden>Try again</button></p>
     <p class="message sticky" id="message" role="status" hidden></p>
 
@@ -217,10 +220,7 @@
       <p class="muted empty" id="feed-empty">Loading the latest activity</p>
     </section>
 
-    <div class="section-head">
-      <h2 class="section-title">Rooms and devices</h2>
-      <a class="button secondary" id="setup-link" href="setup.html" hidden>Set up a place</a>
-    </div>
+    <h2 class="section-title">Rooms and devices</h2>
     <p class="muted">Click a device or its wire to switch it. The green ring is its share of the power in the room.</p>
     <div class="floors" id="floors" role="group" aria-label="Floor" hidden></div>
     <section class="zone-groups" id="zones" aria-label="Rooms"></section>

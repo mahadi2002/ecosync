@@ -8,11 +8,13 @@ const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin', USER: 'User' };
 const LAST_STEP = 5;
 const SINGLE = ['HOME', 'FLAT'];
 const PLACE_NAMES = { HOME: 'home', FLAT: 'flat', OFFICE_FLOOR: 'office floor', OFFICE_BUILDING: 'office building', SOCIETY: 'society' };
-const ROOM_TYPES = { HOME_ROOM: 'Home room', OFFICE: 'Office or other room', CLASSROOM: 'Classroom', LAB: 'Lab', EV_BAY: 'EV bay', COMMON: 'Common area' };
 const UNIT_TYPES = { FLAT: 'Flat', OFFICE: 'Office', SHOP: 'Shop', LAB: 'Lab', COMMON_AREA: 'Common area', OTHER: 'Other' };
-const HOME_ROOMS = [['Bedroom', 'HOME_ROOM'], ['Living room', 'HOME_ROOM'], ['Kitchen', 'HOME_ROOM'], ['Dining room', 'HOME_ROOM'], ['Bathroom', 'HOME_ROOM']];
-const OFFICE_ROOMS = [['Office room', 'OFFICE'], ['Meeting room', 'OFFICE'], ['Reception', 'OFFICE'], ['Server room', 'OFFICE']];
-const OTHER_ROOMS = [['Main hall', 'OFFICE'], ['Room', 'OFFICE'], ['Store room', 'OFFICE'], ['Washroom', 'OFFICE']]; // SCRUM-120
+const HOME_ROOMS = [['Bedroom', 'HOME_ROOM'], ['Living room', 'HOME_ROOM'], ['Kitchen', 'HOME_ROOM'], ['Dining room', 'HOME_ROOM'], ['Bathroom', 'HOME_ROOM'], ['Study room', 'HOME_ROOM'], ['Balcony', 'HOME_ROOM'], ['Store room', 'HOME_ROOM']];
+const OFFICE_ROOMS = [['Office room', 'OFFICE'], ['Meeting room', 'OFFICE'], ['Reception', 'OFFICE'], ['Server room', 'OFFICE'], ['Classroom', 'CLASSROOM'], ['Lab', 'LAB'], ['Pantry', 'OFFICE'], ['Washroom', 'OFFICE'], ['Store room', 'OFFICE'], ['Corridor', 'COMMON'], ['Parking', 'COMMON']];
+const OTHER_ROOMS = [['Main hall', 'OFFICE'], ['Room', 'OFFICE'], ['Store room', 'OFFICE'], ['Washroom', 'OFFICE'], ['Office room', 'OFFICE'], ['Prayer room', 'OFFICE'], ['Classroom', 'CLASSROOM'], ['Lab', 'LAB'], ['Kitchen', 'OFFICE'], ['Corridor', 'COMMON'], ['Parking', 'COMMON']]; // SCRUM-120
+// The type is only a label in the room list, so it is read from the room's name instead of asked. The Rooms page can change it.
+const TYPES_BY_NAME = [[/class ?room|lecture/i, 'CLASSROOM'], [/\blab(oratory)?\b/i, 'LAB'], [/\bev\b|charging bay/i, 'EV_BAY'], [/corridor|lobby|stair|parking|garage|hallway|common/i, 'COMMON']];
+const roomType = (room) => TYPES_BY_NAME.find(([word]) => word.test(room.name))?.[1] ?? roomPresets()[0][1];
 // A starting guess for hours a day; the user changes it.
 const HOURS_BY_KEY = {
   refrigerator: 24, deep_freezer: 24, wifi_router: 24, cctv_dvr: 24, medical_equipment: 24, microwave: 0.5, electric_kettle: 0.5, clothes_iron: 0.5, rice_cooker: 1, geyser: 1, washing_machine: 1, water_pump: 1,
@@ -217,7 +219,7 @@ function goTo(step, focus = true) {
   $('next').hidden = step === LAST_STEP;
   $('save').hidden = step !== LAST_STEP;
   showMessage('', false);
-  ({ 2: renderNameStep, 3: renderUnits, 4: renderAppliances, 5: renderSummary }[step] || (() => {}))();
+  ({ 2: renderNameStep, 3: renderUnits, 4: foldAppliances, 5: renderSummary }[step] || (() => {}))();
   if (focus) $(`step-${step}-title`).focus();
 }
 
@@ -281,17 +283,25 @@ function checkStep(step) {
     return true;
   }
   if (step === 4) {
+    // A folded appliance is opened first, so the message has a field to sit under.
+    const refuse = (a, text, id) => {
+      if (!isOpen(a)) {
+        a.open = true;
+        renderAppliances();
+      }
+      return fail(text, $(id()));
+    };
     for (const room of allRooms()) {
       for (const [i, a] of room.appliances.entries()) {
-        if (!byKey(a.key)) return fail(`${room.name}, appliance ${i + 1}: choose an appliance from the list.`, $(a.keyId));
+        if (!byKey(a.key)) return refuse(a, `${room.name}, appliance ${i + 1}: choose an appliance from the list.`, () => a.keyId);
         const where = `${room.name}, ${a.name || 'appliance'}`;
-        if (!Number.isInteger(a.count) || a.count < 1 || a.count > LIMITS.count) return fail(`${where}: how many must be from 1 to ${LIMITS.count}.`, $(a.countId));
-        if (!Number.isFinite(a.hours) || a.hours < 0 || a.hours > LIMITS.hours) return fail(`${where}: hours a day must be from 0 to 24.`, $(a.hoursId));
+        if (!Number.isInteger(a.count) || a.count < 1 || a.count > LIMITS.count) return refuse(a, `${where}: how many must be from 1 to ${LIMITS.count}.`, () => a.countId);
+        if (!Number.isFinite(a.hours) || a.hours < 0 || a.hours > LIMITS.hours) return refuse(a, `${where}: hours a day must be from 0 to 24.`, () => a.hoursId);
         const w = wattsOf(a);
         if (!Number.isInteger(w) || w < LIMITS.minWatts || w > LIMITS.maxWatts) {
-          return fail(a.useAmps ? `${where}: amps must give 1 to 20000 W (about 0.01 to 90.9 A).` : `${where}: watts must be a whole number from 1 to 20000.`, $(a.useAmps ? a.ampsId : a.wattsId));
+          return refuse(a, a.useAmps ? `${where}: amps must give 1 to 20000 W (about 0.01 to 90.9 A).` : `${where}: watts must be a whole number from 1 to 20000.`, () => a.useAmps ? a.ampsId : a.wattsId);
         }
-        if (a.name.trim().length > 90) return fail(`${where}: the name must be 90 characters or fewer.`, $(a.nameId));
+        if (a.name.trim().length > 90) return refuse(a, `${where}: the name must be 90 characters or fewer.`, () => a.nameId);
       }
     }
     return true;
@@ -457,7 +467,6 @@ function unitCard(floor, unit, u) {
     const li = el('li', 'room-row');
     room.inputId = uid('room-name');
     li.append(field('Room name', textInput(room.inputId, room.name, 100, (v) => { room.name = v; })));
-    li.append(field('Room type', select(uid('room-type'), ROOM_TYPES, room.type, (v) => { room.type = v; })));
     const remove = el('button', 'secondary small', 'Remove');
     remove.type = 'button';
     remove.setAttribute('aria-label', `Remove room ${room.name}`);
@@ -501,6 +510,22 @@ function unitCard(floor, unit, u) {
 
 // ---------- Step 4: appliances ----------
 
+// One appliance at a time is a form; the others are one line each, so a new one stands out.
+const isOpen = (a) => a.open === true || !a.key;
+
+function foldAppliances() {
+  allRooms().forEach((room) => room.appliances.forEach((a) => { a.open = false; }));
+  renderAppliances();
+}
+
+const kwhOf = (a) => Estimate.kwhPerDay(wattsOf(a), a.hours, a.count);
+
+function showRoomTotal(room) {
+  const picked = room.appliances.filter((a) => a.key);
+  const sum = picked.reduce((all, a) => all + kwhOf(a), 0);
+  room.totalLine.textContent = picked.length === 0 ? '' : `${picked.length} ${picked.length === 1 ? 'appliance' : 'appliances'}${Number.isFinite(sum) ? `, ${fmt(sum, 2)} kWh a day` : ''}`;
+}
+
 function renderAppliances() {
   const area = $('appliances-area');
   area.replaceChildren();
@@ -509,11 +534,14 @@ function renderAppliances() {
     const title = el('h3', 'sub-title', room.name);
     card.append(title);
     if (!isSingle()) card.append(el('p', 'muted room-path', `${room.floorLabel}, ${room.unitName}`));
+    room.totalLine = el('p', 'room-total');
+    card.append(room.totalLine);
     const list = el('div', 'appliance-list');
-    room.appliances.forEach((a, i) => list.append(applianceRow(room, a, i)));
+    room.appliances.forEach((a, i) => list.append(isOpen(a) ? applianceRow(room, a, i) : applianceLine(room, a, i)));
+    showRoomTotal(room);
     if (room.appliances.length === 0) list.append(el('p', 'muted empty-row', 'No appliances yet.'));
     card.append(list);
-    const add = el('button', 'secondary', `Add an appliance to ${room.name}`);
+    const add = el('button', 'secondary add-appliance', `Add an appliance to ${room.name}`);
     add.type = 'button';
     room.addApplianceId = add.id = uid('appliance-add');
     add.addEventListener('click', () => {
@@ -522,8 +550,10 @@ function renderAppliances() {
         return;
       }
       room.appliances.push(emptyAppliance());
-      renderAppliances();
-      $(room.appliances[room.appliances.length - 1].keyId).focus();
+      foldAppliances();
+      const box = $(room.appliances[room.appliances.length - 1].keyId);
+      box.focus();
+      box.click(); // shows the suggestions at once
     });
     card.append(add);
     area.append(card);
@@ -548,10 +578,143 @@ function numberInput(id, value, attrs, onInput) {
   return input;
 }
 
+function removeButton(room, a, i) {
+  const remove = el('button', 'secondary small', 'Remove');
+  remove.type = 'button';
+  remove.setAttribute('aria-label', `Remove ${a.name || `appliance ${i + 1}`} from ${room.name}`);
+  remove.addEventListener('click', () => {
+    room.appliances.splice(i, 1);
+    renderAppliances();
+    $(room.addApplianceId).focus();
+  });
+  return remove;
+}
+
+function openButton(a, text, open) {
+  const button = el('button', 'secondary small', text);
+  button.type = 'button';
+  button.setAttribute('aria-label', `${text} ${a.name}`);
+  button.addEventListener('click', () => {
+    a.open = open;
+    renderAppliances();
+    $(open ? a.countId : a.editId).focus();
+  });
+  return button;
+}
+
+// A folded appliance: what it is, in one line.
+function applianceLine(room, a, i) {
+  const row = el('div', 'appliance-row folded');
+  const text = el('p', 'folded-text');
+  const kwh = kwhOf(a);
+  text.append(el('strong', '', a.name.trim() || byKey(a.key).name), document.createTextNode(Number.isFinite(kwh) ? ` ${a.count} x ${wattsOf(a)} W, ${a.hours} h a day` : ' Check its numbers'));
+  const edit = openButton(a, 'Edit', true);
+  a.editId = edit.id = uid('appliance-edit');
+  row.append(el('span', 'appliance-num', String(i + 1)), text, el('p', 'row-kwh', Number.isFinite(kwh) ? `${fmt(kwh, 2)} kWh a day` : ''), edit, removeButton(room, a, i));
+  return row;
+}
+
+// SCRUM-120: one box. Typing suggests appliances under it; a click, or the arrow keys and Enter, picks one.
+function applianceBox(a, found, pick) {
+  const input = el('input');
+  input.id = a.keyId;
+  input.autocomplete = 'off';
+  input.placeholder = 'Type a name: fan, light, computer';
+  const list = el('ul', 'suggestions');
+  list.id = uid('suggestions');
+  list.hidden = true;
+  list.setAttribute('role', 'listbox');
+  list.setAttribute('aria-label', 'Appliances');
+  for (const [name, value] of [['role', 'combobox'], ['aria-autocomplete', 'list'], ['aria-expanded', 'false'], ['aria-controls', list.id]]) input.setAttribute(name, value);
+  input.value = byKey(a.key)?.name ?? '';
+  let active = -1;
+
+  const mark = (n) => {
+    active = n;
+    [...list.children].forEach((option, at) => option.setAttribute('aria-selected', String(at === n)));
+    const option = list.children[n];
+    if (!option) {
+      input.removeAttribute('aria-activedescendant');
+      return;
+    }
+    input.setAttribute('aria-activedescendant', option.id);
+    if (option.offsetTop < list.scrollTop) list.scrollTop = option.offsetTop;
+    else if (option.offsetTop + option.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = option.offsetTop + option.offsetHeight - list.clientHeight;
+  };
+  const close = () => {
+    list.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    mark(-1);
+  };
+  const choose = (key) => {
+    close();
+    found.textContent = '';
+    input.value = byKey(key).name;
+    pick(key);
+  };
+  const open = (typed) => {
+    // A number typed here is meant as "how many", not as part of a name ("AC (1.5 ton)"): keep the whole list and say so.
+    const isNumber = /^[\d.,\s]+$/.test(typed);
+    const query = isNumber ? '' : typed;
+    const matches = query === '' ? catalogue : catalogue.filter((c) => matchesAppliance(c, query));
+    const shown = matches.length > 0 ? matches : catalogue.filter((c) => matchesAppliance(c, 'other'));
+    list.replaceChildren(...shown.map((c) => {
+      const option = el('li', '', c.name);
+      option.id = uid('suggestion');
+      option.dataset.key = c.key;
+      option.setAttribute('role', 'option');
+      return option;
+    }));
+    list.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    mark(query === '' ? shown.findIndex((c) => c.key === a.key) : 0);
+    found.textContent = isNumber ? 'Type a name here, such as fan or light. The number goes in "How many" below.' : matches.length === 0
+      ? 'No match. Try another word, or pick "Other".'
+      : query === '' ? '' : `${matches.length} ${matches.length === 1 ? 'match' : 'matches'}.`;
+  };
+
+  input.addEventListener('input', () => open(input.value.trim()));
+  input.addEventListener('click', () => {
+    if (!list.hidden) return;
+    input.select();
+    open('');
+  });
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (list.hidden) open('');
+      else mark((active + (event.key === 'ArrowDown' ? 1 : -1) + list.children.length) % list.children.length);
+    } else if (event.key === 'Enter' && !list.hidden) {
+      event.preventDefault();
+      if (active >= 0) choose(list.children[active].dataset.key);
+    } else if (event.key === 'Escape' && !list.hidden) {
+      event.preventDefault();
+      close();
+    }
+  });
+  list.addEventListener('mousedown', (event) => event.preventDefault()); // the box keeps the focus
+  list.addEventListener('click', (event) => {
+    const option = event.target.closest('[role="option"]');
+    if (option) choose(option.dataset.key);
+  });
+  input.addEventListener('blur', () => {
+    close();
+    found.textContent = '';
+    if (a.key) input.value = byKey(a.key).name; // text that was not picked changes nothing
+  });
+
+  const wrap = field('Find an appliance', input, 'field half suggest');
+  wrap.append(list);
+  return wrap;
+}
+
 function applianceRow(room, a, i) {
-  const row = el('fieldset', 'appliance-row');
+  const row = el('fieldset', 'appliance-row open');
   const legend = el('legend', 'sr-only', `${room.name}, appliance ${i + 1}`);
   row.append(legend);
+  const head = el('p', 'appliance-head');
+  head.append(el('span', 'appliance-num', String(i + 1)), el('strong', '', a.key ? byKey(a.key).name : 'New appliance'));
+  row.append(head);
   const grid = el('div', 'appliance-grid');
 
   a.keyId = uid('appliance');
@@ -564,60 +727,22 @@ function applianceRow(room, a, i) {
     kwh.textContent = Number.isFinite(w) && Number.isFinite(a.hours) && Number.isInteger(a.count)
       ? `${fmt(Estimate.kwhPerDay(w, a.hours, a.count), 2)} kWh a day`
       : '';
+    showRoomTotal(room);
   };
 
-  const keySelect = el('select');
-  keySelect.id = a.keyId;
-  keySelect.addEventListener('change', () => {
-    const key = keySelect.value;
-    if (!byKey(key)) return; // the "pick one of N matches" line
-    const fresh = newAppliance(key);
-    Object.assign(a, { key, name: fresh.name, watts: fresh.watts, hours: fresh.hours });
-    renderAppliances();
-    $(a.keyId).focus();
-  });
-
-  // SCRUM-120: type to narrow the list. The appliance only changes when one is picked.
-  const searchId = uid('appliance-search');
-  const search = el('input');
-  search.id = searchId;
-  search.type = 'search';
-  search.autocomplete = 'off';
-  search.placeholder = 'Type a name: fan, light, computer';
-  search.setAttribute('aria-controls', a.keyId);
   const found = el('p', 'hint search-count');
   found.setAttribute('aria-live', 'polite');
-  const fill = (query) => {
-    // A number typed here is meant as "how many", not as part of a name ("AC (1.5 ton)"): keep the whole list and say so.
-    const isNumber = /^[\d.,\s]+$/.test(query);
-    if (isNumber) query = '';
-    const list = query === '' ? catalogue : catalogue.filter((c) => matchesAppliance(c, query));
-    const options = [];
-    if ((query !== '' || !a.key) && !list.some((c) => c.key === a.key)) {
-      const pick = el('option', '', query === '' ? 'Choose an appliance' : list.length === 0 ? 'No match' : `Pick one of ${list.length} ${list.length === 1 ? 'match' : 'matches'}`);
-      pick.value = '';
-      pick.disabled = true;
-      options.push(pick);
-    }
-    for (const c of list) {
-      const option = el('option', '', c.name);
-      option.value = c.key;
-      options.push(option);
-    }
-    keySelect.replaceChildren(...options);
-    keySelect.value = list.some((c) => c.key === a.key) ? a.key : '';
-    found.textContent = isNumber ? 'Type a name here, such as fan or light. The number goes in "How many" below.' : query === '' ? '' : list.length === 0
-      ? 'No match. Try another word, or pick "Other".'
-      : `${list.length} ${list.length === 1 ? 'match' : 'matches'} in the list below.`;
-    if (a.key && keySelect.value === '') found.textContent += ` ${byKey(a.key).name} stays chosen until you pick another.`;
+  const pick = (key) => {
+    if (key === a.key) return; // the same one again keeps the numbers typed for it
+    const fresh = newAppliance(key);
+    Object.assign(a, { key, name: fresh.name, watts: fresh.watts, hours: fresh.hours, open: true });
+    renderAppliances();
+    $(a.countId).focus();
   };
-  search.addEventListener('input', () => fill(search.value.trim()));
-  fill('');
-  grid.append(field('Find an appliance', search, 'field wide'));
-  grid.append(found);
-  grid.append(field('Appliance', keySelect, 'field wide'));
+  grid.append(applianceBox(a, found, pick));
   a.nameId = uid('appliance-name');
-  grid.append(field('Name', textInput(a.nameId, a.name, 90, (v) => { a.name = v; }), 'field wide'));
+  grid.append(field('Name', textInput(a.nameId, a.name, 90, (v) => { a.name = v; }), 'field half'));
+  grid.append(found);
   a.countId = uid('count');
   grid.append(field('How many', numberInput(a.countId, a.count, { min: 1, max: LIMITS.count, step: '1' }, (v) => { a.count = Number(v); update(); })));
   a.wattsId = uid('watts');
@@ -646,15 +771,10 @@ function applianceRow(room, a, i) {
   row.append(ampsBox, ampsNote, hint);
 
   const foot = el('div', 'row-foot');
-  const remove = el('button', 'secondary small', 'Remove');
-  remove.type = 'button';
-  remove.setAttribute('aria-label', `Remove ${a.name || `appliance ${i + 1}`} from ${room.name}`);
-  remove.addEventListener('click', () => {
-    room.appliances.splice(i, 1);
-    renderAppliances();
-    $(room.addApplianceId).focus();
-  });
-  foot.append(kwh, remove);
+  const buttons = el('div', 'row-actions');
+  if (a.key) buttons.append(openButton(a, 'Done', false));
+  buttons.append(removeButton(room, a, i));
+  foot.append(kwh, buttons);
   row.append(foot);
   update();
   return row;
@@ -716,7 +836,7 @@ function cell(text, label, className) {
 function payload() {
   const rooms = (unit) => unit.rooms.map((room) => ({
     name: room.name.trim(),
-    type: room.type,
+    type: roomType(room),
     appliances: room.appliances.map((a) => ({
       appliance_key: a.key,
       name: a.name.trim(),

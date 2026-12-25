@@ -178,6 +178,6 @@ final class CheckInRolesApiTest extends HttpApiTestCase
         $stored = (string) $this->pdo()->query("SELECT visitor FROM occupancy_log WHERE zone_id = {$this->zone} AND source = 'QR'")->fetchColumn();
         self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $stored);
         self::assertStringNotContainsString($stored, (string) json_encode($body));
-        self::assertSame(['zone', 'leave', 'sim_time'], array_keys($body['data']));
+        self::assertSame(['zone', 'leave', 'caretaker', 'sim_time', 'switched_off'], array_keys($body['data']));
     }
 }

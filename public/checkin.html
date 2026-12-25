@@ -42,11 +42,17 @@
         </svg>
       </div>
       <p class="room-state">Now: <span class="badge" id="room-state"></span></p>
-      <div class="checkin-buttons">
+      <div class="checkin-buttons" id="checkin-buttons">
         <button type="button" id="check-in">I am using this room</button>
         <button type="button" class="secondary" id="check-out" hidden>I am leaving this room</button>
       </div>
-      <p class="hint">EcoSync keeps the lights and AC on while the room is in use, and saves energy when it is empty.</p>
+      <form class="caretaker-code" id="code-form" hidden novalidate>
+        <p id="code-line">Only the caretakers of this place update the room. You don't need to do anything.</p>
+        <label for="code">I am a caretaker: enter the code</label>
+        <input id="code" inputmode="numeric" autocomplete="off" placeholder="6 digits">
+        <button type="submit" id="code-send">Continue</button>
+      </form>
+      <p class="hint" id="checkin-hint">EcoSync keeps the lights and AC on while the room is in use, and saves energy when it is empty.</p>
     </section>
 
     <p class="message" id="message" role="status" hidden></p>

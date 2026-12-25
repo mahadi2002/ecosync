@@ -62,7 +62,8 @@ final class ScheduleService
     }
 
     /**
-     * Creates or replaces the device's schedule.
+     * Creates or replaces the device's schedule. The newer wish wins: a hand switch made before the save does not
+     * hold the schedule back. The answer's "next" says in words what the schedule does next.
      *
      * @param array<string, mixed> $input days (list of MON..SUN), on_at, off_at (HH:MM, DUSK or DAWN), enabled (bool, default true)
      * @return array<string, mixed>
@@ -75,7 +76,32 @@ final class ScheduleService
         }
         [$days, $onAt, $offAt, $enabled] = self::validate($input);
         $this->schedules->save($deviceId, $days, $onAt, $offAt, $enabled, $actor->id);
-        return $this->schedules->findByDevice($deviceId) ?? throw new NotFoundException('The schedule could not be read back.');
+        $saved = $this->schedules->findByDevice($deviceId) ?? throw new NotFoundException('The schedule could not be read back.');
+        return $saved + ['next' => $this->next($deviceId, $days, $onAt, $offAt, $enabled)];
+    }
+
+    /** @param list<string> $days */
+    private function next(int $deviceId, array $days, string $onAt, string $offAt, bool $enabled): string
+    {
+        if (!$enabled) {
+            return 'It is paused, so it does nothing yet.';
+        }
+        $now = ($this->clocks ?? new ClockRepository(Database::connection()))->ofDevice($deviceId) ?? date('Y-m-d H:i:s');
+        $window = ScheduleWindow::withSun($this->sun)->currentOrNext($days, $onAt, $offAt, $now);
+        if ($window === null) {
+            return '';
+        }
+        $this->schedules->endManualHourAt($deviceId, max($now, $window['start']));
+        if ($window['start'] <= $now) {
+            return 'Its time is now: it is kept on until ' . substr($window['end'], 11, 5) . '.';
+        }
+        $date = substr($window['start'], 0, 10);
+        $day = match ($date) {
+            substr($now, 0, 10) => 'today',
+            date('Y-m-d', (int) strtotime(substr($now, 0, 10) . ' +1 day')) => 'tomorrow',
+            default => 'on ' . date('l', (int) strtotime($date)),
+        };
+        return "It switches on $day at " . substr($window['start'], 11, 5) . '.';
     }
 
     public function delete(int $id, User $actor): void
