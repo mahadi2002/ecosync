@@ -1,6 +1,6 @@
 'use strict';
 
-// Dashboard (FR-07, FR-08). Built on the GET api/dashboard.php shape documented in README.md.
+// Dashboard (FR-07, FR-08). Built on the GET api/dashboard.php shape documented in docs/api.md.
 const $ = (id) => document.getElementById(id);
 const ROLE_NAMES = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin', USER: 'User' };
 const LEVEL_NAMES = { LOW: 'Low', MEDIUM: 'Moderate', HIGH: 'High', UNKNOWN: 'Unknown' };

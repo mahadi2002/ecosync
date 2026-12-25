@@ -62,7 +62,7 @@ Pick: **A**, decided by Mahadi. B stays the "app" stage if it is ever needed.
 ## Plan
 Links: `site/PRD.md`. `site/ARCHITECTURE.md`, `site/ESSENTIALS.md`. Stages, each ending in something you can open:
 1. **SCRUM-67 Skeleton:** `site/src/` pages Home, How it works, Docs and a build script that writes `site/dist/` · check: `php -S 127.0.0.1:8098 -t site/dist` and a Playwright run that opens every page with no console errors and no broken links.
-2. **SCRUM-68 Recorder + demo:** `site/recorder/record.php` (runs the real SimulationEngine on a test database, saves JSON), `site/src/demo/demo-api.js`, the build step that copies `public/` pages · check: a Playwright run that plays a full day at 60x, toggles a device, sees the safety block, checks in a room, with no console errors; plus a test that every API the pages call is in the recording.
+2. **SCRUM-68 Recorder + demo:** `site/recorder/record.php` (runs the real SimulationEngine on a test database, saves JSON), `site/src/demo/assets/demo-api.js`, the build step that copies `public/` pages · check: a Playwright run that plays a full day at 60x, toggles a device, sees the safety block, checks in a room, with no console errors; plus a test that every API the pages call is in the recording.
 3. **SCRUM-69 Progress:** `site/recorder/progress.php` reads merged PRs and commits on `main` and groups them by `SCRUM-xx` · check: a unit test on sample API JSON and the page renders.
 4. **Workflow:** `.github/workflows/site.yml` builds on every PR (artifact only) and builds and deploys on `main` · check: a green run on the PR. The deploy step stays off until G3.
 5. **SCRUM-70 Deploy:** Cloudflare project and token (**G3**), preview smoke test, then the subdomain (**G4**) · check: the main flow on the live URL.

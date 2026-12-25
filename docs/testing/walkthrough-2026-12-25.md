@@ -23,7 +23,7 @@ One new account was created on the live site and used like a first-time user wou
 
 ## 2. Bugs
 
-`AUDIT.md` was checked first: none of these is listed there as kept or intended.
+The audit ([second round](../audit/2026-12-second-round.md)) was checked first: none of these is listed there as kept or intended.
 
 | ID | Place | Page | Steps | Expected | Actual | Severity | Picture | Likely cause | Suggested fix |
 |---|---|---|---|---|---|---|---|---|---|
