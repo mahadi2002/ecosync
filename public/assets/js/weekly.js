@@ -10,6 +10,9 @@ const ALERT_NAMES = {
   AFTER_HOURS: 'On after hours',
   SAFETY_BLOCKED: 'Safety device kept on',
   API_DOWN: 'External data down',
+  ANOMALY: 'Unusual use',
+  SENSOR_SILENT: 'Sensor is quiet',
+  DEVICE_UNREACHABLE: 'Real device did not answer',
 };
 const BASIS_NAMES = { measured: 'Measured by a sensor', estimated: 'Estimated from rated watts' };
 let chart = null;
