@@ -160,8 +160,9 @@ try {
   await uiu.getByRole('switch', { name: 'AC-302 power' }).check();
   seen.ac302 = await message(uiu, /AC-302 switched ON/);
   await uiu.locator('#kpi-load-sub', { hasText: '5 of 14' }).waitFor({ timeout: 5000 }).catch(() => {});
+  await uiu.waitForTimeout(900); // the figure counts up to its value
   seen.load_after_ac302 = `${await text(uiu, '#kpi-load')}, ${await text(uiu, '#kpi-load-sub')}`;
-  check(seen.load_after_ac302.startsWith('3.26 kW, 5 of 14'), `after AC-302 the active load reads "${seen.load_after_ac302}"`);
+  check(seen.load_after_ac302.startsWith('4.76 kW, 5 of 14'), `after AC-302 the active load reads "${seen.load_after_ac302}"`);
   // Safety: the rack carries its label, and nobody outside the Space sees the room at all.
   const rack = uiu.locator('.device', { hasText: 'Server Rack' });
   await rack.locator('.badge.safety').first().waitFor({ timeout: 10000 }).catch(() => problems.push('Server Rack has no Safety-critical label'));
@@ -191,6 +192,7 @@ try {
   await uiu.click('#sim-play'); // Pause
   await uiu.locator('#sim-status', { hasText: /paused/i }).waitFor();
   seen.paused_at = await text(uiu, '#sim-clock');
+  await uiu.waitForTimeout(900);
   seen.load_paused = `${await text(uiu, '#kpi-load')}, ${await text(uiu, '#kpi-load-sub')}`;
   check(seen.load_paused.startsWith('6.92 kW, 9 of 14'), `at the pause the active load reads "${seen.load_paused}"`);
   seen.feed = (await uiu.locator('#feed-list li').allTextContents()).slice(0, 5);
