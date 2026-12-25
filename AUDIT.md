@@ -1,13 +1,13 @@
 # EcoSync audit, second round, 24 and 25 December 2026
 
-Base: `main` at f4c2ec2. The fixes of 24 December went live that evening (0c345c0, PR #141). On 25 December 27 of the 31 items left open were taken up as well: 23 were fixed, 4 partly; three of those four were finished the same afternoon and are **not live yet** (SEC-11, J3-3) or done on the host (REPO-4). Their status names the commit. **The work of 25 December went live at 12:20 that day (05426dd, PR #144).**
+Base: `main` at f4c2ec2. The fixes of 24 December went live that evening (0c345c0, PR #141). On 25 December 27 of the 31 items left open were taken up as well: 23 were fixed, 4 partly; three of those four were finished the same afternoon (SEC-11, J3-3, REPO-4). Their status names the commit. **Live on 25 December: 05426dd (PR #144) at 12:20, 6ca6640 (PR #146: two clocks, sign-up answer) at about 13:45, and 5d3b977 (PR #147: Start at) at about 14:25.**
 The first round (103 items, 23 and 24 December) is in git history at f4c2ec2. Its open items are below under their old IDs.
 
 **Severity:** H = a figure or a main flow is wrong at the show. M = visible quality, security or upkeep cost. L = tidy-up. **Effort:** S = under an hour, M = a few hours, L = a day or more. **When:** DEMO = before 26 December, LATER = can wait.
 
 ## 1. Summary
 
-**Verdict: READY. The live version (05426dd) is ready for the show.**
+**Verdict: READY. The live version (5d3b977) is ready for the show.**
 
 | Judge | First round | This round |
 |---|---|---|
@@ -37,22 +37,25 @@ Critical: none, on the branch or live.
 4. **Weak screens were rebuilt:** the dashboard has a leading figure, a User's Reports page is no longer empty, the set-up cards have pictures, and the floor names stay readable under the mouse.
 
 **What still worries me**
-- The release of 25 December is large and came one day before the show. The version before it (0c345c0) is the fallback.
+- Three releases went live on 25 December, one day before the show. The way back is in section 2.
+- Since the second one every place but UIU follows the real time of day, so its schedules and after-hours questions now act in real time. This was tested on local copies, not with the owners of those places.
 - The Eco Board looks dead unless somebody presses Play on the UIU account.
 - GitHub runs no checks (billing limit), so these results come from one laptop.
-- Nobody has tried a real phone, a real sensor, a real email or Safari with this version.
+- One Android phone opened the live UIU dashboard and played the day on 25 December. No other phone, no real sensor, no real email and no Safari were tried with this version.
 - BDT 11.32 and 15.72 are for education above 80 kW. That UIU is above it is our assumption; its electricity bill would settle it.
 
 ## 2. Needs owner action
 
-**The release, done on 25 December** (steps 1 to 6; step 7 is open)
+**The first release of 25 December, done** (all seven steps)
 1. Read this page.
 2. Back up the live database: phpMyAdmin, Export, Quick, SQL. Keep a copy off the server.
 3. Push the branch, open a pull request and merge it. The checks cannot start (billing limit), so that is the owner's decision.
 4. Import `035_account_security.sql`, `037_meters_and_check_ins.sql` and `038_tariffs.sql`, in this order, **before** the code. The old code works with them. There is no 036.
 5. Build the zip and upload it as in `docs/deploy-cpanel.md`, "Updating later". Copy `.htaccess`, `public/.htaccess` and `public/.user.ini` first and put them back after.
 6. As the UIU account: "UIU weekday", **Reset**, then **Run savings comparison**. It must show **43.21 kWh and BDT 615.65**.
-7. Optional, after the show: add the nightly job `bin/backup-database.php` in Cron Jobs. Until it runs, the server check mails the managers once a day that there is no backup.
+7. The nightly job `bin/backup-database.php` runs at 03:30. The copies lie on the same server: download one now and then.
+
+**The two afternoon releases, done.** PR #146 needed `039_signup_echoes.sql` and `040_two_clocks.sql` before the code; the backup before it matched the live tables (35 tables, 9,813 rows). PR #147 needed no database change. After each, all 72 page, script and style files matched the commit and private pages refused visitors. **Start at** was not pressed on the live site by the tester.
 
 **Smoke test by hand, 10 minutes**
 
@@ -61,7 +64,7 @@ Critical: none, on the branch or live.
 | 1 | Open the start page on a phone, press Menu | 5 links; the result says 43.21 kWh and 21% |
 | 2 | Open the sign-in page, type a wrong password | A message near the form, nothing jumps |
 | 3 | Sign in as UIU | A yellow "Active load" card with a drawing |
-| 4 | Press Play at 60x for one minute, then Pause | The clock moves about an hour, the figures follow |
+| 4 | Set **Start at** to 11:30 and press **Go**, then **Play** at 60x for one minute | A bar shows the way; the clock stops at 11:30, paused; then it moves about an hour and the figures follow |
 | 5 | Switch one light. Then press the Server Rack's switch and choose **Cancel** | The light answers; the rack asks first and stays on |
 | 6 | Rooms: open each of the four tabs, hold the mouse over a floor card | Every tab opens; the floor name stays readable |
 | 7 | Reports: open Savings and Weekly, download one CSV | 43.21 kWh, BDT 615.65, "held back" in its own line, a file arrives |
@@ -69,13 +72,14 @@ Critical: none, on the branch or live.
 | 9 | Sign in as a normal User, open Reports | Three picture cards |
 | 10 | Sign in as Super Admin, open Accounts | One row per account, the chosen tab is yellow |
 
-**Go back if sign-in or the dashboard fails:** upload `build/ecosync.mahadihasantanmay.com-0c345c0.zip` the same way and restore the same three files. The three migrations can stay: the older code works with them.
+**Go back if sign-in or the dashboard fails:** upload `build/ecosync.mahadihasantanmay.com-6ca6640.zip` (without Start at) or `…-05426dd.zip` (also without the two clocks) the same way and restore the same three files. The migrations can stay: the older code works with them. Before going forward again from 05426dd, run `UPDATE sim_state SET started_at = NULL WHERE id = 2;`.
 
 **Only the owner can do**
 - Put real, confirmed email addresses on the Super Admin and UIU accounts.
 - Change any password that was printed in the README or pasted in a chat.
 - Fix the GitHub billing limit, so that the checks run again.
-- Decide: a nightly backup job, an uptime check, and whether managers may deactivate the UIU account (S-1).
+- Decide on an uptime check.
+- Change the host to PHP 8.4 after the show (REPO-6): the host offers it, and the steps are in `docs/deploy-cpanel.md`.
 
 ## 3. The fourteen leads
 
@@ -103,7 +107,7 @@ Critical: none, on the branch or live.
 | ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
 | REPO-4 | No nightly database backup on the live host | deploy/ | Add | M | S | LATER | Fixed, ed67482: `bin/backup-database.php` runs every night at 03:30 on the live host; first run 25 December, 12:30, 35 tables | Copy and restore of 32 tables and 615,064 rows, equal checksums; DatabaseBackupTest |
-| REPO-6 | PHP 8.1 and MariaDB 10.6 are both out of support (MariaDB since 6 July 2026) | the host | Fix | M | M | LATER | Partly fixed, fbc36ec: the code runs on PHP 8.1 to 8.6. The host's version is changed after the viva | Unit tests on 8.1, 8.2, 8.5 and 8.6; 828 database tests on 8.5 (the two of EcoBoardApiTest skip on Windows) |
+| REPO-6 | PHP 8.1 and MariaDB 10.6 are both out of support (MariaDB since 6 July 2026) | the host | Fix | M | M | LATER | Partly fixed, fbc36ec: the code runs on PHP 8.1 to 8.6. The host still runs 8.1 and offers up to 8.4, which was not tested itself. It is changed after the show | Unit tests on 8.1, 8.2, 8.5 and 8.6; 828 database tests on 8.5 (the two of EcoBoardApiTest skip on Windows) |
 | REPO-13 | GitHub cannot run the checks (billing limit), so PRs were merged on local results | GitHub Actions | Fix | M | S | DEMO | Open: the owner's billing page | gh pr checks |
 | REPO-9 | Old commits carry tool names | git history | Keep | L | M | LATER | Open: the owner's decision, history is not rewritten | git log |
 | REPO-12 | Errors are logged but nobody is told | src/bootstrap.php | Add | L | S | LATER | Fixed, 7b72120: the clock job looks every ten minutes and mails the managers once a day per problem. It cannot see a server that is down | ServerCheckTest |
@@ -113,7 +117,7 @@ Critical: none, on the branch or live.
 | ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
 | J3-2 | Three gaps on the plug path: the sample access list lets no plug read commands, the bridge does not reconnect to the database, and a silent meter's last watts are copied on _(uncertain, read only)_ | deploy/mosquitto/ecosync.acl, bin/mqtt-bridge.php, SimulationRepository.php | Fix | M | M | LATER | Fixed, d504379 and c8d17cb: plugs may read their own commands, the bridge comes back after a database break, a silent meter counts nothing | MosquittoAclTest, MqttInboxTest, MeterReadingsTest; no real broker was used |
-| J3-3 | Up to 1.89 million readings a day for 1,311 devices, and one clock row for every place | SimulationRepository.php | Fix | M | L | LATER | Fixed, d19beac and 94b9f34: finished minutes are removed and the hourly sums stay. UIU keeps its simulated clock and every other place follows the real time, so UIU's Reset no longer reaches them (`docs/CR-007-two-clocks.md`). Needs `040_two_clocks.sql`; not live yet | ReadingsGrowthTest, TwoClocksTest, TwoClocksApiTest, Migration040Test |
+| J3-3 | Up to 1.89 million readings a day for 1,311 devices, and one clock row for every place | SimulationRepository.php | Fix | M | L | LATER | Fixed, d19beac and 94b9f34: finished minutes are removed and the hourly sums stay. UIU keeps its simulated clock and every other place follows the real time, so UIU's Reset no longer reaches them (`docs/CR-007-two-clocks.md`). Live since 6ca6640, with `040_two_clocks.sql`. An estimated minute stays for two days and a meter's for eight, because the host has 1 GB (0feab79) | ReadingsGrowthTest, TwoClocksTest, TwoClocksApiTest, Migration040Test |
 | TEST-2 | Two browser tests and the automatic run of the demo script no longer matched the app | tests/browser/, tests/rehearsal/ | Fix | M | S | DEMO | Fixed, 7b43557, a23cab7 | All three pass; the demo run took 206 s |
 | TEST-1 | The live-mode test replayed the whole day, so it failed late in the day | tests/Integration/SimulationControlLiveApiTest.php | Fix | L | S | LATER | Fixed, 8295992 | 0 answer at 18:00 before; passes after |
 
@@ -167,7 +171,7 @@ Critical: none, on the branch or live.
 | AUS-05 | A06:2025. Every guest view of the start page left a session file for 7 days | public/index.php | Fix | L | S | LATER | Fixed, f7f2e29 | GuestSessionTest |
 | AUS-06 | A05:2025. A User could put a foreign link in the mail to managers (also S-7) | ManagerMail.php | Fix | L | S | LATER | Fixed, d9ba871 | ManagerToolsApiTest |
 | SEC-10 | A01:2025. 403 against 404 shows which ids exist | SiteService.php | Keep | L | S | LATER | Fixed, 09c2214: other people's things answer 404 | SitesApiTest and 15 more classes |
-| SEC-11 | A07:2025. Sign-up says that an email is taken | signup.php | Keep | L | M | LATER | Fixed, 001d2f5 and 8df03a4: sign-up gives one answer after a fixed time, and signing in with that password afterwards gives the same "waiting for approval" for a week. Needs `039_signup_echoes.sql`; not live yet | AccountSecurityApiTest |
+| SEC-11 | A07:2025. Sign-up says that an email is taken | signup.php | Keep | L | M | LATER | Fixed, 001d2f5 and 8df03a4: sign-up gives one answer after a fixed time, and signing in with that password afterwards gives the same "waiting for approval" for a week. Live since 6ca6640, with `039_signup_echoes.sql` | AccountSecurityApiTest |
 | SEC-12 | A07:2025. No second factor for managers | sign-in | Add | L | M | LATER | Fixed, 57a1a31: an optional code from an authenticator app for managers, off by default | SignInCodeApiTest, TotpTest; a reviewer found no way round it |
 | X4 | A07:2025. No sign-in limit per account across many addresses | LoginThrottle.php | Fix | L | M | LATER | Fixed, 202ebfa and 546b401: a limit per account that never applies to places its owner signed in from | LoginThrottleTest |
 | SEC-02 | A01:2025. A guest with a door code can mark a room empty, and the rules then switch its lights off | api/occupancy.php | Keep | L | M | LATER | Fixed, 2e7681f: a guest can end only their own check-in | CheckInRolesApiTest |
@@ -340,6 +344,19 @@ Other screens, scored before only (their pages changed little): Create account 7
 | Upgrade of a copy with the live building | - | - | 035, 037 and 038 twice: nothing lost; the old code runs on the new tables; a signed-in browser stays signed in |
 | Judges and visual score | 6.6 and 6.8 | 7.0 and 7.3 | not scored again |
 
+**The two afternoon releases of 25 December**, on the same laptop
+
+| Check | PR #146, two clocks and sign-up answer | PR #147, Start at |
+|---|---|---|
+| Unit tests | 736, the same 2 fail on Windows; also on PHP 8.1 | 736, the same 2 fail on Windows |
+| Database and API tests | 851: 2 skipped on Windows; `GuestSessionTest` failed in the parallel run again and passed alone. After the last change (the two days of estimates) only the classes it touches were run again | Not run again: no server code changed |
+| Static analysis | 0 errors | Not run again: no server code changed |
+| Demo script rehearsal | passes: 42.92 kWh, BDT 612.41 | passes, same figures |
+| Permission matrix | 1,212 of 1,220, the same 8 as before | - |
+| axe, WCAG 2.2 AA | 0 problems in 88 runs | 0 problems on the simulation card, light and dark |
+| Offline demo | not run: it had lost its simulation buttons, found and fixed in #147 | 135 of 135; build tests 31 of 31 |
+| Special | A copy with half a day played by the old code was handed over: UIU's rows unchanged | `tests/browser/start-time.mjs` passes; hour, quarter-hour and minute steps to 11:30 give the same 3,578 readings and 45.411 kWh |
+
 **Lighthouse,** 24 December, median of 3, run on the owner's laptop
 
 | Page | Form | Performance | Accessibility | Best practices | SEO | LCP | CLS | TBT | Weight |
@@ -425,7 +442,7 @@ Each judge worked alone, without seeing the others or this file. Full reports: `
 | Right after | Nushrat | Reads the figures in the pitch and slides aloud: 43.21 kWh, 21%, about 616 taka |
 | Until 18:00 | Everyone | Rehearsal on the live site, offline copy tried once. Rohana records the backup video |
 | 25 Dec, 18:00 | Everyone | No more changes to the site |
-| 26 Dec, one hour before | Masud | UIU: "UIU weekday", **Reset**, comparison, **Play** at 60x, **Pause** near 11:30 (about 12 minutes), as in the pitch. Eco Board on the big screen |
+| 26 Dec, one hour before | Masud | UIU: "UIU weekday", **Reset**, comparison, speed **60x**, **Start at** 11:30 and **Go** (under a minute), as in the pitch. Eco Board on the big screen |
 
 **Five-minute demo.** The show uses the 3-minute pitch in `docs/project-show-pitch.md`. This longer version is for a visitor or examiner with five minutes.
 
@@ -478,9 +495,6 @@ Offline fallback: the local copy with its own database on Mahadi's laptop, plus 
 
 | Ticket | Priority | Items |
 |---|---|---|
-| Release the work of 25 December and run the comparison again | Highest | Section 2 |
 | Real emails and new passwords on the two main accounts | Highest | Section 2 |
-| Turn on the nightly backup | High | REPO-4 |
 | Move the host to a supported PHP version | Medium | REPO-6 |
-| A clock per place | Medium | J3-3, CR-007 |
 | Try one real metered plug in one room | Medium | Judge 3 |
