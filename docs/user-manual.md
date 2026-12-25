@@ -251,7 +251,8 @@ for example to add a second place.
      find this?** shows where the label is.
    - If the label shows only amps, tick **My label shows amps (A), not watts**. EcoSync then uses 220 × A, marked as
      an estimate.
-   - Each row shows its kWh a day.
+   - Each appliance shows its kWh a day, and the room its total. **Done**, or adding the next appliance, folds the form
+     into one line; **Edit** opens it again.
    - A fridge, freezer or water pump is made safety-critical automatically, so no rule ever switches it off.
 
 ![Step 4, appliances with watts, hours and kWh a day](user-manual/09-wizard-appliances.png)
