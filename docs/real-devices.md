@@ -63,7 +63,7 @@ Switching (above) is one direction. In the other, a meter, a smart plug's power 
 
 **In simulation mode** (`APP_MODE=simulation`, the public site today) every place but the UIU building follows the real time ([CR-007](CR-007-two-clocks.md)). A meter there works as in live mode: its readings go into the totals, the rules and the reports. The UIU building plays a simulated day, so what a real meter there sends is counted on the real clock, in a table of its own (`meter_readings`, migration 037). The dashboard shows it on the device as **Measured today, real time**, and the key list on the Rooms page shows the same kWh. Each reading counts until the next one, for at most ten minutes. This energy is never added to the simulated totals and does not reach the rules or the reports, and starting the simulated day again does not remove it. In live mode both clocks are the same, so the reading also goes into the totals and the reports.
 
-The full contract (fields, limits, error codes) is in the README, "Readings API".
+The full contract (fields, limits, error codes) is in [api.md, "Readings API"](api.md#readings-api).
 
 ### Or over MQTT (SCRUM-100)
 
