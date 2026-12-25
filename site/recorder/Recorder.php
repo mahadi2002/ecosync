@@ -44,8 +44,8 @@ final class Recorder
     private const CATEGORIES = ['HVAC', 'LIGHTING', 'EV_CHARGER', 'IT_LOAD'];
     /** Keys of an entry that are compared with the last saved value. */
     private const TRACKED = ['occupancy', 'events', 'rule_decisions', 'dashboard', 'zones', 'devices'];
-    /** Device fields the demo pages do not read (SCRUM-111); left out so timeline.json stays in its size budget. */
-    private const UNUSED_DEVICE_FIELDS = ['watt_source', 'energy_basis'];
+    /** Device fields the demo pages do not need (SCRUM-111; no demo device has a real meter); left out so timeline.json stays in its size budget. */
+    private const UNUSED_DEVICE_FIELDS = ['watt_source', 'energy_basis', 'meter'];
 
     public function __construct(
         private readonly string $dbName,
@@ -280,9 +280,6 @@ final class Recorder
             return $item;
         }, $feed['items']);
 
-        // One savings run at a time per database server: wait here (up to 15 minutes) for another program's run instead
-        // of losing the recorded day. The runs below take the same lock again, which MariaDB allows on one connection.
-        $pdo->query("SELECT GET_LOCK('ecosync_savings_run', 900)")->closeCursor();
         $savings = SavingsCalculatorFactory::create($pdo);
         $savings->run();
         $history = $savings->history();

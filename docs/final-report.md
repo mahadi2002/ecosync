@@ -342,6 +342,8 @@ For PR #138 (24 December 2026) CI could not start (§7). The unit and integratio
 
 For PR #141 (evening of 24 December 2026) CI could not start either. On the same laptop, 720 unit tests ran and the same 2 failed. Of 767 integration tests, 2 were skipped, one missed its 5-second limit (the planner: 5.5 to 9.3 s), and one had relied on the old charger load; it was corrected and passed. The recorded demo passed its 134 browser checks, and 31 of 31 build tests.
 
+For the release of 25 December 2026 CI could not start either. On the same laptop, 736 unit tests ran and the same 2 failed; they gave the same result on PHP 8.1, the version of the server. All 828 integration tests passed except 2 skipped on Windows and one that counted files other test runs were writing at the same moment; it passed twice alone. The recorded demo passed its 135 browser checks, the demo script ran through in 67.7 s, and 100 accessibility runs (every page, two themes, phone and laptop width) found no problem.
+
 **Table 9.** Test totals on `main` over the project
 
 | Date | State of `main` | CI run | Tests | Assertions | Lines covered |

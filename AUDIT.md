@@ -1,13 +1,13 @@
-# EcoSync audit, second round, 24 December 2026
+# EcoSync audit, second round, 24 and 25 December 2026
 
-Base: `main` at f4c2ec2; the live site runs 67f7f55, which has the same app code. Fixes: local branch `qa/audit-2`, local commits from 0753e31 to the last one on the branch. **Nothing of this is pushed or live.**
+Base: `main` at f4c2ec2. The fixes of 24 December went live that evening (0c345c0, PR #141). On 25 December 27 of the 31 items left open were taken up as well: 23 are fixed, 4 partly. Their status names the commit. **The work of 25 December is not live until its release is approved (section 2).**
 The first round (103 items, 23 and 24 December) is in git history at f4c2ec2. Its open items are below under their old IDs.
 
 **Severity:** H = a figure or a main flow is wrong at the show. M = visible quality, security or upkeep cost. L = tidy-up. **Effort:** S = under an hour, M = a few hours, L = a day or more. **When:** DEMO = before 26 December, LATER = can wait.
 
 ## 1. Summary
 
-**Verdict: READY WITH FIXES. The branch is ready for the show once it is uploaded. The live site is not: it still publishes the old, too high saving.**
+**Verdict: READY. The live version (0c345c0) is ready for the show. The release of 25 December is tested on one laptop and waits for the owner.**
 
 | Judge | First round | This round |
 |---|---|---|
@@ -22,35 +22,37 @@ The judges scored commit d381ffa. The judges and testers are simulated review ro
 
 |  | High | Medium | Low | Total |
 |---|---|---|---|---|
-| Fixed | 2 | 24 | 31 | 57 |
-| Partly fixed | 0 | 4 | 2 | 6 |
-| Open | 0 | 10 | 15 | 25 |
+| Fixed | 2 | 32 | 46 | 80 |
+| Partly fixed | 0 | 3 | 1 | 4 |
+| Open | 0 | 3 | 1 | 4 |
 | Kept | 0 | 1 | 8 | 9 |
 | **All** | 2 | 39 | 56 | 97 |
 
 Critical: none, on the branch or live.
 
 **What matters most**
-1. **The published saving was too high.** 20.40 of the 63.61 kWh was car charging that the rules held back. The car left with less charge, so that is not a saving. The honest figure is **43.21 kWh (21.1%), 25.73 kg CO2 and BDT 345.67** on the simulated weekday. It is corrected in the app, the landing page, the report, the slides and the pitch. The charging is shown apart as "held back".
+1. **The published saving was too high.** 20.40 of the 63.61 kWh was car charging that the rules held back. The car left with less charge, so that is not a saving. The honest figure is **43.21 kWh (21.1%), 25.73 kg CO2 and BDT 615.65** on the simulated weekday. The money was BDT 345.67 until 25 December, at a price of BDT 8 that was out of date. It is corrected in the app, the landing page, the report, the slides and the pitch. The charging is shown apart as "held back".
 2. **The other honest comparison:** against people who already switch things off themselves, the rules save 7.73 kWh (5.1%). A timer with perfect closing times would save 37.30 kWh, 86% of our figure. All three comparisons are in the report and on slide 7. The app shows only the first, and says that a place where people switch things off would save less.
 3. **The set-up wizard lost rooms and floors** when a person went back a step. Fixed.
 4. **Weak screens were rebuilt:** the dashboard has a leading figure, a User's Reports page is no longer empty, the set-up cards have pictures, and the floor names stay readable under the mouse.
 
 **What still worries me**
-- The live site still says 63.61 kWh (31%). Until the upload, the pitch and the site disagree.
+- The release of 25 December is large and comes one day before the show. The live version (0c345c0) is a good fallback.
 - The Eco Board looks dead unless somebody presses Play on the UIU account.
 - GitHub runs no checks (billing limit), so these results come from one laptop.
-- Nobody has tried a real phone, a real sensor or Safari.
+- Nobody has tried a real phone, a real sensor, a real email or Safari with this version.
+- BDT 11.32 and 15.72 are for education above 80 kW. That UIU is above it is our assumption; its electricity bill would settle it.
 
 ## 2. Needs owner action
 
-**Review and release** (about 40 minutes)
-1. Read this page and look at the pictures in `.qa/shots/before` and `.qa/shots/after`.
+**Review and release** (about 40 minutes, finished before 18:00 on 25 December)
+1. Read this page.
 2. Back up the live database: phpMyAdmin, Export, Quick, SQL. Keep a copy off the server.
-3. Push `qa/audit-2` and open a pull request. The checks cannot start (billing limit), so merging it is your own decision, as with #138 and #139.
-4. `git checkout main`, `git pull`, then `bash deploy/cpanel/build-zip.sh main ecosync.mahadihasantanmay.com`. **No database change is needed.**
-5. **First copy** `.htaccess`, `public/.htaccess` and `public/.user.ini` on the server. Then upload and extract the zip as in `docs/deploy-cpanel.md`, "Updating later", and put the three copies back.
-6. As the UIU account: "UIU weekday", **Reset**, then **Run savings comparison**. It must show **43.21 kWh**. The start page shows it as soon as the upload is done; this run makes sure that Reports and the Eco Board show it too.
+3. Push the branch, open a pull request and merge it. The checks cannot start (billing limit), so that is the owner's decision.
+4. Import `035_account_security.sql`, `037_meters_and_check_ins.sql` and `038_tariffs.sql`, in this order, **before** the code. The old code works with them. There is no 036.
+5. Build the zip and upload it as in `docs/deploy-cpanel.md`, "Updating later". Copy `.htaccess`, `public/.htaccess` and `public/.user.ini` first and put them back after.
+6. As the UIU account: "UIU weekday", **Reset**, then **Run savings comparison**. It must show **43.21 kWh and BDT 615.65**.
+7. Optional, after the show: add the nightly job `bin/backup-database.php` in Cron Jobs. Until it runs, the server check mails the managers once a day that there is no backup.
 
 **Smoke test by hand, 10 minutes**
 
@@ -61,13 +63,13 @@ Critical: none, on the branch or live.
 | 3 | Sign in as UIU | A yellow "Active load" card with a drawing |
 | 4 | Press Play at 60x for one minute, then Pause | The clock moves about an hour, the figures follow |
 | 5 | Switch one light. Then press the Server Rack's switch and choose **Cancel** | The light answers; the rack asks first and stays on |
-| 6 | Rooms: hold the mouse over a floor card | The floor name stays readable |
-| 7 | Reports: open Savings and Weekly, download one CSV | 43.21 kWh, "held back" in its own line, a file arrives |
+| 6 | Rooms: open each of the four tabs, hold the mouse over a floor card | Every tab opens; the floor name stays readable |
+| 7 | Reports: open Savings and Weekly, download one CSV | 43.21 kWh, BDT 615.65, "held back" in its own line, a file arrives |
 | 8 | Eco Board | Same figures, "pilot floor", no error bar |
 | 9 | Sign in as a normal User, open Reports | Three picture cards |
 | 10 | Sign in as Super Admin, open Accounts | One row per account, the chosen tab is yellow |
 
-**Go back if sign-in or the dashboard fails:** upload `build/ecosync.mahadihasantanmay.com-67f7f55.zip` the same way and restore the same three files. The database needs nothing.
+**Go back if sign-in or the dashboard fails:** upload `build/ecosync.mahadihasantanmay.com-0c345c0.zip` the same way and restore the same three files. The three migrations can stay: the older code works with them.
 
 **Only the owner can do**
 - Put real, confirmed email addresses on the Super Admin and UIU accounts.
@@ -81,7 +83,7 @@ Critical: none, on the branch or live.
 |---|---|---|
 | 1 | Car charging held back was counted as energy saved: 20.40 of the 63.61 kWh. The charger resumes at 20:00, but the car leaves at 21:00 with less charge | Fixed, 5786f38 |
 | 2 | The baseline leaves every device on all day. Against people who switch things off themselves the rules save far less | Fixed, 1712297 |
-| 3 | Saved money uses a flat BDT 8 per kWh, while the energy flow and the net bill price the evening at BDT 12 | Open: the flat price is stated and understates the evening. Slab tariffs are addition 1 |
+| 3 | Saved money uses a flat BDT 8 per kWh, while the energy flow and the net bill price the evening at BDT 12 | Fixed, 69ca3aa: one price list for every page, by the hour |
 | 4 | The board looked dead at 14:42: the clock was paused at 00:00 after a Reset. It is not stuck and needs no job; the UIU account must press Play | Open: a step for the owner, section 2 |
 | 5 | "Last reading 17 Dec 12:00" was the date inside the bundled offline sample, not a reading. There is no Electricity Maps key | Fixed, 275e27e |
 | 6 | Campus counts stood beside one pilot floor's saving | Fixed, ae78073 |
@@ -100,18 +102,18 @@ Critical: none, on the branch or live.
 
 | ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| REPO-4 | No nightly database backup on the live host | deploy/ | Add | M | S | LATER | Open: the owner's job on cPanel | Cron list |
-| REPO-6 | PHP 8.1 and MariaDB 10.6 are both out of support (MariaDB since 6 July 2026) | the host | Fix | M | M | LATER | Open: after the viva | Version pages |
+| REPO-4 | No nightly database backup on the live host | deploy/ | Add | M | S | LATER | Partly fixed, ed67482: `bin/backup-database.php` is ready. The owner adds the nightly job on cPanel | Copy and restore of 32 tables and 615,064 rows, equal checksums; DatabaseBackupTest |
+| REPO-6 | PHP 8.1 and MariaDB 10.6 are both out of support (MariaDB since 6 July 2026) | the host | Fix | M | M | LATER | Partly fixed, fbc36ec: the code runs on PHP 8.1 to 8.6. The host's version is changed after the viva | Unit tests on 8.1, 8.2, 8.5 and 8.6 |
 | REPO-13 | GitHub cannot run the checks (billing limit), so PRs were merged on local results | GitHub Actions | Fix | M | S | DEMO | Open: the owner's billing page | gh pr checks |
 | REPO-9 | Old commits carry tool names | git history | Keep | L | M | LATER | Open: the owner's decision, history is not rewritten | git log |
-| REPO-12 | Errors are logged but nobody is told | src/bootstrap.php | Add | L | S | LATER | Open: a free uptime check needs an account | Read |
+| REPO-12 | Errors are logged but nobody is told | src/bootstrap.php | Add | L | S | LATER | Fixed, 7b72120: the clock job looks every ten minutes and mails the managers once a day per problem. It cannot see a server that is down | ServerCheckTest |
 
 ### Code
 
 | ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| J3-2 | Three gaps on the plug path: the sample access list lets no plug read commands, the bridge does not reconnect to the database, and a silent meter's last watts are copied on _(uncertain, read only)_ | deploy/mosquitto/ecosync.acl, bin/mqtt-bridge.php, SimulationRepository.php | Fix | M | M | LATER | Open: before the first real plug; the live host has no MQTT | Judge 3 |
-| J3-3 | Up to 1.89 million readings a day for 1,311 devices, and one clock row for every place | SimulationRepository.php | Fix | M | L | LATER | Open: the clean-up job exists but is switched off | Judge 3 |
+| J3-2 | Three gaps on the plug path: the sample access list lets no plug read commands, the bridge does not reconnect to the database, and a silent meter's last watts are copied on _(uncertain, read only)_ | deploy/mosquitto/ecosync.acl, bin/mqtt-bridge.php, SimulationRepository.php | Fix | M | M | LATER | Fixed, d504379 and c8d17cb: plugs may read their own commands, the bridge comes back after a database break, a silent meter counts nothing | MosquittoAclTest, MqttInboxTest, MeterReadingsTest; no real broker was used |
+| J3-3 | Up to 1.89 million readings a day for 1,311 devices, and one clock row for every place | SimulationRepository.php | Fix | M | L | LATER | Partly fixed, d19beac: finished minutes are removed and the hourly sums stay. One clock per place is only designed (`docs/CR-007-clock-per-place.md`, 4 to 6 days) | ReadingsGrowthTest: every report is the same before and after |
 | TEST-2 | Two browser tests and the automatic run of the demo script no longer matched the app | tests/browser/, tests/rehearsal/ | Fix | M | S | DEMO | Fixed, 7b43557, a23cab7 | All three pass; the demo run took 206 s |
 | TEST-1 | The live-mode test replayed the whole day, so it failed late in the day | tests/Integration/SimulationControlLiveApiTest.php | Fix | L | S | LATER | Fixed, 8295992 | 0 answer at 18:00 before; passes after |
 
@@ -125,15 +127,15 @@ Critical: none, on the branch or live.
 | UF-02 | Passing through "Office floor" removed floors | setup.html; setup.js | Fix | M | S | DEMO | Fixed, d9ba871 | tests/browser/setup-choices.mjs, fails on the old version |
 | AU2-1 | Rule 8 switches an AC on again after a person switched it off | src/Simulation/RuleEngine.php:288 | Keep | M | S | LATER | Kept: intended once the 60 minutes are over; the manual now says so | testRule8WaitsWhileAPersonsOffStillHolds |
 | AU2-8 | Reset kept QR check-ins, so a second rehearsal differed from the first | SimulationRepository.php clearDay() | Fix | M | S | DEMO | Fixed, d9ba871 | AfterHoursFollowupsTest |
-| S-1 | Any manager can deactivate the UIU account, which runs the clock | users.html; AuthService.php:263 | Fix | M | S | DEMO | Partly fixed, d9ba871: the dialog now warns. Blocking it is the owner's decision | ManagerToolsApiTest |
-| J3-1 | A real sensor shows "measured" with 0 kWh, because the building runs a simulated day | sensor-keys.js:122 | Fix | M | M | LATER | Open: the page explains it; needs live mode per place | Judge 3, one reading sent |
+| S-1 | Any manager can deactivate the UIU account, which runs the clock | users.html; AuthService.php:263 | Fix | M | S | DEMO | Fixed, 442bc2d: the server refuses to deactivate or delete the account that runs the clock | AccountSecurityApiTest |
+| J3-1 | A real sensor shows "measured" with 0 kWh, because the building runs a simulated day | sensor-keys.js:122 | Fix | M | M | LATER | Fixed, c8d17cb: a real meter counts on the real clock, shown apart from the simulated day | MeterReadingsTest |
 | DEMO-1 | The recorded demo on the showcase site still held the old day: 219.5 kWh, the charger drawing 7 kW in an empty bay, and the old saving | site/demo-data/, demo-api.js | Redo | M | M | LATER | Fixed, cbebdc6 | Recorded again: 107.5 kWh for the day. The load matches the recording at all 61 minutes |
 | UF-03 | A search with no match still saved the old appliance without saying so | setup.html step 4 | Fix | L | S | LATER | Fixed, d9ba871 | The list now says which one stays chosen |
 | UF-04 | A name of only spaces left an empty cell | setup.html step 5 | Fix | L | S | LATER | Fixed, d9ba871 | Catalogue name is shown |
 | AU2-3 | "Approve all" stopped at the first account another manager had handled | users.js | Fix | L | S | LATER | Fixed, d9ba871 | Continues and refreshes the list |
-| AU2-4 | Two managers answering one report: the second answer replaces the first | ProblemReportService.php update() | Fix | L | M | LATER | Open: rare with one or two managers | admin.mjs |
+| AU2-4 | Two managers answering one report: the second answer replaces the first | ProblemReportService.php update() | Fix | L | M | LATER | Fixed, 43c9133: the second answer is refused and names who answered | ProblemReportServiceTest |
 | AU2-5 | Reset links the mail server refused still used up the 3 per hour (also S-5) | AccountService.php | Fix | L | S | LATER | Fixed, d9ba871 | AccountServiceTest |
-| S-9 | Two tabs editing one room: the last save wins | api/zones.php | Fix | L | M | LATER | Open: one owner per place today | Both answered 200 |
+| S-9 | Two tabs editing one room: the last save wins | api/zones.php | Fix | L | M | LATER | Fixed, 59ab6e4: the second save is refused, lists what changed and keeps what was typed | OpenedWithApiTest |
 | UF-07 | On a slow line the wizard jumped back from step 2 to step 1 when its lists arrived | setup.js, last block | Fix | L | S | DEMO | Fixed, 7b43557 | tests/browser/setup-choices.mjs, lists delayed by 1.5 s |
 
 ### Calculations
@@ -146,8 +148,8 @@ Critical: none, on the branch or live.
 | CALC-1 | A holiday saves 0 and an exam week 18.31 kWh (8.0%). The old exam-week figure was 38.71 kWh (16.9%) | docs/final-report.md Table 15 | Fix | M | S | DEMO | Fixed, 1712297 | Three days replayed by the app and by the script, same result |
 | CALC-4 | "Active load" used label watts, while the energy flow on the same page used readings | DashboardRepository::devices, EcoBoardService | Fix | M | S | DEMO | Fixed, c011b57 | EcoBoardServiceTest failed first (12.61), passes now (5.61). Figure, curve and split agree |
 | CALC-5 | No comparison with a plain timer. One with perfect closing times would save 37.30 kWh, 86% of the result | docs/final-report.md section 6; slide 7; viva questions | Add | M | S | DEMO | Fixed, d1929b8 | Judge 2's script, run again by the lead |
-| J3-4 | BDT 8 per kWh is below today's rates: 9.05 (education) and 15.36 (commercial) _(press report, uncertain)_ | database/seed.sql:64 | Fix | M | S | LATER | Open: every BDT figure would change; after the show | Judge 3, Dhaka Tribune |
-| LEAD-3 | Saved money uses a flat BDT 8 per kWh, while the energy flow and the net bill price the evening at BDT 12 | src/Services/SavingsCalculator.php; src/Energy/EnergyFlow.php:201 | Keep | L | M | LATER | Open: the flat price is stated and understates the evening. Slab tariffs are addition 1 | FlowDays.php:114-116: 8, 12 and 6 (sold) |
+| J3-4 | BDT 8 per kWh is below today's rates: 9.05 (education) and 15.36 (commercial) _(press report, uncertain)_ | database/seed.sql:64 | Fix | M | S | LATER | Fixed, 69ca3aa: the regulator's prices of June 2026 per kind of place; a home keeps a stated average of BDT 8 | BERC retail order of 3 June 2026, page 2, read by the lead |
+| LEAD-3 | Saved money uses a flat BDT 8 per kWh, while the energy flow and the net bill price the evening at BDT 12 | src/Services/SavingsCalculator.php; src/Energy/EnergyFlow.php:201 | Keep | L | M | LATER | Fixed, 69ca3aa: one price list for every page, by the hour | PricesTest, SavingsCalculatorTest: BDT 615.65, kWh and CO2 unchanged |
 | CALC-6 | With only the charger rule ticked, the planner said "-0.00 kWh" | SavingsCalculator::savedAndHeldBack | Fix | L | S | DEMO | Fixed, 80faff7 | SavingsMathTest failed first, passes now |
 | CALC-7 | Right after Reset, before the first minute, the board shows 12.61 kW: no reading exists yet, so label watts count | DashboardRepository::devices | Keep | L | S | DEMO | Kept: right after one step. Press Play before showing the board | Seen at 00:00 |
 
@@ -155,20 +157,20 @@ Critical: none, on the branch or live.
 
 | ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| AUS-01 | A09:2025. An Admin can take another Admin's name and act under it | AccountService.php changeName() | Fix | M | S | LATER | Partly fixed, d9ba871: the trail shows the email. Recording a rename needs a migration | ManagerToolsApiTest |
+| AUS-01 | A09:2025. An Admin can take another Admin's name and act under it | AccountService.php changeName() | Fix | M | S | LATER | Fixed, 9d56c44: every name change is in the trail, and the name of another active manager is refused | AccountSecurityApiTest |
 | UF-05 | A password of ten spaces was accepted | AuthService::validPassword | Fix | L | S | LATER | Fixed, d9ba871 | AccountServiceTest |
 | AU2-2 | A User made an Admin kept the long User session (also AUS-03) | src/Http/Session.php | Fix | L | S | LATER | Fixed, d9ba871 | SessionLifetimeTest |
-| S-3 | A09:2025. The trail does not keep the text or audience of a removed message | AnnouncementService.php | Add | L | M | LATER | Open: needs a new column | Read and tried |
-| S-4 | A09:2025. After a deletion the trail kept only a name | UserRepository.php | Fix | L | S | LATER | Partly fixed, d9ba871: the account number is kept, the email is not | DeleteAccountApiTest |
-| AUS-02 | A07:2025. A session works again after the account was switched off and on | Session.php, Guard.php | Fix | L | S | LATER | Open: needs a session counter in the users table (a migration) | pw/au4 |
+| S-3 | A09:2025. The trail does not keep the text or audience of a removed message | AnnouncementService.php | Add | L | M | LATER | Fixed, c515337 | AccountSecurityApiTest |
+| S-4 | A09:2025. After a deletion the trail kept only a name | UserRepository.php | Fix | L | S | LATER | Fixed, b77050e: the trail keeps a masked email, and the privacy page says so | AccountSecurityApiTest |
+| AUS-02 | A07:2025. A session works again after the account was switched off and on | Session.php, Guard.php | Fix | L | S | LATER | Fixed, 6874de4: a session counter per account | AccountSecurityApiTest |
 | AUS-04 | A01:2025. A door code still worked for a closed account or a room set aside | OccupancyRepository.php | Fix | L | S | LATER | Fixed, d9ba871 | OccupancyRepositoryTest |
-| AUS-05 | A06:2025. Every guest view of the start page left a session file for 7 days | public/index.php | Fix | L | S | LATER | Partly fixed, d9ba871: guests of the start page get none. Refused API calls still leave one | Requests without a cookie |
+| AUS-05 | A06:2025. Every guest view of the start page left a session file for 7 days | public/index.php | Fix | L | S | LATER | Fixed, f7f2e29 | GuestSessionTest |
 | AUS-06 | A05:2025. A User could put a foreign link in the mail to managers (also S-7) | ManagerMail.php | Fix | L | S | LATER | Fixed, d9ba871 | ManagerToolsApiTest |
-| SEC-10 | A01:2025. 403 against 404 shows which ids exist | SiteService.php | Keep | L | S | LATER | Open: the ids carry no information | Seen again |
-| SEC-11 | A07:2025. Sign-up says that an email is taken | signup.php | Keep | L | M | LATER | Open: accepted trade-off | Seen again |
-| SEC-12 | A07:2025. No second factor for managers | sign-in | Add | L | M | LATER | Open: sessions of managers end after 24 idle hours | Read |
-| X4 | A07:2025. No sign-in limit per account across many addresses | LoginThrottle.php | Fix | L | M | LATER | Open: a plain limit would let anyone lock another person out | 24 tries from 12 addresses, no 429 |
-| SEC-02 | A01:2025. A guest with a door code can mark a room empty, and the rules then switch its lights off | api/occupancy.php | Keep | L | M | LATER | Open: that is what the code is for; 10 a minute, and the owner can replace the code | Tried locally |
+| SEC-10 | A01:2025. 403 against 404 shows which ids exist | SiteService.php | Keep | L | S | LATER | Fixed, 09c2214: other people's things answer 404 | SitesApiTest and 15 more classes |
+| SEC-11 | A07:2025. Sign-up says that an email is taken | signup.php | Keep | L | M | LATER | Partly fixed, 001d2f5: sign-up gives one answer after a fixed time. Signing in right afterwards still tells the two apart; the demo needs that message | AccountSecurityApiTest |
+| SEC-12 | A07:2025. No second factor for managers | sign-in | Add | L | M | LATER | Fixed, 57a1a31: an optional code from an authenticator app for managers, off by default | SignInCodeApiTest, TotpTest; a reviewer found no way round it |
+| X4 | A07:2025. No sign-in limit per account across many addresses | LoginThrottle.php | Fix | L | M | LATER | Fixed, 202ebfa and 546b401: a limit per account that never applies to places its owner signed in from | LoginThrottleTest |
+| SEC-02 | A01:2025. A guest with a door code can mark a room empty, and the rules then switch its lights off | api/occupancy.php | Keep | L | M | LATER | Fixed, 2e7681f: a guest can end only their own check-in | CheckInRolesApiTest |
 
 ### Visual design
 
@@ -200,21 +202,21 @@ Critical: none, on the branch or live.
 | LEAD-8 | Empty body and a green dot while connecting; the footer changed its text | ecoboard.html | Fix | M | S | DEMO | Fixed, 2a8df5f | "Loading the latest figures", grey dot, one footer text |
 | LEAD-9 | The sign-in card first showed as a thin bar and needed JavaScript to appear | login.html, signup.html | Fix | M | S | DEMO | Fixed, 2a8df5f | AuthPagesTest; a message shows when JavaScript is off |
 | LEAD-12 | On a phone the menu links vanished with nothing in their place | home.html, up to 900 px | Fix | M | S | DEMO | Fixed, 2a8df5f | Menu button with 5 links, closes with Escape; no overflow at 360 and 390 |
-| S-8 | No email says that an account was approved (also UX-04) | api/users.php | Add | M | M | LATER | Partly fixed, d9ba871: sign-up now says that no email comes yet | Addition 3 |
+| S-8 | No email says that an account was approved (also UX-04) | api/users.php | Add | M | M | LATER | Fixed, 597d2ae: one email when an account is approved or rejected | AccountSecurityApiTest; real delivery not tried |
 | UX-01 | The switch for automation in a person's own place was behind "Change plan or add floors" | zones.html | Fix | M | S | DEMO | Fixed, d9ba871 | The button now says "Plan, floors and energy rules" |
-| D-12 | The phone dashboard of a large building is very long | dashboard.html, UIU, 375 | Fix | M | M | LATER | Partly fixed in the first audit | Captures cut at 9,000 px |
+| D-12 | The phone dashboard of a large building is very long | dashboard.html, UIU, 375 | Fix | M | M | LATER | Fixed, 2008007: floors start closed on a phone. 23,138 px became 2,842 | tests/browser/dashboard-phone.mjs |
 | J4-1 | While loading, the dashboard said "No activity yet", and a User saw links to Rules and Planner for a moment | dashboard.html, api.js | Fix | M | S | DEMO | Fixed, 460566b | Judge 4; checked in the browser |
 | J4-2 | "Best rooms today" stood under "Rooms in use", so an empty room looked in use | ecoboard.html | Fix | M | S | DEMO | Fixed, 460566b | after/ and docs/presentation/img/ecoboard.png |
-| J4-4 | Rooms holds eight jobs in one page of 4,402 px | zones.html, UIU | Redo | M | M | LATER | Open: four tabs, 4 to 6 hours | Judge 4 |
+| J4-4 | Rooms holds eight jobs in one page of 4,402 px | zones.html, UIU | Redo | M | M | LATER | Fixed, c8e4444: four tabs with their own address | RoomsTabsTest; axe on every tab |
 | LEAD-10 | Sections below the first screen wait for scrolling | home.html | Keep | L | S | LATER | Kept: print shows all 23 blocks, no-JavaScript and reduced motion show everything | pw/leads.mjs |
 | LEAD-11 | The hero card starts as a large blank area | home.html, 1280 | Keep | L | S | DEMO | No fault in the final version | Filmed at 200 kB/s: the card and its four rows are there after 1.6 s; the rows then replay once |
 | S-2 | The trail showed 10 actions, not the 20 promised | users.html | Fix | L | S | LATER | Fixed, d9ba871 | 20 shown |
 | S-6 | Pressing Enter twice deactivated an account | users.js confirmThen | Fix | L | S | LATER | Fixed, d9ba871 | The dialog starts on Cancel |
-| UX-02 | A manual switch cannot be handed back to the rules early | dashboard.js:119 | Add | L | M | LATER | Open: the badge says when it ends | walk.mjs |
+| UX-02 | A manual switch cannot be handed back to the rules early | dashboard.js:119 | Add | L | M | LATER | Fixed, 61bb5ec: "Give back to the rules" beside the badge | HandBackApiTest |
 | UX-03 | A rule's on/off wire had no hint | rules.html, UIU | Fix | L | S | DEMO | Fixed, d9ba871 | Hint line added |
-| AD-08 | After a failure the dashboard badge still says "loading" | dashboard.js | Fix | L | S | LATER | Open: only seen when the server fails | au-design-dashboard-error.png |
+| AD-08 | After a failure the dashboard badge still says "loading" | dashboard.js | Fix | L | S | LATER | Fixed, 31cbb50: "could not be loaded" with "Try again" | tests/browser/dashboard-phone.mjs |
 | AD-17 | The run button's fill ended long before the work | reports.html | Fix | L | S | LATER | Fixed, ae78073 | 20 s instead of 6 s |
-| J4-5 | The planner shows its result 1,016 px below the button | planner.html | Fix | L | S | LATER | Open: the page scrolls to the result by itself | Judge 4 |
+| J4-5 | The planner shows its result 1,016 px below the button | planner.html | Fix | L | S | LATER | Fixed, c74ea7f: the result stands beside the choices, 20 px under the button | PlannerLayoutTest |
 
 ### A11y
 
@@ -292,14 +294,14 @@ Other screens, scored before only (their pages changed little): Create account 7
 | What | Tested | Total | Not tested |
 |---|---|---|---|
 | Permission rows | 50 | 51 | P50, the demo account, is off on this server; the security tester ran it apart |
-| Permission checks | 1,220 calls: 1,216 pass | 1,220 | 3 need a mail server; 1 refuses with 400 instead of 403 |
+| Permission checks | 1,220 calls: 1,212 pass | 1,220 | 4 refuse with 400 instead of 403 or 404, with nothing changed; 3 need a mail server; 1 is the new refusal of a second answer |
 | Features | 39 tried | 39 | In part: ACC-1 (links from real emails), SET-2 to SET-7 (forms mostly by the API), REP (CSV not opened in a spreadsheet), IOT, JOBS and EXT (no broker, no cron, no carbon key) |
 | Pages | 22, every role that opens them, 4 widths, 2 themes | 22 | Error and loading states of about half the pages |
 
 | Role | Permission calls that passed | Main flow tried by hand |
 |---|---|---|
 | Guest | all | Start page, sign-up, sign-in, reset, check-in, Eco Board |
-| User | all but the 400 above | Wizard (home, flat, office floor and building by hand; society and other by the API), switches, reports, a problem report |
+| User | all but the four refusals above | Wizard (home, flat, office floor and building by hand; society and other by the API), switches, reports, a problem report |
 | UIU account | all | Clock, rules, planner, comparison, energy flow |
 | Admin | all but one mail | Approvals, replies, messages |
 | Super Admin | all but two mails | Add and remove an Admin, delete an account, trail |
@@ -315,7 +317,7 @@ Other screens, scored before only (their pages changed little): Create account 7
 | Signed-in pages of the live site in this round | No saved sessions |
 | Real emails, spam folder, sender name | No mail may be sent from here |
 | Real plug, MQTT broker, live carbon feed | No hardware, no key |
-| `deploy/backup.sh`, real cron | Linux only |
+| `deploy/backup.sh` and the cron jobs on the real host | Linux only. `bin/backup-database.php` was tried on the laptop |
 | The link preview in WhatsApp, Facebook, LinkedIn | Needs a public post |
 | Dialogs at 200% zoom, landscape, very large system font | Time. 320 px width was tested |
 | 30-minute free exploration per role | Time |
@@ -324,20 +326,21 @@ Other screens, scored before only (their pages changed little): Create account 7
 
 ## 7. Before and after
 
-| Check | Before (base f4c2ec2) | After (this branch) |
-|---|---|---|
-| Unit tests | 2 fail, only on Windows | 720 tests, the same 2 fail (`EstimateJsTest`, `MosquittoPublisherTest`) |
-| Database and API tests | First round's last full run, unit and database tests together: 1,456 of 1,460 passed, 2 skipped, 2 failed (only on Windows) | 767 tests: 1 fails (planner under 5 s; 5.5 to 9.3 s on this busy laptop), 2 are skipped on Windows. One more failed in the full run because it leaned on the wrong charger load; it was repaired and passed when run again |
-| Demo and site tests | - | DemoBuildTest 31 of 31, the demo in a browser 134 of 134, the recorder 16 of 17 in a full run (the last one held two outdated checks, wrong for the old recording too; corrected and passed on the saved recording, not recorded again). SiteBuilderTest: 60 of 62, the other 2 need symbolic links, which this Windows account may not make |
-| Browser tests of the wizard | Both broken: they waited for a page managers no longer get | Both pass, with new checks for the lost rooms and floors that fail on the old version. The automatic run of the demo script passes too |
-| Static analysis (PHPStan) | 0 errors | 0 errors |
-| Permission matrix | 1,217 of 1,219 (afternoon of 24 December) | 1,216 of 1,220. 3 need a mail server; 1 refuses with 400 instead of 403 |
-| axe, final pages | 0 problems | 0 problems on 28 page and theme pairs |
-| Sideways scroll | Phone dashboard 22 px too wide | 0 at 375, 768, 1280 and 1920 px |
-| Visual score, 12 screens | 6.8 | 7.3 |
-| Judges | 6.6 | 7.0 |
+| Check | Base f4c2ec2 | 24 December, evening | 25 December |
+|---|---|---|---|
+| Unit tests | 2 fail, only on Windows | 720 tests, the same 2 fail | 736 tests, the same 2 fail (`EstimateJsTest`, `MosquittoPublisherTest`); also run on PHP 8.1 and 8.5 |
+| Database and API tests | 1,456 of 1,460 passed with the unit tests, 2 skipped, 2 failed (only on Windows) | 767 tests, 1 slow, 2 skipped | 828 tests: 2 skipped on Windows (`EcoBoardApiTest`). `GuestSessionTest` failed in the parallel run, because it counts files that the other runs were writing, and passed twice alone |
+| Demo and site tests | - | DemoBuildTest 31 of 31, the demo in a browser 134 of 134, the recorder 16 of 17 in a full run (the last one held two outdated checks, wrong for the old recording too; corrected and passed on the saved recording, not recorded again). SiteBuilderTest: 60 of 62, the other 2 need symbolic links, which this Windows account may not make | The demo in a browser: 135 of 135. The demo build tests: 31 of 31. SiteBuilderTest 55 of 62 and ProgressTest 40 of 41 on this Windows setup; the 8 failures are the same with the code of `main`. The recorder tests: 17 of 17, after one unused field was left out of the recording |
+| Rehearsal of the demo script | - | passes | passes in 67.7 s |
+| Browser tests of the wizard | Both broken | Both pass, with new checks for the lost rooms and floors that fail on the old version. The automatic run of the demo script passes too | Both pass |
+| Static analysis (PHPStan) | 0 errors | 0 errors | 0 errors |
+| Permission matrix | 1,217 of 1,219 | 1,216 of 1,220 | 1,212 of 1,220 (25 December). 4 refusals answer 400 instead of 403 or 404, with nothing changed; 3 need a mail server; 1 is the new "already answered" refusal |
+| axe, WCAG 2.2 AA | 0 problems | 0 problems on 28 page and theme pairs | 0 problems in 100 runs: every page and Rooms tab, two widths, two themes |
+| Sideways scroll | Phone dashboard 22 px too wide | 0 at 375, 768, 1280 and 1920 px | 0 at 375 and 1280 px |
+| Upgrade of a copy with the live building | - | - | 035, 037 and 038 twice: nothing lost; the old code runs on the new tables; a signed-in browser stays signed in |
+| Judges and visual score | 6.6 and 6.8 | 7.0 and 7.3 | not scored again |
 
-**Lighthouse,** median of 3, run on the owner's laptop
+**Lighthouse,** 24 December, median of 3, run on the owner's laptop
 
 | Page | Form | Performance | Accessibility | Best practices | SEO | LCP | CLS | TBT | Weight |
 |---|---|---|---|---|---|---|---|---|---|
@@ -357,20 +360,19 @@ What can be read from it: accessibility, best practices and SEO stay at 100 (the
 
 ## 8. Improve, remove, add
 
-**Improve:** the Alerts page (ten equal rows about ten rooms), the check-in page without a code, and the phone dashboard of a large building.
+**Improve:** the Alerts page (ten equal rows about ten rooms) and the check-in page without a code.
 **Remove, after the show:** `site/`, the second copy of the backend, once it no longer counts for marks. Nothing was deleted in this round.
 **Add,** ranked by effect over effort. None is worth building before 26 December: each touches a main flow or needs more than three hours.
 
 | # | Addition | Problem | For | What it does | Needs | Effort | Risk | Why this and not a repair |
 |---|---|---|---|---|---|---|---|---|
-| 1 | Slab tariff estimate | A flat BDT 8 does not match a home bill | User | Choose the customer class, see the month's bill and the next slab | BERC slab table | M | Tariffs change; show the table's date | Fixes LEAD-3 as well |
+| 1 | Slab tariff estimate | An average of BDT 8 does not match a home bill | User | Choose the customer class, see the month's bill and the next slab | BERC slab table | M | Tariffs change; show the table's date | The other place types have their official price since 25 December |
 | 2 | "Left on too long" | A forgotten iron or pump | User | Hours per device, then an alert in the bell | Switch log, exists | S | Alert noise | Uses what is there |
-| 3 | Mail on approval | People wait with no news | New User | One mail when approved | Nothing new | S | Mail may land in spam | Closes S-8 |
-| 4 | Flat-by-flat split | A society argues over one meter | Building manager | Month report per unit, CSV | Units and hourly sums, exist | M | An estimate must not be read as a metered bill | Fits societies, part of the vision |
-| 5 | Load-shedding plan | Which loads stay on the battery | Owner | Mark essential loads, see the hours of backup | Battery size, exists | M | A wrong estimate misleads | A daily problem in Dhaka |
-| 6 | Share a place | Families have more than one person | Owner | A link or code with chosen permissions (CR-002) | Permissions per place | L | Access mistakes | Asked for by the owner, SCRUM-144 |
-| 7 | Prepaid balance | The balance runs out without warning | User | Enter a recharge, see the days left | Recharge amount | M | Drifts without a meter | - |
-| 8 | Guided smart plug | A key and an address are too technical | Owner | A wizard step with a test reading | One plug model | L | Hardware support | First step to real devices |
+| 3 | Flat-by-flat split | A society argues over one meter | Building manager | Month report per unit, CSV | Units and hourly sums, exist | M | An estimate must not be read as a metered bill | Fits societies, part of the vision |
+| 4 | Load-shedding plan | Which loads stay on the battery | Owner | Mark essential loads, see the hours of backup | Battery size, exists | M | A wrong estimate misleads | A daily problem in Dhaka |
+| 5 | Share a place | Families have more than one person | Owner | A link or code with chosen permissions (CR-002) | Permissions per place | L | Access mistakes | Asked for by the owner, SCRUM-144 |
+| 6 | Prepaid balance | The balance runs out without warning | User | Enter a recharge, see the days left | Recharge amount | M | Drifts without a meter | - |
+| 7 | Guided smart plug | A key and an address are too technical | Owner | A wizard step with a test reading | One plug model | L | Hardware support | First step to real devices |
 
 Compared with Sense, Emporia, Home Assistant and tenant billing products (Airmeter, Genea, Leviton): they start from a real meter, and EcoSync starts from a map of rooms and rules with safety and a saving calculated by replaying the same day. Its gap is the meter. Facts were read in search results and vendor pages, not tried: [Sense](https://apps.apple.com/us/app/sense-home/id1024626982), [Emporia](https://emporiaenergy.com/home-energy-management/), [Home Assistant](https://www.home-assistant.io/docs/energy/), [Leviton](https://leviton.com/support/literature/blogs/tenant-billing). Bangladesh slab prices: [TBS](https://www.tbsnews.net/node/1453181), to be checked against BERC.
 
@@ -382,13 +384,13 @@ Each judge worked alone, without seeing the others or this file. Full reports: `
 |---|---|---|---|---|
 | 1 Competition, **7.2** | Problem 7.5, originality 6.5, demo 7, completeness 8, credibility 7 | Rebuilt 43.208 kWh from the scenario file with an own script; the team lowered its own number; every rule gives its reason | The dashboard contradicted the report (fixed); a charger running in an empty bay (fixed); no real device | One way of counting for dashboard and report (done after the scoring) |
 | 2 Professor, **7.3** | Requirements 8, architecture 8, method 6.5, validity 5.5, testing 7.5, documentation 7, limitations 8.5 | Reproducible to 3 decimals; safety in one tested place; rare honesty | The baseline leaves ACs on until midnight, a timer gets 86% of the saving; no independent check run since 23 December | Three baselines side by side (done in the report and on slide 7, not in the app) |
-| 3 Industry, **6.0** | Market 5.5, competitors 5, security 8, scalability 4, real devices 4.5, cost 6, upkeep 8 | 22 tries against another person's place, none got through; a dead broker raises an alert | A real sensor gives a visitor nothing yet; gaps on the plug path; flat, low tariff | One real metered plug in one room, 1 to 2 days and about BDT 1,500 to 2,000 |
-| 4 HCI and design, **7.4** | Learnability 8, efficiency 6, errors 7, accessibility 8, trust 8, visual 7 | The wire switch is the product's own idea; the same honest number everywhere; dark and phone are real designs | False states while loading (fixed); Rooms does eight jobs in one page; the after-hours bar floats over content | Rooms in four tabs, 4 to 6 hours |
+| 3 Industry, **6.0** | Market 5.5, competitors 5, security 8, scalability 4, real devices 4.5, cost 6, upkeep 8 | 22 tries against another person's place, none got through; a dead broker raises an alert | A real sensor gives a visitor nothing yet; gaps on the plug path (closed on 25 December, not tried with a real plug); flat, low tariff (official prices since 25 December) | One real metered plug in one room, 1 to 2 days and about BDT 1,500 to 2,000 |
+| 4 HCI and design, **7.4** | Learnability 8, efficiency 6, errors 7, accessibility 8, trust 8, visual 7 | The wire switch is the product's own idea; the same honest number everywhere; dark and phone are real designs | False states while loading (fixed); Rooms does eight jobs in one page (four tabs since 25 December); the after-hours bar floats over content | Rooms in four tabs, 4 to 6 hours |
 
 **Where they disagree**
 - **Validity:** the professor gives 5.5, the competition judge 7 for credibility. Both repeated the sum exactly. The professor marks what it means, the other whether it is told honestly.
 - **What to build next:** the industry expert wants a real plug, the HCI expert the Rooms page. For the viva the plug answers more questions.
-- **All four:** the live site is worse, because it says 31%.
+- **All four:** the live site was worse on the day they scored, because it said 31%. It was corrected that evening.
 
 **Prepared answers**
 
@@ -405,32 +407,26 @@ Each judge worked alone, without seeing the others or this file. Full reports: `
 
 ## 10. What next
 
-**Top 10 open items** by severity over effort
+**What is left** by severity over effort
 
 | # | ID | Item | Severity | Effort | When |
 |---|---|---|---|---|---|
 | 1 | LEAD-4 | The board looked dead at 14:42: the clock was paused at 00:00 after a Reset. It is not stuck and needs no job; the UIU account must press Play | M | S | DEMO |
-| 2 | S-1 | Any manager can deactivate the UIU account, which runs the clock | M | S | DEMO |
-| 3 | REPO-13 | GitHub cannot run the checks (billing limit), so PRs were merged on local results | M | S | DEMO |
-| 4 | AUS-01 | A09:2025. An Admin can take another Admin's name and act under it | M | S | LATER |
-| 5 | REPO-4 | No nightly database backup on the live host | M | S | LATER |
-| 6 | PERF-2 | This round did not slow the pages, but their speed on a normal computer or phone is not known: the test browser on this laptop adds a pause of its own | M | S | LATER |
-| 7 | J3-4 | BDT 8 per kWh is below today's rates: 9.05 (education) and 15.36 (commercial) _(press report, uncertain)_ | M | S | LATER |
-| 8 | S-8 | No email says that an account was approved (also UX-04) | M | M | LATER |
-| 9 | REPO-6 | PHP 8.1 and MariaDB 10.6 are both out of support (MariaDB since 6 July 2026) | M | M | LATER |
-| 10 | D-12 | The phone dashboard of a large building is very long | M | M | LATER |
-
-J3-1 and J3-2 have the same rank as the last rows and wait for the first real plug.
+| 2 | REPO-13 | GitHub cannot run the checks (billing limit), so PRs were merged on local results | M | S | DEMO |
+| 3 | REPO-4 | No nightly database backup on the live host | M | S | LATER |
+| 4 | PERF-2 | This round did not slow the pages, but their speed on a normal computer or phone is not known: the test browser on this laptop adds a pause of its own | M | S | LATER |
+| 5 | REPO-6 | PHP 8.1 and MariaDB 10.6 are both out of support (MariaDB since 6 July 2026) | M | M | LATER |
+| 6 | J3-3 | Up to 1.89 million readings a day for 1,311 devices, and one clock row for every place | M | L | LATER |
+| 7 | REPO-9 | Old commits carry tool names | L | M | LATER |
+| 8 | SEC-11 | A07:2025. Sign-up says that an email is taken | L | M | LATER |
 
 **Plan to 26 December.** Code freeze: 25 December, 18:00.
 
 | When | Who | What |
 |---|---|---|
-| 24 Dec, evening | Mahadi | Section 1 and 2; say yes or no to the release |
-| 25 Dec, 09:00 to 10:00 | Mahadi | Backup, upload, smoke test, savings comparison |
-| 25 Dec, 10:00 to 11:00 | Nushrat | Reads the new figures in the pitch and slides aloud: 43.21 kWh, 21% |
-| 25 Dec, 11:00 to 13:00 | Everyone | Rehearsal on the live site. Rohana records the backup video |
-| 25 Dec, 15:00 to 17:00 | Everyone | Second rehearsal, offline copy tried once |
+| 25 Dec, early afternoon | Mahadi | Section 1 and 2; say yes or no to the release. Then backup, upload, smoke test, savings comparison |
+| Right after | Nushrat | Reads the figures in the pitch and slides aloud: 43.21 kWh, 21%, about 616 taka |
+| Until 18:00 | Everyone | Rehearsal on the live site, offline copy tried once. Rohana records the backup video |
 | 25 Dec, 18:00 | Everyone | No more changes to the site |
 | 26 Dec, one hour before | Masud | UIU: "UIU weekday", **Reset**, comparison, **Play** at 60x, **Pause** near 11:30 (about 12 minutes), as in the pitch. Eco Board on the big screen |
 
@@ -475,19 +471,19 @@ Offline fallback: the local copy with its own database on Mahadi's laptop, plus 
 | Judge 3 | Accepted | Prices stay "uncertain", from a press report. The plug gaps were read, not tried |
 | Judge 4 | Accepted | Four fixes checked in the browser |
 | The lead's own work | Corrected four times | A test run that shared its databases was thrown away and repeated; the first "careful people" figure (5.2) was wrong; the first phone rule had no effect; the first charger fix left the load figure behind |
-| Final reader of this page | Accepted: 39 claims checked, 25 right, 12 wrong or too strong, 2 not confirmed | Every must-fix and should-fix point was checked and corrected |
+| Four builders of 25 December (accounts, pages, sensors, prices and server) | Accepted after changes | Their work was joined and all tests run again on it. A separate reviewer of the security part found that the first sign-in limit could have shut out the two main accounts after the update; that was repaired. The lead found a cut-off note on the Eco Board and a wrong load (3.26 instead of 4.76 kW) in the demo script |
+| Final reader of the page of 24 December | Accepted: 39 claims checked, 25 right, 12 wrong or too strong, 2 not confirmed | Every must-fix and should-fix point was checked and corrected |
 
 
-**Test data to remove:** none on the live site. All `QA_` accounts, places and reports are in local databases (`ecosync_au1` to `au6`, `ecosync_qa3`, `ecosync_tests1` to `3`, `ecosync_test5`) and can be dropped.
+**Test data to remove:** none on the live site. All `QA_` accounts, places and reports are in local databases (`ecosync_au1` to `au6`, `ecosync_qa3`, `ecosync_tests1` to `3`, `ecosync_test5`, `ecosync_test_rec`, `ecosync_upg`, `ecosync_dry`) and can be dropped.
 
 **Proposed Jira tickets** (none created)
 
 | Ticket | Priority | Items |
 |---|---|---|
-| Release the second audit and run the comparison again | Highest | Section 2 |
+| Release the work of 25 December and run the comparison again | Highest | Section 2 |
 | Real emails and new passwords on the two main accounts | Highest | Section 2 |
-| Nightly backup and an uptime check | High | REPO-4, REPO-12 |
-| Session counter, rename event and message text in the trail (one migration) | Medium | AUS-01, AUS-02, S-3 |
-| Mail on approval | Medium | S-8 |
-| Slab tariff estimate | Medium | LEAD-3 |
+| Turn on the nightly backup | High | REPO-4 |
 | Move the host to a supported PHP version | Medium | REPO-6 |
+| A clock per place | Medium | J3-3, CR-007 |
+| Try one real metered plug in one room | Medium | Judge 3 |
