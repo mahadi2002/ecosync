@@ -29,7 +29,7 @@ $service = AccountService::create();
 switch ($input['action'] ?? null) {
     case 'request':
         $service->requestReset(TextInput::get($input, 'login'));
-        EvenTime::toWholeSecond(); // sending an email takes longer than sending none
+        EvenTime::hold(); // sending an email takes longer than sending none
         Response::ok(['requested' => true]);
     case 'reset':
         $user = $service->resetPassword(TextInput::get($input, 'token'), $input['password'] ?? null);

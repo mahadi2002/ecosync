@@ -50,16 +50,7 @@ final class AppKey
             if (!is_dir(dirname($this->file))) {
                 @mkdir(dirname($this->file), 0700, true);
             }
-            // Written whole under another name first; link() fails if another request made the key meanwhile, so one key wins.
-            $draft = $this->file . '.' . bin2hex(random_bytes(6));
-            if (@file_put_contents($draft, random_bytes(32)) !== 32) {
-                throw new RuntimeException("Cannot write {$this->file}");
-            }
-            @chmod($draft, 0600);
-            if (!@link($draft, $this->file) && !is_file($this->file)) {
-                @rename($draft, $this->file); // a disk without hard links
-            }
-            @unlink($draft);
+            $this->make();
         }
         $key = is_file($this->file) ? (string) file_get_contents($this->file) : '';
         if (strlen($key) !== 32) {
@@ -69,5 +60,27 @@ final class AppKey
             return null;
         }
         return $key;
+    }
+
+    /** Two requests may need the first key at once: the lock lets one write it, and the other then finds it there. */
+    private function make(): void
+    {
+        $lock = @fopen($this->file . '.lock', 'c');
+        if ($lock === false || !flock($lock, LOCK_EX)) {
+            throw new RuntimeException("Cannot write {$this->file}");
+        }
+        try {
+            clearstatcache();
+            if (is_file($this->file)) {
+                return;
+            }
+            // Written whole under another name first, so nobody ever reads half a key.
+            $draft = $this->file . '.new';
+            if (@file_put_contents($draft, random_bytes(32)) !== 32 || !(@chmod($draft, 0600) && @rename($draft, $this->file))) {
+                throw new RuntimeException("Cannot write {$this->file}");
+            }
+        } finally {
+            fclose($lock);
+        }
     }
 }

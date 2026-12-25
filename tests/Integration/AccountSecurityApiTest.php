@@ -213,7 +213,7 @@ final class AccountSecurityApiTest extends HttpApiTestCase
         self::assertSame(2, substr_count((string) file_get_contents($this->mail), 'To: '));
     }
 
-    public function testAFailedMailNeverStopsTheApproval(): void
+    public function testAFailedMailNeverStopsTheApprovalOrASignUp(): void
     {
         $this->pending('yes');
         $csrf = $this->as('helper@secure.test');
@@ -221,6 +221,9 @@ final class AccountSecurityApiTest extends HttpApiTestCase
         mkdir($this->mail); // the mail program cannot write
         try {
             self::assertSame(200, $this->change('yes@secure.test', 'approve', $csrf)[0]);
+            $this->cookie = '';
+            $new = ['full_name' => 'Some Body', 'email' => 'fresh@secure.test', 'password' => 'Another@Pass26'];
+            self::assertSame(201, $this->call('POST', 'api/auth/signup.php', $new, $this->csrf())[0]);
         } finally {
             rmdir($this->mail);
             touch($this->mail);
@@ -228,7 +231,7 @@ final class AccountSecurityApiTest extends HttpApiTestCase
         self::assertSame('ACTIVE', $this->pdo()->query("SELECT status FROM users WHERE email = 'yes@secure.test'")->fetchColumn());
     }
 
-    /** SEC-11: the sign-up page never tells who has an account. Its owner hears of it, at most once an hour. */
+    /** SEC-11: the sign-up page itself does not tell who has an account. Its owner hears of it, at most once an hour. */
     public function testSigningUpWithAKnownAddressLooksLikeANewOne(): void
     {
         $signUp = function (string $email): array {
@@ -258,16 +261,19 @@ final class AccountSecurityApiTest extends HttpApiTestCase
         self::assertSame(409, $this->call('POST', 'api/auth/signup.php', ['full_name' => 'Boss Two', 'email' => 'user@secure.test', 'password' => 'Another@Pass26', 'role' => 'SUPER_ADMIN'], $this->csrf())[0]);
     }
 
-    /** SEC-11: neither does the time it takes: every answer comes on a whole second. */
-    public function testBothSignUpsTakeAWholeNumberOfSeconds(): void
+    /** SEC-11: neither does the time it takes. */
+    public function testBothSignUpsTakeTheSameTime(): void
     {
+        $took = [];
         foreach (['fresh@secure.test', 'user@secure.test'] as $email) {
             $this->cookie = '';
             $csrf = $this->csrf();
             $started = microtime(true);
             $this->call('POST', 'api/auth/signup.php', ['full_name' => 'Some Body', 'email' => $email, 'password' => 'Another@Pass26'], $csrf);
-            self::assertGreaterThan(0.99, microtime(true) - $started, $email);
+            $took[] = microtime(true) - $started;
         }
+        self::assertGreaterThan(1.99, min($took));
+        self::assertLessThan(0.4, abs($took[0] - $took[1]), implode(' and ', $took));
     }
 
     /** X4 through the real sign-in: strangers guess from 20 addresses; the owner's own place, and a reset link, still work. */
@@ -287,10 +293,15 @@ final class AccountSecurityApiTest extends HttpApiTestCase
         $attack('user@secure.test');
         self::assertSame(200, $signIn('user@secure.test', self::PASSWORD), 'the owner, from a place they used before');
 
+        // As right after the update: no place of anybody is known yet, so nobody is kept out.
         $this->pdo()->exec('DELETE FROM login_addresses');
         $attack('user@secure.test');
+        self::assertSame(200, $signIn('user@secure.test', self::PASSWORD), 'no known place yet');
+
+        $this->pdo()->exec("UPDATE login_addresses SET ip = '192.0.2.1'"); // the owner is somewhere new
+        $attack('user@secure.test');
         self::assertSame(429, $signIn('user@secure.test', self::PASSWORD), 'a new place, even with the right password');
-        self::assertSame(0, (int) $this->pdo()->query('SELECT COUNT(*) FROM login_addresses')->fetchColumn());
+        self::assertSame(1, (int) $this->pdo()->query('SELECT COUNT(*) FROM login_addresses')->fetchColumn());
         $attack('nobody@secure.test');
         self::assertSame(429, $signIn('nobody@secure.test', self::PASSWORD), 'the same for a name without an account');
 

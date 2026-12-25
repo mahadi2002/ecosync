@@ -147,14 +147,15 @@ waiting for approval".
 
 ![The message after signing up](user-manual/02-sign-up-done.png)
 
-The page says the same when the email already has an account, so nobody can use it to find out who has one. The owner of
-that address gets an email instead, and nothing changes.
+The page says the same when the email already has an account. The owner of that address gets an email instead, and nothing
+changes. Signing in afterwards with the password just chosen does differ: only a new account answers "waiting for approval".
 
 ### 3.2 Log in
 
 Go to the app's address, type your email and password, and click **Sign in**. After 5 wrong passwords for one email,
 login is blocked for 15 minutes. If somebody guesses your password from many places, sign-in for your account also stops
 for a while in places you never signed in from. Your usual places keep working, and a password reset link opens a new one.
+An account whose email cannot receive mail is left out of this, because the link could not reach it.
 An Admin or the Super Admin with the sign-in code on then types the code from their authenticator app (section 3.2b).
 
 ![The login page, with Log in boxed](user-manual/03-log-in.png)
