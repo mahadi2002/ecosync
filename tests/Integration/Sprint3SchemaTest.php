@@ -29,10 +29,10 @@ final class Sprint3SchemaTest extends DatabaseTestCase
         }
     }
 
-    public function testSimStateAllowsOnlyOneRow(): void
+    public function testSimStateAllowsOnlyTwoClocks(): void
     {
         $this->expectException(PDOException::class);
-        $this->pdo()->exec("INSERT INTO sim_state (id, sim_time) VALUES (2, '2026-12-21 00:00:00')");
+        $this->pdo()->exec("INSERT INTO sim_state (id, sim_time) VALUES (3, '2026-12-21 00:00:00')");
     }
 
     public function testSimSpeedMustBe1Or10Or60(): void
@@ -70,7 +70,7 @@ final class Sprint3SchemaTest extends DatabaseTestCase
 
         self::assertSame(12, (int) $this->pdo()->query('SELECT COUNT(*) FROM rules WHERE name NOT LIKE \'Temp%\'')->fetchColumn(), 'the seed\'s 12 rules; 003 adds none');
         self::assertSame(3, (int) $this->pdo()->query('SELECT COUNT(*) FROM scenarios')->fetchColumn(), 'weekday, exam week, holiday (SCRUM-82)');
-        self::assertSame(1, (int) $this->pdo()->query('SELECT COUNT(*) FROM sim_state')->fetchColumn());
+        self::assertSame(2, (int) $this->pdo()->query('SELECT COUNT(*) FROM sim_state')->fetchColumn());
     }
 
     public function testEveryTargetInTheShippedScenarioExists(): void
