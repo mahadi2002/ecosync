@@ -17,7 +17,7 @@ final class AccountSecurityApiTest extends HttpApiTestCase
     protected function setUp(): void
     {
         $pdo = $this->pdo();
-        foreach (['login_attempts', 'account_events', 'problem_reports', 'announcements'] as $table) {
+        foreach (['login_attempts', 'account_events', 'problem_reports', 'announcements', 'signup_echoes'] as $table) {
             $pdo->exec("DELETE FROM $table");
         }
         $pdo->exec("DELETE FROM users WHERE email LIKE '%@secure.test'");
@@ -259,6 +259,40 @@ final class AccountSecurityApiTest extends HttpApiTestCase
         self::assertSame(200, $this->change('fresh@secure.test', 'approve', $this->as(self::SUPER))[0]);
         self::assertStringContainsString('was approved', (string) file_get_contents($this->mail));
         self::assertSame(409, $this->call('POST', 'api/auth/signup.php', ['full_name' => 'Boss Two', 'email' => 'user@secure.test', 'password' => 'Another@Pass26', 'role' => 'SUPER_ADMIN'], $this->csrf())[0]);
+    }
+
+    /** SEC-11: nor does signing in afterwards, by email or by the user name a new account would have. */
+    public function testSigningInAfterASignUpGivesTheSameAnswerForAKnownAddress(): void
+    {
+        $post = function (string $path, array $body): array {
+            $this->cookie = '';
+            [$status, , $answer] = $this->call('POST', $path, $body, $this->csrf());
+            return [$status, $answer['error'] ?? null];
+        };
+        $signIn = static fn (string $login, string $password): array => $post('api/auth/login.php', ['email' => $login, 'password' => $password]);
+        $wrong = $signIn('user@secure.test', 'Another@Pass26');
+        self::assertSame(401, $wrong[0], 'before any sign-up');
+        foreach (['fresh@secure.test', 'user@secure.test'] as $email) {
+            self::assertSame(201, $post('api/auth/signup.php', ['full_name' => 'Some Body', 'email' => $email, 'password' => 'Another@Pass26'])[0]);
+        }
+        $new = $signIn('fresh@secure.test', 'Another@Pass26');
+        self::assertSame(403, $new[0]);
+        self::assertSame($new, $signIn('user@secure.test', 'Another@Pass26'));
+        self::assertSame($new, $signIn(' USER@secure.test ', 'Another@Pass26'));
+        $name = (string) $this->pdo()->query("SELECT username FROM users WHERE email = 'fresh@secure.test'")->fetchColumn();
+        self::assertSame($new, $signIn($name, 'Another@Pass26'));
+        self::assertSame($wrong, $signIn('user@secure.test', 'Different@Pass26'), 'another password is still wrong');
+        self::assertSame(200, $signIn('user@secure.test', self::PASSWORD)[0], 'the owner signs in as before');
+
+        // Nothing readable is kept, and it ends after a week.
+        $kept = $this->pdo()->query('SELECT digest FROM signup_echoes')->fetchAll(\PDO::FETCH_COLUMN);
+        self::assertNotEmpty($kept);
+        foreach ($kept as $digest) {
+            self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/D', $digest);
+            self::assertNotSame(hash('sha256', "user@secure.test\0Another@Pass26"), $digest);
+        }
+        $this->pdo()->exec('UPDATE signup_echoes SET created_at = NOW() - INTERVAL 8 DAY');
+        self::assertSame($wrong, $signIn('user@secure.test', 'Another@Pass26'));
     }
 
     /** SEC-11: neither does the time it takes. */

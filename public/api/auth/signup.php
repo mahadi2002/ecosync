@@ -18,6 +18,7 @@ use App\Repositories\UserRepository;
 use App\Services\AccountService;
 use App\Services\AuthService;
 use App\Services\ManagerMail;
+use App\Services\SignupEcho;
 use App\Services\SignupThrottle;
 
 Guard::method('POST');
@@ -36,6 +37,7 @@ try {
     $accounts->sendVerification($user);
 } catch (EmailTakenException) {
     $status = User::PENDING;
+    SignupEcho::create(Database::connection())->remember($email, (string) $input['password']); // a taken address passed every check before
     $accounts->tellSignupAgain($email);
 }
 // SEC-11: a known address and a new one get the same answer after the same time.
