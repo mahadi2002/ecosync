@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Tests\Integration;
 
 use App\Exceptions\TooManyRequestsException;
+use App\Repositories\LoginAddressRepository;
 use App\Repositories\LoginAttemptRepository;
 use App\Services\LoginThrottle;
 
@@ -18,6 +19,7 @@ final class LoginThrottleTest extends DatabaseTestCase
     protected function setUp(): void
     {
         $this->pdo()->exec('DELETE FROM login_attempts');
+        $this->pdo()->exec('DELETE FROM login_addresses');
     }
 
     private function throttle(): LoginThrottle
@@ -152,6 +154,66 @@ final class LoginThrottleTest extends DatabaseTestCase
         $throttle->attempt('ada@example.com', self::IP);
 
         self::assertSame(6, $this->attemptsStored());
+    }
+
+    /** X4: 20 wrong passwords from 20 addresses close the account for new places, and never for its owner's. */
+    public function testGuessingFromManyAddressesDoesNotLockTheOwnerOut(): void
+    {
+        $throttle = $this->throttle();
+        for ($i = 1; $i <= 20; $i++) {
+            $throttle->attempt('ada@example.com', "198.51.100.$i", true);
+        }
+        foreach (['ada@example.com', ' ADA@example.com'] as $email) {
+            try {
+                $throttle->attempt($email, '198.51.100.99', true);
+                self::fail('the 21st address was let through');
+            } catch (TooManyRequestsException $e) {
+                self::assertStringStartsWith('Too many login attempts for this account from other places.', $e->getMessage());
+            }
+        }
+        self::assertSame(20, $this->attemptsStored());
+
+        $throttle->attempt('ada@example.com', self::IP);
+        $throttle->attempt('ben@example.com', '198.51.100.99', true);
+        self::assertSame(22, $this->attemptsStored());
+        $this->failWithin($throttle, 'ada@example.com', 4);
+        $this->expectException(TooManyRequestsException::class); // five from one place stay the limit there
+        $throttle->attempt('ada@example.com', self::IP);
+    }
+
+    /** One computer can use 2^64 addresses of its IPv6 network: they share one count. IPv4 written the IPv6 way stays IPv4. */
+    public function testAnIpv6NetworkCountsAsOneAddress(): void
+    {
+        $throttle = $this->throttle();
+        for ($i = 1; $i <= 5; $i++) {
+            $throttle->attempt('ada@example.com', "2001:db8:1:2::$i");
+        }
+        $throttle->attempt('ada@example.com', '2001:db8:1:3::1');
+        foreach ([1, 2, 3, 4, 5, 6] as $i) {
+            $throttle->attempt('ada@example.com', "::ffff:203.0.113.$i");
+        }
+        self::assertSame('203.0.113.6', LoginAttemptRepository::network('::ffff:203.0.113.6'));
+        $this->expectException(TooManyRequestsException::class);
+        $throttle->attempt('ada@example.com', '2001:db8:1:2:ffff::9');
+    }
+
+    public function testAnAddressIsKnownForItsAccountOnlyAndFor90Days(): void
+    {
+        $places = new LoginAddressRepository($this->pdo());
+        [$one, $two] = array_map('intval', $this->pdo()->query('SELECT id FROM users ORDER BY id LIMIT 2')->fetchAll(\PDO::FETCH_COLUMN));
+        $places->remember($one, self::IP);
+        $places->remember($one, self::IP);
+        $places->remember($one, '2001:db8:1:2:aaaa::1');
+        self::assertTrue($places->knows($one, self::IP));
+        self::assertSame([true, false], [$places->knowsAny($one), $places->knowsAny($two)]);
+        self::assertTrue($places->knows($one, '2001:db8:1:2:bbbb::9'), 'the same home');
+        self::assertFalse($places->knows($one, '2001:db8:1:3::1'));
+        self::assertFalse($places->knows($one, '203.0.113.11'));
+        self::assertFalse($places->knows($two, self::IP));
+        $this->pdo()->exec('UPDATE login_addresses SET seen_at = NOW() - INTERVAL 91 DAY');
+        self::assertFalse($places->knows($one, self::IP));
+        $places->remember($two, self::IP);
+        self::assertSame(1, (int) $this->pdo()->query('SELECT COUNT(*) FROM login_addresses')->fetchColumn(), 'old ones are deleted');
     }
 
     public function testThirtyAttemptsFromOneAddressAreAllowedForDifferentEmails(): void

@@ -138,8 +138,9 @@ class SimulationRepository
     }
 
     /**
-     * Devices and zones of the default site whose real sensor reported at or after $since (CR-001,
-     * live mode). Scenario rows name targets of that site only (SCRUM-110).
+     * Devices of the default site with a real meter, and its zones whose sensor reported at or after $since (CR-001,
+     * live mode): the scenario says nothing about them. A meter that went silent stays one, because the scenario's
+     * watts would then count as measured (J3-2). Scenario rows name targets of that site only (SCRUM-110).
      *
      * @return array{devices: array<string, true>, zones: array<string, true>} names as keys
      */
@@ -147,13 +148,13 @@ class SimulationRepository
     {
         $queries = [
             'devices' => 'SELECT d.name FROM devices d JOIN zones z ON z.id = d.zone_id
-                          WHERE d.sensor_seen_at >= ? AND z.site_id = ' . self::SITE,
+                          WHERE d.sensor_seen_at IS NOT NULL AND z.site_id = ' . self::SITE,
             'zones' => 'SELECT name FROM zones WHERE sensor_seen_at >= ? AND site_id = ' . self::SITE,
         ];
         $out = ['devices' => [], 'zones' => []];
         foreach ($queries as $key => $sql) {
             $stmt = $this->pdo->prepare($sql);
-            $stmt->execute([$since]);
+            $stmt->execute($key === 'zones' ? [$since] : []);
             foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $name) {
                 $out[$key][(string) $name] = true;
             }
@@ -212,23 +213,26 @@ class SimulationRepository
      * (a scenario row written just before) is skipped, so one device never has two readings
      * for one minute. Returns the number of rows written.
      *
+     * $live: a device with a real meter gets what the meter said, and no row at all for a minute in which it had been
+     * silent for AppMode::SENSOR_SILENT_MINUTES: energy nobody measured is not made up (J3-2).
+     *
      * The hours these minutes fall in are added up again for the reports (EnergyHoursRepository).
      *
      * Retention: at most devices x 1440 rows per simulated day, and reset or a replay of the same day
-     * clears them (clearDay). In live mode bin/prune-readings.php removes old minutes; their hours stay.
+     * clears them (clearDay). In live mode ReadingsCleanup removes old minutes; their hours stay.
      */
-    public function logMinuteReadings(string $day, int $firstMinute, int $lastMinute): int
+    public function logMinuteReadings(string $day, int $firstMinute, int $lastMinute, bool $live = false): int
     {
         if ($firstMinute > $lastMinute) {
             return 0;
         }
-        $written = $this->writeMinuteReadings($day, $firstMinute, $lastMinute);
+        $written = $this->writeMinuteReadings($day, $firstMinute, $lastMinute, $live);
         // Also when nothing was written here: the scenario's own rows of these minutes count too.
         (new EnergyHoursRepository($this->pdo))->rollUp("$day " . gmdate('H:i:s', $firstMinute * 60), "$day " . gmdate('H:i:s', $lastMinute * 60));
         return $written;
     }
 
-    private function writeMinuteReadings(string $day, int $firstMinute, int $lastMinute): int
+    private function writeMinuteReadings(string $day, int $firstMinute, int $lastMinute, bool $live): int
     {
         $devices = $this->pdo->query("SELECT id, rated_watt FROM devices WHERE state = 'ON' ORDER BY id")->fetchAll();
         if ($devices === []) {
@@ -236,6 +240,8 @@ class SimulationRepository
         }
         $windowStart = sprintf('%s %s', $day, gmdate('H:i:s', $firstMinute * 60));
         $windowEnd = sprintf('%s %s', $day, gmdate('H:i:s', $lastMinute * 60));
+
+        $metered = $live ? (new MeterRepository($this->pdo))->perMinute($windowStart, $windowEnd) : [];
 
         $latest = [];
         $before = $this->pdo->prepare(
@@ -266,15 +272,22 @@ class SimulationRepository
             $scenario = $inWindow[$id] ?? [];
             for ($minute = $firstMinute; $minute <= $lastMinute; $minute++) {
                 $second = $minute * 60;
-                foreach ($scenario as $at => $w) { // the latest scenario value at or before this minute
-                    if ($at <= $second) {
+                foreach ($scenario as $from => $w) { // the latest scenario value at or before this minute
+                    if ($from <= $second) {
                         $watts = $w;
                     }
                 }
                 if (isset($scenario[$second])) {
                     continue;
                 }
-                $rows[] = [$id, $watts, $day . ' ' . gmdate('H:i:s', $second)];
+                $at = $day . ' ' . gmdate('H:i:s', $second);
+                if (isset($metered[$id])) {
+                    if (isset($metered[$id][$at])) {
+                        $rows[] = [$id, $metered[$id][$at], $at];
+                    }
+                    continue;
+                }
+                $rows[] = [$id, $watts, $at];
             }
         }
         if ($rows === []) {

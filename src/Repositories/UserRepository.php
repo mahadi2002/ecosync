@@ -4,13 +4,14 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Exceptions\ConflictException;
+use App\Exceptions\EmailTakenException;
 use App\Models\User;
 use PDO;
 use PDOException;
 
 class UserRepository
 {
-    private const COLUMNS = 'id, full_name, email, password_hash, role, status, created_at, last_login_at, username, email_verified_at, monthly_budget_bdt, notify_email';
+    private const COLUMNS = 'id, full_name, email, password_hash, role, status, created_at, last_login_at, username, email_verified_at, monthly_budget_bdt, notify_email, session_version, totp_secret IS NOT NULL AS code_on';
 
     public function __construct(private readonly PDO $pdo)
     {
@@ -51,6 +52,15 @@ class UserRepository
     public function updateName(int $id, string $name): void
     {
         $this->pdo->prepare('UPDATE users SET full_name = ? WHERE id = ?')->execute([$name, $id]);
+    }
+
+    /** True when an active Super Admin or Admin other than $exceptId has this name; case, spaces and invisible characters do not count. */
+    public function managerHasName(string $name, int $exceptId): bool
+    {
+        $plain = static fn (string $text): string => mb_strtolower((string) preg_replace('/[\p{Z}\s\p{Cf}]+/u', '', $text));
+        $stmt = $this->pdo->prepare("SELECT full_name FROM users WHERE role IN ('SUPER_ADMIN', 'ADMIN') AND status = 'ACTIVE' AND id <> ?");
+        $stmt->execute([$exceptId]);
+        return in_array($plain($name), array_map($plain, $stmt->fetchAll(PDO::FETCH_COLUMN)), true);
     }
 
     public function setNotifyEmail(int $id, bool $on): void
@@ -95,9 +105,11 @@ class UserRepository
             if (($e->errorInfo[1] ?? 0) !== 1062) { // 1062 = duplicate entry
                 throw $e;
             }
-            throw new ConflictException(str_contains($e->getMessage(), 'uk_users_super_admin')
-                ? 'A Super Admin already exists'
-                : (str_contains($e->getMessage(), 'uk_users_username') ? 'Try again: that user name was just taken' : 'This email is already registered'));
+            throw match (true) {
+                str_contains($e->getMessage(), 'uk_users_super_admin') => new ConflictException('A Super Admin already exists'),
+                str_contains($e->getMessage(), 'uk_users_username') => new ConflictException('Try again: that user name was just taken'),
+                default => new EmailTakenException(),
+            };
         }
         return (int) $this->pdo->lastInsertId();
     }
@@ -120,11 +132,14 @@ class UserRepository
         return array_map(User::fromRow(...), $rows);
     }
 
-    /** False if the status was not $from any more, for example after a click in another tab. */
+    /**
+     * False if the status was not $from any more, for example after a click in another tab. Switching an account off
+     * also ends its sessions for good, so none comes back when the account is switched on again.
+     */
     public function changeStatus(int $id, string $from, string $to): bool
     {
-        $stmt = $this->pdo->prepare('UPDATE users SET status = ? WHERE id = ? AND status = ?');
-        $stmt->execute([$to, $id, $from]);
+        $stmt = $this->pdo->prepare('UPDATE users SET status = ?, session_version = session_version + ? WHERE id = ? AND status = ?');
+        $stmt->execute([$to, (int) ($to === User::INACTIVE), $id, $from]);
         return $stmt->rowCount() === 1;
     }
 
@@ -185,7 +200,8 @@ class UserRepository
     /**
      * Deletes the account with its places: rooms, devices, readings, alerts, schedules, reports and links. The
      * foreign keys keep a place from vanishing by accident (RESTRICT), so its parts go in order. What the person did
-     * elsewhere (a rule, an announcement) stays without their name; the audit trail keeps it.
+     * elsewhere (a rule, an announcement) stays without their name; the audit trail keeps the name, the account number
+     * and a masked email, which is what public/privacy.html says.
      *
      * The account is switched off first and its long history goes in small steps, so other people's places never wait
      * for a large delete. The rest, with the audit line, is one transaction; if it fails, the account is as it was,
@@ -224,7 +240,11 @@ class UserRepository
             foreach (['actor', 'target'] as $who) {
                 $this->pdo->prepare("UPDATE account_events e JOIN users u ON u.id = e.{$who}_user_id SET e.{$who}_name = CONCAT(LEFT(u.full_name, 80), ' (account ', u.id, ')') WHERE u.id = ?")->execute([$id]);
             }
-            (new AccountEventRepository($this->pdo))->record($actorId, null, $actorId === null ? 'SELF_DELETE' : 'DELETE', null, $user->fullName);
+            if (!$user->isAccountManager()) { // an earlier name matters only for somebody who acted on other accounts
+                $this->pdo->prepare("UPDATE account_events SET detail = NULL WHERE action = 'RENAME' AND actor_user_id = ?")->execute([$id]);
+            }
+            (new AccountEventRepository($this->pdo))->record($actorId, null, $actorId === null ? 'SELF_DELETE' : 'DELETE', null, $user->fullName,
+                self::maskedEmail($user->email) . ", account $id");
             $this->pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$id]);
             $this->pdo->commit();
             return true;
@@ -235,6 +255,12 @@ class UserRepository
             $this->pdo->prepare('UPDATE users SET status = ? WHERE id = ?')->execute([$user->status, $id]);
             throw $e;
         }
+    }
+
+    /** r***@gmail.com: enough to recognise a case when its person asks, not enough to write to them. */
+    private static function maskedEmail(string $email): string
+    {
+        return mb_substr($email, 0, 1) . '***' . strrchr($email, '@');
     }
 
     /** The ids of the account's places, with its rooms set aside, for an SQL IN list; '' for none. */
@@ -255,7 +281,7 @@ class UserRepository
         $zones = $this->pdo->query("SELECT id FROM zones WHERE site_id IN ($sites)")->fetchAll(PDO::FETCH_COLUMN);
         $devices = $this->pdo->query("SELECT d.id FROM devices d JOIN zones z ON z.id = d.zone_id WHERE z.site_id IN ($sites)")->fetchAll(PDO::FETCH_COLUMN);
         foreach ([
-            'energy_readings' => ['device_id', $devices], 'device_energy_hours' => ['device_id', $devices], 'device_state_log' => ['device_id', $devices],
+            'energy_readings' => ['device_id', $devices], 'meter_readings' => ['device_id', $devices], 'device_energy_hours' => ['device_id', $devices], 'device_state_log' => ['device_id', $devices],
             'occupancy_log' => ['zone_id', $zones], 'climate_readings' => ['zone_id', $zones],
             'site_energy_minutes' => ['site_id', explode(', ', $sites)],
         ] as $table => [$column, $ids]) {

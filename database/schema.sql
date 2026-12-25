@@ -10,6 +10,8 @@ SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS announcements;
+DROP TABLE IF EXISTS login_addresses;
+DROP TABLE IF EXISTS recovery_codes;
 DROP TABLE IF EXISTS account_tokens;
 DROP TABLE IF EXISTS account_events;
 DROP TABLE IF EXISTS problem_reports;
@@ -26,6 +28,7 @@ DROP TABLE IF EXISTS scenarios;
 DROP TABLE IF EXISTS occupancy_log;
 DROP TABLE IF EXISTS device_energy_hours;
 DROP TABLE IF EXISTS energy_readings;
+DROP TABLE IF EXISTS meter_readings;
 DROP TABLE IF EXISTS alerts;
 DROP TABLE IF EXISTS rules;
 DROP TABLE IF EXISTS device_state_log;
@@ -37,6 +40,7 @@ DROP TABLE IF EXISTS sites;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS external_cache;
 DROP TABLE IF EXISTS settings;
+DROP TABLE IF EXISTS tariffs;
 DROP TABLE IF EXISTS login_attempts;
 
 SET FOREIGN_KEY_CHECKS = 1;
@@ -66,6 +70,9 @@ CREATE TABLE users (
     announcement_seen_id INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'the newest announcement this User has seen',
     monthly_budget_bdt INT UNSIGNED NULL DEFAULT NULL COMMENT 'the User set it for their own monthly report; managers never see it',
     notify_email TINYINT(1) NOT NULL DEFAULT 1 COMMENT 'a manager gets an email about new sign-ups and reports',
+    session_version INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'raised to end every open session of the account',
+    totp_secret VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin NULL DEFAULT NULL COMMENT 'a manager''s authenticator-app key, encrypted; NULL = off',
+    totp_last_step INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'the time step of the last code used, so no code works twice',
     PRIMARY KEY (id),
     UNIQUE KEY uk_users_email (email),
     UNIQUE KEY uk_users_username (username),
@@ -83,7 +90,7 @@ CREATE TABLE users (
 CREATE TABLE account_tokens (
     id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
     user_id    INT UNSIGNED NOT NULL,
-    purpose    ENUM('RESET', 'VERIFY') NOT NULL,
+    purpose    ENUM('RESET', 'VERIFY', 'NOTICE') NOT NULL COMMENT 'NOTICE: an email without a link, counted for the hourly limit',
     email      VARCHAR(190) NOT NULL COMMENT 'the address the link was sent to',
     token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     expires_at DATETIME NOT NULL,
@@ -93,6 +100,23 @@ CREATE TABLE account_tokens (
     UNIQUE KEY uk_account_tokens_hash (token_hash),
     KEY idx_account_tokens_user (user_id, purpose, created_at),
     CONSTRAINT fk_account_tokens_user FOREIGN KEY (user_id) REFERENCES users (id)
+        ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE recovery_codes (
+    user_id   INT UNSIGNED NOT NULL,
+    code_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'SHA-256 of a random code; the row goes when it is used',
+    PRIMARY KEY (user_id, code_hash),
+    CONSTRAINT fk_recovery_codes_user FOREIGN KEY (user_id) REFERENCES users (id)
+        ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE login_addresses (
+    user_id INT UNSIGNED NOT NULL,
+    ip      VARCHAR(45) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'the owner signed in from here, so an attack from elsewhere does not lock them out',
+    seen_at DATETIME NOT NULL,
+    PRIMARY KEY (user_id, ip),
+    CONSTRAINT fk_login_addresses_user FOREIGN KEY (user_id) REFERENCES users (id)
         ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -314,7 +338,24 @@ CREATE TABLE external_cache (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
--- settings: key/value pairs (carbon factor, tariff, working hours, override)
+-- tariffs: the electricity price of each place type's customer class, with its source (migration 038)
+-- ---------------------------------------------------------------------------
+CREATE TABLE tariffs (
+    place_type     VARCHAR(20) NOT NULL COMMENT 'sites.type',
+    class_code     VARCHAR(20) NOT NULL COMMENT 'customer class in the BERC order',
+    class_name     VARCHAR(80) NOT NULL,
+    flat_bdt       DECIMAL(8,4) NOT NULL COMMENT 'BDT per kWh when the hour is not known',
+    off_peak_bdt   DECIMAL(8,4) NOT NULL COMMENT 'BDT per kWh outside the peak hours (settings peak_start, peak_end)',
+    peak_bdt       DECIMAL(8,4) NOT NULL COMMENT 'BDT per kWh in the peak hours',
+    effective_from DATE NOT NULL,
+    source         VARCHAR(255) NOT NULL,
+    note           VARCHAR(255) NOT NULL DEFAULT '',
+    PRIMARY KEY (place_type),
+    CONSTRAINT chk_tariffs_prices CHECK (flat_bdt >= 0 AND off_peak_bdt >= 0 AND peak_bdt >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- settings: key/value pairs (carbon factor, peak hours, working hours, override)
 -- Columns are setting_key / setting_value because KEY is a reserved word.
 -- ---------------------------------------------------------------------------
 CREATE TABLE settings (
@@ -414,6 +455,21 @@ CREATE TABLE energy_readings (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
+-- meter_readings (J3-1): what real meters sent, on the real clock. energy_readings follows the app's clock, which may
+-- be playing a simulated day, so the two are never added together. Migration 037 adds it.
+-- ---------------------------------------------------------------------------
+CREATE TABLE meter_readings (
+    device_id INT UNSIGNED NOT NULL,
+    minute_at DATETIME NOT NULL COMMENT 'real time, on the minute',
+    watts     DECIMAL(8,2) NOT NULL,
+    PRIMARY KEY (device_id, minute_at),
+    KEY idx_meter_readings_minute (minute_at),
+    CONSTRAINT fk_meter_readings_device FOREIGN KEY (device_id) REFERENCES devices (id)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT chk_meter_readings_watts CHECK (watts >= 0 AND watts <= 30000)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
 -- device_energy_hours: energy_readings added up per device and hour, for the reports. Written with the
 -- readings (EnergyHoursRepository); kWh = watt_minutes / 60000. Migration 032 adds and fills it.
 -- ---------------------------------------------------------------------------
@@ -437,6 +493,8 @@ CREATE TABLE occupancy_log (
     source     ENUM('SCENARIO', 'QR', 'SENSOR') NOT NULL,
     sim_time   DATETIME NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    visitor    CHAR(64) NULL DEFAULT NULL COMMENT 'QR check-in: digest of the browser session, so only it can end the check-in',
+    left_at    DATETIME NULL DEFAULT NULL COMMENT 'QR check-in: when that browser ended it (real time)',
     PRIMARY KEY (id),
     KEY idx_occupancy_zone_time (zone_id, sim_time),
     CONSTRAINT fk_occupancy_zone FOREIGN KEY (zone_id) REFERENCES zones (id)
@@ -485,6 +543,7 @@ CREATE TABLE savings_runs (
     co2_saved_kg  DECIMAL(10,3) NOT NULL,
     bdt_saved     DECIMAL(10,2) NOT NULL,
     by_rule       TEXT NULL DEFAULT NULL COMMENT 'JSON: saving per rule (SCRUM-78); NULL for older runs',
+    price_note    VARCHAR(255) NULL DEFAULT NULL COMMENT 'the price the saving was counted at; NULL = an older run, BDT 8 all day',
     created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY idx_savings_scenario (scenario_id, created_at),
@@ -644,7 +703,9 @@ CREATE TABLE account_events (
     actor_name     VARCHAR(100) NULL DEFAULT NULL COMMENT 'kept when the account of the actor is deleted',
     action         ENUM('APPROVE', 'DEACTIVATE', 'REACTIVATE', 'PROMOTE_ADMIN', 'DEMOTE_ADMIN',
                         'REPORT_RESOLVE', 'REPORT_REOPEN', 'REPORT_REPLY', 'RESET_LINK', 'DELETE',
-                        'REJECT', 'ANNOUNCE', 'ANNOUNCE_REMOVE', 'SELF_CLOSE', 'SELF_DELETE') NOT NULL,
+                        'REJECT', 'ANNOUNCE', 'ANNOUNCE_REMOVE', 'SELF_CLOSE', 'SELF_DELETE',
+                        'RENAME', 'CODE_ON', 'CODE_OFF', 'CODE_RESET') NOT NULL,
+    detail         VARCHAR(500) NULL DEFAULT NULL COMMENT 'the old and new name, a removed message, or the masked email of a deleted account',
     report_id      INT UNSIGNED NULL DEFAULT NULL,
     created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),

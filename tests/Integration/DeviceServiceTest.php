@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace Tests\Integration;
 
 use App\Exceptions\ConflictException;
-use App\Exceptions\ForbiddenException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationException;
 use App\Models\User;
@@ -57,7 +56,7 @@ final class DeviceServiceTest extends DatabaseTestCase
     public function testTheSuperAdminCannotAddOrChangeDevices(): void
     {
         $realSuperAdmin = new User(1, 'EcoSync Super Admin', 'superadmin@ecosync.local', 'x', User::SUPER_ADMIN, User::ACTIVE, '2026-12-17 00:00:00');
-        $this->expectException(ForbiddenException::class);
+        $this->expectException(NotFoundException::class);
         $this->service()->create($this->input(), $realSuperAdmin);
     }
 
@@ -123,9 +122,9 @@ final class DeviceServiceTest extends DatabaseTestCase
     {
         try {
             $this->service()->create($this->input(['safety_critical' => true]), $this->stranger());
-            self::fail('Expected ForbiddenException');
-        } catch (ForbiddenException $e) {
-            self::assertSame('Only the owner of this Space can change its devices.', $e->getMessage());
+            self::fail('Expected NotFoundException');
+        } catch (NotFoundException $e) {
+            self::assertSame('Selected room does not exist.', $e->getMessage());
         }
         self::assertSame(3, $this->deviceCount(), 'nothing is written after a refusal');
     }
@@ -280,7 +279,7 @@ final class DeviceServiceTest extends DatabaseTestCase
     {
         $id = $this->id('AC-A');
 
-        $this->expectException(ForbiddenException::class);
+        $this->expectException(NotFoundException::class);
         $this->service()->update($id, $this->input(['name' => 'AC-A', 'category' => 'HVAC', 'zone_id' => 1, 'safety_critical' => true]), $this->stranger());
     }
 
@@ -290,9 +289,9 @@ final class DeviceServiceTest extends DatabaseTestCase
 
         try {
             $this->service()->update($id, $this->input(['name' => 'Server', 'category' => 'IT_LOAD', 'zone_id' => 1, 'safety_critical' => false]), $this->stranger());
-            self::fail('Expected ForbiddenException');
-        } catch (ForbiddenException $e) {
-            self::assertSame('Only the owner of this Space can change its devices.', $e->getMessage());
+            self::fail('Expected NotFoundException');
+        } catch (NotFoundException $e) {
+            self::assertSame('Device not found.', $e->getMessage());
         }
         self::assertSame(1, (int) $this->pdo()->query("SELECT safety_critical FROM devices WHERE id = {$id}")->fetchColumn());
     }

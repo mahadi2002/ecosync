@@ -123,7 +123,7 @@ final class AnnouncementsAndToolsApiTest extends HttpApiTestCase
         self::assertGreaterThan(0, $others);
 
         $csrf = $this->as('rafi@tools.test');
-        self::assertSame(403, $this->call('POST', "api/devices/room-off.php?id=$zone", [], $csrf)[0], "somebody else's room");
+        self::assertSame(404, $this->call('POST', "api/devices/room-off.php?id=$zone", [], $csrf)[0], "somebody else's room");
         self::assertSame(404, $this->call('POST', 'api/devices/room-off.php?id=999999', [], $csrf)[0]);
         $csrf = $this->as(...self::SUPER);
         self::assertSame(403, $this->call('POST', "api/devices/room-off.php?id=$zone", [], $csrf)[0], 'a manager');

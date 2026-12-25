@@ -20,10 +20,10 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261236">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261225020">
   <script src="assets/js/api.js?v=20261236" defer></script>
-  <script src="assets/js/login.js?v=20261232" defer></script>
-  <script src="assets/js/signup.js?v=20261232" defer></script>
+  <script src="assets/js/login.js?v=20261225020" defer></script>
+  <script src="assets/js/signup.js?v=20261225020" defer></script>
 </head>
 <body class="auth" data-mode="signup">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -120,6 +120,18 @@
         <p class="switch"><a href="recover.html" id="forgot">Forgot your password or user name?</a></p>
         <p class="switch">New to EcoSync? <a href="signup.html" data-mode-link="signup">Create account</a></p>
       </div>
+
+      <!-- SEC-12: a manager who switched the sign-in code on sees this after the password, in the place of the form. -->
+      <section class="auth-code" id="panel-code" aria-labelledby="code-title" hidden>
+        <h1 id="code-title">Enter your code</h1>
+        <form id="code-form" method="post">
+          <label for="code">Code from your authenticator app</label>
+          <input id="code" name="code" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="24" aria-describedby="code-hint" required>
+          <p class="hint" id="code-hint">No phone? Type one of your recovery codes. Each works once.</p>
+          <button type="submit">Sign in</button>
+        </form>
+        <p class="switch"><a href="login.html" data-mode-link="signin">Start again</a></p>
+      </section>
 
       <div role="tabpanel" id="panel-signup" aria-labelledby="tab-signup" hidden>
         <h1>Create your account</h1>

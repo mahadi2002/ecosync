@@ -11,14 +11,14 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261236">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261225020">
   <script src="assets/vendor/chartjs/chart.umd.js" defer></script>
   <script src="assets/js/api.js?v=20261236" defer></script>
   <script src="assets/js/format.js?v=20261235" defer></script>
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
-  <script src="assets/js/report-parts.js" defer></script>
-  <script src="assets/js/monthly.js?v=20261232" defer></script>
+  <script src="assets/js/report-parts.js?v=20261225020" defer></script>
+  <script src="assets/js/monthly.js?v=20261225020" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -122,7 +122,7 @@
           <article class="kpi">
             <h3>Electricity cost</h3>
             <p class="value" id="kpi-bdt">-</p>
-            <p class="sub" id="kpi-bdt-sub">At BDT 8.00 per kWh for all energy used, before solar</p>
+            <p class="sub" id="kpi-bdt-sub">For all energy used, before solar</p>
           </article>
           <article class="kpi" id="kpi-net-card">
             <h3>Net electricity bill</h3>
@@ -194,7 +194,7 @@
       <section class="report-section" id="solar" hidden>
         <h3 class="section-title">Rooftop solar</h3>
         <p id="solar-summary"></p>
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Solar per place, scrolls sideways">
           <table class="stack compact">
             <caption class="sr-only">Solar energy for each place with solar panels this month: what the panels gave, the grid energy it replaced, the money saved and the CO2 avoided, and whether it was measured or estimated</caption>
             <thead>

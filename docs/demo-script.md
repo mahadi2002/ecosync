@@ -62,7 +62,8 @@ Show: Window 1, tab 1 (dashboard). Point at the banner, the zone cards and the L
    **Skip for now**. It opens an empty dashboard with the role badge **User**: a visitor sees only their own places.
 
 Fallbacks:
-- "This email is already registered": the cleanup was skipped. Use `visitor2@ecosync.local` and carry on.
+- Step 2 signs in at once, or no new row shows in window 3: the cleanup was skipped (the sign-up page never says that an
+  email is taken). Sign up again with `visitor2@ecosync.local` and carry on.
 - "Too many login attempts. Try again in N minutes": in phpMyAdmin run `DELETE FROM login_attempts;`.
   Keep windows 1 and 3 signed in from the start so this never blocks the demo.
 
@@ -86,7 +87,7 @@ Window 1, tab 1 (Dashboard). Press F5 once so Room 303 shows.
 
 1. **Manual switch** (15 s). In Room 302, turn **AC-302** on.
    Audience sees "AC-302 switched ON. Rules leave it alone until 09:15." Active load becomes
-   **3.26 kW, 5 of 14 devices on** (14 because AC-303 was just added; the EV charger is on but draws nothing without a car).
+   **4.76 kW, 5 of 14 devices on** (14 because AC-303 was just added; the EV charger is on but draws nothing without a car).
 2. **Safety** (15 s). Point at **Server Rack** (Lab 4) and its **Safety-critical** label. Do not click its switch: the
    owner may switch it off by hand, so it would really go off.
    Say: "No rule, schedule or after-hours timer can switch this off; if a rule tries, the Alerts page gets a critical
@@ -124,9 +125,9 @@ Fallbacks:
 2. **Alerts** (Rohana, 20 s). Window 1, tab 5, press F5. About **4 groups (6 alerts)**: for example "AC-302 is ON outside
    working hours (08:30)" and "AC-Lab4 has been on overnight in an empty room" (it cools the server rack). Click **Mark all read**.
 3. **Savings** (Masud, 30 s). Window 1, tab 6. Click **Run savings comparison**.
-   Audience sees "Saved 42.92 kWh in this run." and **42.92 kWh, about 25.57 kg CO2, BDT 343.37**
+   Audience sees "Saved 42.92 kWh in this run." and **42.92 kWh, about 25.57 kg CO2, BDT 612.41**
    (the simulated day without the demo's check-in gives 43.21 kWh), and under it "Not counted as saved: 20.40 kWh of car charging".
-   Say: "We replay the same day twice: once with everything on all day, nobody switching anything off, and once with the rules. CO2 is counted at the grid carbon of each hour, and money is 8 taka per kWh. Pausing the car charger is not counted as a saving, because the car then leaves with less charge."
+   Say: "We replay the same day twice: once with everything on all day, nobody switching anything off, and once with the rules. CO2 is counted at the grid carbon of each hour, and money is 11.32 taka per kWh, 15.72 from 5 to 11 pm. Pausing the car charger is not counted as a saving, because the car then leaves with less charge."
    Scroll to **Saving per rule**: "AC off in empty zones" **33.58 kWh**, "Pause EV chargers at high carbon"
    **20.40 kWh**, "Lights off in empty zones" **8.36 kWh** and "Raise AC setpoint at high carbon" **0.98 kWh**. The comfort rules show 0: what they give
    back is already netted into the saving rule they undo. Say: "The charger restarts at 20:00 when the grid is cleaner."
@@ -143,7 +144,7 @@ Fallback: "409" or "while the simulation plays": the clock is running. Click **P
 ## 4:10 to 4:40 Masud: weekly report and the lobby screen
 
 1. **Weekly report** (10 s). Window 1, tab 7, press F5. A one-page report for the simulated week with the energy,
-   CO2 and cost, and the line "Latest savings comparison ... saved 42.92 kWh, 25.57 kg CO2 and BDT 343.37".
+   CO2 and cost, and the line "Latest savings comparison ... saved 42.92 kWh, 25.57 kg CO2 and BDT 612.41".
    Point at **Print or save as PDF**: "The facility manager prints this every Monday."
 2. **Eco Board** (20 s). Back on tab 1 (dashboard), click **Step 15 min** twice: the clock shows **09:31**.
    Window 1, tab 8 (Eco Board), press F5. **Greenest rooms today**: **1. Room 301**, **2. Lab 4**.

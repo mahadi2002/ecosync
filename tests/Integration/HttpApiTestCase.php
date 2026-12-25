@@ -103,7 +103,7 @@ abstract class HttpApiTestCase extends DatabaseTestCase
             'content' => $json === null ? '' : (is_string($json) ? $json : json_encode($json)),
         ]]);
         $body = (string) file_get_contents("http://127.0.0.1:{$this->port}/$path", false, $context);
-        $responseHeaders = $http_response_header ?? [];
+        $responseHeaders = (function_exists('http_get_last_response_headers') ? http_get_last_response_headers() : ($http_response_header ?? null)) ?? [];
         foreach ($responseHeaders as $h) {
             if (preg_match('/^Set-Cookie:\s*(ecosync_session=[^;]+)/i', $h, $m)) {
                 $this->cookie = $m[1];

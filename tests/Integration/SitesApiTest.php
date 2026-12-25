@@ -5,7 +5,7 @@ namespace Tests\Integration;
 
 /**
  * SCRUM-110 over HTTP: api/sites.php, api/floors.php and api/units.php answer 201/200 for the
- * site's creator and the Super Admin, 403 for anyone else and without the CSRF token, and the
+ * site's creator, the answer of an id that does not exist for anyone else, 403 without the CSRF token, and the
  * zone list and the dashboard carry the site, floor and unit of every zone.
  */
 final class SitesApiTest extends HttpApiTestCase
@@ -65,7 +65,12 @@ final class SitesApiTest extends HttpApiTestCase
             ['DELETE', "api/units.php?id={$b['unit']}", null],
             ['POST', 'api/zones.php', ['name' => 'Room 1', 'type' => 'OFFICE', 'unit_id' => $b['unit']]],
         ] as [$method, $path, $body]) {
-            self::assertSame(403, $this->call($method, $path, $body, $csrf)[0], "$method $path by another user");
+            // SEC-10: word for word what an id that does not exist gets (400 when it was sent in the body).
+            $none = str_replace([(string) $b['site'], (string) $b['floor'], (string) $b['unit']], '999999', $path);
+            $bodyNone = $body === null ? null : array_replace($body, array_fill_keys(array_intersect(['site_id', 'floor_id', 'unit_id'], array_keys($body)), 999999));
+            [$status, , $answer] = $this->call($method, $path, $body, $csrf);
+            self::assertSame($method === 'POST' ? 400 : 404, $status, "$method $path by another user");
+            self::assertSame($answer, $this->call($method, $none, $bodyNone, $csrf)[2], "$method $path");
         }
         self::assertSame(201, $this->call('POST', 'api/sites.php', ['name' => 'Other home', 'type' => 'HOME'], $csrf)[0], 'any active User creates a site');
 
@@ -145,6 +150,6 @@ final class SitesApiTest extends HttpApiTestCase
         [, , $devices] = $this->call('GET', 'api/devices.php');
         self::assertSame([], $devices['data']);
         self::assertSame(404, $this->call('GET', "api/devices.php?zone_id=$roomId")[0], "another User's room is not there");
-        self::assertSame(403, $this->call('POST', "api/devices/toggle.php?id={$device['data']['id']}", ['state' => 'ON'], $csrf)[0], 'and the server refuses the switch');
+        self::assertSame(404, $this->call('POST', "api/devices/toggle.php?id={$device['data']['id']}", ['state' => 'ON'], $csrf)[0], 'and the server refuses the switch');
     }
 }

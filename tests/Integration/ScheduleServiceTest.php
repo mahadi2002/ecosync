@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Tests\Integration;
 
-use App\Exceptions\ForbiddenException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationException;
 use App\Models\User;
@@ -109,7 +108,7 @@ final class ScheduleServiceTest extends DatabaseTestCase
             try {
                 $this->service()->save($this->ownLamp, self::body(), $stranger);
                 self::fail('someone else changed the owner\'s schedule');
-            } catch (ForbiddenException) {
+            } catch (NotFoundException) {
             }
         }
         $saved = $this->service()->save($this->ownLamp, self::body(), $this->owner);
@@ -119,14 +118,14 @@ final class ScheduleServiceTest extends DatabaseTestCase
         try {
             $this->service()->save($lights, self::body(), $this->owner);
             self::fail('an admin changed a pilot device schedule');
-        } catch (ForbiddenException) {
+        } catch (NotFoundException) {
         }
         $pilot = $this->service()->save($lights, self::body(), $this->superAdmin);
 
         try {
             $this->service()->delete($pilot['id'], $this->owner);
             self::fail('an admin deleted a pilot device schedule');
-        } catch (ForbiddenException) {
+        } catch (NotFoundException) {
         }
         $this->service()->delete($saved['id'], $this->owner);
         self::assertNull((new ScheduleRepository($this->pdo()))->find($saved['id']));

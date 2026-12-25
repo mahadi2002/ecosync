@@ -47,9 +47,10 @@ if (PHP_SAPI !== 'cli') {
         Response::error(500, Env::get('APP_DEBUG') === '1' ? $e->getMessage() : 'Something went wrong on the server');
     });
 
-    // Public endpoints (ECOSYNC_NO_SESSION, set before this file is required) never start a
-    // session: no cookie, and the answer can be cached.
-    if (!defined('ECOSYNC_NO_SESSION')) {
+    // Public endpoints (ECOSYNC_NO_SESSION, set before this file is required) never start a session: no cookie, and the
+    // answer can be cached. A visitor without our cookie gets none either until something needs one (the form token or
+    // a sign-in, see Session): each would be a file kept for a week.
+    if (!defined('ECOSYNC_NO_SESSION') && isset($_COOKIE[Session::NAME])) {
         Session::start();
     }
 }

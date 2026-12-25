@@ -52,10 +52,10 @@ final class QrCodeApiTest extends HttpApiTestCase
     public function testNobodyElseCanReplaceIt(): void
     {
         self::assertSame(401, $this->call('PATCH', "api/zones.php?id={$this->zone}", ['action' => 'new_qr'], $this->csrf())[0], 'a guest');
-        foreach (['qr-other@test.local', 'qr-admin@test.local'] as $email) {
+        foreach (['qr-other@test.local' => 404, 'qr-admin@test.local' => 403] as $email => $status) {
             $this->cookie = '';
             $csrf = $this->logIn($email, self::PASSWORD);
-            self::assertSame(403, $this->call('PATCH', "api/zones.php?id={$this->zone}", ['action' => 'new_qr'], $csrf)[0], $email);
+            self::assertSame($status, $this->call('PATCH', "api/zones.php?id={$this->zone}", ['action' => 'new_qr'], $csrf)[0], $email);
         }
         $this->cookie = '';
         $csrf = $this->logIn('qr-owner@test.local', self::PASSWORD);

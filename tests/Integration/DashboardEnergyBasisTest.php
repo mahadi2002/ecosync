@@ -18,10 +18,10 @@ final class DashboardEnergyBasisTest extends DatabaseTestCase
     }
 
     /** @return array<string, array<string, mixed>> device name => dashboard device */
-    private function devices(DateTimeImmutable $now): array
+    private function devices(DateTimeImmutable $now, bool $live = true): array
     {
         $pdo = $this->pdo();
-        $board = (new DashboardService(new DashboardRepository($pdo), new SettingsRepository($pdo)))->build($now);
+        $board = (new DashboardService(new DashboardRepository($pdo), new SettingsRepository($pdo), live: $live))->build($now);
         $out = [];
         foreach ($board['zones'] as $zone) {
             foreach ($zone['devices'] as $device) {
@@ -46,6 +46,10 @@ final class DashboardEnergyBasisTest extends DatabaseTestCase
         self::assertSame('estimated', $devices['Lights-301']['energy_basis']);
         self::assertSame('AMPS_ESTIMATE', $devices['Lights-301']['watt_source']);
         self::assertSame('LABEL', $devices['AC-301']['watt_source']);
+
+        // J3-1: in the simulated day these figures are simulated, also for a device whose sensor reports.
+        $devices = $this->devices(new DateTimeImmutable('2026-12-21 10:00:00'), false);
+        self::assertSame(['estimated', 'SENSOR'], [$devices['AC-301']['energy_basis'], $devices['AC-301']['source']]);
     }
 
     public function testAHandSwitchIsShownOnlyWhileItHolds(): void

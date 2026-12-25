@@ -6,7 +6,7 @@ namespace Tests\Integration;
 /**
  * SCRUM-112 over HTTP: api/setup.php saves a whole place for an ordinary active user, the place
  * shows on the dashboard under its site, floor and unit, the creator then manages its devices
- * through api/devices.php while other users get 403, the campus rules stay as they were, and the
+ * through api/devices.php while other users get 404, the campus rules stay as they were, and the
  * demo account stays read-only. The browser test of the wizard is tests/browser/setup-wizard.mjs.
  */
 final class SetupApiTest extends HttpApiTestCase
@@ -93,17 +93,17 @@ final class SetupApiTest extends HttpApiTestCase
         self::assertSame(201, $status, 'the creator adds a device to a room of their own site');
         self::assertSame(200, $this->call('PUT', "api/devices.php?id=$fan", ['zone_id' => $zone, 'name' => 'Fan by the bed', 'category' => 'FAN', 'rated_watt' => 70], $csrf)[0]);
         self::assertSame(200, $this->call('DELETE', "api/devices.php?id={$made['data']['id']}", null, $csrf)[0], 'the creator deletes in their own site');
-        self::assertSame(403, $this->call('DELETE', "api/devices.php?id=$campusDevice", null, $csrf)[0], 'CR-002: campus devices are the UIU account\'s');
-        self::assertSame(403, $this->call('POST', 'api/devices.php', ['zone_id' => $campusZone, 'name' => 'Desk lamp', 'category' => 'LIGHTING', 'rated_watt' => 12], $csrf)[0],
+        self::assertSame(404, $this->call('DELETE', "api/devices.php?id=$campusDevice", null, $csrf)[0], 'CR-002: campus devices are the UIU account\'s');
+        self::assertSame(404, $this->call('POST', 'api/devices.php', ['zone_id' => $campusZone, 'name' => 'Desk lamp', 'category' => 'LIGHTING', 'rated_watt' => 12], $csrf)[0],
             'and nobody else adds one');
 
         $this->cookie = '';
         $csrf = $this->logIn(self::OTHER, self::PASSWORD);
         $fan2 = (int) $this->pdo()->query("SELECT id FROM devices WHERE zone_id = $zone ORDER BY id DESC LIMIT 1")->fetchColumn();
-        self::assertSame(403, $this->call('POST', 'api/devices.php', ['zone_id' => $zone, 'appliance_key' => 'led_bulb'], $csrf)[0], 'another user adds nothing to the site');
-        self::assertSame(403, $this->call('PUT', "api/devices.php?id=$fan2", ['zone_id' => $zone, 'name' => 'Mine', 'category' => 'FAN', 'rated_watt' => 75], $csrf)[0]);
-        self::assertSame(403, $this->call('DELETE', "api/devices.php?id=$fan2", null, $csrf)[0]);
-        self::assertSame(403, $this->call('PUT', "api/devices.php?id=$campusDevice", ['zone_id' => $zone, 'name' => 'AC-301', 'category' => 'HVAC', 'rated_watt' => 1500], $csrf)[0],
+        self::assertSame(404, $this->call('POST', 'api/devices.php', ['zone_id' => $zone, 'appliance_key' => 'led_bulb'], $csrf)[0], 'another user adds nothing to the site');
+        self::assertSame(404, $this->call('PUT', "api/devices.php?id=$fan2", ['zone_id' => $zone, 'name' => 'Mine', 'category' => 'FAN', 'rated_watt' => 75], $csrf)[0]);
+        self::assertSame(404, $this->call('DELETE', "api/devices.php?id=$fan2", null, $csrf)[0]);
+        self::assertSame(404, $this->call('PUT', "api/devices.php?id=$campusDevice", ['zone_id' => $zone, 'name' => 'AC-301', 'category' => 'HVAC', 'rated_watt' => 1500], $csrf)[0],
             'nor moves a campus device into it');
 
         $this->cookie = '';

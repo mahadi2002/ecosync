@@ -9,6 +9,7 @@ use App\Services\SpaceScope;
 use App\Exceptions\ConflictException;
 use PDO;
 use PDOException;
+use Throwable;
 
 final class ZoneRepository
 {
@@ -138,6 +139,20 @@ final class ZoneRepository
     }
 
     /** Without a site id the zone keeps its site and unit. */
+    /** Runs $work while no other request can change this room (S-9). @param callable(): void $work */
+    public function whileLocked(int $id, callable $work): void
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $this->pdo->prepare('SELECT id FROM zones WHERE id = ? FOR UPDATE')->execute([$id]);
+            $work();
+            $this->pdo->commit();
+        } catch (Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
+    }
+
     public function update(int $id, string $name, int $floor, string $type, string $description, ?int $siteId = null, ?int $unitId = null): void
     {
         try {

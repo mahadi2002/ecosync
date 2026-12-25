@@ -16,7 +16,7 @@ Material for a project show, a student competition or a short IEEE-style paper a
 
 | Number | Source |
 |---|---|
-| 204.33 kWh without rules (everything on all day), 140.72 kWh with rules, 43.21 kWh saved (21.1%), 25.73 kg CO2, BDT 345.67, and 20.40 kWh of car charging held back, not counted | `docs/final-report.md` §6; `site/demo-data/extras.json`; the live site's `site/src/index.html` shows the same rounded values |
+| 204.33 kWh without rules (everything on all day), 140.72 kWh with rules, 43.21 kWh saved (21.1%), 25.73 kg CO2, BDT 615.65, and 20.40 kWh of car charging held back, not counted | `docs/final-report.md` §6; `site/demo-data/extras.json`; the live site's `site/src/index.html` shows the same rounded values |
 | Exam week 18.31 kWh (8.0%), holiday 0 | `docs/final-report.md` §6 |
 | 1,456 PHPUnit tests, 8,557 assertions, 10 skipped; 89.95% lines; RuleEngine and DeviceStateMachine 100% | GitHub Actions CI run 50969941080 on c55d2f9, 22 December 2026 |
 | Trial: 5 students, SUS 74.0; 25 of 40 tasks recorded without help, 20 of 40 correct | `docs/final-report.md` §5.7 |

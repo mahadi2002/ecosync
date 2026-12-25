@@ -167,7 +167,7 @@ own working hours."
 2. Scroll to **Saved by rule (latest run)**: "AC off in empty zones" saves the most.
 
 **Say:** "To measure the saving, EcoSync replays the same day twice: once with everything on
-all day, once with the rules. On the UIU weekday the rules save about 64 kilowatt-hours. CO2 is counted at each hour's grid carbon, and money at 8 taka a unit. Each
+all day, once with the rules. On the UIU weekday the rules save about 64 kilowatt-hours. CO2 is counted at each hour's grid carbon, and money at 11.32 taka a unit, 15.72 from 5 to 11 pm. Each
 saving goes to the rule that made it, so we know which rule pays off."
 
 ### 9. Monthly and yearly summary (3:55 to 4:20), Masud

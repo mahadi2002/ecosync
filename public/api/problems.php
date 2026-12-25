@@ -6,7 +6,8 @@ declare(strict_types=1);
 //                PATCH {read: true}: the User has seen the answers.
 //                POST  {subject (1-120), message (1-2000)}: a new report. At most 5 an hour; not the demo account.
 //   A manager:   GET   ?status=OPEN|RESOLVED|ALL: the reports they handle (the Super Admin: all; an Admin: Users').
-//                PATCH ?id=N {status?: OPEN|RESOLVED, reply?}: resolve, reopen or reply. Each is in the audit trail.
+//                PATCH ?id=N {status?: OPEN|RESOLVED, reply?, seen_reply?}: resolve, reopen or reply. Each is in the audit trail.
+//                      409 when the reply is no longer seen_reply (what this manager had on the screen).
 require __DIR__ . '/../../src/bootstrap.php';
 
 use App\Database;

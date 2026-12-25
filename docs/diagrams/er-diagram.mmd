@@ -30,6 +30,8 @@ erDiagram
   sites ||--o{ site_energy_minutes : "solar, battery, grid per minute"
   sites |o--o{ sites : "set aside for (parked_for)"
   users ||--o{ account_tokens : "reset and confirm links"
+  users ||--o{ recovery_codes : "sign-in without the phone"
+  users ||--o{ login_addresses : "signed in from"
   users ||--o{ problem_reports : "reports (user_id)"
   users |o--o{ problem_reports : "answers (replied_by)"
   users |o--o{ announcements : "writes (created_by)"
@@ -48,6 +50,18 @@ erDiagram
     int announcement_seen_id
     int monthly_budget_bdt
     bool notify_email
+    int session_version
+    string totp_secret
+    int totp_last_step
+  }
+  recovery_codes {
+    int user_id PK,FK
+    string code_hash PK
+  }
+  login_addresses {
+    int user_id PK,FK
+    string ip PK
+    datetime seen_at
   }
   announcements {
     int id PK
@@ -174,6 +188,7 @@ erDiagram
     float automated_kwh
     float co2_saved_kg
     float bdt_saved
+    string price_note
   }
   external_cache {
     string source PK
@@ -184,6 +199,15 @@ erDiagram
   settings {
     string setting_key PK
     string setting_value
+  }
+  tariffs {
+    string place_type PK
+    string class_code
+    decimal flat_bdt
+    decimal off_peak_bdt
+    decimal peak_bdt
+    date effective_from
+    string source
   }
   login_attempts {
     int id PK
@@ -284,5 +308,6 @@ erDiagram
     int actor_user_id FK
     int target_user_id FK
     string action
+    string detail
     int report_id FK
   }

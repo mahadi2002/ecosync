@@ -8,7 +8,6 @@ use App\Devices\DeviceCategories;
 use App\Devices\RatedWatts;
 use App\Http\TextInput;
 use App\Exceptions\ConflictException;
-use App\Exceptions\ForbiddenException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationException;
 use App\Models\User;
@@ -72,7 +71,7 @@ final class DeviceService
         [$zoneId, $name, $category, $ratedWatt, $priority, $wattSource] = $this->validateInput($input, $appliance);
 
         // CR-002: only the owner of the Space adds a device, and the owner decides whether it is safety-critical.
-        $this->requireZoneAccess($zoneId, $actor, false);
+        $this->requireZoneAccess($zoneId, $actor);
 
         // Every device costs the shared clock a little on each step, so one account cannot add them without end.
         if ($this->devices->countOwnedBy($actor->id) >= self::MAX_PER_ACCOUNT) {
@@ -90,7 +89,8 @@ final class DeviceService
     }
 
     /**
-     * @param array<string, mixed> $input
+     * @param array<string, mixed> $input as for create(); opened_with holds the values the form was opened with:
+     *        409 when the device changed since (S-9)
      * @return array<string, mixed>
      */
     public function update(int $id, array $input, User $actor): array
@@ -100,12 +100,11 @@ final class DeviceService
             throw new NotFoundException('Device not found.');
         }
 
-        [$zoneId, $name, $category, $ratedWatt, $priority, $wattSource] = $this->validateInput($input, null);
-
         // The Space the device is in now and, when it moves, the Space it moves to: the owner of both (CR-002).
-        $this->requireZoneAccess((int) $existing['zone_id'], $actor, false);
+        $this->requireZoneAccess((int) $existing['zone_id'], $actor, 'Device not found.');
+        [$zoneId, $name, $category, $ratedWatt, $priority, $wattSource] = $this->validateInput($input, null);
         if ($zoneId !== (int) $existing['zone_id']) {
-            $this->requireZoneAccess($zoneId, $actor, false);
+            $this->requireZoneAccess($zoneId, $actor);
         }
 
         $previousCategory = strtoupper((string) ($existing['category'] ?? ''));
@@ -126,7 +125,11 @@ final class DeviceService
             $safetyCritical = (int) (bool) ($existing['safety_critical'] ?? false);
         }
 
-        $this->devices->update($id, $zoneId, $name, $category, $ratedWatt, $priority, $safetyCritical, $wattSource);
+        $this->devices->whileLocked($id, function () use ($id, $input, $zoneId, $name, $category, $ratedWatt, $priority, $safetyCritical, $wattSource): void {
+            $now = $this->devices->findById($id) ?? throw new NotFoundException('Device not found.');
+            OpenedWith::check($input, $now, ['zone_id', 'name', 'category', 'rated_watt', 'priority', 'safety_critical'], 'device');
+            $this->devices->update($id, $zoneId, $name, $category, $ratedWatt, $priority, $safetyCritical, $wattSource);
+        });
 
         return $this->devices->findById($id) ?? [];
     }
@@ -139,7 +142,7 @@ final class DeviceService
             throw new NotFoundException('Device not found.');
         }
         if ($actor !== null) {
-            $this->requireZoneAccess((int) $existing['zone_id'], $actor, true);
+            $this->requireZoneAccess((int) $existing['zone_id'], $actor, 'Device not found.');
         }
 
         $this->devices->delete($id);
@@ -147,17 +150,15 @@ final class DeviceService
 
     /**
      * CR-002: only the owner of the room's Space adds, edits and deletes its devices (SiteService::canManage).
-     * A zone that does not exist is a 404.
+     * A zone that does not exist is a 404, and so is somebody else's (SEC-10: ids tell nothing); $missing is what it says.
      *
      * @return array{site_id: int, created_by: ?int, is_default: bool} the zone's site
      */
-    private function requireZoneAccess(int $zoneId, User $actor, bool $deleting): array
+    private function requireZoneAccess(int $zoneId, User $actor, string $missing = 'Selected room does not exist.'): array
     {
-        $zone = $this->devices->zoneAccess($zoneId) ?? throw new NotFoundException('Selected room does not exist.');
-        if (!SiteService::canManage($actor, $zone['created_by'])) {
-            throw new ForbiddenException($deleting
-                ? 'Only the owner of this Space can delete its devices.'
-                : 'Only the owner of this Space can change its devices.');
+        $zone = $this->devices->zoneAccess($zoneId);
+        if ($zone === null || !SiteService::canManage($actor, $zone['created_by'])) {
+            throw new NotFoundException($missing);
         }
         return $zone;
     }

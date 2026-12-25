@@ -6,6 +6,7 @@ declare(strict_types=1);
 // without place-<id>, the UIU building.
 // It runs mosquitto_sub (mosquitto-clients) with an argument array, no shell, and reads its lines.
 // The broker authenticates each sensor and its ACL lets it publish only to its own topics.
+// While the database is away the readings wait in memory with their own time (src/Services/MqttInbox.php).
 // On the server it runs under systemd (deploy/systemd/ecosync-mqtt-bridge.service), which restarts it.
 //   php bin/mqtt-bridge.php            run until mosquitto_sub stops
 //   php bin/mqtt-bridge.php --max=5    stop after 5 lines (tests)
@@ -19,9 +20,11 @@ if (PHP_SAPI !== 'cli') {
 require __DIR__ . '/../src/bootstrap.php';
 
 use App\Database;
+use App\Devices\MosquittoPublisher;
 use App\Devices\MqttReading;
 use App\Env;
 use App\Repositories\SensorRepository;
+use App\Services\MqttInbox;
 use App\Services\SensorService;
 
 $max = 0;
@@ -48,32 +51,39 @@ foreach (MqttReading::TOPIC_FILTERS as $filter) {
     array_push($command, '-t', $filter);
 }
 
-$process = proc_open($command, [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+$null = MosquittoPublisher::nullDevice();
+$process = proc_open($command, [0 => ['file', $null, 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
 if (!is_resource($process)) {
     fwrite(STDERR, "Cannot start mosquitto_sub: install mosquitto-clients\n");
     exit(1);
 }
 
-$service = new SensorService(new SensorRepository(Database::connection()));
+$inbox = new MqttInbox(
+    static fn (): SensorService => new SensorService(new SensorRepository(Database::reconnect())),
+    static function (string $line): void {
+        echo date('c'), " $line\n";
+    },
+    static function (string $line): void {
+        fwrite(STDERR, date('c') . " $line\n");
+    },
+);
+stream_set_blocking($pipes[1], false);
 $lines = 0;
-while (($line = fgets($pipes[1])) !== false) {
-    $lines++;
-    $reading = MqttReading::parse($line);
-    if ($reading === null) {
-        fwrite(STDERR, date('c') . ' dropped: ' . substr(trim($line), 0, 120) . "\n");
-    } else {
-        try {
-            $stored = $service->recordFromBroker($reading['kind'], $reading['name'], $reading['value'], new DateTimeImmutable(), $reading['site_id']);
-            echo date('c'), " stored {$stored['target']} at {$stored['stored_at']}\n";
-        } catch (Throwable $e) {
-            fwrite(STDERR, date('c') . ' refused ' . $reading['name'] . ': ' . $e->getMessage() . "\n");
-        }
-    }
-    if ($max > 0 && $lines >= $max) {
-        break;
-    }
+while (!feof($pipes[1]) && ($max === 0 || $lines < $max)) {
+    $read = [$pipes[1]];
+    $write = $except = null;
+    stream_select($read, $write, $except, 1); // wakes at least every second, to try the database again
+    $lines += $inbox->receive((string) fread($pipes[1], 8192), new DateTimeImmutable());
+    $inbox->flush(new DateTimeImmutable());
 }
 proc_terminate($process);
+for ($i = 0; $inbox->waiting() > 0 && $i < 60; $i++) { // the database is away: a minute more for what is left
+    sleep(1);
+    $inbox->flush(new DateTimeImmutable());
+}
+if ($inbox->waiting() > 0) {
+    fwrite(STDERR, date('c') . " stopping with {$inbox->waiting()} readings not stored\n");
+}
 fwrite(STDERR, (string) stream_get_contents($pipes[2]));
 proc_close($process);
 exit($max > 0 && $lines >= $max ? 0 : 1); // mosquitto_sub stopped: let systemd restart the bridge

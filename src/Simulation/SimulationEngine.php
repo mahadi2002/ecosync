@@ -28,8 +28,8 @@ use Throwable;
  *
  * Live mode (CR-001, SCRUM-98): the clock is the real clock. liveTick() moves it to the current
  * minute (a cron job calls it every minute, and so does every open dashboard); a new real day starts
- * at 00:00 without clearing the last one. Devices and zones whose sensor reported in the last
- * AppMode::SENSOR_SILENT_MINUTES skip the scenario's rows: their own readings stand. Play, pause,
+ * at 00:00 without clearing the last one. Devices with a real meter, and zones whose sensor reported in the last
+ * AppMode::SENSOR_SILENT_MINUTES, skip the scenario's rows: their own readings stand. Play, pause,
  * speed, step and reset are refused: nobody may stop or rewind a real building's clock.
  */
 final class SimulationEngine
@@ -106,7 +106,7 @@ final class SimulationEngine
 
     /**
      * Live mode: moves the clock to the start of the current real minute, applying the scenario
-     * for every device and zone without a recent sensor reading. Calling it twice in one minute
+     * for every device without a meter and every zone without a recent sensor reading. Calling it twice in one minute
      * moves nothing, so the cron job and open dashboards never apply a minute twice.
      *
      * @return array<string, mixed>
@@ -320,7 +320,7 @@ final class SimulationEngine
     {
         if ($this->writeReadings) {
             $first = $from === 0 ? 0 : intdiv($from, 60) + 1;
-            $this->repo->logMinuteReadings($day, $first, intdiv($to, 60));
+            $this->repo->logMinuteReadings($day, $first, intdiv($to, 60), $this->live);
             $this->energy?->record($day, $first, intdiv($to, 60), $csvPath);
         }
     }

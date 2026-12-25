@@ -5,7 +5,7 @@ namespace Tests\Integration;
 
 /**
  * SCRUM-121 over HTTP: api/schedules.php lists for anyone logged in, saves and deletes for the
- * Super Admin (on the UIU pilot site), refuses another admin with 403, needs the CSRF token, and
+ * Super Admin (on the UIU pilot site), answers 404 to anybody else, needs the CSRF token, and
  * a tick then switches the scheduled device.
  */
 final class SchedulesApiTest extends HttpApiTestCase
@@ -75,8 +75,8 @@ final class SchedulesApiTest extends HttpApiTestCase
         self::assertSame([], $list['data']['can_manage_sites']);
 
         [$status, , $refused] = $this->call('PUT', "api/schedules.php?device_id=$id", ['days' => ['MON'], 'on_at' => '18:00', 'off_at' => '23:00'], $csrf);
-        self::assertSame(403, $status);
-        self::assertStringContainsString('Only the owner of this Space', (string) $refused['error']);
+        self::assertSame(404, $status);
+        self::assertSame('There is no device with this id.', $refused['error']);
         self::assertSame(400, $this->call('GET', 'api/schedules.php?device_id=abc')[0]);
         self::assertSame(405, $this->call('POST', 'api/schedules.php', [], $csrf)[0]);
     }

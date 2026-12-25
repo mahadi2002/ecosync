@@ -83,7 +83,7 @@ Two names changed during the project. Until 22 December 2026 an ordinary account
 | ID | Requirement | Where it is built | Status |
 |---|---|---|---|
 | FR-01 | Sign up. A new account waits for approval by the Super Admin or an Admin. | `api/auth/signup.php`, `AuthService` | Done |
-| FR-02 | Log in and log out with a session. Login attempts are limited per account and IP. | `api/auth/*`, `login_attempts` | Done |
+| FR-02 | Log in and log out with a session. Login attempts are limited per account and IP, and per account for places it never signed in from (when a reset link can reach the owner). | `api/auth/*`, `login_attempts` | Done |
 | FR-03 | The Super Admin and Admins approve or reject accounts. | `api/users.php`, `users.html` | Done |
 | FR-04 | Create, edit and delete zones. | `api/zones.php`, `zones.html` | Done |
 | FR-05 | Create, edit and delete devices (category, rated watts, priority, safety-critical). | `api/devices.php` | Done |
@@ -100,7 +100,7 @@ Two names changed during the project. Until 22 December 2026 an ordinary account
 | FR-16 | A savings report: the same day with automation off and on, in kWh, kg CO2 and BDT. | `SavingsCalculator`, `reports.html` | Done |
 | FR-17 | Energy readings per device per simulated minute. | `energy_readings` | Done (PR #27) |
 | FR-18 | A public Eco Board: a read-only lobby screen that anyone can open without logging in. It shows building totals, a short ranking of the greenest rooms and the outdoor air, with no emails, tokens or device names. | `api/public/ecoboard.php`, `EcoBoardService`, `ecoboard.html` | Done (PR #21) |
-| FR-19 | Places above rooms: a site has floors, a floor has units, and every room is in one unit. Only the owner of a place sees and changes its floors, units, rooms and devices; everyone else gets 403, account managers included. | `api/sites.php`, `api/floors.php`, `api/units.php`, `SiteService`, `ZoneService`, `DeviceService`, `DeviceToggleService`, migration `012` | Done (SCRUM-110, SCRUM-125) |
+| FR-19 | Places above rooms: a site has floors, a floor has units, and every room is in one unit. Only the owner of a place sees and changes its floors, units, rooms and devices; to another User they do not exist (404), and account managers get 403. | `api/sites.php`, `api/floors.php`, `api/units.php`, `SiteService`, `ZoneService`, `DeviceService`, `DeviceToggleService`, migration `012` | Done (SCRUM-110, SCRUM-125) |
 | FR-20 | Appliance categories for homes and offices, with the watts from the label, from amps (220 x A) or the catalogue's typical value, and a monthly energy report. | `DeviceCategories`, `DeviceService`, `api/reports/monthly.php`, `monthly.html`, migration `013` | Done (SCRUM-111) |
 | FR-21 | A set-up wizard: the type of place (home or flat, whole or one room; office floor or building; society; something else), its floors, units and rooms, and appliances from a searchable catalogue whose watts fill in and can be changed, saved in one go with an estimate. | `api/setup.php`, `SetupService`, `api/appliances.php`, `setup.html`, migration `017` | Done (SCRUM-112, SCRUM-120) |
 | FR-22 | Device schedules: on and off at set times on chosen days, or from dusk to dawn, with every change logged. | `api/schedules.php`, `ScheduleService`, `ScheduleRunner`, migration `014` | Done (SCRUM-121) |
@@ -225,6 +225,7 @@ Tables and columns that the later migrations added (`database/schema.sql` has th
 | `032_energy_hours.sql` | Audit | table `device_energy_hours`: the readings added up per device and hour, for the reports |
 | `033_state_log_sim_time.sql` | Audit | an index on `device_state_log`, so the check of every tick stays fast as the log grows |
 | `034_audience_and_manager_mail.sql` | Account panel | `announcements.audience`: a message for everyone, Users or admins; `users.notify_email`: emails to managers about sign-ups and reports |
+| `035_account_security.sql` | Audit | `users.session_version`: a switched-off account ends its sessions for good; `users.totp_secret` (encrypted) and `users.totp_last_step`: the sign-in code of managers; `account_events.detail`; tables `recovery_codes` and `login_addresses` |
 
 ![Use case](diagrams/use-case.png)
 
@@ -305,7 +306,7 @@ Each entry is a short architecture decision record (ADR): the context, the decis
 
 ### 3.5 Sensors and data sources
 
-What EcoSync can detect about a room and the grid, and how each value gets in. Readings arrive over HTTPS with a key per sensor (`POST api/readings.php`) or over MQTT (`docs/real-devices.md`). A device or room without a sensor, or one silent for 10 minutes, follows the simulated day.
+What EcoSync can detect about a room and the grid, and how each value gets in. Readings arrive over HTTPS with a key per sensor (`POST api/readings.php`) or over MQTT (`docs/real-devices.md`). A device or room without a sensor follows the simulated day. After 10 minutes of silence a room follows it again, and a device with a meter is shown as silent and counts no energy.
 
 **Table 8.** What EcoSync can read, and how
 
@@ -324,7 +325,7 @@ Not measured: humidity and light level. Each would need a new reading type and a
 ## 4. Implementation notes
 
 - **Simulated time.** Everything time-based uses the simulation clock, never the real clock: rules, grace periods, overrides, occupancy and energy readings. This was a real bug: manual overrides first used real NOW() and expired at the wrong time. It was found in review and fixed with a regression test.
-- **Savings.** The scenario day is replayed twice in a throwaway copy: once with no rules (baseline) and once with the rules. `EnergyIntegrator` turns the watt readings into kWh. CO2 is counted by time of day: each kWh, in both replays, at the grid carbon the scenario sets at that moment (550 g/kWh, 680 from 17:00 to 20:00, 560 after on the weekday), the same values the rules act on; 0.55 kg/kWh from `settings` is used only where the scenario sets none. Money = kWh x 8 BDT/kWh. Both factors are in `settings`, and the sources are discussed in `docs/research-figures.md`.
+- **Savings.** The scenario day is replayed twice in a throwaway copy: once with no rules (baseline) and once with the rules. `EnergyIntegrator` turns the watt readings into kWh. CO2 is counted by time of day: each kWh, in both replays, at the grid carbon the scenario sets at that moment (550 g/kWh, 680 from 17:00 to 20:00, 560 after on the weekday), the same values the rules act on; 0.55 kg/kWh from `settings` is used only where the scenario sets none. Money = each kWh at the price of its hour for the place's customer class (campus: BDT 11.32, 15.72 from 17:00 to 23:00; table `tariffs`, BERC order of 3 June 2026). The CO2 factor is in `settings`, and the sources are discussed in `docs/research-figures.md`.
 - **Public pages** (Eco Board, check-in) show no emails, tokens or device names. A test checks the Eco Board JSON for each of these.
 - **Scenario-driven carbon and sunshine** (SCRUM-89). A scenario row such as `17:00,carbon,grid,680` wins over the live API while the simulation runs. The value is read from the file at the simulated time, so nothing is stored and Reset clears it.
 - **Savings per rule** (SCRUM-78). Each device's saving goes to the rule that changed it in the automated replay; an AC that two rules changed is split by time between them, and what cannot be split is reported as "Combined effects" instead of being guessed, so the rows always add up to the total.
@@ -340,6 +341,8 @@ The latest CI run in the table (PR #132, 23 December 2026) has **1,552 tests and
 For PR #138 (24 December 2026) CI could not start (§7). The unit and integration tests were run on a Windows laptop with PHP 8.2 instead: 1,460 tests, of which 1,456 passed, 2 were skipped and 2 failed because they start outside programs in a way that does not work on Windows. One speed test failed while other tests shared the laptop, and passed when run alone. The tests of the showcase build were not run.
 
 For PR #141 (evening of 24 December 2026) CI could not start either. On the same laptop, 720 unit tests ran and the same 2 failed. Of 767 integration tests, 2 were skipped, one missed its 5-second limit (the planner: 5.5 to 9.3 s), and one had relied on the old charger load; it was corrected and passed. The recorded demo passed its 134 browser checks, and 31 of 31 build tests.
+
+For the release of 25 December 2026 CI could not start either. On the same laptop, 736 unit tests ran and the same 2 failed; they gave the same result on PHP 8.1, the version of the server. All 828 integration tests passed except 2 skipped on Windows and one that counted files other test runs were writing at the same moment; it passed twice alone. The recorded demo passed its 135 browser checks, the demo script ran through in 67.7 s, and 100 accessibility runs (every page, two themes, phone and laptop width) found no problem.
 
 **Table 9.** Test totals on `main` over the project
 
@@ -424,7 +427,7 @@ Every page was checked with Playwright at 390x844 (phone) and 1920x1080 (lobby s
 **Result (Newman 6.2.3, a fresh local install, 23 December 2026):** 282 requests, 654 checks, 0 failed. The run of 21 December, before the account roles, had 229 requests and 529 checks and also passed.
 
 - It signs in as each role in turn: the Super Admin, the UIU account, an ordinary User and an Admin made during the run.
-- It checks what each role is refused: the Super Admin and an Admin get 403 for the dashboard and the rules, and a User gets 403 for the rules, the savings run and UIU's devices.
+- It checks what each role is refused: the Super Admin and an Admin get 403 for the dashboard and the rules, and a User gets 403 for the rules and the savings run, and 404 for UIU's devices.
 - It checks the error codes 400, 401, 403, 404, 405, 409, 413 and 429 where they apply.
 - It needs a freshly loaded database: a second run on the same one fails one check, because the first run leaves Lights-301 off.
 
@@ -497,8 +500,8 @@ One savings run on the seeded "UIU weekday" scenario:
 | With automation | 140.724 kWh |
 | **Saved** | **43.208 kWh (21.1%)** |
 | CO2 avoided | 25.725 kg (at the grid carbon of each hour) |
-| Money saved | BDT 345.67 (at 8 BDT/kWh) |
-| Car charging held back, not a saving | 20.400 kWh (13.872 kg, BDT 163.20) |
+| Money saved | BDT 615.65 (at 11.32 BDT/kWh, 15.72 from 17:00 to 23:00) |
+| Car charging held back, not a saving | 20.400 kWh (13.872 kg, BDT 320.69) |
 
 What this means:
 
@@ -516,10 +519,10 @@ What this means:
 
 | Rule | Decisions | Saved kWh | CO2 saved kg | BDT saved |
 |---|---|---|---|---|
-| AC off in empty zones (net of rule 12) | 9 | 33.824 | 20.074 | 270.59 |
-| Pause EV chargers at high carbon (net of rule 6), held back and not in the total | 1 | 20.400 | 13.872 | 163.20 |
-| Lights off in empty zones (net of rule 5) | 12 | 8.400 | 4.982 | 67.20 |
-| Raise AC setpoint at high carbon (net of rule 7) | 3 | 0.984 | 0.669 | 7.87 |
+| AC off in empty zones (net of rule 12) | 9 | 33.824 | 20.074 | 480.99 |
+| Pause EV chargers at high carbon (net of rule 6), held back and not in the total | 1 | 20.400 | 13.872 | 320.69 |
+| Lights off in empty zones (net of rule 5) | 12 | 8.400 | 4.982 | 119.20 |
+| Raise AC setpoint at high carbon (net of rule 7) | 3 | 0.984 | 0.669 | 15.47 |
 | Lights on when a zone fills | 8 | 0 (netted) | | |
 | Resume EV chargers when carbon is normal | 1 | 0 (netted) | | |
 | Restore AC setpoint when carbon is normal | 3 | 0 (netted) | | |
@@ -551,7 +554,8 @@ The exam week saves less because its rooms are busy from 08:00 to 21:00: rule 11
 | SCRUM-90 | Comfort rules: the EV charger restarts at 20:00 when carbon is normal, the ACs go back to 24 °C, and ACs come on in occupied rooms when it is 28 °C or more outside | 204.33 kWh | 30.99 kWh (15.2%) | 17.05 kg | BDT 247.92 |
 | CO2 by hour (PR #81) | CO2 is counted at the grid carbon of each hour instead of one 0.55 kg/kWh rate; energy and money are unchanged | 204.33 kWh | 30.99 kWh (15.2%) | 20.34 kg | BDT 247.92 |
 | Empty-room AC rules, 23 December 2026 | Rule 11 switches off the ACs of rooms empty for 30 minutes, except beside a running server rack; rule 12 switches them back on. Without the two rules the result is still 30.99 kWh | 204.33 kWh | 63.61 kWh (31.1%) | 39.60 kg | BDT 508.87 |
-| Charging held back taken out, 24 December 2026, now | The 20.4 kWh the paused EV charger does not deliver are no longer a saving. The rows from SCRUM-76 on include them; without them the row above is this one. The replays are unchanged | 204.33 kWh | 43.21 kWh (21.1%) | 25.73 kg | BDT 345.67 |
+| Charging held back taken out, 24 December 2026 | The 20.4 kWh the paused EV charger does not deliver are no longer a saving. The rows from SCRUM-76 on include them; without them the row above is this one. The replays are unchanged | 204.33 kWh | 43.21 kWh (21.1%) | 25.73 kg | BDT 345.67 |
+| Prices by class and hour, 25 December 2026, now | Money uses BERC's prices of June 2026 for a campus at 11 kV (class MT-5) by the hour, instead of BDT 8 all day. Energy and CO2 are unchanged | 204.33 kWh | 43.21 kWh (21.1%) | 25.73 kg | BDT 615.65 |
 
 - The baseline rose because the EV charger was added, not because the floor uses more energy.
 - SCRUM-77 and SCRUM-90 lowered the saving on purpose: before them, lights counted as off all day even while rooms were in use, and the charger and the ACs never came back from a high-carbon hour. The lower figure was the more honest one. The rise on 23 December comes from the two new rules alone: the day, the baseline and the other rules are the same.
@@ -583,7 +587,7 @@ Checked on the live app after each release: protected pages and endpoints refuse
 
 **The afternoon release of 24 December.** GitHub's checks could not start for PR #139 either, for the same reason, and it was merged on the team lead's decision. On a laptop, the 8 Selenium tests passed, 42 accessibility runs found no problems, and 1,217 of 1,219 permission checks passed; the other two expect an older rule for sensor keys. The full integration run came before the last page fixes, after which only the affected test classes were run again. The planner test missed its 5-second limit on the busy laptop (5.9 s). After the upload, all 71 page, script and style files matched the commit, seven public pages opened without errors at 1366 and 390 px, and private endpoints refused visitors. The pages behind the sign-in were not checked on the live site.
 
-**The evening release of 24 December.** GitHub's checks could not start for PR #141 either, for the same reason, and it was merged on the team lead's decision. The local results are in §5.1 and in `AUDIT.md`, section 7. The release needs no migration; the database was backed up first (31 tables). After the upload, all 70 page, script and style files matched the commit and private endpoints refused visitors. Signed in as the UIU account, the dashboard, Rooms, Reports, Planner, Rules, the weekly summary, Alerts, Set up, My account and the Eco Board opened and fitted the window. The savings comparison run on the live site gave the figures of §6: 43.21 kWh, 25.73 kg CO2 and BDT 345.67. The Account panel, the monthly and yearly summaries, real phones and real emails were not checked on the live site.
+**The evening release of 24 December.** GitHub's checks could not start for PR #141 either, for the same reason, and it was merged on the team lead's decision. The local results are in §5.1 and in `AUDIT.md`, section 7. The release needs no migration; the database was backed up first (31 tables). After the upload, all 70 page, script and style files matched the commit and private endpoints refused visitors. Signed in as the UIU account, the dashboard, Rooms, Reports, Planner, Rules, the weekly summary, Alerts, Set up, My account and the Eco Board opened and fitted the window. The savings comparison run on the live site gave 43.21 kWh, 25.73 kg CO2 and BDT 345.67, at the price of that day (BDT 8 per kWh). The Account panel, the monthly and yearly summaries, real phones and real emails were not checked on the live site.
 
 ### 7.1 The showcase site, 18 to 21 December 2026
 Before the move, the domain served a showcase on the free Cloudflare Pages tier (ADR-5, approved by the team lead):
@@ -698,7 +702,7 @@ Status is **Met** when the code is on `main` and a test or check shows it, **Par
 | Track zones and devices | Rooms and devices pages and API, 13 seeded devices in 5 zones, FR-04 to FR-08 below | Met |
 | Show live load and grid carbon | Dashboard with the carbon banner and last-known-value fallback (NFR-05); scenario values in the demo | Partly met: load and weather are live, but carbon uses an estimated sample value because the Electricity Maps API is now paid-only (FR-09) |
 | Run energy-saving rules automatically, never touching safety-critical devices | `RuleEngine` with priority, grace and safety first; 100% line coverage; `BLOCKED_SAFETY` decisions and `SAFETY_BLOCKED` alerts | Met: rules 1 to 8 act on `main` (rules 1 and 2 since PR #64, SCRUM-76; rule 5 since SCRUM-77; rules 6 to 8 since SCRUM-90). Rules 9 and 10 (CR-003) are on `main` since PR #121, 22 December 2026 |
-| Show the saving in energy, CO2 and money against the same day without automation | Savings replay: 43.21 kWh, 25.73 kg CO2 and BDT 345.67 on the recorded weekday, with 20.40 kWh of charging held back shown apart, split per rule (§6) | Met |
+| Show the saving in energy, CO2 and money against the same day without automation | Savings replay: 43.21 kWh, 25.73 kg CO2 and BDT 615.65 on the recorded weekday, with 20.40 kWh of charging held back shown apart, split per rule (§6) | Met |
 | Make it easy to use | Sentence-style rules, light and dark themes, layouts checked at 390 px (§5.4) | Partly met: in the user trial of 21 December 2026 (SCRUM-43, 5 students) the average SUS score was 74.0, below the target of above 75. The three problems logged were worked on afterwards (§5.7), but not tried again with students. The trial's task record has the limits listed in §5.7 |
 
 ### 9.2 Functional requirements (§2.2)

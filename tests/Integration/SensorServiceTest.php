@@ -22,7 +22,7 @@ final class SensorServiceTest extends DatabaseTestCase
     protected function setUp(): void
     {
         $pdo = $this->pdo();
-        foreach (['sensor_keys', 'energy_readings'] as $table) {
+        foreach (['sensor_keys', 'meter_readings'] as $table) {
             $pdo->exec("DELETE FROM $table");
         }
         $pdo->exec("DELETE FROM occupancy_log WHERE source = 'SENSOR'");
@@ -68,7 +68,7 @@ final class SensorServiceTest extends DatabaseTestCase
         $stored = $this->service->record($device, ['device' => 'AC-301', 'watts' => 1480.123], $this->now);
         self::assertSame('2027-01-05 09:30:00', $stored['stored_at']);
         self::assertSame('2027-01-05 09:30:00', $this->service->record($device, ['device' => 'AC-301', 'watts' => 1490, 'at' => '2027-01-05T03:30:10Z'], $this->now)['stored_at']);
-        self::assertSame(1, (int) $this->pdo()->query('SELECT COUNT(*) FROM energy_readings')->fetchColumn());
+        self::assertSame(1, (int) $this->pdo()->query('SELECT COUNT(*) FROM meter_readings')->fetchColumn());
         self::assertSame('2027-01-05 09:25:00', $this->service->record($zone, ['zone' => 'Room 301', 'occupied' => false, 'at' => '2027-01-05T09:25:00+06:00'], $this->now)['stored_at']);
 
         $this->expect(UnauthorizedException::class, '', ['device' => 'AC-301', 'watts' => 1]);
@@ -132,7 +132,7 @@ final class SensorServiceTest extends DatabaseTestCase
         [$a, $b] = [$this->home('Home a'), $this->home('Home b')];
         $this->service->recordFromBroker('device', 'AC', 700.0, $this->now, $b['site']);
         $this->service->recordFromBroker('zone', 'Bedroom', true, $this->now, $b['site']);
-        self::assertSame([$b['device']], array_map(intval(...), $this->pdo()->query('SELECT device_id FROM energy_readings')->fetchAll(\PDO::FETCH_COLUMN)));
+        self::assertSame([$b['device']], array_map(intval(...), $this->pdo()->query('SELECT device_id FROM meter_readings')->fetchAll(\PDO::FETCH_COLUMN)));
         self::assertNull($this->pdo()->query("SELECT sensor_seen_at FROM zones WHERE id = {$a['zone']}")->fetchColumn());
         self::assertNotNull($this->pdo()->query("SELECT sensor_seen_at FROM zones WHERE id = {$b['zone']}")->fetchColumn());
 
@@ -141,7 +141,7 @@ final class SensorServiceTest extends DatabaseTestCase
                 $this->service->recordFromBroker($kind, $name, $value, $this->now, $site);
                 self::fail("accepted $kind $name");
             } catch (NotFoundException) { // an old topic means the UIU building, which has no "AC"
-                self::assertSame(1, (int) $this->pdo()->query('SELECT COUNT(*) FROM energy_readings')->fetchColumn());
+                self::assertSame(1, (int) $this->pdo()->query('SELECT COUNT(*) FROM meter_readings')->fetchColumn());
             }
         }
         $this->pdo()->exec("INSERT INTO devices (zone_id, name, category, rated_watt) VALUES ({$b['zone']}, 'AC', 'HVAC', 900)");
@@ -155,7 +155,7 @@ final class SensorServiceTest extends DatabaseTestCase
         [$a, $b] = [$this->home('Home a'), $this->home('Home b')];
         $key = 'Bearer ' . $this->service->createKey(['device_id' => $b['device']])['key'];
         $this->service->record($key, ['device' => 'AC', 'watts' => 640], $this->now);
-        self::assertSame([$b['device']], array_map(intval(...), $this->pdo()->query('SELECT device_id FROM energy_readings')->fetchAll(\PDO::FETCH_COLUMN)));
+        self::assertSame([$b['device']], array_map(intval(...), $this->pdo()->query('SELECT device_id FROM meter_readings')->fetchAll(\PDO::FETCH_COLUMN)));
         self::assertNull($this->pdo()->query("SELECT sensor_seen_at FROM devices WHERE id = {$a['device']}")->fetchColumn());
         // By name it is not clear which one is meant, unless the place is given too.
         self::assertSame($a['site'], $this->service->createKey(['device' => 'AC'], $a['site'])['site_id']);

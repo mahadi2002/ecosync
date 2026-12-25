@@ -13,7 +13,7 @@ final class EcoBoardServiceTest extends DatabaseTestCase
 {
     private const KEYS = [
         'generated_at', 'active_load_kw', 'devices_on', 'devices_total', 'zones_occupied', 'zones_total',
-        'carbon_intensity_g_per_kwh', 'saved_kwh', 'saved_co2_kg', 'saved_bdt', 'held_back_kwh', 'leaderboard',
+        'carbon_intensity_g_per_kwh', 'saved_kwh', 'saved_co2_kg', 'saved_bdt', 'saved_price_note', 'held_back_kwh', 'leaderboard',
         'mode', 'building_time', 'load_now', 'load_today', 'saved_at', 'indoor_pm2_5', 'air', 'weather', 'carbon',
     ];
 
@@ -190,6 +190,7 @@ final class EcoBoardServiceTest extends DatabaseTestCase
         self::assertSame(12.25, $board['saved_kwh']);
         self::assertSame(6.74, $board['saved_co2_kg']);
         self::assertSame(98.0, $board['saved_bdt']);
+        self::assertSame(\App\Services\SavingsCalculator::OLD_PRICE, $board['saved_price_note'], 'a run from before the price table says its old price');
         self::assertSame('2026-12-17 09:00:00', $board['saved_at']);
         self::assertSame(['status' => 'LIVE', 'fetched_at' => '2026-12-17 09:58:00', 'g_per_kwh' => 612, 'estimated' => null], $board['carbon']);
     }

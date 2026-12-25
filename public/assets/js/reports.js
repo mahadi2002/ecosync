@@ -53,11 +53,21 @@ function renderKpis(run) {
   $('kpi-kwh-sub').textContent = run.baseline_kwh > 0 ? `${fmt((100 * run.saved_kwh) / run.baseline_kwh, 1)}% of ${fmt(run.baseline_kwh, 2)} kWh with the rules off` : '';
   put('kpi-co2', run.co2_saved_kg, (n) => `${fmt(n, 2)} kg`);
   put('kpi-bdt', run.bdt_saved, (n) => `BDT ${fmt(n, 2)}`);
+  $('kpi-bdt-sub').textContent = `Latest run${run.price_note ? `, at ${run.price_note}` : ''}`;
   $('held-back').hidden = !(run.held_back?.kwh > 0);
   $('held-back').textContent = Format.heldBack(run.held_back);
 }
 
+// A run keeps the price it was counted at, so runs of different prices are marked under the table.
+function renderPrices(runs) {
+  const latest = runs[0]?.price_note;
+  const older = runs.filter((r) => r.price_note !== latest);
+  $('price-note').hidden = older.length === 0;
+  $('price-note').textContent = older.length === 0 ? '' : `BDT saved cannot be compared between all these runs. ${older.map((r) => `#${r.id}`).join(', ')}: ${[...new Set(older.map((r) => r.price_note))].join('; ')}. The others: ${latest}.`;
+}
+
 function renderTable(runs) {
+  renderPrices(runs);
   $('rows').replaceChildren(...runs.map((run) => {
     const row = el('tr');
     const td = (className, text, label) => {
@@ -257,8 +267,8 @@ $('csv').addEventListener('click', () => {
     ['Rule (latest run)', 'Saved kWh', 'CO2 saved (kg)', 'BDT saved'],
     ...rules.map((r) => [r.held_back ? `${r.name} ${Format.HELD_BACK}` : r.name, r.kwh, r.kg, r.bdt]),
     [],
-    ['Run', 'Day', 'Date', 'Baseline kWh', 'Automated kWh', 'Saved kWh', 'CO2 saved (kg)', 'BDT saved', 'Charge held back kWh'],
-    ...lastRuns.map((r) => [r.id, r.scenario ? r.scenario.name : '', r.created_at ? r.created_at.slice(0, 16) : '', r.baseline_kwh, r.automated_kwh, r.saved_kwh, r.co2_saved_kg, r.bdt_saved, r.held_back?.kwh ?? 0]),
+    ['Run', 'Day', 'Date', 'Baseline kWh', 'Automated kWh', 'Saved kWh', 'CO2 saved (kg)', 'BDT saved', 'Price', 'Charge held back kWh'],
+    ...lastRuns.map((r) => [r.id, r.scenario ? r.scenario.name : '', r.created_at ? r.created_at.slice(0, 16) : '', r.baseline_kwh, r.automated_kwh, r.saved_kwh, r.co2_saved_kg, r.bdt_saved, r.price_note ?? '', r.held_back?.kwh ?? 0]),
   ]);
 });
 

@@ -97,7 +97,7 @@ final class WeeklyReportApiTest extends DatabaseTestCase
             'content' => $json === null ? '' : json_encode($json),
         ]]);
         $body = (string) file_get_contents("http://127.0.0.1:{$this->port}/$path", false, $context);
-        $headers = $http_response_header ?? [];
+        $headers = (function_exists('http_get_last_response_headers') ? http_get_last_response_headers() : ($http_response_header ?? null)) ?? [];
         foreach ($headers as $h) {
             if (preg_match('/^Set-Cookie:\s*(ecosync_session=[^;]+)/i', $h, $m)) {
                 $this->cookie = $m[1];

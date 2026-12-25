@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Tests\Integration;
 
 use App\Exceptions\ConflictException;
+use App\Exceptions\EmailTakenException;
 use App\Exceptions\ForbiddenException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\UnauthorizedException;
@@ -144,7 +145,7 @@ final class AuthServiceTest extends DatabaseTestCase
 
     public function testSignupWithAnEmailAlreadyRegisteredIsAConflict(): void
     {
-        $this->expectException(ConflictException::class);
+        $this->expectException(EmailTakenException::class);
         $this->expectExceptionMessage('This email is already registered');
         $this->auth()->signup($this->signupInput(['email' => 'operator@ecosync.local']));
     }

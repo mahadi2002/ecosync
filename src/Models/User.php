@@ -33,6 +33,10 @@ final class User
         public readonly ?int $monthlyBudgetBdt = null,
         /** A manager's own choice (My account): an email about new sign-ups and reports. */
         public readonly bool $notifyEmail = true,
+        /** Raised when the account is switched off; a session from before it is refused (Session::matchesVersion). */
+        public readonly int $sessionVersion = 0,
+        /** A manager's own choice (My account): signing in also asks for a code of an authenticator app. */
+        public readonly bool $codeOn = false,
     ) {
     }
 
@@ -52,6 +56,8 @@ final class User
             isset($row['email_verified_at']),
             isset($row['monthly_budget_bdt']) ? (int) $row['monthly_budget_bdt'] : null,
             (int) ($row['notify_email'] ?? 1) === 1,
+            (int) ($row['session_version'] ?? 0),
+            (int) ($row['code_on'] ?? 0) === 1,
         );
     }
 

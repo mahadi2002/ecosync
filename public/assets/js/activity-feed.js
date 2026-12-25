@@ -21,7 +21,7 @@ const ActivityFeed = (() => {
     li.className = `feed-item feed-${item.kind === 'toggle' ? 'toggle' : 'rule'}`;
     const tag = document.createElement('span');
     tag.className = 'badge';
-    tag.textContent = { rule: 'Rule', schedule: 'Schedule', after_hours: 'After hours', comfort: 'Comfort' }[item.kind] || 'Switched';
+    tag.textContent = { rule: 'Rule', schedule: 'Schedule', after_hours: 'After hours', comfort: 'Comfort', hand_back: 'Given back' }[item.kind] || 'Switched';
     const text = document.createElement('span');
     text.className = 'feed-text';
     text.textContent = item.text;
@@ -56,6 +56,7 @@ const ActivityFeed = (() => {
       const message = document.getElementById('feed-error');
       message.textContent = `Activity feed: ${error.message}`;
       message.hidden = false;
+      document.getElementById('feed-empty').hidden = true; // it says "Loading", and nothing is on its way
     } finally {
       busy = false;
     }

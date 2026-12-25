@@ -3,8 +3,11 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\AppMode;
 use App\Services\SpaceScope;
+use DateTimeImmutable;
 use PDO;
+use PDOException;
 use Throwable;
 
 /** SQL for real sensors (CR-001, SCRUM-99): their keys, and the readings they send. */
@@ -14,14 +17,17 @@ class SensorRepository
     private const IN_USE = 'z.site_id NOT IN (SELECT id FROM sites WHERE parked_for IS NOT NULL)';
 
     private readonly SpaceScope $scope;
+    private readonly bool $live;
 
     /**
      * CR-002: $scope keeps the key pages (find a device or room, list and revoke keys) to the places the user
      * owns. Without one (a sensor sending a reading, the MQTT bridge, the CLI), every site.
+     * $live: null reads APP_MODE; tests pass it.
      */
-    public function __construct(private readonly PDO $pdo, ?SpaceScope $scope = null)
+    public function __construct(private readonly PDO $pdo, ?SpaceScope $scope = null, ?bool $live = null)
     {
         $this->scope = $scope ?? SpaceScope::everything();
+        $this->live = $live ?? AppMode::isLive();
     }
 
     /** The default place (the UIU building), or null when there is none. */
@@ -152,13 +158,19 @@ class SensorRepository
     }
 
     /**
-     * Stores the device's watts for the minute that starts at $minute, replacing a reading already
-     * there (one reading per device per minute, so kWh = SUM(watts) / 60000 stays right), marks the
-     * device as reporting and adds up its hour again. Three steps, each committed on its own: the clock's
-     * tick locks readings, devices and hours in another order, and holding two of them here could deadlock.
+     * Stores the device's watts for the minute that starts at $minute, replacing a reading already there, and marks
+     * the device as reporting. The reading always counts on the real clock (MeterRepository). Only in live mode is
+     * that also the clock of the building, so only then does it go into energy_readings and its hour too: a real
+     * reading never lands in a simulated day (J3-1). Each step is committed on its own: the clock's tick locks
+     * readings, devices and hours in another order, and holding two of them here could deadlock.
      */
     public function storeWatts(int $deviceId, float $watts, string $minute, string $now): void
     {
+        (new MeterRepository($this->pdo))->store($deviceId, $watts, $minute);
+        $this->pdo->prepare('UPDATE devices SET sensor_seen_at = ? WHERE id = ?')->execute([$now, $deviceId]);
+        if (!$this->live) {
+            return;
+        }
         $this->inTransaction(function () use ($deviceId, $watts, $minute): void {
             $update = $this->pdo->prepare('UPDATE energy_readings SET watts = ? WHERE device_id = ? AND sim_time = ?');
             $update->execute([$watts, $deviceId, $minute]);
@@ -167,7 +179,6 @@ class SensorRepository
                     ->execute([$deviceId, $watts, $minute]);
             }
         });
-        $this->pdo->prepare('UPDATE devices SET sensor_seen_at = ? WHERE id = ?')->execute([$now, $deviceId]);
         (new EnergyHoursRepository($this->pdo))->rollUpDevice($deviceId, $minute);
     }
 
@@ -193,12 +204,13 @@ class SensorRepository
         });
     }
 
-    /** @return list<array{id: int, target: string, target_id: int, kind: string, room: ?string, site_id: ?int, site_name: ?string, set_aside: bool, created_at: string, last_used_at: ?string, revoked_at: ?string}> */
-    public function listKeys(): array
+    /** @return list<array{id: int, target: string, target_id: int, kind: string, room: ?string, site_id: ?int, site_name: ?string, set_aside: bool, created_at: string, last_used_at: ?string, revoked_at: ?string, meter: array{watts: ?float, last_at: string, silent: bool, kwh_today: float}|null}> meter: what a working device key measured today */
+    public function listKeys(DateTimeImmutable $now): array
     {
         $rows = $this->pdo->query(
             "SELECT k.id, COALESCE(d.name, z.name) AS target, COALESCE(k.device_id, k.zone_id) AS target_id, IF(k.device_id IS NULL, 'zone', 'device') AS kind,
-                    z.name AS room, z.site_id, s.name AS site_name, s.parked_for IS NOT NULL AS set_aside, k.created_at, k.last_used_at, k.revoked_at
+                    z.name AS room, z.site_id, s.name AS site_name, s.parked_for IS NOT NULL AS set_aside, k.created_at, k.last_used_at, k.revoked_at,
+                    IF(k.revoked_at IS NULL, k.device_id, NULL) AS meter_of, d.sensor_seen_at
              FROM sensor_keys k
              LEFT JOIN devices d ON d.id = k.device_id
              LEFT JOIN zones z ON z.id = COALESCE(k.zone_id, d.zone_id)
@@ -206,6 +218,7 @@ class SensorRepository
              WHERE " . $this->scope->sql('z.site_id') . "
              ORDER BY k.revoked_at IS NOT NULL, target, k.id"
         )->fetchAll();
+        $meters = (new MeterRepository($this->pdo))->today(array_column(array_filter($rows, static fn (array $r): bool => $r['meter_of'] !== null), 'sensor_seen_at', 'meter_of'), $now);
         return array_map(static fn (array $r): array => [
             'id' => (int) $r['id'],
             'target' => (string) $r['target'],
@@ -218,6 +231,7 @@ class SensorRepository
             'created_at' => (string) $r['created_at'],
             'last_used_at' => $r['last_used_at'],
             'revoked_at' => $r['revoked_at'],
+            'meter' => $r['meter_of'] === null ? null : ($meters[(int) $r['meter_of']] ?? null),
         ], $rows);
     }
 
@@ -229,7 +243,16 @@ class SensorRepository
              SET k.revoked_at = ? WHERE k.id = ? AND k.revoked_at IS NULL AND ' . $this->scope->sql('z.site_id')
         );
         $stmt->execute([$now, $id]);
-        return $stmt->rowCount() === 1;
+        if ($stmt->rowCount() !== 1) {
+            return false;
+        }
+        // Its last working key is gone, so the device has no meter now: it is not "silent", it goes back to the estimate.
+        // Not for a room: its last "empty" would then be believed for good (RuleEngineRepository::emptySince).
+        $this->pdo->prepare(
+            'UPDATE devices SET sensor_seen_at = NULL WHERE id = (SELECT device_id FROM sensor_keys WHERE id = ?)
+                AND NOT EXISTS (SELECT 1 FROM sensor_keys k WHERE k.device_id = devices.id AND k.revoked_at IS NULL)'
+        )->execute([$id]);
+        return true;
     }
 
     private function hasReading(int $deviceId, string $minute): bool
@@ -246,7 +269,11 @@ class SensorRepository
             $work();
             $this->pdo->commit();
         } catch (Throwable $e) {
-            $this->pdo->rollBack();
+            try {
+                $this->pdo->rollBack();
+            } catch (PDOException) {
+                // the connection broke, and the server rolled back itself: the first error says why
+            }
             throw $e;
         }
     }

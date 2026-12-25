@@ -29,7 +29,7 @@ Being honest about this matters more than the table.
 - **Simulation tooling.** OpenEMS ships simulated components and a hosted demo [3], and VOLTTRON is built to plug into simulation engines [4]. EcoSync's what-if is narrower: one floor, three scenario days.
 - **Scale and building safety.** Desigo CC is built for whole buildings and integrates fire systems [6]. EcoSync only protects devices flagged safety-critical from its own rules; it has no fire or alarm integration.
 - **Open source and community.** Home Assistant, OpenEMS and VOLTTRON are open source [1][3][5]. EcoSync is private and proprietary today.
-- **Tariffs.** OpenEMS reads time-of-use tariffs [3]. EcoSync uses one flat 8 BDT/kWh (§4).
+- **Tariffs.** OpenEMS reads time-of-use tariffs [3]. EcoSync prices each kWh by the hour with a fixed off-peak and peak price per customer class (§4); it does not read live tariffs.
 
 ## Where EcoSync is different
 

@@ -26,9 +26,13 @@ const EVENT_WORDS = {
   ANNOUNCE_REMOVE: 'removed a message',
   SELF_CLOSE: 'closed their own account',
   SELF_DELETE: 'deleted their own account',
+  RENAME: 'changed their name',
+  CODE_ON: 'turned their sign-in code on',
+  CODE_OFF: 'turned their sign-in code off',
+  CODE_RESET: 'turned off the sign-in code of',
 };
 const AUDIENCE_NAMES = { EVERYONE: 'everyone', USERS: 'users', ADMINS: 'admins' };
-const ALONE_EVENTS = ['ANNOUNCE', 'ANNOUNCE_REMOVE', 'SELF_CLOSE', 'SELF_DELETE'];
+const ALONE_EVENTS = ['ANNOUNCE', 'ANNOUNCE_REMOVE', 'SELF_CLOSE', 'SELF_DELETE', 'RENAME', 'CODE_ON', 'CODE_OFF'];
 // The one status action that fits each status in the accounts list.
 const ACTIONS = {
   PENDING: { action: 'approve', label: 'Approve', done: 'approved' },
@@ -242,11 +246,27 @@ function deactivateButton(user) {
   button.type = 'button';
   button.setAttribute('aria-label', `Deactivate ${user.full_name}`);
   button.addEventListener('click', () => confirmThen(
-    `Deactivate ${user.full_name} (${user.email})? They are signed out at once and cannot sign in until you reactivate the account. Nothing is deleted.${user.operator ? ' This account runs the UIU building and its clock: they stop until you reactivate it.' : ''}`,
+    `Deactivate ${user.full_name} (${user.email})? They are signed out at once and cannot sign in until you reactivate the account. Nothing is deleted.`,
     () => act(button, patchUser(user, 'deactivate'), `${user.full_name} was deactivated.`),
     null,
     true,
   ));
+  return button;
+}
+
+// SEC-12: for somebody who lost both the phone and the recovery codes.
+function codeButton(user) {
+  const button = el('button', 'secondary', 'Turn off sign-in code');
+  button.type = 'button';
+  button.addEventListener('click', () => {
+    $('details').close();
+    confirmThen(
+      `Turn off the sign-in code of ${user.full_name} (${user.email})? Their password alone then signs them in. Do this only if you are sure it is them who asks. They get an email about it.`,
+      () => act(button, patchUser(user, 'reset_code'), `The sign-in code of ${user.full_name} is off.`),
+      null,
+      true,
+    );
+  });
   return button;
 }
 
@@ -265,6 +285,7 @@ async function showDetails(user) {
   [['Email', `${user.email} (${user.email_verified ? 'confirmed' : 'not confirmed'})`], ['User name', user.username ?? 'None'],
     ['Signed up', Format.dateTime(user.created_at)], ['Last sign-in', Format.dateTime(user.last_login_at, 'Never')],
     ['Places', user.spaces > 0 ? `${count(user.spaces, 'place')} with ${count(user.rooms, 'room')}` : 'None']]
+    .concat(user.code_on ? [['Sign-in code', 'On']] : [])
     .forEach(([name, value]) => facts.append(el('dt', '', name), el('dd', '', value)));
   const history = el('ul', 'event-list');
   history.append(el('li', 'muted', 'Loading...'));
@@ -272,6 +293,7 @@ async function showDetails(user) {
   const close = el('button', 'secondary', 'Close');
   close.type = 'button';
   close.addEventListener('click', () => $('details').close());
+  if (user.code_on && user.role !== 'SUPER_ADMIN') actions.append(codeButton(user)); // the server sends it to the Super Admin only
   actions.append(close);
   box.replaceChildren(head, facts, el('h3', '', 'History'), history, actions);
   $('details').showModal();
@@ -285,6 +307,7 @@ async function showDetails(user) {
 }
 
 const statusButton = (user) => {
+  if (user.operator && user.status === 'ACTIVE') return el('span', 'no-action'); // it runs the building and its clock; the server refuses it too
   const { action, label, done } = ACTIONS[user.status];
   return action === 'deactivate' ? deactivateButton(user)
     : actionButton(label, '', `${label} ${user.full_name}`, patchUser(user, action), `${user.full_name} was ${done}.`);
@@ -397,8 +420,9 @@ function reportItem(report) {
     if (reply.value.trim() !== '' && reply.value.trim() !== (report.reply ?? '')) out.reply = reply.value;
     return out;
   };
+  // seen_reply: if another manager answered meanwhile, the server refuses instead of replacing that answer.
   const send = async (out) => {
-    await Api.patch(`api/problems.php?id=${report.id}`, out);
+    await Api.patch(`api/problems.php?id=${report.id}`, { ...out, seen_reply: report.reply });
     drafts.delete(report.id); // it was sent
   };
   box.append(
@@ -424,7 +448,7 @@ function eventWords(e) {
   const target = e.target ? `${e.target}${e.target_email ? ` (${e.target_email})` : ''}` : 'a removed account';
   const alone = ALONE_EVENTS.includes(e.action); // somebody did it to their own account, or to nobody's
   const who = e.actor ? `${e.actor}${e.actor_email ? ` (${e.actor_email})` : ''}` : (alone && e.target ? e.target : 'A removed account');
-  return `${who} ${EVENT_WORDS[e.action] ?? e.action}${alone ? '' : ` ${target}`}`;
+  return `${who} ${EVENT_WORDS[e.action] ?? e.action}${alone ? '' : ` ${target}`}${e.detail ? `: ${e.detail}` : ''}`;
 }
 
 async function loadEvents() {

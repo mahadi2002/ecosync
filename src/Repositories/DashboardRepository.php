@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Services\SpaceScope;
+use DateTimeImmutable;
 use PDO;
 
 /**
@@ -90,6 +91,17 @@ class DashboardRepository
     }
 
     /**
+     * What the real meters of these devices say today, on the real clock (J3-1).
+     *
+     * @param array<int, ?string> $seen device id => sensor_seen_at
+     * @return array<int, array{watts: ?float, last_at: string, silent: bool, kwh_today: float}|null>
+     */
+    public function meters(array $seen, DateTimeImmutable $now): array
+    {
+        return (new MeterRepository($this->pdo))->today($seen, $now);
+    }
+
+    /**
      * The cached API answers, written by ExternalDataService (P4).
      *
      * @return array<string, array{payload: mixed, fetched_at: string, ok: int}> source => row
@@ -111,7 +123,7 @@ class DashboardRepository
     /**
      * The newest savings run (FR-16), for the carbon-saved card.
      *
-     * @return array{baseline_kwh: string, automated_kwh: string, co2_saved_kg: string, bdt_saved: string, by_rule: string|null, created_at: string, pause_rules: string|null}|null
+     * @return array{baseline_kwh: string, automated_kwh: string, co2_saved_kg: string, bdt_saved: string, by_rule: string|null, price_note: string|null, created_at: string, pause_rules: string|null}|null
      */
     public function latestSavingsRun(): ?array
     {
@@ -119,7 +131,7 @@ class DashboardRepository
             return null; // CR-002: the savings run replays the UIU scenario day, so it is the UIU Space's figure
         }
         return $this->pdo->query(
-            'SELECT baseline_kwh, automated_kwh, co2_saved_kg, bdt_saved, by_rule, created_at, ' . SavingsRepository::PAUSE_RULES_SQL . ' AS pause_rules FROM savings_runs ORDER BY created_at DESC, id DESC LIMIT 1'
+            'SELECT baseline_kwh, automated_kwh, co2_saved_kg, bdt_saved, by_rule, price_note, created_at, ' . SavingsRepository::PAUSE_RULES_SQL . ' AS pause_rules FROM savings_runs ORDER BY created_at DESC, id DESC LIMIT 1'
         )->fetch() ?: null;
     }
 

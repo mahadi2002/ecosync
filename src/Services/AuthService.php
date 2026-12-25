@@ -189,7 +189,9 @@ final class AuthService
         if (password_needs_rehash($user->passwordHash, PASSWORD_DEFAULT, self::HASH_OPTIONS)) {
             $this->users->updatePassword($user->email, self::hashPassword($password));
         }
-        $this->users->recordLogin($user->id);
+        if (!$user->codeOn) { // otherwise login.php does it, after the code
+            $this->users->recordLogin($user->id);
+        }
         // The session is stamped with the hash (Session::logIn), so it must get the new one, not the old.
         return $this->users->findByEmail($user->email) ?? $user;
     }
@@ -209,7 +211,7 @@ final class AuthService
             if ($viewer->isSuperAdmin() || $user->role === User::USER) {
                 $rows[] = $user->toArray() + ($counts[$user->id] ?? ['spaces' => 0, 'rooms' => 0])
                     + ['deletable' => $viewer->isSuperAdmin() && !$user->isSuperAdmin() && $user->id !== $operator,
-                        'operator' => $user->id === $operator];
+                        'operator' => $user->id === $operator, 'code_on' => $viewer->isSuperAdmin() && $user->codeOn];
             }
         }
         return $rows;
@@ -275,8 +277,14 @@ final class AuthService
             return $this->changeRole($user, $action, $actor);
         }
         [$from, $to] = self::STATUS_ACTIONS[$action];
+        if ($action === 'deactivate' && $this->users->defaultSiteOwner() === $user->id) {
+            throw new ConflictException('This account runs the UIU building and its clock, so it cannot be deactivated');
+        }
         if ($user->status === $to) {
             return $user; // already done, for example by a double click
+        }
+        if ($action === 'reactivate' && $user->isAccountManager()) {
+            $this->refuseTakenName($user);
         }
         if (!$this->users->changeStatus($userId, $from, $to)) {
             throw new ConflictException("Cannot $action this account now. Refresh the list");
@@ -306,6 +314,14 @@ final class AuthService
         }
     }
 
+    /** AUS-01: the trail names managers, so no two active ones share a name. */
+    private function refuseTakenName(User $user): void
+    {
+        if ($this->users->managerHasName($user->fullName, $user->id)) {
+            throw new ConflictException('Another manager is already called ' . $user->fullName . '. Ask one of them to change their name first');
+        }
+    }
+
     private function changeRole(User $user, string $action, User $actor): User
     {
         if (!$actor->isSuperAdmin()) {
@@ -327,6 +343,7 @@ final class AuthService
             if ($spaces > 0) {
                 throw new ConflictException("This account owns $spaces Space(s). An Admin cannot own a Space: use a separate account");
             }
+            $this->refuseTakenName($user);
         }
         if (!$this->users->changeRole($user->id, $from, $to)) {
             throw new ConflictException('Cannot change this account now. Refresh the list');
