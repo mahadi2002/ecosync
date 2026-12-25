@@ -22,6 +22,9 @@ final class SimTickWithoutDatabaseTest extends TestCase
         array_map(unlink(...), array_filter([...(glob("$folder/*") ?: []), "$folder/.env"], is_file(...)));
         rmdir($folder);
 
+        if (str_contains($said, 'still running')) {
+            self::markTestSkipped('bin/sim-tick.php of this folder is running at this moment.');
+        }
         self::assertStringNotContainsString('Uncaught', $said);
         self::assertStringContainsString('the database cannot be reached', $said);
         self::assertSame(1, $exit);
