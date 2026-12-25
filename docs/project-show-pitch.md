@@ -41,7 +41,9 @@ The same owners as the demo video, except Rohana takes the close here so that ev
   in the app.
 - **The clock, about 15 minutes before:** in the UIU window **Reset** (UIU weekday), set the speed to
   **60x**, type **11:30** in **Start at** and press **Go**. It takes about half a minute and arrives paused at 11:30.
-  Lab 4 empties at 11:30, so at 60x its lights go off by rule about 30 seconds after Play. The scenario must say
+  Lab 4 empties at 11:30, so at 60x its lights go off by rule about 30 seconds after Play. **Check that the Lab 4 lights
+  are on first.** If somebody switched them off by hand, the rules leave them off, also after a Reset: switch them on and
+  press **Give back to the rules**. After Reset, wait until the clock shows 00:00:00 before **Go**. The scenario must say
   **UIU weekday**, not UIU building: the numbers below are the weekday's.
 - **The floor:** the UIU Space is the whole building, 173 rooms, shown one floor at a time. Pick **Floor 4** before the
   pitch: Lab 4 and its Server Rack are there. The choice stays until the tab closes.
@@ -66,7 +68,7 @@ calculate the savings on five zones with thirteen devices. Let me show you."
 ### 3. On the live site: sign up and the wizard (Mahadi, browser)
 
 **Do:** in the Visitor window, fill in **Create account** as Demo Visitor. The page says "Account created. You can sign
-in after the EcoSync team approves it." In the Admin window (the Account panel), **Approve** on Demo Visitor under Pending approvals. Back in the Visitor window,
+in after the EcoSync team approves it." In the Admin window (the Account panel, tab **Approvals**), **Approve** on Demo Visitor. Back in the Visitor window,
 choose **Sign in** on the same card, with the same email and password; the wizard opens. Then **Home**, **One room**, **Next**, `My bedroom`,
 **Next**. **Add an appliance to My bedroom**, type `fan` in Find an appliance, pick **Ceiling fan**; add another
 and pick **LED bulb**. **Next** to the Summary (0.66 kWh a day, about 158 BDT a month), **Save my place**, **Finish**.
