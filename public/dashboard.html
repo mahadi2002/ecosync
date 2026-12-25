@@ -74,7 +74,7 @@
 
   <main id="main" class="page" tabindex="-1">
     <h1>Dashboard</h1>
-    <p class="muted updated-line"><span id="updated"></span> <span class="badge" id="api-status" title="Weather and grid carbon data">Weather and carbon: loading</span></p>
+    <p class="muted updated-line"><span id="updated"></span> <span class="badge" id="api-status" tabindex="-1" title="Weather and grid carbon data">Weather and carbon: loading</span> <button class="secondary small" type="button" id="load-again" hidden>Try again</button></p>
     <p class="message sticky" id="message" role="status" hidden></p>
 
     <!-- AUDIT P1: .reserving keeps the space while loading (visibility only), so the KPIs below never jump. -->
