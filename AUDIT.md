@@ -1,13 +1,13 @@
 # EcoSync audit, second round, 24 and 25 December 2026
 
-Base: `main` at f4c2ec2. The fixes of 24 December went live that evening (0c345c0, PR #141). On 25 December 27 of the 31 items left open were taken up as well: 23 are fixed, 4 partly. Their status names the commit. **The work of 25 December is not live until its release is approved (section 2).**
+Base: `main` at f4c2ec2. The fixes of 24 December went live that evening (0c345c0, PR #141). On 25 December 27 of the 31 items left open were taken up as well: 23 are fixed, 4 partly. Their status names the commit. **The work of 25 December went live at 12:20 that day (05426dd, PR #144).**
 The first round (103 items, 23 and 24 December) is in git history at f4c2ec2. Its open items are below under their old IDs.
 
 **Severity:** H = a figure or a main flow is wrong at the show. M = visible quality, security or upkeep cost. L = tidy-up. **Effort:** S = under an hour, M = a few hours, L = a day or more. **When:** DEMO = before 26 December, LATER = can wait.
 
 ## 1. Summary
 
-**Verdict: READY. The live version (0c345c0) is ready for the show. The release of 25 December is tested on one laptop and waits for the owner.**
+**Verdict: READY. The live version (05426dd) is ready for the show.**
 
 | Judge | First round | This round |
 |---|---|---|
@@ -37,7 +37,7 @@ Critical: none, on the branch or live.
 4. **Weak screens were rebuilt:** the dashboard has a leading figure, a User's Reports page is no longer empty, the set-up cards have pictures, and the floor names stay readable under the mouse.
 
 **What still worries me**
-- The release of 25 December is large and comes one day before the show. The live version (0c345c0) is a good fallback.
+- The release of 25 December is large and came one day before the show. The version before it (0c345c0) is the fallback.
 - The Eco Board looks dead unless somebody presses Play on the UIU account.
 - GitHub runs no checks (billing limit), so these results come from one laptop.
 - Nobody has tried a real phone, a real sensor, a real email or Safari with this version.
@@ -45,7 +45,7 @@ Critical: none, on the branch or live.
 
 ## 2. Needs owner action
 
-**Review and release** (about 40 minutes, finished before 18:00 on 25 December)
+**The release, done on 25 December** (steps 1 to 6; step 7 is open)
 1. Read this page.
 2. Back up the live database: phpMyAdmin, Export, Quick, SQL. Keep a copy off the server.
 3. Push the branch, open a pull request and merge it. The checks cannot start (billing limit), so that is the owner's decision.
@@ -424,7 +424,7 @@ Each judge worked alone, without seeing the others or this file. Full reports: `
 
 | When | Who | What |
 |---|---|---|
-| 25 Dec, early afternoon | Mahadi | Section 1 and 2; say yes or no to the release. Then backup, upload, smoke test, savings comparison |
+| 25 Dec, early afternoon | Mahadi | The release is done; smoke test by hand on a phone (section 2) |
 | Right after | Nushrat | Reads the figures in the pitch and slides aloud: 43.21 kWh, 21%, about 616 taka |
 | Until 18:00 | Everyone | Rehearsal on the live site, offline copy tried once. Rohana records the backup video |
 | 25 Dec, 18:00 | Everyone | No more changes to the site |
