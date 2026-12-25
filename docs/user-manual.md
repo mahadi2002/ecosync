@@ -817,7 +817,6 @@ The page says "Thank you. The room is marked as in use." The lights and AC stay 
 leave, open the page again on the same phone and tap **I am leaving this room**. This ends your own check-in only: the
 room stays in use while somebody else is checked in, or while its sensor or timetable says so. The owner of the place,
 signed in, sees **The room is empty now** instead and can always mark the room empty.
-<!-- 35-check-in-phone.png and 36-checked-in-phone.png show the older second button: take them again. -->
 
 ![Checked in](user-manual/36-checked-in-phone.png)
 
