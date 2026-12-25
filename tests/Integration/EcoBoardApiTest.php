@@ -59,7 +59,7 @@ final class EcoBoardApiTest extends TestCase
     {
         $context = stream_context_create(['http' => ['method' => $method, 'header' => 'Content-Type: application/json', 'ignore_errors' => true, 'timeout' => 10, 'content' => $method === 'GET' ? '' : '{}']]);
         $body = (string) file_get_contents("http://127.0.0.1:{$this->port}/api/public/ecoboard.php$query", false, $context);
-        $headers = $http_response_header ?? [];
+        $headers = (function_exists('http_get_last_response_headers') ? http_get_last_response_headers() : ($http_response_header ?? null)) ?? [];
         preg_match('/\s(\d{3})\s/', $headers[0] ?? '', $m);
         return [(int) ($m[1] ?? 0), implode("\n", $headers), $body];
     }
