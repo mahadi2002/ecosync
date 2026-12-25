@@ -42,13 +42,15 @@ the `mysql` imports.
      C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\014_device_schedules.sql
      C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\017_site_type_other.sql
      ```
-     In phpMyAdmin: select `ecosync`, **Import**, one file at a time in that order. Numbers 015, 016 and 018 are
-     reserved for tickets still in progress; import them too when they appear in `database/migrations/`.
+     In phpMyAdmin: select `ecosync`, **Import**, one file at a time in that order. Since this
+     list was written 015, 016 and 018 to 043 were added (there is no 036): import every file of `database/migrations/`,
+     all in number order ([upgrading.md](upgrading.md)).
 5. **`.env`.** `C:\xampp\htdocs\ecosync\.env` exists (copy of `.env.example`) with
    `DB_NAME=ecosync`, `DB_USER=root`, `DB_PASS=` (empty on a default XAMPP) and `APP_DEBUG=0`.
    In Notepad, check it was not saved as `.env.txt` (turn on "File name extensions" in Explorer's View menu).
 6. **Smoke test.**
-   - http://localhost/ecosync/public/ opens the login page; log in as `superadmin@ecosync.local` / `EcoSync@2026`.
+   - http://localhost/ecosync/public/ opens the login page; log in as `uiu@ecosync.local` / `EcoSync@2026` (the Super Admin
+     has no dashboard).
    - http://localhost/ecosync/.env shows **403 Forbidden**.
    - The dashboard shows the banner, five KPI cards, four rooms and the Simulation panel.
 7. **Rehearse twice** with `docs/demo-script.md` and a timer (target 5:00). After each run, do the
