@@ -12,6 +12,7 @@ use App\Services\PlacePlanService;
 // GET: the places with their level (ROOM, HOME, FLOOR, BUILDING), floors, rooms and what is set aside.
 // PUT {site_id, level, keep_room_id?, keep_floor_id?}: change the level; rooms outside it are set aside, not deleted.
 // PATCH {site_id, auto_rules}: let the energy rules run in the place, or stop them there.
+// PATCH {site_id, caretaker_code}: a 6-digit code, so only caretakers update the rooms by QR code; null: everybody again.
 // POST {site_id | name, floors: [{label, rooms, first_number, kind}], shared?}: add floors of equipped rooms.
 Guard::method('GET', 'POST', 'PUT', 'PATCH');
 $user = Guard::requireUserAccount(Guard::requireLogin());
@@ -28,7 +29,8 @@ if (Request::method() === 'PUT') {
 }
 
 if (Request::method() === 'PATCH') {
-    Response::ok($service->setAutoRules(Request::json(), $user));
+    $body = Request::json();
+    Response::ok(array_key_exists('caretaker_code', $body) ? $service->setCaretakerCode($body, $user) : $service->setAutoRules($body, $user));
 }
 
 Response::created($service->build(Request::json(), $user));

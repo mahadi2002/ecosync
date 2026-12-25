@@ -126,6 +126,9 @@ final class ActivityService
         } elseif ($row['reason'] === DeviceStateRepository::HANDED_BACK) {
             $kind = 'hand_back';
             $text = ($row['user_name'] !== null ? (string) $row['user_name'] : 'Someone') . " gave $device back to the rules";
+        } elseif ($row['reason'] === DeviceToggleService::EVERYONE_LEFT) {
+            $kind = 'toggle';
+            $text = "A caretaker said everyone has left, so $device was switched off";
         } else {
             $kind = 'toggle';
             $who = $row['user_name'] !== null ? (string) $row['user_name'] : 'Someone';

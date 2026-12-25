@@ -107,6 +107,22 @@ final class PlacePlanService
     }
 
     /**
+     * Who updates the rooms by QR code: with a code only the caretakers who have it (a new code ends the passes of the old
+     * one), with null everybody again.
+     *
+     * @param array<string, mixed> $input {site_id, caretaker_code: "6 digits" | null}
+     * @return array<string, mixed> the place after the change
+     */
+    public function setCaretakerCode(array $input, User $user): array
+    {
+        self::requireOwnerAccount($user);
+        $place = $this->owned($input, $user);
+        $code = $input['caretaker_code'] ?? null;
+        $this->plans->setCaretakerCode($place['id'], $code === null ? null : CaretakerPass::hash($code));
+        return $this->describe($this->place($place['id'], $user));
+    }
+
+    /**
      * Adds floors full of equipped rooms to a building, or makes the building first (name, no site_id).
      * A room that already exists by name is left as it is, so sending the same floors twice adds nothing.
      *
@@ -247,7 +263,7 @@ final class PlacePlanService
     }
 
     /**
-     * @param array{id: int, name: string, type: string, type_label: ?string, is_default: bool, auto_rules: bool, parked_id: ?int} $place
+     * @param array{id: int, name: string, type: string, type_label: ?string, is_default: bool, auto_rules: bool, caretakers: bool, parked_id: ?int} $place
      * @return array<string, mixed>
      */
     private function describe(array $place): array
@@ -266,6 +282,7 @@ final class PlacePlanService
             'level' => $level,
             'can_change' => !$place['is_default'],
             'auto_rules' => $place['is_default'] || $place['auto_rules'],
+            'caretakers' => $place['caretakers'],
             'floors' => $this->plans->floors($place['id']),
             'rooms' => $rooms,
             'devices' => array_sum(array_column($rooms, 'devices')),
@@ -275,7 +292,7 @@ final class PlacePlanService
 
     /**
      * @param array<string, mixed> $input
-     * @return array{id: int, name: string, type: string, type_label: ?string, is_default: bool, auto_rules: bool, parked_id: ?int}
+     * @return array{id: int, name: string, type: string, type_label: ?string, is_default: bool, auto_rules: bool, caretakers: bool, parked_id: ?int}
      */
     private function owned(array $input, User $user): array
     {
@@ -286,7 +303,7 @@ final class PlacePlanService
         return $this->place($raw, $user);
     }
 
-    /** @return array{id: int, name: string, type: string, type_label: ?string, is_default: bool, auto_rules: bool, parked_id: ?int} */
+    /** @return array{id: int, name: string, type: string, type_label: ?string, is_default: bool, auto_rules: bool, caretakers: bool, parked_id: ?int} */
     private function place(int $id, User $user): array
     {
         foreach ($this->plans->places($user->id) as $place) {

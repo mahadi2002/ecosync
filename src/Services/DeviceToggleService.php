@@ -21,6 +21,11 @@ final class DeviceToggleService
     /** Why a safety-critical device stays on when many are switched off together. */
     public const OWN_SWITCH = 'It is safety-critical, so it needs its own switch.';
 
+    /** The log's reason for everyoneLeft(). */
+    public const EVERYONE_LEFT = 'a caretaker said everyone has left';
+
+    private const LEAVES_WITH_PEOPLE = ['LIGHTING', 'FAN', 'HVAC'];
+
     private readonly DeviceStateMachine $machine;
 
     public function __construct(
@@ -116,6 +121,33 @@ final class DeviceToggleService
             }
         }
         return ['switched' => $switched, 'kept_on' => $keptOn];
+    }
+
+    /**
+     * A caretaker said that everyone has left the room: its lights, fans and ACs go off as if by hand (logged, with the
+     * override). Everything else, such as a fridge or a server, and safety-critical devices stay as they are. The
+     * caller has checked who says it.
+     */
+    public function everyoneLeft(int $zoneId): int
+    {
+        $minutes = max(1, (int) ($this->settings->all()['override_minutes'] ?? 60));
+        $switched = 0;
+        foreach ($this->devices->onInZone($zoneId) as $on) {
+            $device = $this->devices->find($on['id']);
+            if ($device === null || $on['safety_critical'] || !in_array($device['category'], self::LEAVES_WITH_PEOPLE, true)) {
+                continue;
+            }
+            if ($this->devices->changeState($on['id'], (string) $device['state'], 'OFF', 'MANUAL', null, $minutes, false, null, null, self::EVERYONE_LEFT)) {
+                $switched++;
+            }
+        }
+        return $switched;
+    }
+
+    /** People are back: rules and schedules may switch on again what everyoneLeft() switched off. */
+    public function peopleAreBack(int $zoneId): void
+    {
+        $this->devices->endHourOfEveryoneLeft($zoneId, self::EVERYONE_LEFT);
     }
 
     /**

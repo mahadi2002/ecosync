@@ -16,10 +16,10 @@ class OccupancyRepository
     {
     }
 
-    /** @return array{id: int, name: string, floor: string, floor_name: ?string, occupied: bool, owner_id: ?int, is_default: bool}|null the zone whose QR code holds this token */
+    /** @return array{id: int, name: string, floor: string, floor_name: ?string, occupied: bool, owner_id: ?int, is_default: bool, site_id: int, caretaker_code: ?string}|null the zone whose QR code holds this token */
     public function findZoneByToken(string $token): ?array
     {
-        $stmt = $this->pdo->prepare('SELECT z.id, z.name, z.floor, z.occupied, s.created_by, s.id = ' . SiteRepository::DEFAULT_SITE_SQL . ' AS is_default, f.label AS floor_name FROM zones z
+        $stmt = $this->pdo->prepare('SELECT z.id, z.name, z.floor, z.occupied, z.site_id, s.caretaker_code, s.created_by, s.id = ' . SiteRepository::DEFAULT_SITE_SQL . ' AS is_default, f.label AS floor_name FROM zones z
              LEFT JOIN units u ON u.id = z.unit_id LEFT JOIN floors f ON f.id = u.floor_id
              JOIN sites s ON s.id = z.site_id LEFT JOIN users o ON o.id = s.created_by
              WHERE z.qr_token = ? AND s.parked_for IS NULL AND (o.id IS NULL OR o.status = \'ACTIVE\')');
@@ -36,6 +36,8 @@ class OccupancyRepository
             'occupied' => (int) $row['occupied'] === 1,
             'owner_id' => $row['created_by'] !== null ? (int) $row['created_by'] : null,
             'is_default' => (int) $row['is_default'] === 1,
+            'site_id' => (int) $row['site_id'],
+            'caretaker_code' => $row['caretaker_code'] !== null ? (string) $row['caretaker_code'] : null,
         ];
     }
 
