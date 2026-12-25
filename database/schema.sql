@@ -10,6 +10,7 @@ SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS announcements;
+DROP TABLE IF EXISTS signup_echoes;
 DROP TABLE IF EXISTS login_addresses;
 DROP TABLE IF EXISTS recovery_codes;
 DROP TABLE IF EXISTS account_tokens;
@@ -118,6 +119,14 @@ CREATE TABLE login_addresses (
     PRIMARY KEY (user_id, ip),
     CONSTRAINT fk_login_addresses_user FOREIGN KEY (user_id) REFERENCES users (id)
         ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- signup_echoes (SEC-11): a sign-up with a known address, so a sign-in right after answers as for a new account.
+CREATE TABLE signup_echoes (
+    digest     CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'HMAC-SHA-256 of the typed name and password with var/app.key',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'deleted after 7 days',
+    PRIMARY KEY (digest),
+    KEY idx_signup_echoes_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------

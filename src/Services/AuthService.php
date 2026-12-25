@@ -42,9 +42,17 @@ final class AuthService
     /** Hash of a random string nobody knows, at the cost above: an unknown email takes as long as a known one. */
     private const DUMMY_HASH = '$2y$12$w2PMOTci.WQJGMrsIA7oq.kg0BuYpeub051JmtuZmjtiVsIs0us4O';
 
-    /** $events: the audit trail (CR-002); without it nothing is recorded (older callers and tests). */
-    public function __construct(private readonly UserRepository $users, private readonly ?AccountEventRepository $events = null)
-    {
+    private const WAITING = 'Your account is waiting for approval. You can sign in once the EcoSync team approves it';
+
+    /**
+     * $events: the audit trail (CR-002); without it nothing is recorded (older callers and tests).
+     * $echo: sign-ups with a known address (SEC-11), for login().
+     */
+    public function __construct(
+        private readonly UserRepository $users,
+        private readonly ?AccountEventRepository $events = null,
+        private readonly ?SignupEcho $echo = null,
+    ) {
     }
 
     /** Common slips in the big mail providers' names => what was meant. */
@@ -178,11 +186,14 @@ final class AuthService
         // With no such user, still verify against a dummy hash. Otherwise the
         // faster answer would show which emails are registered.
         if (!password_verify($password, $user->passwordHash ?? self::DUMMY_HASH) || $user === null) {
+            if ($this->echo?->answers($login, $password) === true) {
+                throw new ForbiddenException(self::WAITING);
+            }
             throw new UnauthorizedException('Invalid email or password');
         }
         if (!$user->isActive()) {
             throw new ForbiddenException($user->status === User::PENDING
-                ? 'Your account is waiting for approval. You can sign in once the EcoSync team approves it'
+                ? self::WAITING
                 : 'This account is not active. Ask the EcoSync team to open it again');
         }
         // A hash made at a lower cost (the seed, or before cost 12) is replaced now that the password is known.
