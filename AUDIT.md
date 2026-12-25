@@ -1,13 +1,13 @@
 # EcoSync audit, second round, 24 and 25 December 2026
 
-Base: `main` at f4c2ec2. The fixes of 24 December went live that evening (0c345c0, PR #141). On 25 December 27 of the 31 items left open were taken up as well: 23 were fixed, 4 partly; three of those four were finished the same afternoon (SEC-11, J3-3, REPO-4). Their status names the commit. **Live on 25 December: 05426dd (PR #144) at 12:20, 6ca6640 (PR #146: two clocks, sign-up answer) at about 13:45, and 5d3b977 (PR #147: Start at) at about 14:25.**
+Base: `main` at f4c2ec2. The fixes of 24 December went live that evening (0c345c0, PR #141). On 25 December 27 of the 31 items left open were taken up as well: 23 were fixed, 4 partly; three of those four were finished the same afternoon (SEC-11, J3-3, REPO-4). Their status names the commit. **Live on 25 December: 05426dd (PR #144) at 12:20, 6ca6640 (PR #146: two clocks, sign-up answer) at about 13:45, 5d3b977 (PR #147: Start at) at about 14:25, and fc9c4e1 (PR #150: caretaker check-in and the team's live test) at about 22:45.**
 The first round (103 items, 23 and 24 December) is in git history at f4c2ec2. Its open items are below under their old IDs.
 
 **Severity:** H = a figure or a main flow is wrong at the show. M = visible quality, security or upkeep cost. L = tidy-up. **Effort:** S = under an hour, M = a few hours, L = a day or more. **When:** DEMO = before 26 December, LATER = can wait.
 
 ## 1. Summary
 
-**Verdict: READY. The live version (5d3b977) is ready for the show.**
+**Verdict: READY. The live version (fc9c4e1) is ready for the show,** once the UIU account has pressed **Reset**: its simulated day stood at its end (23:59:59) on the evening of 25 December.
 
 | Judge | First round | This round |
 |---|---|---|
@@ -37,7 +37,8 @@ Critical: none, on the branch or live.
 4. **Weak screens were rebuilt:** the dashboard has a leading figure, a User's Reports page is no longer empty, the set-up cards have pictures, and the floor names stay readable under the mouse.
 
 **What still worries me**
-- Three releases went live on 25 December, one day before the show. The way back is in section 2.
+- Four releases went live on 25 December, one day before the show; the last one after the 18:00 code freeze, on the owner's decision. The way back is in section 2.
+- The caretaker check-in, the corrected schedules and the new Reports page of ordinary users were tested on local copies, not on the live site.
 - Since the second one every place but UIU follows the real time of day, so its schedules and after-hours questions now act in real time. This was tested on local copies, not with the owners of those places.
 - The Eco Board looks dead unless somebody presses Play on the UIU account.
 - GitHub runs no checks (billing limit), so these results come from one laptop.
@@ -57,6 +58,8 @@ Critical: none, on the branch or live.
 
 **The two afternoon releases, done.** PR #146 needed `039_signup_echoes.sql` and `040_two_clocks.sql` before the code; the backup before it matched the live tables (35 tables, 9,813 rows). PR #147 needed no database change. After each, all 72 page, script and style files matched the commit and private pages refused visitors. **Start at** was not pressed on the live site by the tester.
 
+**The evening release, done.** PR #150 (it contains #149) needed `041_caretaker_check_in.sql` before the code; the backup before it matched the live tables (36 tables, 528,977 rows). After the upload all 72 page, script and style files matched the commit, private pages refused visitors, no table had lost rows and the error logs were empty. Signed in as UIU, 12 pages opened without an error at one tablet-like width (676 px), and Reports showed 43.21 kWh and BDT 615.65.
+
 **Smoke test by hand, 10 minutes**
 
 | # | Do | Expect |
@@ -72,7 +75,7 @@ Critical: none, on the branch or live.
 | 9 | Sign in as a normal User, open Reports | Three picture cards |
 | 10 | Sign in as Super Admin, open Accounts | One row per account, the chosen tab is yellow |
 
-**Go back if sign-in or the dashboard fails:** upload `build/ecosync.mahadihasantanmay.com-6ca6640.zip` (without Start at) or `…-05426dd.zip` (also without the two clocks) the same way and restore the same three files. The migrations can stay: the older code works with them. Before going forward again from 05426dd, run `UPDATE sim_state SET started_at = NULL WHERE id = 2;`.
+**Go back if sign-in or the dashboard fails:** upload `build/ecosync.mahadihasantanmay.com-5d3b977.zip` (the version before the evening release; with it, every visitor with a room's code can check in again), `…-6ca6640.zip` (also without Start at) or `…-05426dd.zip` (also without the two clocks) the same way and restore the same three files. The migrations can stay: the older code works with them. Before going forward again from 05426dd, run `UPDATE sim_state SET started_at = NULL WHERE id = 2;`.
 
 **Only the owner can do**
 - Put real, confirmed email addresses on the Super Admin and UIU accounts.
@@ -357,6 +360,29 @@ Other screens, scored before only (their pages changed little): Create account 7
 | Offline demo | not run: it had lost its simulation buttons, found and fixed in #147 | 135 of 135; build tests 31 of 31 |
 | Special | A copy with half a day played by the old code was handed over: UIU's rows unchanged | `tests/browser/start-time.mjs` passes; hour, quarter-hour and minute steps to 11:30 give the same 3,578 readings and 45.411 kWh |
 
+**The evening release of 25 December (PR #150),** what the team found on the live site that evening, and one request
+
+| Found or asked | Done | Commit |
+|---|---|---|
+| A saved schedule did not start when the device had been switched by hand less than an hour before | Saving a schedule ends that hold and says what happens next | 67643c6 |
+| In a mosque, only the imam, muezzin or khadem should update a room | An optional caretaker code per place; "Everyone has left" also switches off the lights, fans and ACs | 66f367b |
+| "Set up a place" was hard to find; the small building looked like a control; the room type confused people; the activity list said "Before Reset" in places with a real clock | Button on top of the dashboard; the drawing is named a preview and its floors can be clicked; the type is read from the room's name; real dates and times | 019a822 |
+| Adding appliances was confusing | One box that suggests while typing, one open form, one line per finished appliance | 2de7f92, 9221132 |
+| Week and month were plain text boxes in some browsers; the report tabs moved between pages; a list with one choice; "Your email can receive mail" looked like a setting | Lists to pick from; tabs stay still; the list shows with two kinds or more; clearer words | c7ef17d |
+| The Reports page of an ordinary user was nearly empty | The month so far and the five devices that used the most | e5ff2f8 |
+| Empty space beside floors with one or two rooms | They use the full width | 6ab97cd |
+| Plain white everywhere | A soft yellow-to-green background on the signed-in pages; print stays white | 0d1cb2e |
+
+| Check | Result |
+|---|---|
+| Unit tests | 736, the same 2 fail on Windows |
+| Database and API tests | 860 ran after the caretaker check-in: `EcoBoardApiTest` cannot run on Windows, and `GuestSessionTest` failed in the full run and passed alone. The five classes of this release passed again on the released code (45 tests) |
+| Static analysis | 0 errors on the released code |
+| Demo script rehearsal | passes in 58.5 s |
+| Offline demo | 135 of 135 |
+| Text contrast on the new background | 0 problems on 12 pages, light and dark |
+| Report pages | 18 of 18 checks in Chromium and in Firefox |
+
 **Lighthouse,** 24 December, median of 3, run on the owner's laptop
 
 | Page | Form | Performance | Accessibility | Best practices | SEO | LCP | CLS | TBT | Weight |
@@ -441,7 +467,7 @@ Each judge worked alone, without seeing the others or this file. Full reports: `
 | 25 Dec, early afternoon | Mahadi | The release is done; smoke test by hand on a phone (section 2) |
 | Right after | Nushrat | Reads the figures in the pitch and slides aloud: 43.21 kWh, 21%, about 616 taka |
 | Until 18:00 | Everyone | Rehearsal on the live site, offline copy tried once. Rohana records the backup video |
-| 25 Dec, 18:00 | Everyone | No more changes to the site |
+| 25 Dec, 18:00 | Everyone | No more changes to the site. One exception: the evening release at about 22:45, for what the team found in its live test |
 | 26 Dec, one hour before | Masud | UIU: "UIU weekday", **Reset**, comparison, speed **60x**, **Start at** 11:30 and **Go** (under a minute), as in the pitch. Eco Board on the big screen |
 
 **Five-minute demo.** The show uses the 3-minute pitch in `docs/project-show-pitch.md`. This longer version is for a visitor or examiner with five minutes.
