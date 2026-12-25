@@ -180,6 +180,7 @@ const Api = (() => {
     const minute = clockMinute();
     publishClock(minute);
     return {
+      mode: 'simulation',
       scenario: { id: 1, name: 'UIU weekday' },
       sim_time: stamp(data, clock.seconds),
       speed: clock.speed,
