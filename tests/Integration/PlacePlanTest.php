@@ -92,6 +92,13 @@ final class PlacePlanTest extends DatabaseTestCase
         self::assertSame([0, 1, 4], [$again['floors'], $again['rooms'], $again['skipped']], 'only Room 105 is new');
     }
 
+    public function testRoomsAddedToAFloorWithItsOwnNameGetThatFloorsNumber(): void
+    {
+        $id = $this->build([['Ground floor', 1, 1, 'SHOP'], ['Floor 1', 1, 101, 'OFFICE'], ['Rooftop', 1, 901, 'OFFICE']])['place']['id'];
+        $this->build([['Rooftop', 2, 901, 'OFFICE']], $id);
+        self::assertSame(['901' => '2', '902' => '2'], $this->pdo()->query("SELECT SUBSTRING(name, 6), floor FROM zones WHERE site_id = $id AND name LIKE 'Room 9%' ORDER BY name")->fetchAll(\PDO::FETCH_KEY_PAIR) ?: []);
+    }
+
     public function testARoomGrowsIntoABuildingAndKeepsItsDevices(): void
     {
         (new SetupService($this->pdo()))->save(['type' => 'HOME', 'scope' => 'ROOM', 'name' => 'My room', 'rooms' => [
