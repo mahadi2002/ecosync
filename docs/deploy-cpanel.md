@@ -273,3 +273,23 @@ names, email addresses and password hashes: keep it private.
    in `DB_NAME` in `.env`. Log in and look at the dashboard, then switch the cron job on again. The way back is the old
    name in `DB_NAME`.
 5. If the copy is older than the newest file in `database/migrations/`, import the missing migrations in number order.
+
+## Emails about problems
+
+The two cron jobs `sim-tick` (every ten minutes) and `backup-database` (every night) also look at the server and email
+the managers who confirmed their address and left emails on under **My account**. Each problem is mailed at most once a
+day while it lasts:
+
+- the app cannot reach its database (the mail goes to the managers known from the last good look);
+- the clock job has not worked for more than 15 minutes;
+- there is no backup, the newest is older than 26 hours, or tonight's failed;
+- less than 500 MB is free on the disk;
+- new entries in `php-errors.log` or `sim-tick-errors.log`. The mail gives only their number, never their text.
+
+Add the backup job first, or the first mail is about the missing backup. **What this cannot see:** a server that is
+completely down, a cron service that has stopped, or a mail program that does not send, because then nothing here runs
+or arrives. On shared hosting PHP often sees the whole server's disk, not your own quota, so look at **Disk Usage** in
+cPanel now and then. To hear about a server that is down you need something outside it, for example a person who opens the
+site every morning.
+
+What it has seen and mailed is kept in `var/server-check.json`, next to `public/` and readable by your account only.
