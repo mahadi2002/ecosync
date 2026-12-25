@@ -22,7 +22,10 @@ class DeviceStateRepository
     {
     }
 
-    /** @return array<string, mixed>|null id, name, category, rated_watt, setpoint_c, safety_critical, state, override_until */
+    /**
+     * @return array<string, mixed>|null id, name, category, rated_watt, setpoint_c, safety_critical, state, override_until
+     * @phpstan-impure the device may be gone, or changed, at the second call
+     */
     public function find(int $id): ?array
     {
         $stmt = $this->pdo->prepare(
