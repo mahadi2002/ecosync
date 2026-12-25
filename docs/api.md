@@ -181,13 +181,13 @@ Rules run after every tick in `priority` order, lowest number first. The first r
 
 | Change | Allowed source |
 | --- | --- |
-| OFF to ON | MANUAL, RULE |
-| ON to OFF | MANUAL, RULE |
+| OFF to ON | MANUAL, RULE, SCHEDULE, COMFORT |
+| ON to OFF | MANUAL, RULE, SCHEDULE, AFTER_HOURS, COMFORT |
 | ON to THROTTLED or PAUSED | RULE, EV chargers only |
 | THROTTLED or PAUSED to ON | RULE only |
 | THROTTLED or PAUSED to OFF | MANUAL only |
 
-Everything else is refused: same state to same state, THROTTLED to PAUSED and back, any SCENARIO source, unknown values, and THROTTLED or PAUSED for any other category. A RULE can never move a safety-critical device to anything but ON (NFR-03). Manual switch-off of safety-critical devices is for the owner of the place, after a confirmation (`DeviceToggleService`).
+Everything else is refused: same state to same state, THROTTLED to PAUSED and back, any SCENARIO source, unknown values, and THROTTLED or PAUSED for any other category. Only MANUAL can move a safety-critical device to anything but ON (NFR-03). Manual switch-off of safety-critical devices is for the owner of the place, after a confirmation (`DeviceToggleService`).
 
 A refusal throws a 409 and writes one line to the PHP error log, for example `EcoSync: refused state change device #4 Hall light ON->PAUSED by RULE: A LIGHTING device cannot be PAUSED`. Counting those lines measures NFR-04.
 
@@ -197,7 +197,7 @@ Rooms (zones) sit in places above them: a **site** (type `HOME`, `FLAT`, `OFFICE
 
 | Call | Body | Who |
 |---|---|---|
-| `GET /api/sites.php` | | Anyone logged in: every site with its `floors` and their `units`, plus `is_default` and `can_manage` |
+| `GET /api/sites.php` | | Users: their own sites (the demo account: the UIU campus), each with its `floors` and their `units`, plus `is_default` and `can_manage` |
 | `POST /api/sites.php` | `{name, type}` | Any active user; that user becomes the site's creator (`created_by`) |
 | `PUT /api/sites.php?id=N` | `{name, type?}` | The place's owner |
 | `DELETE /api/sites.php?id=N` | | Same; only a site with no floors and no rooms (409 otherwise). The default site is never deleted |
@@ -208,11 +208,11 @@ Rooms (zones) sit in places above them: a **site** (type `HOME`, `FLAT`, `OFFICE
 
 Somebody else's id gets the same 404 as one that does not exist, managers get 403, every write needs the CSRF token, and the demo account changes nothing. A floor label is unique in its site and a unit name in its floor (409).
 
-**Rooms.** `POST /api/zones.php` also takes `unit_id`; the floor number is then optional and defaults to the floor's `sort_order`. Rooms are added, changed and deleted by the owner of their place only. In the default site (the UIU campus), a room sent with only a floor number goes to the unit "Floor N" (made if missing). Moving a room into or out of the default site (a `unit_id` of another site) is for the Super Admin only; a move between two other sites needs the right to change both. Room names are unique **per site**, so two sites can each have a "Room 1"; the same name twice in one site is a 409. `GET /api/zones.php` and the dashboard add `site_id`, `site_name`, `floor_id`, `floor_name`, `unit_id` and `unit_name` to every room and keep all the old fields.
+**Rooms.** `POST /api/zones.php` also takes `unit_id`; the floor number is then optional and defaults to the floor's `sort_order`. Rooms are added, changed and deleted by the owner of their place only. In the default site (the UIU campus), a room sent with only a floor number goes to the unit "Floor N" (made if missing). Moving a room to another site (a `unit_id` there) needs the owner of both. Room names are unique **per site**, so two sites can each have a "Room 1"; the same name twice in one site is a 409. `GET /api/zones.php` and the dashboard add `site_id`, `site_name`, `floor_id`, `floor_name`, `unit_id` and `unit_name` to every room and keep all the old fields.
 
 **How the database keeps it right.** MySQL cannot put a unique key across a join, so `zones` stores `site_id` next to `unit_id` with `UNIQUE (site_id, name)`. `floors` and `units` store the site id too, and composite foreign keys (`units (floor_id, site_id)` to `floors`, `zones (unit_id, site_id)` to `units`) refuse a room whose site differs from its unit's.
 
-**The simulation.** The scenario files name rooms and devices of the default site (the lowest site id, "UIU campus"), so the simulation looks names up only inside that site (`SiteRepository::DEFAULT_SITE_SQL`). A room called "Room 301" in another site gets no scenario rows. Limiting what each tenant can see is not built yet.
+**The simulation.** The scenario files name rooms and devices of the default site (the lowest site id, "UIU campus"), so the simulation looks names up only inside that site (`SiteRepository::DEFAULT_SITE_SQL`). A room called "Room 301" in another site gets no scenario rows. Each user sees only their own places (`SpaceScope`, CR-002).
 
 ## Set up a place (SCRUM-112)
 
@@ -233,7 +233,7 @@ A new user describes their place in a guided wizard, `setup.html`, one step per 
 
 A room is `{name, type, appliances: [{appliance_key, name?, count, hours, rated_watt? or amps?}]}`. The server checks everything before it writes anything: names are required (the place and units up to 100 characters, floors up to 50, appliance names up to 90), counts 1 to 50, hours 0 to 24, watts 1 to 20000, at most 50 floors, 50 units a floor, 30 rooms a unit, 30 appliance rows a room and 500 devices in one save. An office floor has exactly one floor. Floor labels must differ in the place, unit names on a floor and room names in a unit (400). A room name used in more than one unit gets the unit's name after it, "Bedroom (Flat 2A)", because room names are unique per site. The save runs `SiteService`, `ZoneService` and `DeviceService` inside one transaction (`App\Services\SetupService`), so a failure half way leaves no rows.
 
-**Devices in your own site.** As with rooms, devices follow their place: its owner adds, edits and deletes them, and everyone else is refused. Switching a device ON or OFF by hand (`POST api/devices/toggle.php`) follows the same rule as editing it: any admin in the default site, only the creator and the Super Admin in another site.
+**Devices in your own site.** As with rooms, devices follow their place: its owner adds, edits and deletes them, and everyone else is refused. Switching a device ON or OFF by hand (`POST api/devices/toggle.php`) follows the same rule as editing it: only the owner of the place. The demo account may also switch the simulated devices of the UIU campus.
 
 **Sensors.** The summary's **Connect sensors** opens **Connect a sensor** on the Rooms page, where every owner makes keys for their own devices and rooms.
 
@@ -241,7 +241,7 @@ A room is `{name, type, appliances: [{appliance_key, name?, count, hours, rated_
 
 ## Appliances and label watts (SCRUM-111)
 
-Devices have ten categories: `HVAC`, `LIGHTING`, `EV_CHARGER`, `IT_LOAD`, and for homes and offices `FAN`, `REFRIGERATION`, `ENTERTAINMENT`, `KITCHEN`, `WATER_PUMP` and `OTHER` (`App\Devices\DeviceCategories`, migration `013_appliance_categories.sql`). The rules act on a category by name, so the new ones are left alone: lights off in empty zones still switches off `LIGHTING` only, and the AC rules act on `HVAC` only. The overnight anomaly check leaves out fridges and freezers as it does EV chargers.
+Devices have eleven categories: `HVAC`, `LIGHTING`, `EV_CHARGER`, `IT_LOAD`, and for homes and offices `FAN`, `REFRIGERATION`, `ENTERTAINMENT`, `KITCHEN`, `WATER_PUMP`, `OTHER` and `HEATER` (`App\Devices\DeviceCategories`, migrations `013_appliance_categories.sql` and, for `HEATER`, `016_room_climate.sql`). The rules act on a category by name, so the new ones are left alone: lights off in empty zones still switches off `LIGHTING` only, and the AC rules act on `HVAC` only. The overnight anomaly check leaves out fridges and freezers as it does EV chargers.
 
 `GET /api/appliances.php` (any logged-in user, read-only) returns the appliance catalogue in `src/Devices/appliance-catalogue.json`: common Bangladeshi household and office items, each with a typical label wattage, a hint on where to find the real number, and `auto_off_safe`. The wattages are typical and rounded, not measured.
 
@@ -251,7 +251,7 @@ Devices have ten categories: `HVAC`, `LIGHTING`, `EV_CHARGER`, `IT_LOAD`, and fo
 - `amps`: for a label that shows only A, the watts are 220 x A, rounded (`AMPS_ESTIMATE`). 0.5 A is saved as 110 W. It is rough for motors such as fans, pumps and fridges.
 - neither, with `appliance_key`: the catalogue's typical watts (`TYPICAL`).
 
-`appliance_key` also fills in the name and category when they are left out. An entry with `auto_off_safe: false` (fridge, freezer, water pump, medical equipment and a few more) makes the new device safety-critical, so no rule switches it off. The place's owner can turn that off, by sending `safety_critical: false`. A new device starts OFF, except a safety-critical one (from the catalogue or set by the Super Admin), which starts ON.
+`appliance_key` also fills in the name and category when they are left out. An entry with `auto_off_safe: false` (fridge, freezer, water pump, medical equipment and a few more) makes the new device safety-critical, so no rule switches it off. The place's owner can turn that off, by sending `safety_critical: false`. A new device starts OFF, except a safety-critical one (from the catalogue or set by the owner), which starts ON.
 
 ## QR check-in (SCRUM-32)
 
@@ -283,7 +283,7 @@ How a run works:
 
 `SavingsCalculatorFactory` passes the `RuleEngine` to the automated replay. On the seeded `uiu-weekday.csv` day with the 12 seeded rules (the two CR-003 rules do not act in a replay), a run saves 43.21 kWh, 25.73 kg CO2 and BDT 615.65 (204.33 kWh baseline, 140.72 automated). The other 20.40 kWh are EV charging held back by rule 1: `held_back` in the API, never part of `saved_kwh`, because the car leaves with less charge (`SavingsCalculator::savedAndHeldBack`). The baseline is the recorded day with every device on all day: nobody switches anything off by hand. CO2 is counted at the grid carbon the scenario sets at each moment (680 g/kWh from 17:00 to 20:00), so an evening saving weighs more than a noon one; the `carbon_factor_kg_per_kwh` setting is used only where the scenario sets no carbon. Money works the same way: BDT 11.32 per kWh, and 15.72 from 17:00 to 23:00, the campus's class (see **Prices**). A run keeps the money and the price it was counted at. Runs from before migration 038 were counted at BDT 8 all day; they are not counted again, because the hours of their saving were not stored, and the Reports page names their price.
 
-**Prices.** One table, `tariffs`, has the price of each place type's customer class, with its date and source (BERC order 2026/22, June 2026): a flat, an off-peak and a peak price. `App\Energy\Prices` is the only code that reads it, for the savings, the reports, the planner, the Energy flow, the net bill, the set-up estimate and the Eco Board. The peak hours (`peak_start`, `peak_end`) and the price of solar sold (`export_rate_bdt_per_kwh`, 6) are settings. A home has one stated average, BDT 8.00: the real slabs run from 5.26 to 17.35 with the month's use. The prices are the energy charge only, without demand charge, meter rent and VAT. To change a price, change its row in `tariffs`. The Reports page has the **Run savings comparison** button for the Super Admin.
+**Prices.** One table, `tariffs`, has the price of each place type's customer class, with its date and source (BERC order 2026/22, June 2026): a flat, an off-peak and a peak price. `App\Energy\Prices` is the only code that reads it, for the savings, the reports, the planner, the Energy flow, the net bill, the set-up estimate and the Eco Board. The peak hours (`peak_start`, `peak_end`) and the price of solar sold (`export_rate_bdt_per_kwh`, 6) are settings. A home has one stated average, BDT 8.00: the real slabs run from 5.26 to 17.35 with the month's use. The prices are the energy charge only, without demand charge, meter rent and VAT. To change a price, change its row in `tariffs`. The Reports page has the **Run savings comparison** button for the UIU account.
 
 **Saving per rule (SCRUM-78).** Each run also stores `by_rule` (`savings_runs.by_rule`, migration `004_savings_by_rule.sql`): `{ rules: [{rule_id, name, decisions, kwh, kg, bdt}], combined }`, biggest saving first. A device's saving (baseline kWh minus automated kWh) belongs to the rule that changed it during the automated replay. An AC that two rules changed at different times (switched off in an empty room, set warmer at high carbon) is split by time between them (`EnergyIntegrator::savedByRule`). What cannot be told apart goes to `combined`, shown as "Combined effects", so the rows always add up to the total. On the seeded weekday, the split of the 63.61 kWh between the replays is: "AC off in empty zones" 33.82 kWh, "Pause EV chargers at high carbon" 20.40 kWh, "Lights off in empty zones" 8.40 kWh and "Raise AC setpoint at high carbon" 0.98 kWh (`docs/final-report.md` §6). Runs stored before this change have `by_rule: null`, and the Reports page says the split is not available for them.
 
@@ -339,7 +339,7 @@ A device can switch on and off at set times on chosen days, or from dusk to dawn
 
 | Call | Body | Who |
 |---|---|---|
-| `GET /api/schedules.php` | Optional `?site_id=` or `?device_id=` | Anyone logged in: `{schedules, sun: {date, dawn, dusk}, can_manage_sites}`; `sun` is for the simulated day |
+| `GET /api/schedules.php` | Optional `?site_id=` or `?device_id=` | Users, their own places: `{schedules, sun: {date, dawn, dusk}, can_manage_sites}`; `sun` is for the simulated day |
 | `PUT /api/schedules.php?device_id=N` | `{"days": ["MON", "FRI"], "on_at": "18:00" \| "DUSK" \| "DAWN", "off_at": ..., "enabled": true}` | The place's owner: 200 with the saved schedule (creates or replaces); 400 bad input or a safety-critical device; 404 unknown device, or somebody else's |
 | `DELETE /api/schedules.php?id=N` | | The same; 404 unknown schedule |
 
@@ -355,7 +355,7 @@ Outside working hours EcoSync asks about every device that is still ON (FR-14's 
 2. An unanswered alert past its deadline switches its device off, **only if the device is marked** "switch off if nobody answers". It goes through the state machine as source `AFTER_HOURS`, is logged with the simulated time, and shows in Live activity as "After hours: nobody answered, so Lights-301 was switched off". A safety-critical device is never switched off and cannot be marked.
 3. Every ON device that is not safety-critical, at a place that is after hours, gets one alert. It gets none while it has an unanswered one, or while someone chose to keep it on. A marked device's alert has a deadline: now plus the place's wait (default 30 minutes; 0 means never). A device marked after its alert came gets the deadline then: the wait starts when it was marked.
 
-**Answers.** **Turn off** is a normal manual switch (`DeviceToggleService`), so the log names the person, and the rules leave the device alone for the override time. **Keep on** keeps the device on until the chosen time (a time already past today means tomorrow) or until working hours next begin. After that, if it is still on, a new alert appears. For a device on the UIU campus, anyone who sees alerts (Super Admin, Admin) may answer, as for switching it. For a device in a place a user set up, only that user and the Super Admin may answer, as for changing its devices, and the banner shows each person only the alerts they may answer. The Alerts page names who answered only to someone who may answer that alert; for a place they do not manage it shows what happened without the name. The demo account may not answer.
+**Answers.** **Turn off** is a normal manual switch (`DeviceToggleService`), so the log names the person, and the rules leave the device alone for the override time. **Keep on** keeps the device on until the chosen time (a time already past today means tomorrow) or until working hours next begin. After that, if it is still on, a new alert appears. Only the owner of the place may answer, as for changing its devices (on the UIU campus that is the UIU account); the Super Admin and Admins may not. The banner shows each person only the alerts they may answer. The Alerts page names who answered only to someone who may answer that alert; for a place they do not manage it shows what happened without the name. The demo account may not answer.
 
 **Working hours per place.** The settings hold the defaults: `working_hours_start` 09:00, `working_hours_end` 18:00, `working_days` (every day, so the UIU pilot works as before) and `after_hours_grace_minutes` 30. On the Rooms page, **After hours** sets a place's own start, end, working days and wait (`site_hours`), with up to 4 **other hours** that have their own days (a break in the day, or other hours on Friday), and ticks the devices that may be switched off. Only the place's owner can change them. A day that is not a working day is after hours all day. An end before the start is a shift past midnight that belongs to the day it started on. A default start equal to the default end (which would never be after hours) falls back to 09:00 to 18:00; a place's own hours cannot be saved that way.
 
@@ -400,7 +400,7 @@ The savings replay and the what-if planner run the rules alone, so comfort is no
 
 | Call | Body | Who |
 |---|---|---|
-| `GET /api/comfort.php` | | Anyone logged in: `{defaults: {hot_c, cold_c}, zones: [{id, name, site, own, hot_c, cold_c, enabled, climate, can_manage}]}` |
+| `GET /api/comfort.php` | | Users, their own places: `{defaults: {hot_c, cold_c}, zones: [{id, name, site, own, hot_c, cold_c, enabled, climate, can_manage}]}` |
 | `PUT /api/comfort.php?zone_id=N` | `{"hot_c": 28, "cold_c": 17, "enabled": true}` | The place's owner |
 
 Migration `016_room_climate.sql` adds `climate_readings`, `zone_comfort`, the `HEATER` category, the `COMFORT` source with `device_state_log.reason`, and the settings `comfort_hot_c`, `comfort_cold_c`, `co2_high_ppm` and `pm25_high`. The category and source are appended to whatever the database already has. Tests: `tests/Integration/ComfortRunnerTest.php` (the acceptance cases: fan at 31 °C with the reason in the feed, heater at 15 °C; also backing off, the manual override, per-room thresholds, schedules and the engine tick), `ClimateApiTest.php` (200 °C is a 400; the dashboard warning; permissions), `Migration016Test.php` and `ScenarioLoaderTest`.
@@ -431,7 +431,7 @@ Both reports also have `by_device` (kWh per device, biggest first) and `energy_b
 
 A place can have rooftop solar. Its size in kW (and an optional battery in kWh) is set in the set-up wizard's summary step ("Rooftop solar (kW, optional)") or later on the Rooms page under **Rooftop solar**. Only the place's owner can change it. Existing databases need `database/migrations/018_site_solar.sql`, which adds `sites.solar_kw`, `sites.battery_kwh` and the tables `site_solar_readings` and `solar_radiation_hours`.
 
-`GET api/energy.php` (any logged-in user, CR-003) returns each place's energy flow for the simulated day so far: `now` (solar, load, solar used, battery in and out and the part it buys, export, import in kW, battery charge), `totals` (kWh: solar, load, solar used, battery in and out, export, import, import in the peak, the peak grid draw in kW, the share of solar kept on site and of the load covered without the grid), `money` (BDT bought, sold, net) and kWh per hour. The clock writes one `site_energy_minutes` row per place per minute; `docs/CR-003-solar-grid.md` describes the dispatch (with the battery's top-up from the grid before the peak), the two rules and the settings `peak_start`, `peak_end` and `export_rate_bdt_per_kwh`.
+`GET api/energy.php` (Users, CR-003) returns each of their places' energy flow for the simulated day so far: `now` (solar, load, solar used, battery in and out and the part it buys, export, import in kW, battery charge), `totals` (kWh: solar, load, solar used, battery in and out, export, import, import in the peak, the peak grid draw in kW, the share of solar kept on site and of the load covered without the grid), `money` (BDT bought, sold, net) and kWh per hour. The clock writes one `site_energy_minutes` row per place per minute; `docs/CR-003-solar-grid.md` describes the dispatch (with the battery's top-up from the grid before the peak), the two rules and the settings `peak_start`, `peak_end` and `export_rate_bdt_per_kwh`.
 
 **Estimate.** Solar power (kW) = size (kW) x radiation (W/m²) / 1000 x 0.75 (`App\Solar\SolarMath::PERFORMANCE_RATIO`, the usual PV "performance ratio" for losses from heat, dust, wiring and the inverter). A 2 kW system at 600 W/m² gives 2 x 0.6 x 0.75 = 0.9 kW. The radiation is the one the dashboard shows: the running scenario's `solar` rows, else Open-Meteo's `shortwave_radiation`.
 
@@ -449,7 +449,7 @@ The yearly report (`yearly.html`, linked from Reports, the weekly and the monthl
 
 | Call | Who | Does |
 |---|---|---|
-| `GET /api/solar.php` | Anyone logged in | `{radiation_w_m2, radiation_source, performance_ratio, sites: [{site_id, name, can_manage, solar_kw, battery_kwh, last_reading_at, now}]}`; `now` is null for a place with no size and no readings, else `{solar_kw, solar_basis, load_kw, used_from_solar_kw, grid_kw, flow_basis}` |
+| `GET /api/solar.php` | Users, their own places | `{radiation_w_m2, radiation_source, performance_ratio, sites: [{site_id, name, can_manage, solar_kw, battery_kwh, last_reading_at, now}]}`; `now` is null for a place with no size and no readings, else `{solar_kw, solar_basis, load_kw, used_from_solar_kw, grid_kw, flow_basis}` |
 | `PATCH /api/sites.php?id=N` | The place's owner, not the demo account | `{"solar_kw": 3.5, "battery_kwh": 5}`; a key left out keeps its value; empty, null or 0 means none; 0 to 5000 each, else 400 |
 | `POST /api/setup.php` | As before | Takes an optional `solar_kw` |
 | `GET /api/reports/yearly.php?year=2026` | Users, their own places | `{year, totals, energy_basis, carbon_factor_kg_per_kwh, carbon_factor_varies, price_note, months: [{month, kwh, co2_kg, bdt, solar}], solar: {totals, sites}}`; the factor is the months' common value, or null with `carbon_factor_varies: true` (the page then says "varies by month"). Without `year`, the year of the simulated day; 400 for a bad year |
