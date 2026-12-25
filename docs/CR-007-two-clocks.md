@@ -62,7 +62,8 @@ switched. Their older readings and reports stay.
 
 Clock 2 writes one row a minute for each device that is on. `ReadingsCleanup` removes the minutes older than
 `READINGS_KEEP_DAYS` (8) once their hours are added up. UIU's simulated day is never removed by it.
-About 260 devices, all on, would be about 375,000 rows a day and 3 million kept.
+About 260 devices, all on, would be about 375,000 rows a day and 3 million kept: roughly 470 MB at the 158 bytes a row
+measured locally. Watch the database's size on the host, or keep fewer devices on.
 
 ## Release and rollback
 
