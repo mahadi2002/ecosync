@@ -819,6 +819,11 @@ button.chip { padding: 5px 12px; font-size: .875rem; }
 .appliance-grid > .half { grid-column: span 3; }
 .appliance-grid .wide { grid-column: span 6; }
 .appliance-grid .search-count { grid-column: span 6; margin: -4px 0 0; } /* SCRUM-120 */
+.suggest { position: relative; }
+.suggestions { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; right: 0; max-height: 15rem; margin: 0; padding: 6px; overflow-y: auto; list-style: none; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: 0 12px 28px rgb(0 0 0 / .18); }
+.suggestions li { padding: 10px 12px; border-radius: 10px; cursor: pointer; }
+.suggestions li:hover { background: var(--surface-2); }
+.suggestions li[aria-selected="true"] { background: var(--primary); color: var(--on-primary); }
 .appliance-grid .search-count:empty { display: none; }
 .scope-choices, .other-type { margin-top: 16px; }
 .scope-choices legend { margin-bottom: 8px; font-weight: 600; }

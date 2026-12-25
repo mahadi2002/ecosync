@@ -551,7 +551,9 @@ function renderAppliances() {
       }
       room.appliances.push(emptyAppliance());
       foldAppliances();
-      $(room.appliances[room.appliances.length - 1].keyId).focus();
+      const box = $(room.appliances[room.appliances.length - 1].keyId);
+      box.focus();
+      box.click(); // shows the suggestions at once
     });
     card.append(add);
     area.append(card);
@@ -612,6 +614,100 @@ function applianceLine(room, a, i) {
   return row;
 }
 
+// SCRUM-120: one box. Typing suggests appliances under it; a click, or the arrow keys and Enter, picks one.
+function applianceBox(a, found, pick) {
+  const input = el('input');
+  input.id = a.keyId;
+  input.autocomplete = 'off';
+  input.placeholder = 'Type a name: fan, light, computer';
+  const list = el('ul', 'suggestions');
+  list.id = uid('suggestions');
+  list.hidden = true;
+  list.setAttribute('role', 'listbox');
+  list.setAttribute('aria-label', 'Appliances');
+  for (const [name, value] of [['role', 'combobox'], ['aria-autocomplete', 'list'], ['aria-expanded', 'false'], ['aria-controls', list.id]]) input.setAttribute(name, value);
+  input.value = byKey(a.key)?.name ?? '';
+  let active = -1;
+
+  const mark = (n) => {
+    active = n;
+    [...list.children].forEach((option, at) => option.setAttribute('aria-selected', String(at === n)));
+    const option = list.children[n];
+    if (!option) {
+      input.removeAttribute('aria-activedescendant');
+      return;
+    }
+    input.setAttribute('aria-activedescendant', option.id);
+    if (option.offsetTop < list.scrollTop) list.scrollTop = option.offsetTop;
+    else if (option.offsetTop + option.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = option.offsetTop + option.offsetHeight - list.clientHeight;
+  };
+  const close = () => {
+    list.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    mark(-1);
+  };
+  const choose = (key) => {
+    close();
+    found.textContent = '';
+    input.value = byKey(key).name;
+    pick(key);
+  };
+  const open = (typed) => {
+    // A number typed here is meant as "how many", not as part of a name ("AC (1.5 ton)"): keep the whole list and say so.
+    const isNumber = /^[\d.,\s]+$/.test(typed);
+    const query = isNumber ? '' : typed;
+    const matches = query === '' ? catalogue : catalogue.filter((c) => matchesAppliance(c, query));
+    const shown = matches.length > 0 ? matches : catalogue.filter((c) => matchesAppliance(c, 'other'));
+    list.replaceChildren(...shown.map((c) => {
+      const option = el('li', '', c.name);
+      option.id = uid('suggestion');
+      option.dataset.key = c.key;
+      option.setAttribute('role', 'option');
+      return option;
+    }));
+    list.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    mark(query === '' ? shown.findIndex((c) => c.key === a.key) : 0);
+    found.textContent = isNumber ? 'Type a name here, such as fan or light. The number goes in "How many" below.' : matches.length === 0
+      ? 'No match. Try another word, or pick "Other".'
+      : query === '' ? '' : `${matches.length} ${matches.length === 1 ? 'match' : 'matches'}.`;
+  };
+
+  input.addEventListener('input', () => open(input.value.trim()));
+  input.addEventListener('click', () => {
+    if (!list.hidden) return;
+    input.select();
+    open('');
+  });
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (list.hidden) open('');
+      else mark((active + (event.key === 'ArrowDown' ? 1 : -1) + list.children.length) % list.children.length);
+    } else if (event.key === 'Enter' && !list.hidden) {
+      event.preventDefault();
+      if (active >= 0) choose(list.children[active].dataset.key);
+    } else if (event.key === 'Escape' && !list.hidden) {
+      event.preventDefault();
+      close();
+    }
+  });
+  list.addEventListener('mousedown', (event) => event.preventDefault()); // the box keeps the focus
+  list.addEventListener('click', (event) => {
+    const option = event.target.closest('[role="option"]');
+    if (option) choose(option.dataset.key);
+  });
+  input.addEventListener('blur', () => {
+    close();
+    found.textContent = '';
+    if (a.key) input.value = byKey(a.key).name; // text that was not picked changes nothing
+  });
+
+  const wrap = field('Find an appliance', input, 'field half suggest');
+  wrap.append(list);
+  return wrap;
+}
+
 function applianceRow(room, a, i) {
   const row = el('fieldset', 'appliance-row open');
   const legend = el('legend', 'sr-only', `${room.name}, appliance ${i + 1}`);
@@ -634,60 +730,19 @@ function applianceRow(room, a, i) {
     showRoomTotal(room);
   };
 
-  const keySelect = el('select');
-  keySelect.id = a.keyId;
-  keySelect.addEventListener('change', () => {
-    const key = keySelect.value;
-    if (!byKey(key)) return; // the "pick one of N matches" line
+  const found = el('p', 'hint search-count');
+  found.setAttribute('aria-live', 'polite');
+  const pick = (key) => {
+    if (key === a.key) return; // the same one again keeps the numbers typed for it
     const fresh = newAppliance(key);
     Object.assign(a, { key, name: fresh.name, watts: fresh.watts, hours: fresh.hours, open: true });
     renderAppliances();
-    $(a.keyId).focus();
-  });
-
-  // SCRUM-120: type to narrow the list. The appliance only changes when one is picked.
-  const searchId = uid('appliance-search');
-  const search = el('input');
-  search.id = searchId;
-  search.type = 'search';
-  search.autocomplete = 'off';
-  search.placeholder = 'Type a name: fan, light, computer';
-  search.setAttribute('aria-controls', a.keyId);
-  const found = el('p', 'hint search-count');
-  found.setAttribute('aria-live', 'polite');
-  const fill = (query) => {
-    // A number typed here is meant as "how many", not as part of a name ("AC (1.5 ton)"): keep the whole list and say so.
-    const isNumber = /^[\d.,\s]+$/.test(query);
-    if (isNumber) query = '';
-    const list = query === '' ? catalogue : catalogue.filter((c) => matchesAppliance(c, query));
-    const options = [];
-    if ((query !== '' || !a.key) && !list.some((c) => c.key === a.key)) {
-      const pick = el('option', '', query === '' ? 'Choose an appliance' : list.length === 0 ? 'No match' : `Pick one of ${list.length} ${list.length === 1 ? 'match' : 'matches'}`);
-      pick.value = '';
-      pick.disabled = true;
-      options.push(pick);
-    }
-    for (const c of list) {
-      const option = el('option', '', c.name);
-      option.value = c.key;
-      options.push(option);
-    }
-    keySelect.replaceChildren(...options);
-    keySelect.value = list.some((c) => c.key === a.key) ? a.key : '';
-    const chosen = query !== '' && a.key && keySelect.value !== '' ? `${byKey(a.key).name} is chosen. ` : '';
-    found.textContent = isNumber ? 'Type a name here, such as fan or light. The number goes in "How many" below.' : query === '' ? '' : list.length === 0
-      ? 'No match. Try another word, or pick "Other".'
-      : `${chosen}${list.length} ${list.length === 1 ? 'match' : 'matches'} in the list.`;
-    if (a.key && keySelect.value === '') found.textContent += ` ${byKey(a.key).name} stays chosen until you pick another.`;
+    $(a.countId).focus();
   };
-  search.value = a.query ?? ''; // what was typed stays after a pick, which draws this row again
-  search.addEventListener('input', () => { a.query = search.value; fill(search.value.trim()); });
-  fill(search.value.trim());
-  grid.append(field('Find an appliance', search, 'field half'));
-  grid.append(field('Appliance', keySelect, 'field half'));
-  grid.append(found);
+  grid.append(applianceBox(a, found, pick));
   a.nameId = uid('appliance-name');
-  grid.append(field('Name', textInput(a.nameId, a.name, 90, (v) => { a.name = v; }), 'field wide'));
+  grid.append(field('Name', textInput(a.nameId, a.name, 90, (v) => { a.name = v; }), 'field half'));
+  grid.append(found);
   a.countId = uid('count');
   grid.append(field('How many', numberInput(a.countId, a.count, { min: 1, max: LIMITS.count, step: '1' }, (v) => { a.count = Number(v); update(); })));
   a.wattsId = uid('watts');
