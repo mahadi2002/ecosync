@@ -76,7 +76,7 @@ class LoginAttemptRepository
     /** Forgets this email's attempts from this IP, and everybody's expired ones. */
     public function clear(string $emailHash, string $ip, int $minutes): void
     {
-        $this->pdo->prepare('DELETE FROM login_attempts WHERE email_hash = ? AND ip = ?')->execute([$emailHash, $ip]);
+        $this->pdo->prepare('DELETE FROM login_attempts WHERE email_hash = ? AND ip = ?')->execute([$emailHash, self::network($ip)]);
         $this->pdo->prepare('DELETE FROM login_attempts WHERE attempted_at <= NOW() - INTERVAL ? MINUTE')->execute([$minutes]);
     }
 }
