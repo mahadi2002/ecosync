@@ -31,7 +31,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.1', '8.2']
+        # 8.1 runs on the host, 8.2 is the team's, 8.5 is the one to move to. More versions cost Actions minutes.
+        php: ['8.1', '8.2', '8.5']
     services:
       mariadb:
         # XAMPP ships MariaDB, so CI tests on MariaDB too.
