@@ -31,7 +31,7 @@ site/
   PLAYBOOK.md PRD.md ARCHITECTURE.md ESSENTIALS.md
   src/                  index.html, how-it-works.html, progress.html, docs.html, faq.html, 404.html, demo/index.html, site.css, site.js,
                         features.json, schedule.json, icons, og-image.png, site.webmanifest, robots.txt
-  src/demo/demo-api.js  stand-in for public/assets/js/api.js
+  src/demo/assets/demo-api.js  stand-in for public/assets/js/api.js
   recorder/record.php   writes recording/*.json from a fresh database
   recorder/progress.php writes progress.json from the GitHub API
   build.php             writes dist/ and fails on any check
@@ -73,7 +73,7 @@ The engine is wired with `NoRules` until SCRUM-26 lands (`src/Simulation/Simulat
 | auth `signup`, `login`, `logout`, `demo` (SCRUM-127) | accounts in `localStorage` (`ecosync-demo-accounts`, a SHA-256 of the password, never the password); approved at once; `ecosync-demo-session` holds who is logged in; nobody logged in = the demo account |
 | GET/POST `setup.php`, GET `appliances.php`, GET `sites.php` (SCRUM-127) | `SetupService`'s checks in JS; options and catalogue from `data/setup.json`, which the build writes from the app's classes; the place is kept in `localStorage` (`ecosync-demo-places`) and its rooms join the dashboard, Zones and the device list |
 | `schedules.php`, `after-hours.php`, `solar.php`, PATCH `sites.php` (SCRUM-128) | `ScheduleService`, `AfterHoursService` and `SolarService` rules on the visitor's clock; schedules and settings in `localStorage`; dawn 06:34 and dusk 17:17 (the app's `SunTimes` for the recorded day); in the demo the visitor may change the pilot floor's settings too |
-| GET `reports/monthly.php`, `reports/yearly.php`, the Eco Board's `public/ecoboard.php` (SCRUM-128) | built from the recorded day: its energy counted like `kwhOfDay` (one reading per ON device per minute), so the month equals the dashboard's day; the page says so; the Eco Board follows the dashboard's published minute |
+| GET `reports/monthly.php`, `reports/yearly.php`, the Eco Board's `api/public/ecoboard.php` (SCRUM-128) | built from the recorded day: its energy counted like `kwhOfDay` (one reading per ON device per minute), so the month equals the dashboard's day; the page says so; the Eco Board follows the dashboard's published minute |
 | anything else | 404 plus `console.error`; the Playwright test fails on any console error |
 
 Visitor changes last until reset, reload or the next recorded change to the same device. The banner says changes are local and reset on reload.

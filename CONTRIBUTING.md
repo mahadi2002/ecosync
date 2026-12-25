@@ -51,7 +51,7 @@ The structure is layered. Keep each piece in its layer:
 
 More rules:
 
-- **Roles:** `SUPER_ADMIN` and `ADMIN` (shown as Admin/Operator). Check the role in the API with `Guard`, not only by hiding a button.
+- **Roles:** `SUPER_ADMIN`, `ADMIN` and `USER` (CR-002; see "Roles" in the README). The first two manage accounts and never see a place; the owner of the UIU campus runs its clock and rules. Check the role in the API with `Guard`, not only by hiding a button.
 - **Safety:** a device with `safety_critical = 1` is never switched off by a rule. Every state change goes through `DeviceStateMachine`.
 - **Time:** the app runs on Asia/Dhaka. "Now" in a place is the time of its clock in `sim_state` (`ClockRepository`): the simulated day in the UIU building, the real time everywhere else (CR-007).
 - **Schema changes:** a new numbered, re-runnable file in `database/migrations/` (copy the style of `003_sprint3_tables.sql`), the same change in `database/schema.sql`, and seed rows in `database/seed.sql`. Mention it in the PR description.
@@ -79,7 +79,7 @@ Also, depending on what you changed:
 | The demo flow | `node tests/rehearsal/dry-run.mjs http://127.0.0.1:8090/` (see `docs/demo-script.md`) |
 | Schema | A fresh database from `schema.sql` + `seed.sql`, then run your migration twice on an old one: no error the second time |
 
-CI runs the same tests on PHP 8.1 and 8.2 for every PR to `main`, except one that changes only documents or pictures. A red CI means the PR is not reviewed yet.
+CI runs the same tests on PHP 8.1, 8.2 and 8.5 for every PR to `main`, except one that changes only documents or pictures. A red CI means the PR is not reviewed yet.
 
 ## 6. Pull requests
 
