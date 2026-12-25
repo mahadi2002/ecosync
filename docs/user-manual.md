@@ -300,7 +300,7 @@ A room is any room or area with its own devices: a classroom, a lab, an office o
 
 ![Rooms, with Add room boxed](user-manual/12-zones.png)
 
-3. Type the **Name** (for example "Room 303") and the **Floor** (0 is the ground floor; a new floor is made for you), choose the **Type**, and add a short
+3. Type the **Name** (for example "Room 303") and the **Floor** (its name, such as "Main floor", or a number: 0 is the ground floor; a new number makes a new floor), choose the **Type**, and add a short
    **Description** if you like.
 4. Click **Save room**. **Cancel** closes the form without saving.
 
@@ -323,7 +323,8 @@ deleted (move or delete its devices first). Only the owner of a place adds, edit
 5. Click **Save device**.
 
 A new device starts **OFF**, except a safety-critical one, which starts **ON**: it is meant to be running, and no rule
-switches it off. A fridge or freezer added from the set-up wizard is safety-critical, so it starts ON too.
+switches it off. A fridge, freezer or water pump is ticked as safety-critical for you, in the set-up wizard and in
+**Add device**, so it starts ON too. Untick it if you want.
 
 ![The Add device form, with Save device boxed](user-manual/14-add-device.png)
 
@@ -596,7 +597,8 @@ switched.
 
 <!-- ![After hours on the Rooms page, with Save working hours and the device ticks boxed](user-manual/40-after-hours-settings.png) -->
 
-Until a place saves its own hours it uses the defaults: 09:00 to 18:00 every day, with a 30-minute wait. A day that is
+Until a place saves its own hours it uses the defaults: 06:00 to 23:00 every day in a home or flat, 09:00 to 18:00
+every day elsewhere, with a 30-minute wait. A day that is
 not a working day is after hours all day. An end time before the start time is a night shift that runs past
 midnight. Only the owner of the place can change its hours and ticks; everyone else sees
 them greyed out.

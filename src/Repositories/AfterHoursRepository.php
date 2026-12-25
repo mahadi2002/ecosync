@@ -36,6 +36,12 @@ final class AfterHoursRepository
         return $out;
     }
 
+    /** @return array<int, true> the ids of the homes and flats */
+    public function homes(): array
+    {
+        return array_fill_keys(array_map('intval', $this->pdo->query("SELECT id FROM sites WHERE type IN ('HOME', 'FLAT')")->fetchAll(PDO::FETCH_COLUMN)), true);
+    }
+
     /** @param list<string> $days */
     public function saveSiteHours(int $siteId, string $start, string $end, array $days, int $graceMinutes, string $moreTimes = ''): void
     {

@@ -62,6 +62,8 @@
         show();
       }
     });
-    RoomTabs.whenOpen('sensors', () => load($('solar-site').value || null)); // an older server without the solar API shows no panel
   });
+
+  // Named before DOMContentLoaded: the page may open on this tab, and room-tabs.js reads the loaders then.
+  RoomTabs.whenOpen('sensors', () => load($('solar-site').value || null)); // an older server without the solar API shows no panel
 })();

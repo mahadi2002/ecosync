@@ -16,6 +16,9 @@ final class WorkingHours
     public const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
     public const DEFAULT_START = '09:00';
     public const DEFAULT_END = '18:00';
+    /** A home or flat is in use from early to late; nobody is asked about a light at 18:00. */
+    public const HOME_START = '06:00';
+    public const HOME_END = '23:00';
     public const DEFAULT_GRACE_MINUTES = 30;
     public const MAX_GRACE_MINUTES = 1440;
 
@@ -56,6 +59,12 @@ final class WorkingHours
             $days === [] ? self::DAYS : $days,
             ctype_digit($grace) ? min((int) $grace, self::MAX_GRACE_MINUTES) : self::DEFAULT_GRACE_MINUTES,
         );
+    }
+
+    /** The hours of a home, every day, with the same wait. */
+    public function forHome(): self
+    {
+        return new self(self::HOME_START, self::HOME_END, self::DAYS, $this->graceMinutes);
     }
 
     public static function isTime(string $value): bool

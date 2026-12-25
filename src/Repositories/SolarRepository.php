@@ -25,12 +25,12 @@ final class SolarRepository
     /**
      * Every site with its solar settings and the time and watts of its inverter's latest reading.
      *
-     * @return list<array{id: int, name: string, created_by: ?int, solar_kw: ?float, battery_kwh: ?float, last_reading_at: ?string, last_reading_watts: ?float}>
+     * @return list<array{id: int, name: string, created_by: ?int, solar_kw: ?float, solar_since: ?string, battery_kwh: ?float, last_reading_at: ?string, last_reading_watts: ?float}>
      */
     public function sites(): array
     {
         $rows = $this->pdo->query(
-            'SELECT s.id, s.name, s.created_by, s.solar_kw, s.battery_kwh,
+            'SELECT s.id, s.name, s.created_by, s.solar_kw, s.solar_since, s.battery_kwh,
                     r.recorded_at AS last_reading_at, r.watts AS last_reading_watts
              FROM sites s
              LEFT JOIN site_solar_readings r ON r.id = (
@@ -43,15 +43,23 @@ final class SolarRepository
             'name' => (string) $r['name'],
             'created_by' => $r['created_by'] === null ? null : (int) $r['created_by'],
             'solar_kw' => $r['solar_kw'] === null ? null : (float) $r['solar_kw'],
+            'solar_since' => $r['solar_since'] === null ? null : (string) $r['solar_since'],
             'battery_kwh' => $r['battery_kwh'] === null ? null : (float) $r['battery_kwh'],
             'last_reading_at' => $r['last_reading_at'] === null ? null : (string) $r['last_reading_at'],
             'last_reading_watts' => $r['last_reading_watts'] === null ? null : (float) $r['last_reading_watts'],
         ], $rows);
     }
 
+    /**
+     * New panels count from now on (the place's own real clock); another size of panels it already had keeps their start. The
+     * UIU building replays a simulated day, so its panels have no start.
+     */
     public function setSolar(int $siteId, ?float $solarKw, ?float $batteryKwh): void
     {
-        $this->pdo->prepare('UPDATE sites SET solar_kw = ?, battery_kwh = ? WHERE id = ?')->execute([$solarKw, $batteryKwh, $siteId]);
+        $since = $siteId === (new SiteRepository($this->pdo))->defaultSiteId() ? null : (new ClockRepository($this->pdo))->ofSite($siteId);
+        $this->pdo->prepare( // MySQL sets from left to right: solar_since sees the old size
+            'UPDATE sites SET solar_since = CASE WHEN ? IS NULL THEN NULL WHEN solar_kw IS NULL THEN ? ELSE solar_since END, solar_kw = ?, battery_kwh = ? WHERE id = ?'
+        )->execute([$solarKw, $since, $solarKw, $batteryKwh, $siteId]);
     }
 
     /**

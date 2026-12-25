@@ -52,7 +52,7 @@ final class PlacePlanRepository
         ], $stmt->fetchAll());
     }
 
-    /** @return list<array{id: int, name: string, floor_id: ?int, unit_id: ?int, devices: int}> */
+    /** @return list<array{id: int, name: string, floor_id: ?int, unit_id: ?int, devices: int, safety: list<string>}> safety: its safety-critical devices */
     public function rooms(int $siteId): array
     {
         $stmt = $this->pdo->prepare(
@@ -61,12 +61,16 @@ final class PlacePlanRepository
              WHERE z.site_id = ? ORDER BY f.sort_order, z.name, z.id'
         );
         $stmt->execute([$siteId]);
+        $safety = $this->pdo->prepare('SELECT d.zone_id, d.name FROM devices d JOIN zones z ON z.id = d.zone_id WHERE z.site_id = ? AND d.safety_critical = 1 ORDER BY d.name, d.id');
+        $safety->execute([$siteId]);
+        $safe = $safety->fetchAll(PDO::FETCH_COLUMN | PDO::FETCH_GROUP);
         return array_map(static fn (array $r): array => [
             'id' => (int) $r['id'],
             'name' => (string) $r['name'],
             'floor_id' => $r['floor_id'] === null ? null : (int) $r['floor_id'],
             'unit_id' => $r['unit_id'] === null ? null : (int) $r['unit_id'],
             'devices' => (int) $r['devices'],
+            'safety' => $safe[$r['id']] ?? [],
         ], $stmt->fetchAll());
     }
 

@@ -48,6 +48,13 @@ final class Prices
         return new self((new TariffRepository($pdo))->bySite(), (new SettingsRepository($pdo))->all());
     }
 
+    /** @return array<string, string> place type => its price in words, as note() */
+    public static function notesByType(PDO $pdo): array
+    {
+        $settings = (new SettingsRepository($pdo))->all();
+        return array_map(static fn (array $price): string => (new self([$price], $settings))->note([0]), (new TariffRepository($pdo))->byType());
+    }
+
     /** @return array{code: string, name: string, flat: float, off_peak: float, peak: float} BDT per kWh */
     public function site(int $siteId): array
     {

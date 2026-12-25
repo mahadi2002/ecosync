@@ -201,7 +201,7 @@ The sources were updated on 24 December 2026 (SCRUM-149) and the pictures render
 
 Tables and columns that the later migrations added (`database/schema.sql` has them all; an existing database gets them from the migration):
 
-**Table 7.** Database migrations 014 to 042
+**Table 7.** Database migrations 014 to 043
 
 | Migration | Ticket | Adds |
 |---|---|---|
@@ -232,6 +232,7 @@ Tables and columns that the later migrations added (`database/schema.sql` has th
 | `040_two_clocks.sql` | CR-007 | `sim_state` holds two rows: UIU's simulated day and the real time of every other place; `sim_state.started_at` |
 | `041_caretaker_check_in.sql` | Live test | `sites.caretaker_code` (a hash): only the caretakers of the place update its rooms by QR code; empty = everybody may |
 | `042_more_times.sql` | Live test | `more_times` on `device_schedules` and `site_hours`: up to 4 further times, each with its own days |
+| `043_solar_since.sql` | Walkthrough | `solar_since` on `sites`: the reports estimate a place's solar from the moment its size was entered |
 
 ![Use case](diagrams/use-case.png)
 

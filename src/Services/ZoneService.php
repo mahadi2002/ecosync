@@ -183,6 +183,19 @@ final class ZoneService
             return [$unit['site_id'], $unit['unit_id'], $floor];
         }
 
+        // The floor's name, as the room list shows it ("Main floor"), instead of its number.
+        $newIn = $existing === null ? $this->siteForNewRoom($input['site_id'] ?? null, $actor) : null;
+        $name = $input['floor'] ?? null;
+        if ($floorSent && is_string($name) && preg_match('/^-?\d+$/', $name) !== 1) {
+            $siteId = $existing !== null ? (int) $existing['site_id'] : ($newIn ?? $this->zones->defaultSiteId());
+            $named = $siteId === null ? null : $this->zones->floorByName($siteId, trim($name));
+            if ($named === null) {
+                throw new ValidationException('There is no floor with this name. Use a floor of this place, or a number such as 0 or 3.');
+            }
+            $stays = $existing !== null && $existing['unit_id'] !== null && (int) $existing['floor'] === $named['floor'];
+            return [$siteId, $stays ? (int) $existing['unit_id'] : $named['unit_id'], $named['floor']];
+        }
+
         $defaultSite = $existing === null || ($this->zones->siteAccess((int) $existing['site_id'])['is_default'] ?? false);
         if ($existing !== null && !$defaultSite) {
             $floor = $floorSent ? self::floor($input) : (int) $existing['floor'];
@@ -198,9 +211,8 @@ final class ZoneService
             return [(int) $existing['site_id'], (int) $existing['unit_id'], $floor];
         }
         if ($existing === null) {
-            $siteId = $this->siteForNewRoom($input['site_id'] ?? null, $actor);
-            if ($siteId !== null) {
-                return [$siteId, $this->zones->unitForFloor($siteId, $floor), $floor];
+            if ($newIn !== null) {
+                return [$newIn, $this->zones->unitForFloor($newIn, $floor), $floor];
             }
         }
         $place = $this->zones->defaultUnitForFloor($floor);
@@ -253,7 +265,7 @@ final class ZoneService
     {
         $rawFloor = $input['floor'] ?? null;
         if (is_bool($rawFloor) || (!is_int($rawFloor) && !(is_string($rawFloor) && preg_match('/^-?\d+$/', $rawFloor)))) {
-            throw new ValidationException('Floor must be an integer.');
+            throw new ValidationException('Floor must be a whole number or the name of a floor.');
         }
         return (int) $rawFloor;
     }

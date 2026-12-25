@@ -28,6 +28,16 @@ class TariffRepository
         return array_map(floatval(...), $this->pdo->query('SELECT place_type, flat_bdt FROM tariffs')->fetchAll(PDO::FETCH_KEY_PAIR));
     }
 
+    /** @return array<string, array{code: string, name: string, flat: float, off_peak: float, peak: float}> place type => BDT per kWh */
+    public function byType(): array
+    {
+        $out = [];
+        foreach ($this->pdo->query('SELECT * FROM tariffs')->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $out[(string) $row['place_type']] = self::price($row);
+        }
+        return $out;
+    }
+
     /**
      * @param array<string, mixed> $row
      * @return array{code: string, name: string, flat: float, off_peak: float, peak: float}
