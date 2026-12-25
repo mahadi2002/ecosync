@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration;
 
+use App\Services\AlertService;
 use App\Energy\Prices;
 use App\Repositories\SettingsRepository;
 use App\Repositories\SimulationRepository;
@@ -178,6 +179,20 @@ final class WeeklyReportServiceTest extends DatabaseTestCase
         self::assertSame(1, $r['alerts']['by_type']['EMPTY_ZONE']);
         self::assertSame(0, $r['alerts']['by_type']['API_DOWN']);
         self::assertSame(['OVER_RATED', 'LONG_RUNTIME', 'EMPTY_ZONE', 'AFTER_HOURS', 'SAFETY_BLOCKED', 'API_DOWN'], array_keys($r['alerts']['by_type']));
+    }
+
+    public function testEveryKindOfAlertCounts(): void
+    {
+        foreach (['ANOMALY', 'SENSOR_SILENT', 'DEVICE_UNREACHABLE'] as $type) {
+            $this->alert($type, '2026-12-22 10:00:00');
+        }
+        $alerts = $this->service()->report('2026-W52')['alerts'];
+        self::assertSame(3, $alerts['total']);
+        self::assertSame(1, $alerts['by_type']['ANOMALY']);
+        $names = (string) file_get_contents(__DIR__ . '/../../public/assets/js/weekly.js');
+        foreach (AlertService::TYPES as $type) {
+            self::assertMatchesRegularExpression("/^  $type: '/m", $names, 'the page has a name for it');
+        }
     }
 
     public function testNoWeekMeansTheSimulatedWeek(): void
