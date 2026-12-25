@@ -49,7 +49,13 @@ if ($self !== false && !flock($self, LOCK_EX | LOCK_NB)) {
 }
 
 // Two clocks (CR-007): UIU's simulated day, then the real time of every other place. If one fails the other still ticks.
-$pdo = Database::connection();
+try {
+    $pdo = Database::connection();
+} catch (Throwable $e) {
+    fwrite(STDERR, date('c') . ' the database cannot be reached: ' . $e->getMessage() . "\n");
+    $check(false); // this mail is the only fast sign that the whole site is down
+    exit(1);
+}
 $states = [];
 foreach (['simulation' => PlaceClock::uiu(false), 'real clock' => PlaceClock::real()] as $name => $clock) {
     try {
