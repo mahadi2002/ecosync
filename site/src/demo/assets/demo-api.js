@@ -423,7 +423,7 @@ const Api = (() => {
   function occupancyApi(data, method, query, body) {
     if (method === 'GET') {
       const name = zoneForToken(data, query.get('token'));
-      return { zone: publicZone(data, name, occupancyAt(data, checkinMinute())[name] ?? false) };
+      return { zone: publicZone(data, name, occupancyAt(data, checkinMinute())[name] ?? false), leave: 'ANY' }; // the visitor plays the owner
     }
     if (typeof body.occupied !== 'boolean') throw fail(422, 'occupied must be true or false');
     const name = zoneForToken(data, body.token);
@@ -431,7 +431,7 @@ const Api = (() => {
     const mine = readCheckins();
     mine[name] = { occupied: body.occupied, minute };
     window.localStorage.setItem(CHECKINS_KEY, JSON.stringify(mine)); // other tabs get the storage event
-    return { zone: publicZone(data, name, body.occupied), sim_time: stamp(data, minute * 60) };
+    return { zone: publicZone(data, name, body.occupied), leave: 'ANY', sim_time: stamp(data, minute * 60) };
   }
 
   // Alerts and activity appear as the clock reaches them: the dashboard's own clock there, the minute it

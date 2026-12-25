@@ -145,6 +145,13 @@ final class Session
         return is_string($token) && hash_equals($token, $sent);
     }
 
+    /** This browser, for a QR check-in without an account (SEC-02). Only the digest leaves the session. */
+    public static function visitor(): string
+    {
+        self::start(); // a guest who only reads has no session
+        return hash('sha256', $_SESSION['visitor'] ??= bin2hex(random_bytes(16)));
+    }
+
     /** Starts the session of a visitor who has none: the pages ask for the token before a sign-in, a sign-up or a reset. */
     public static function csrfToken(): string
     {

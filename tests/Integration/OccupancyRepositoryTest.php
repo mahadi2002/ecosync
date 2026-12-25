@@ -77,7 +77,7 @@ final class OccupancyRepositoryTest extends DatabaseTestCase
         $service = new \App\Services\OccupancyService(new \App\Repositories\OccupancyRepository($pdo));
         try {
             for ($i = 0; $i < \App\Services\OccupancyService::MAX_CHECK_INS_PER_MINUTE; $i++) {
-                $service->checkIn($token, $i % 2 === 0);
+                $service->checkIn($token, true, "phone $i");
             }
             $this->expectException(\App\Exceptions\TooManyRequestsException::class);
             $service->checkIn($token, true);
