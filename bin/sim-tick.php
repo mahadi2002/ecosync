@@ -18,6 +18,7 @@ require __DIR__ . '/../src/bootstrap.php';
 
 use App\AppMode;
 use App\Database;
+use App\Services\ServerCheck;
 use App\Simulation\SimulationEngine;
 use App\Simulation\SimulationEngineFactory;
 
@@ -26,10 +27,20 @@ if (AppMode::isLive()) {
     exit(0);
 }
 
+// REPO-12: every ten minutes, look for problems and mail the managers. It must never stop the clock.
+$check = static function (bool $ticked): void {
+    try {
+        ServerCheck::ofThisServer()->run(new DateTimeImmutable(), $ticked);
+    } catch (Throwable $e) {
+        fwrite(STDERR, date('c') . ' server check failed: ' . $e->getMessage() . "\n");
+    }
+};
+
 // A slow tick may last longer than the minute until the next cron run: that run ends here instead of overlapping.
 $self = fopen(__FILE__, 'r');
 if ($self !== false && !flock($self, LOCK_EX | LOCK_NB)) {
     echo date('c'), " the tick before this one is still running\n";
+    $check(false);
     exit(0);
 }
 
@@ -38,8 +49,10 @@ try {
         ->tick(SimulationEngine::MAX_REAL_SECONDS_PER_CRON_TICK);
 } catch (Throwable $e) {
     fwrite(STDERR, date('c') . ' simulation tick failed: ' . $e->getMessage() . "\n");
+    $check(false);
     exit(1);
 }
+$check(true);
 
 printf(
     "%s clock %s, %s, %d scenario events, %d rule decisions\n",
