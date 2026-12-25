@@ -145,6 +145,8 @@ class DeviceStateRepository
     /**
      * Ends a manual override that still holds and logs it as a MANUAL row with the state on both sides (UX-02).
      * False when none holds any more, or the device is safety-critical.
+     *
+     * @phpstan-impure
      */
     public function endOverride(int $deviceId, int $userId): bool
     {

@@ -92,6 +92,7 @@ async function run(trigger, action, successText, onError = null) {
 // SCRUM-81: closing a form puts keyboard focus back on the button that opened it, or on the
 // form's Add button when that one was redrawn, instead of dropping it at the top of the page.
 const openers = {};
+const timesOpened = { 'zone-form': 0, 'device-form': 0 }; // a save closes only the form it came from, not one opened since
 function closeForm(formId, fallbackId) {
   $(formId).hidden = true;
   const back = openers[formId]?.isConnected ? openers[formId] : $(fallbackId);
@@ -186,6 +187,7 @@ function openZoneForm(zone) {
     return option;
   }));
   rememberOpened('zone', zone);
+  timesOpened['zone-form'] += 1;
   $('zone-form').hidden = false;
   $('zone-name').focus();
 }
@@ -294,6 +296,7 @@ $('zone-form').addEventListener('submit', async (event) => {
   if (!$('zone-site-field').hidden) body.site_id = Number($('zone-site').value);
   const id = editingZoneId;
   if (id !== null) await SensorKeys.known();
+  const opened = timesOpened['zone-form'];
   const saved = await run($('zone-save'), () => (id === null
     ? Api.post('api/zones.php', body)
     : Api.put(`api/zones.php?id=${id}`, { ...body, opened_with: openedWith.zone })), `${body.name} was saved.${SensorKeys.renamed('zone', id, id === null ? '' : zoneName(id), body.name)}`,
@@ -304,7 +307,7 @@ $('zone-form').addEventListener('submit', async (event) => {
     showFloor();
     await loadDevices().catch((error) => showMessage(error.message, true));
     flashRow('zone-rows', body.name);
-    closeForm('zone-form', 'zone-add');
+    if (timesOpened['zone-form'] === opened) closeForm('zone-form', 'zone-add');
   }
 });
 
@@ -331,6 +334,7 @@ function openDeviceForm(device) {
   $('device-safety').checked = Boolean(device?.safety_critical);
   $('safety-field').hidden = !zones.some((zone) => zone.can_manage === true); // CR-002: the owner of the Space decides
   rememberOpened('device', device);
+  timesOpened['device-form'] += 1;
   $('device-form').hidden = false;
   $('device-name').focus();
 }
@@ -446,6 +450,7 @@ $('device-form').addEventListener('submit', async (event) => {
   }
   const id = editingDeviceId;
   if (id !== null) await SensorKeys.known();
+  const opened = timesOpened['device-form'];
   const saved = await run($('device-save'), () => (id === null
     ? Api.post('api/devices.php', body)
     : Api.put(`api/devices.php?id=${id}`, { ...body, opened_with: openedWith.device })), `${body.name} was saved.${SensorKeys.renamed('device', id, editingDeviceName, body.name)}`,
@@ -453,7 +458,7 @@ $('device-form').addEventListener('submit', async (event) => {
   if (saved) {
     await reload(); // device counts change too
     flashRow('device-rows', body.name);
-    closeForm('device-form', 'device-add');
+    if (timesOpened['device-form'] === opened) closeForm('device-form', 'device-add');
   }
 });
 

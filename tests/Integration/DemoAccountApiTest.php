@@ -66,12 +66,14 @@ final class DemoAccountApiTest extends HttpApiTestCase
             [$status, , $body] = $this->call('POST', "api/devices/toggle.php?id=$device", ['state' => 'OFF'], $csrf);
             self::assertSame(403, $status);
             self::assertStringContainsString('real devices', $body['error']);
+            self::assertSame(403, $this->call('POST', "api/devices/hand-back.php?id=$device", [], $csrf)[0], 'nor give one back (UX-02)');
         } finally {
             $this->pdo()->exec("UPDATE devices SET driver = NULL WHERE id = $device");
         }
         $lights = (int) $this->pdo()->query("SELECT id FROM devices WHERE name = 'Lights-302'")->fetchColumn();
         $this->pdo()->exec("UPDATE devices SET state = 'ON' WHERE id = $lights");
         self::assertSame(200, $this->call('POST', "api/devices/toggle.php?id=$lights", ['state' => 'OFF'], $csrf)[0], 'simulated devices still switch');
+        self::assertSame(200, $this->call('POST', "api/devices/hand-back.php?id=$lights", [], $csrf)[0], 'and are given back (UX-02)');
     }
 
     public function testTheButtonNeedsTheCsrfToken(): void
