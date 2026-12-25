@@ -69,17 +69,17 @@ Figures with sources for the EcoSync final report. EcoSync is a smart-building e
 | MT-2: commercial and office (11 kV), current | Tk 13.93 flat; Tk 12.54 off-peak; Tk 17.41 peak | DESCO tariff page [8] | June 2026 | High |
 | Medium-voltage (11 kV) rate for educational institutions | not listed on the DESCO page | [8] | — | not found |
 | Official 2026 tariff order (PDF) | could not open from here (both DESCO and DPDC copies are scanned PDFs with no text) | linked from [7], [8] | — | needs a person to check |
-| App setting | 8 BDT per kWh | `database/seed.sql` (`tariff_bdt_per_kwh`) | — | — |
+| App setting | campus 11.32, and 15.72 from 17:00 to 23:00; home 8.00 | `database/seed.sql` (table `tariffs`) | — | — |
 
 ### Comparison with the app
 
-- The app's **8 BDT/kWh** sits between the previous LT-D1 rate (7.55) and the current one (9.05). It is now about **12% too low** for an educational low-voltage customer (our calculation).
+- The app prices a campus at **MT-5** (11 kV, education above 80 kW): 12.58 flat, 11.32 off-peak and 15.72 from 17:00 to 23:00, before VAT and the demand charge (BERC retail order of 3 June 2026, page 2). That UIU is above 80 kW is our assumption from its size; its bill would settle it.
 - If UIU is billed as commercial, the app is about **48% too low** (15.36).
 - Not verified: which category and voltage UIU is billed under. A private university campus may take supply at 11 kV (medium voltage), which has a different rate. Check a UIU electricity bill.
 
 ### What the project should cite
 
-- Cite **Tk 9.05/kWh (LT-D1, from the June 2026 billing month)** from the DPDC or DESCO tariff page [7], [8].
+- For a customer up to 80 kW, cite **Tk 9.05/kWh (LT-D1, from the June 2026 billing month)** from the DPDC or DESCO tariff page [7], [8].
 - Suggest updating the setting from 8 to 9.05 in a separate task. This research task does not change the seed.
 
 ---
@@ -215,7 +215,7 @@ Tests the floor's always-on baseline (about 31 kWh from the two safety-critical 
 ## What to cite in the report
 
 1. **Grid intensity:** Ember 2025, 696 gCO2e/kWh (lifecycle) [1]. Cross-check: Climate Analytics, 588 gCO2/kWh (2022, direct) [2]. Say the app's 0.55 kg/kWh is a conservative fixed factor, close to the 2019 IFI combined margin (0.565) [3]. **Team to decide:** the app's 550 g is 6-21% below every recent average; keep it as a stated conservative factor or move it to about 0.59-0.70.
-2. **Tariff:** Tk 9.05/kWh for LT-D1 educational institutions, from the June 2026 billing month [7], [8]. **Team to decide:** the app uses 8 BDT/kWh, between the 2024 rate (7.55) [9] and today's; about 12% low.
+2. **Tariff:** Tk 9.05/kWh for LT-D1 educational institutions, from the June 2026 billing month [7], [8]. That is for loads up to 80 kW. **Decided on 25 December 2026:** the app uses MT-5 for a campus (11.32, and 15.72 from 17:00 to 23:00).
 3. **Device ratings:** Haier/Panasonic AC pages (1.5 ton about 1.45 kW, 2-ton-class inverter about 1.7 kW) [10], [11]; Philips 18 W LED tube [12]; Epson projector 277 W [13]; Dell server 251 W idle [16]; Cisco switch 44-50 W non-PoE [17]; 7 kW AC charger class [18]. **Team to decide:** PC load (150 W each) is above measured values [14], [15], and the switch (150 W) is about 3x a non-PoE switch [17].
 4. **Savings evidence:** LBNL meta-analysis (24% lighting, occupancy sensors) [19]; PNNL (8-13% whole building with presence sensors, Miami to Chicago) [21]; LBNL field test (Lin et al. 2023) [22].
 5. **AC setpoint rule:** 6% per °C [26], within the published 6-10% range and below field measurements of about 10-11% per °C [27]. The app's value is supported and conservative.

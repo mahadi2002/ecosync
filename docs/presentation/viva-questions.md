@@ -90,8 +90,8 @@ good value is shown with its time ("last known value"). With no value at all and
 The same scenario day is replayed twice: once with no rules (baseline) and once with the rules. Both replays start
 with every device ON, step through the day in 15-minute steps, and use the same occupancy and readings, so the only
 difference is the automation. Afterwards everything (device states, readings, clock) is put back.
-`EnergyIntegrator` turns watts into kWh; CO2 counts each kWh at the grid carbon of that hour from the scenario (0.55 kg/kWh from `settings` where it sets none), money = kWh × 8 BDT.
-On the weekday: 204.33 → 140.72 kWh. Saved: 43.21 kWh (21%), 25.73 kg CO2, BDT 345.67. Held back, not saved: 20.40 kWh of car charging. The baseline has everything on all
+`EnergyIntegrator` turns watts into kWh; CO2 counts each kWh at the grid carbon of that hour from the scenario (0.55 kg/kWh from `settings` where it sets none), money = kWh × the price of its hour: BDT 11.32, 15.72 from 17:00 to 23:00 (BERC, June 2026, class MT-5: education above 80 kW).
+On the weekday: 204.33 → 140.72 kWh. Saved: 43.21 kWh (21%), 25.73 kg CO2, BDT 615.65. Held back, not saved: 20.40 kWh of car charging. The baseline has everything on all
 day as recorded, with nobody switching anything off by hand, on a simulated pilot floor. A real floor would save less if
 people already switch things off.
 **"Which rule switches off the AC in an empty room?"** "AC off in empty zones", after 30 minutes, never in a room whose AC
