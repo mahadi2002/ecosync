@@ -245,8 +245,8 @@ for example to add a second place.
 
 4. **Appliances:** for each room, pick an appliance from the list. Then set **How many**, the **Watts (W)** and the
    **Hours a day** it runs.
-   - To find an appliance quickly, type in **Find an appliance**, for example "fan". The list below then
-     shows only the matches. The list has more than 90 common household and office items.
+   - Type in **Find an appliance**, for example "fan", and pick one of the suggestions under the box. Or click the
+     box to see them all. The list has more than 90 common household and office items.
    - The watts start at a typical value. Change them to the number on the appliance's label if you can. **Where do I
      find this?** shows where the label is.
    - If the label shows only amps, tick **My label shows amps (A), not watts**. EcoSync then uses 220 × A, marked as

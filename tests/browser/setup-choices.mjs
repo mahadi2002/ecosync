@@ -5,7 +5,7 @@
 //   1. "One room": the rooms step is skipped, and saving makes exactly one room, named like the place;
 //   2. "Something else" called "Mosque": the dashboard heading reads "Central Mosque · Mosque"
 //      (the dashboard names its places only when the account has more than one, so a second one is added);
-//   3. typing "fan" in an appliance's search leaves only fan items in its list, on the first keystroke
+//   3. typing "fan" in an appliance's search suggests only fan items under the box, on the first keystroke
 //      after the word is complete, and every option is shown in English only;
 //   4. going back and forth keeps the work: passing over other place types keeps the floors, and
 //      "One room" then "Whole home" brings the other rooms back;
@@ -86,10 +86,10 @@ try {
 
   // 3. Search, on this room's first appliance
   await room.click('#appliances-area .room-card button.secondary:not(.small)');
-  const search = room.locator('#appliances-area input[type=search]').first();
-  const list = room.locator('#appliances-area .appliance-row select').first();
+  const search = room.locator('#appliances-area [role=combobox]').first();
+  const list = room.locator('#appliances-area [role=listbox]').first();
   await search.pressSequentially('fan');
-  const names = await list.locator('option:not([disabled])').allTextContents();
+  const names = await list.locator('[role=option]').allTextContents();
   check(names.length >= 7 && names.every((n) => /fan/i.test(n)), `"fan" leaves only fans: ${names.join(' | ')}`);
   check(names.every((n) => !/[\u0980-\u09FF]/.test(n)), 'appliance names are English only');
   await search.fill('nothing like this');
@@ -98,7 +98,8 @@ try {
   await search.fill('');
   await search.dispatchEvent('input');
   await noSidewaysScroll(room, 'one room, appliances');
-  await list.selectOption('ceiling_fan'); // a new row starts empty, and Next refuses it until an appliance is chosen
+  await search.fill('ceiling fan'); // a new row starts empty, and Next refuses it until an appliance is chosen
+  await list.getByRole('option', { name: 'Ceiling fan', exact: true }).click();
   step('search: "fan" narrows the list, names are English only; a miss says so');
 
   await next(room);
