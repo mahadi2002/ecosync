@@ -35,7 +35,7 @@ account sees and changes it. The people who manage accounts never see inside a S
 | **Super Admin** | One for the whole system | Manages every account on the **Account panel**: adds and removes Admins, approves or rejects sign-ups, deactivates and reactivates accounts, answers reported problems, reads the recent account actions. Never sees a Space's rooms, devices, readings, rules or reports |
 | **Admin** | Made by the Super Admin from an existing User | Manages User accounts on the Account panel: approves or rejects sign-ups, deactivates and reactivates Users, answers the problems Users report. Never sees a Space, never changes an Admin or the Super Admin |
 | **User** | Anyone managing their own home, flat, office or building | Sets up their own Spaces with rooms and appliances, watches their dashboard, switches their devices (safety-critical ones too, as the owner), sets schedules, comfort and after-hours hours, reads their alerts and reports, and reports a problem to the account managers |
-| **UIU account** (a User) | The UIU building team | Owns the **UIU campus** Space, so it is the **building operator**: it runs the shared simulation clock and the scenario day, the rules (which also act in another Space when its owner switches them on), the Planner's what-if and the savings run |
+| **UIU account** (a User) | The UIU building team | Owns the **UIU campus** Space, so it is the **building operator**: it runs the building's simulation clock and the scenario day, the rules (which also act in another Space when its owner switches them on), the Planner's what-if and the savings run |
 | **Visitor** | Students and guests, with no account | Read the Eco Board in the lobby, and check in to a room with its QR code |
 
 In the sections below, "the Super Admin" in steps about rooms, devices, rules, the clock, sensor keys or savings now
@@ -347,7 +347,8 @@ A real meter, smart plug or room sensor sends its readings with its own key. On 
 
 The key is shown **once**. Copy it into the sensor's settings straight away. **Revoke** stops a key at once. How to
 connect a sensor is in [real-devices.md](real-devices.md). The Dashboard and the key list then show what the meter
-measured **today, in real time**. While EcoSync plays the simulated day this is kept apart from the simulated totals.
+measured **today, in real time**. In your own places this counts in your totals and reports. In the UIU building, which
+plays a simulated day, it is kept apart from the simulated totals.
 
 ### 3.9 Read and write rules
 
@@ -426,8 +427,11 @@ device, or a room filling up.
 
 ### 4.2 Run the simulation (the UIU account)
 
-On the lab laptop, EcoSync replays a recorded day. Its clock is at the top of the dashboard. Other users see
-the clock but not the buttons, and a line under it says who moves it.
+The UIU building replays a recorded day. Its clock is at the top of the UIU account's dashboard, with these buttons.
+
+**Every other place runs on the real time of day.** Its dashboard says **Real time** and has no buttons: Play and
+Reset of the UIU building do not touch it. A device or room without a sensor shows an estimate: the device's rated power
+while it is on. If the server stops for more than 15 minutes, the energy of that time is missing from the reports.
 
 ![The simulation controls, boxed](user-manual/21-simulation.png)
 
@@ -729,7 +733,7 @@ When a place has rooftop solar, the monthly summary also has a **Rooftop solar**
 The **Yearly summary** shows a whole year, month by month. Open it with the **Yearly summary** button on
 any report.
 
-1. Type the **Year**. It starts at the year of the simulated day.
+1. Type the **Year**. It starts at this year (for the UIU account: the year of its simulated day).
 2. Read the report, or click **Print or save as PDF**.
 
 <!-- ![Yearly summary, with Year and Print or save as PDF boxed](user-manual/45-yearly.png) -->
