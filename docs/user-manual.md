@@ -439,6 +439,9 @@ while it is on. If the server stops for more than 15 minutes, the energy of that
 - **Play** runs the clock, and **Pause** stops it.
 - **1x, 10x, 60x** set the speed. At 60x a whole day takes about 24 minutes.
 - **Step 15 min** moves the clock on 15 minutes at once.
+- **Start at** begins the day at any time: choose it and press **Go**. The day is played up to that time in under a
+  minute, with every rule and reading, so the figures are the same as if you had waited. It arrives paused: press
+  **Play** to go on. **Stop** ends it early. A time earlier than the clock starts again from 00:00, after a question.
 - **Reset** goes back to 00:00 and puts every device back, and marks the day's old alerts as read.
 
 On a live server the clock is the real time, and these buttons are not shown.
