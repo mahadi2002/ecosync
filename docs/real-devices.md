@@ -108,7 +108,7 @@ curl -X POST https://<server>/api/solar-readings.php \
 
 - **The database is the truth.** The state is saved first; the driver only mirrors it afterwards.
 - **A driver failure never rolls back** the change. EcoSync raises one `DEVICE_UNREACHABLE` alert (WARNING) per device per day, and the real plug may not match the dashboard until it is back.
-- **Fails safe for critical loads:** the MQTT driver never sends `OFF` (or `PAUSED`) for a `safety_critical` device, even if the database says OFF (for example a Super Admin switched it by hand). The plug stays on.
+- **Fails safe for critical loads:** the MQTT driver never sends `OFF` (or `PAUSED`) for a `safety_critical` device, even if the database says OFF (for example the owner of the place switched it by hand). The plug stays on.
 - **The current state is sent.** After a change the dispatcher re-reads the device's state from the database and sends that, so two changes close together cannot leave the plug on the older one.
 - **A dead broker costs one second, not one per device.** After the first failed publish in a request, later devices are not tried; each still gets its `DEVICE_UNREACHABLE` alert.
 - **A safety-critical device asked to go OFF raises an alert and the plug stays on.** The alert (type `DEVICE_UNREACHABLE`, once per device per day) says "<device> was left ON at the plug: EcoSync never cuts power to a safety-critical device over MQTT. Switch it off at the device."
