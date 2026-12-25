@@ -1,5 +1,12 @@
 # EcoSync user manual
 
+> **Archived: this is the older text manual**, kept as course evidence (SCRUM-61). The current manual is
+> [`docs/user-manual/EcoSync-User-Manual.pdf`](../../user-manual/EcoSync-User-Manual.pdf). This one still says more about:
+> the install on Windows with XAMPP (section 2, also in the [README](../../../README.md)); the Account panel, its emails and the
+> bell (3.0); blocked sign-ins, confirming an email address and a lost sign-in code (3.2 to 3.2b); writing a rule (3.9);
+> after-hours answers and browser notifications (4.7); how solar, the battery and the grid share the load (4.8); the yearly
+> summary (4.10); the Planner (4.11); the theme and data badges (4.13); troubleshooting (6) and the glossary (7).
+
 For facility managers, operators and anyone using EcoSync in a campus, office or home (SCRUM-61). The screenshots were taken on
 19 December 2026 from a fresh install with the seed data (the UIU weekday). Red boxes show what to click. The pictures
 are in [`user-manual/`](user-manual/).
@@ -355,7 +362,7 @@ A real meter, smart plug or room sensor sends its readings with its own key. On 
 <!-- 16-sensor-keys.png shows the older form with a name field: take it again. -->
 
 The key is shown **once**. Copy it into the sensor's settings straight away. **Revoke** stops a key at once. How to
-connect a sensor is in [real-devices.md](real-devices.md). The Dashboard and the key list then show what the meter
+connect a sensor is in [real-devices.md](../../real-devices.md). The Dashboard and the key list then show what the meter
 measured **today, in real time**. In your own places this counts in your totals and reports. In the UIU building, which
 plays a simulated day, it is kept apart from the simulated totals.
 
@@ -650,7 +657,7 @@ Each figure has a badge:
 - **measured:** the place's inverter sent a reading in the last 10 minutes. **Used from solar** and **Taken from the
   grid** are measured only when the solar is measured and every device that is on has a sensor reporting.
 
-Connecting an inverter is in [real-devices.md](real-devices.md).
+Connecting an inverter is in [real-devices.md](../../real-devices.md).
 
 **In the reports.** The **Monthly summary** (section 4.9) and the **Yearly summary** (section 4.10) have a **Rooftop
 solar** part: the **Solar kWh** the panels gave, the **Grid kWh avoided**, the **BDT saved** and the **CO2 avoided
