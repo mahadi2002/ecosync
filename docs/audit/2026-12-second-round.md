@@ -1,5 +1,7 @@
 # EcoSync audit, second round, 24 and 25 December 2026
 
+This was `AUDIT.md` in the root folder until 26 December 2026. The short, current page is [AUDIT.md](../../AUDIT.md). File paths below start at the root folder.
+
 Base: `main` at f4c2ec2. The fixes of 24 December went live that evening (0c345c0, PR #141). On 25 December 27 of the 31 items left open were taken up as well: 23 were fixed, 4 partly; three of those four were finished the same afternoon (SEC-11, J3-3, REPO-4). Their status names the commit. **Live on 25 December: 05426dd (PR #144) at 12:20, 6ca6640 (PR #146: two clocks, sign-up answer) at about 13:45, 5d3b977 (PR #147: Start at) at about 14:25, and fc9c4e1 (PR #150: caretaker check-in and the team's live test) at about 22:45.**
 The first round (103 items, 23 and 24 December) is in git history at f4c2ec2. Its open items are below under their old IDs.
 
