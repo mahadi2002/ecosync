@@ -75,7 +75,7 @@ final class HandBackApiTest extends HttpApiTestCase
 
         self::assertSame(401, $this->call('POST', $url)[0], 'signed out');
         $csrf = $this->as('stranger@back.test');
-        self::assertSame(403, $this->call('POST', $url, [], $csrf)[0], 'another User');
+        self::assertSame(404, $this->call('POST', $url, [], $csrf)[0], 'another User: the device does not exist for them');
         $csrf = $this->as('manager@back.test');
         self::assertSame(403, $this->call('POST', $url, [], $csrf)[0], 'an Admin');
         $csrf = $this->as('superadmin@ecosync.local', 'EcoSync@2026');
