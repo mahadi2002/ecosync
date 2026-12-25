@@ -21,6 +21,11 @@ final class ReadingsCleanup
     /** The alerts compare a device with its last 7 days (AlertRepository), so those minutes must stay. Nothing reads older ones. */
     public const MIN_DAYS = 8;
     public const KEEP_DAYS = self::MIN_DAYS;
+    /**
+     * On the real clock a device without a meter gets its own watts every minute: an estimate that no comparison needs,
+     * and the bulk of the rows. Its minutes stay for today and yesterday, its hours for good.
+     */
+    public const ESTIMATE_DAYS = 1;
     /** The clock writes one hour an hour; two a minute work off a table of months in a day, and a tick stays short. */
     public const HOURS_PER_TICK = 2;
     /** Real meters' readings (meter_readings): one row a minute per meter, in both modes. */
@@ -34,7 +39,7 @@ final class ReadingsCleanup
     public function afterTick(DateTimeImmutable $now, ?bool $live = null, ?string $keepDays = null): int
     {
         (new MeterRepository($this->pdo))->prune($now->modify('-' . self::KEEP_METER_DAYS . ' days')->format('Y-m-d 00:00:00'));
-        return (new EnergyHoursRepository($this->pdo))->prune($this->before($now, $keepDays), self::HOURS_PER_TICK, self::clock($live));
+        return $this->prune($now, $live, $keepDays, self::HOURS_PER_TICK);
     }
 
     /**
@@ -45,7 +50,20 @@ final class ReadingsCleanup
     public function run(DateTimeImmutable $now, ?bool $live = null, ?string $keepDays = null): string
     {
         $before = $this->before($now, $keepDays);
-        return (new EnergyHoursRepository($this->pdo))->prune($before, PHP_INT_MAX, self::clock($live)) . " minute readings before $before removed; their hours stay.";
+        return $this->prune($now, $live, $keepDays, PHP_INT_MAX) . " minute readings before $before removed; their hours stay.";
+    }
+
+    private function prune(DateTimeImmutable $now, ?bool $live, ?string $keepDays, int $maxHours): int
+    {
+        $hours = new EnergyHoursRepository($this->pdo);
+        $clock = self::clock($live);
+        $before = $this->before($now, $keepDays);
+        $removed = $hours->prune($before, $maxHours, $clock);
+        // Whoever set READINGS_KEEP_DAYS higher wants every minute for that long.
+        if ($clock !== null && $before === $this->before($now, (string) self::MIN_DAYS)) {
+            $removed += $hours->prune($now->modify('-' . self::ESTIMATE_DAYS . ' days')->format('Y-m-d 00:00:00'), $maxHours, $clock, true);
+        }
+        return $removed;
     }
 
     /** Whose minutes get old: everybody's in live mode, else those on the real clock. UIU's simulated day always stays (CR-007). */

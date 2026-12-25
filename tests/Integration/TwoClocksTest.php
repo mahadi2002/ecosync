@@ -330,10 +330,38 @@ final class TwoClocksTest extends DatabaseTestCase
     {
         $pdo = $this->pdo();
         $pdo->exec("INSERT INTO energy_readings (device_id, watts, sim_time) VALUES ($this->lamp, 60, '2026-12-21 09:10:00'), (1, 60, '2026-12-21 09:10:00'), ($this->lamp, 60, '2026-12-30 09:10:00')");
+        $pdo->exec("UPDATE devices SET sensor_seen_at = NOW() WHERE id = $this->lamp"); // a meter's minutes stay the whole week
         self::assertSame(1, (new ReadingsCleanup($pdo))->afterTick($this->now, false, '8'));
         self::assertSame(1, (int) $this->value('SELECT COUNT(*) FROM energy_readings WHERE device_id = 1'));
         self::assertSame('2026-12-30 09:10:00', $this->value("SELECT sim_time FROM energy_readings WHERE device_id = $this->lamp"));
         self::assertSame(1, (int) $this->value("SELECT COUNT(*) FROM device_energy_hours WHERE device_id = $this->lamp AND hour_start = '2026-12-21 09:00:00'"), 'their hours stay');
+    }
+
+    /** The host's disk is small: estimates stay for two days, a meter's minutes for the week the alerts compare with. */
+    public function testEstimatedMinutesGoAfterYesterdayAndTheirHoursStay(): void
+    {
+        $pdo = $this->pdo();
+        $ids = $pdo->query('SELECT d.id FROM devices d JOIN zones z ON z.id = d.zone_id WHERE z.site_id <> (SELECT MIN(id) FROM sites) ORDER BY d.id LIMIT 2')->fetchAll(\PDO::FETCH_COLUMN);
+        self::assertCount(2, $ids);
+        [$estimate, $meter] = $ids;
+        $pdo->exec("DELETE FROM energy_readings WHERE device_id IN ($estimate, $meter)");
+        $pdo->exec("UPDATE devices SET sensor_seen_at = NULL WHERE id = $estimate");
+        $pdo->exec("UPDATE devices SET sensor_seen_at = NOW() WHERE id = $meter");
+        $at = fn (int $days): string => $this->now->modify("-$days days")->format('Y-m-d 10:00:00');
+        foreach ([0, 1, 2, 3] as $days) {
+            foreach ($ids as $id) {
+                $pdo->exec("INSERT INTO energy_readings (device_id, watts, sim_time) VALUES ($id, 60, '{$at($days)}')");
+            }
+        }
+        $uiu = (int) $pdo->query('SELECT COUNT(*) FROM energy_readings')->fetchColumn() - 8;
+        (new ReadingsCleanup($pdo))->run($this->now, false, '36500');
+        self::assertSame($uiu + 8, (int) $pdo->query('SELECT COUNT(*) FROM energy_readings')->fetchColumn(), 'a longer time that was asked for is kept');
+        (new ReadingsCleanup($pdo))->run($this->now, false, '8');
+        $left = fn (int $id): array => $pdo->query("SELECT sim_time FROM energy_readings WHERE device_id = $id ORDER BY sim_time DESC")->fetchAll(\PDO::FETCH_COLUMN);
+        self::assertSame([$at(0), $at(1)], $left((int) $estimate));
+        self::assertCount(4, $left((int) $meter));
+        self::assertSame(120.0, (float) $pdo->query("SELECT SUM(watt_minutes) FROM device_energy_hours WHERE device_id = $estimate AND hour_start IN ('{$at(2)}', '{$at(3)}')")->fetchColumn());
+        self::assertSame($uiu + 6, (int) $pdo->query('SELECT COUNT(*) FROM energy_readings')->fetchColumn(), "UIU's day stays");
     }
 
     public function testOneClockFailingOrMissingDoesNotStopTheOther(): void
