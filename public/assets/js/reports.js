@@ -192,8 +192,32 @@ function renderChart(runs) {
 // The real time, as on the dashboard: when the figures were read, not where the simulated day is.
 const clockText = () => new Date().toTimeString().slice(0, 5);
 
+// CR-002: under the three cards, the month so far in the places of a User who has no savings comparison.
+function renderOwnMonth(report) {
+  const { totals, busiest_day: day } = report;
+  $('own-kwh').textContent = `${fmt(totals.kwh, 2)} kWh`;
+  $('own-day').textContent = day ? `Most on ${Number(day.date.slice(8))} ${monthWords(report.month).split(' ')[0]}: ${fmt(day.kwh, 2)} kWh` : 'No busy day yet';
+  $('own-bdt').textContent = `BDT ${fmt(totals.bdt, 2)}`;
+  $('own-price').textContent = 'For all energy used, before solar';
+  $('own-co2').textContent = `${fmt(totals.co2_kg, 2)} kg`;
+  $('own-factor').textContent = `At ${fmt(report.carbon_factor_kg_per_kwh, 2)} kg per kWh`;
+  const top = report.by_device.filter((d) => d.kwh > 0).sort((a, b) => b.kwh - a.kwh).slice(0, 5);
+  $('own-devices').replaceChildren(...top.map((d) => {
+    const row = document.createElement('li');
+    const name = Object.assign(document.createElement('span'), { textContent: d.name });
+    const bar = Object.assign(document.createElement('i'), { ariaHidden: 'true' });
+    bar.style.setProperty('--part', d.kwh / top[0].kwh);
+    row.append(name, bar, Object.assign(document.createElement('b'), { textContent: `${fmt(d.kwh, 2)} kWh` }));
+    return row;
+  }));
+  $('own-devices').hidden = top.length === 0;
+  $('own-none').hidden = top.length > 0;
+  $('own-month').hidden = false;
+}
+
 async function refresh() {
   if (!savings) {
+    renderOwnMonth(await Api.get('api/reports/monthly.php'));
     $('updated').textContent = `Updated at ${clockText()}`;
     return;
   }
