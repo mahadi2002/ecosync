@@ -12,12 +12,12 @@ One new account was created on the live site and used like a first-time user wou
 
 **What does not.** No feature is broken and no data was lost. Five findings are of medium severity, all about something the page does not say or shows wrongly.
 
-**All 12 findings are fixed** in commit 8c92fc6 of 26 December (section 2 says how). The list below describes the version before it.
+**The findings are fixed** (B-5 was withdrawn) in commit 8c92fc6 of 26 December (section 2 says how). The list below describes the version before it.
 
 **What could go wrong at the show**
 
 1. **The UIU clock stands at the end of its day (23:59:59, paused).** The Eco Board then shows an almost empty building. Sign in as UIU, press **Reset**, choose **60x**, set **Start at** to 11:30, press **Go**, then **Play**.
-2. **The home page says the car charger resumes at 20:00.** On the UIU dashboard it resumes at 23:00 (B-5). Somebody who compares the two may ask.
+2. **The home page says the car charger resumes at 20:00.** On the local copy it resumed at 23:00 (B-5, withdrawn): the live UIU dashboard agrees with the home page.
 3. **Grid carbon has no live value.** The dashboard says "Last updated 17 Dec 2026". Say that the service needs a key and that the simulated day brings its own values.
 4. **A visitor who opens Rooms from the wizard's sensor button does not see Rooftop solar** (B-1). Click another tab, then **Sensors and solar** again.
 
@@ -40,7 +40,7 @@ One new account was created on the live site and used like a first-time user wou
 | B-11 | Home | Monthly and yearly report | Enter solar panels at 23:46 | Solar from that moment on | The reports show 5.90 kWh for the whole day, the Energy flow card 0.00 | Low | none | The solar estimate counts the whole day | Start at the time when the size was saved |
 | B-12 | Society | Wizard, rooms | Add a unit of the type Common area | Rooms such as pump room, stairs, gate | Bedroom, Bathroom and so on | Low | `c-society` | Room buttons do not depend on the unit's type | Own buttons for common areas |
 
-**Status, 26 December.** All 12 are fixed in commit 8c92fc6. `tests/Integration/WalkthroughFindingsTest.php` and `tests/browser/walkthrough-findings.mjs` check them.
+**Status, 26 December.** Eleven are fixed in commit 8c92fc6; B-5 was a mistake of this test and is withdrawn. `tests/Integration/WalkthroughFindingsTest.php` and `tests/browser/walkthrough-findings.mjs` check them.
 
 | ID | What the app does now |
 |---|---|
@@ -48,7 +48,7 @@ One new account was created on the live site and used like a first-time user wou
 | B-2 | The page says that a home needs a second room, before and after the change. The plan becomes Home when the room is added |
 | B-3 | The old and the new price are named before the change, and that past months use the new one too |
 | B-4 | The safety-critical devices that will be switched off are named before, and listed again when they come back |
-| B-5 | The home page says 23:00 |
+| B-5 | Withdrawn: the page was right. The live UIU charger resumes at 20:00 (checked in Live activity on 26 December, 01:46). Only the small seed building of the local copy waits until 23:00, because its peak limit is 6 kW; the live one has 60 kW |
 | B-6 | The floor's name is accepted, and offered as a list |
 | B-7 | A new room starts with the type that most rooms of the place have: Home room in a home |
 | B-8 | A home or flat without hours of its own uses 06:00 to 23:00 |
