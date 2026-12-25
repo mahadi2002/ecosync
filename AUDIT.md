@@ -103,7 +103,7 @@ Critical: none, on the branch or live.
 | ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
 | REPO-4 | No nightly database backup on the live host | deploy/ | Add | M | S | LATER | Partly fixed, ed67482: `bin/backup-database.php` is ready. The owner adds the nightly job on cPanel | Copy and restore of 32 tables and 615,064 rows, equal checksums; DatabaseBackupTest |
-| REPO-6 | PHP 8.1 and MariaDB 10.6 are both out of support (MariaDB since 6 July 2026) | the host | Fix | M | M | LATER | Partly fixed, fbc36ec: the code runs on PHP 8.1 to 8.6. The host's version is changed after the viva | Unit tests on 8.1, 8.2, 8.5 and 8.6 |
+| REPO-6 | PHP 8.1 and MariaDB 10.6 are both out of support (MariaDB since 6 July 2026) | the host | Fix | M | M | LATER | Partly fixed, fbc36ec: the code runs on PHP 8.1 to 8.6. The host's version is changed after the viva | Unit tests on 8.1, 8.2, 8.5 and 8.6; 828 database tests on 8.5 (the two of EcoBoardApiTest skip on Windows) |
 | REPO-13 | GitHub cannot run the checks (billing limit), so PRs were merged on local results | GitHub Actions | Fix | M | S | DEMO | Open: the owner's billing page | gh pr checks |
 | REPO-9 | Old commits carry tool names | git history | Keep | L | M | LATER | Open: the owner's decision, history is not rewritten | git log |
 | REPO-12 | Errors are logged but nobody is told | src/bootstrap.php | Add | L | S | LATER | Fixed, 7b72120: the clock job looks every ten minutes and mails the managers once a day per problem. It cannot see a server that is down | ServerCheckTest |
@@ -167,7 +167,7 @@ Critical: none, on the branch or live.
 | AUS-05 | A06:2025. Every guest view of the start page left a session file for 7 days | public/index.php | Fix | L | S | LATER | Fixed, f7f2e29 | GuestSessionTest |
 | AUS-06 | A05:2025. A User could put a foreign link in the mail to managers (also S-7) | ManagerMail.php | Fix | L | S | LATER | Fixed, d9ba871 | ManagerToolsApiTest |
 | SEC-10 | A01:2025. 403 against 404 shows which ids exist | SiteService.php | Keep | L | S | LATER | Fixed, 09c2214: other people's things answer 404 | SitesApiTest and 15 more classes |
-| SEC-11 | A07:2025. Sign-up says that an email is taken | signup.php | Keep | L | M | LATER | Partly fixed, 001d2f5: sign-up gives one answer after a fixed time. Signing in right afterwards still tells the two apart; the demo needs that message | AccountSecurityApiTest |
+| SEC-11 | A07:2025. Sign-up says that an email is taken | signup.php | Keep | L | M | LATER | Fixed, 001d2f5 and 8df03a4: sign-up gives one answer after a fixed time, and signing in with that password afterwards gives the same "waiting for approval" for a week. Needs `039_signup_echoes.sql`; not live yet | AccountSecurityApiTest |
 | SEC-12 | A07:2025. No second factor for managers | sign-in | Add | L | M | LATER | Fixed, 57a1a31: an optional code from an authenticator app for managers, off by default | SignInCodeApiTest, TotpTest; a reviewer found no way round it |
 | X4 | A07:2025. No sign-in limit per account across many addresses | LoginThrottle.php | Fix | L | M | LATER | Fixed, 202ebfa and 546b401: a limit per account that never applies to places its owner signed in from | LoginThrottleTest |
 | SEC-02 | A01:2025. A guest with a door code can mark a room empty, and the rules then switch its lights off | api/occupancy.php | Keep | L | M | LATER | Fixed, 2e7681f: a guest can end only their own check-in | CheckInRolesApiTest |
