@@ -11,7 +11,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261225040">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261226001">
   <script src="assets/js/api.js?v=20261236" defer></script>
   <script src="assets/js/format.js?v=20261225031" defer></script>
   <script src="assets/js/menu.js" defer></script>
@@ -24,9 +24,9 @@
   <script src="assets/js/qr-codes.js" defer></script>
   <script src="assets/js/solar-settings.js?v=20261225020" defer></script>
   <script src="assets/js/sensor-keys.js?v=20261225031" defer></script>
-  <script src="assets/js/schedules.js" defer></script>
+  <script src="assets/js/schedules.js?v=20261226001" defer></script>
   <script src="assets/js/schedule-list.js?v=20261225020" defer></script>
-  <script src="assets/js/after-hours-settings.js?v=20261225020" defer></script>
+  <script src="assets/js/after-hours-settings.js?v=20261226001" defer></script>
   <script src="assets/js/comfort-settings.js?v=20261225020" defer></script>
 </head>
 <body>
@@ -258,6 +258,8 @@
             <legend>Working days</legend>
           </fieldset>
         </div>
+        <div id="more-hours"></div>
+        <button type="button" class="secondary small" id="more-hours-add">Add other hours</button>
         <p class="hint" id="after-hours-own"></p>
         <div class="actions">
           <button type="submit" id="after-hours-save">Save working hours</button>

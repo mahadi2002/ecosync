@@ -12,6 +12,7 @@ use App\Repositories\ClockRepository;
 use App\Repositories\SiteRepository;
 use App\Schedules\ScheduleWindow;
 use App\Schedules\SunTimes;
+use App\Schedules\TimePeriods;
 
 /**
  * Device schedules (SCRUM-121): list, save (one per device) and delete.
@@ -65,7 +66,8 @@ final class ScheduleService
      * Creates or replaces the device's schedule. The newer wish wins: a hand switch made before the save does not
      * hold the schedule back. The answer's "next" says in words what the schedule does next.
      *
-     * @param array<string, mixed> $input days (list of MON..SUN), on_at, off_at (HH:MM, DUSK or DAWN), enabled (bool, default true)
+     * @param array<string, mixed> $input days (list of MON..SUN), on_at, off_at (HH:MM, DUSK or DAWN),
+     *     more (further times: list of {days, on_at, off_at}), enabled (bool, default true)
      * @return array<string, mixed>
      */
     public function save(int $deviceId, array $input, User $actor): array
@@ -75,19 +77,22 @@ final class ScheduleService
             throw new ValidationException("{$device['name']} is safety-critical, so it cannot have a schedule: a schedule never switches it off.");
         }
         [$days, $onAt, $offAt, $enabled] = self::validate($input);
-        $this->schedules->save($deviceId, $days, $onAt, $offAt, $enabled, $actor->id);
+        $more = TimePeriods::fromInput($input['more'] ?? null, $days, 'on_at', 'off_at', ScheduleWindow::isValidTime(...), 'on and off must be a time such as 18:00, or DUSK or DAWN.');
+        $this->schedules->save($deviceId, $days, $onAt, $offAt, $enabled, $actor->id, $more);
         $saved = $this->schedules->findByDevice($deviceId) ?? throw new NotFoundException('The schedule could not be read back.');
-        return $saved + ['next' => $this->next($deviceId, $days, $onAt, $offAt, $enabled)];
+        return $saved + ['next' => $this->next($deviceId, [[$onAt, $offAt, $days], ...$more], $enabled)];
     }
 
-    /** @param list<string> $days */
-    private function next(int $deviceId, array $days, string $onAt, string $offAt, bool $enabled): string
+    /**
+     * @param list<array{string, string, list<string>}> $periods
+     */
+    private function next(int $deviceId, array $periods, bool $enabled): string
     {
         if (!$enabled) {
             return 'It is paused, so it does nothing yet.';
         }
         $now = ($this->clocks ?? new ClockRepository(Database::connection()))->ofDevice($deviceId) ?? date('Y-m-d H:i:s');
-        $window = ScheduleWindow::withSun($this->sun)->currentOrNext($days, $onAt, $offAt, $now);
+        $window = ScheduleWindow::withSun($this->sun)->nowOrNext($periods, $now);
         if ($window === null) {
             return '';
         }

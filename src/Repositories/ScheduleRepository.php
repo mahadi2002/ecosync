@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Database;
+use App\Schedules\TimePeriods;
 use App\Simulation\PlaceClock;
 use PDO;
 
@@ -11,7 +12,7 @@ use PDO;
 final class ScheduleRepository
 {
     private const LIST_SQL =
-        'SELECT s.id, s.device_id, s.days, s.on_at, s.off_at, s.enabled, s.created_by, s.updated_at,
+        'SELECT s.id, s.device_id, s.days, s.on_at, s.off_at, s.more_times, s.enabled, s.created_by, s.updated_at,
                 d.name AS device_name, d.category, d.state, d.safety_critical,
                 z.id AS zone_id, z.name AS zone_name, z.site_id, si.name AS site_name
          FROM device_schedules s
@@ -30,13 +31,13 @@ final class ScheduleRepository
     /**
      * Enabled schedules with what the runner needs of their device.
      *
-     * @return list<array{id: int, device_id: int, days: list<string>, on_at: string, off_at: string,
+     * @return list<array{id: int, device_id: int, days: list<string>, on_at: string, off_at: string, more_times: list<array{string, string, list<string>}>,
      *     handled_until: ?string, name: string, category: string, safety_critical: int, state: string, override_until: ?string}>
      */
     public function enabledWithDevices(): array
     {
         $rows = $this->pdo->query(
-            'SELECT s.id, s.device_id, s.days, s.on_at, s.off_at, s.handled_until,
+            'SELECT s.id, s.device_id, s.days, s.on_at, s.off_at, s.more_times, s.handled_until,
                     d.name, d.category, d.safety_critical, d.state, d.override_until
              FROM device_schedules s JOIN devices d ON d.id = s.device_id
              JOIN zones z ON z.id = d.zone_id JOIN sites si ON si.id = z.site_id
@@ -50,6 +51,7 @@ final class ScheduleRepository
                 'days' => self::days((string) $r['days']),
                 'on_at' => (string) $r['on_at'],
                 'off_at' => (string) $r['off_at'],
+                'more_times' => TimePeriods::parse((string) $r['more_times']),
                 'handled_until' => $r['handled_until'] !== null ? (string) $r['handled_until'] : null,
                 'name' => (string) $r['name'],
                 'category' => (string) $r['category'],
@@ -128,16 +130,17 @@ final class ScheduleRepository
      * switches a device off for a window that was over before the schedule existed.
      *
      * @param list<string> $days
+     * @param list<array{string, string, list<string>}> $more further times, each with its days
      */
-    public function save(int $deviceId, array $days, string $onAt, string $offAt, bool $enabled, ?int $userId): int
+    public function save(int $deviceId, array $days, string $onAt, string $offAt, bool $enabled, ?int $userId, array $more = []): int
     {
         $this->pdo->prepare(
-            'INSERT INTO device_schedules (device_id, days, on_at, off_at, enabled, created_by, handled_until)
-             VALUES (?, ?, ?, ?, ?, ?, COALESCE(?, NOW()))
-             ON DUPLICATE KEY UPDATE days = VALUES(days), on_at = VALUES(on_at), off_at = VALUES(off_at),
+            'INSERT INTO device_schedules (device_id, days, on_at, off_at, more_times, enabled, created_by, handled_until)
+             VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE(?, NOW()))
+             ON DUPLICATE KEY UPDATE days = VALUES(days), on_at = VALUES(on_at), off_at = VALUES(off_at), more_times = VALUES(more_times),
                                      enabled = VALUES(enabled), handled_until = VALUES(handled_until),
                                      id = LAST_INSERT_ID(id)'
-        )->execute([$deviceId, implode(',', $days), $onAt, $offAt, (int) $enabled, $userId, (new ClockRepository($this->pdo))->ofDevice($deviceId)]);
+        )->execute([$deviceId, implode(',', $days), $onAt, $offAt, TimePeriods::store($more), (int) $enabled, $userId, (new ClockRepository($this->pdo))->ofDevice($deviceId)]);
         return (int) $this->pdo->lastInsertId();
     }
 
@@ -198,6 +201,7 @@ final class ScheduleRepository
             'days' => self::days((string) $r['days']),
             'on_at' => (string) $r['on_at'],
             'off_at' => (string) $r['off_at'],
+            'more' => TimePeriods::output(TimePeriods::parse((string) $r['more_times']), 'on_at', 'off_at'),
             'enabled' => (bool) $r['enabled'],
             'created_by' => $r['created_by'] !== null ? (int) $r['created_by'] : null,
             'updated_at' => (string) $r['updated_at'],
