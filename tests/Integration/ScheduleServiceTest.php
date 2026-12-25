@@ -102,6 +102,38 @@ final class ScheduleServiceTest extends DatabaseTestCase
         self::assertSame(1, (int) $this->pdo()->query('SELECT COUNT(*) FROM device_schedules')->fetchColumn());
     }
 
+    /** Switched off by hand a moment ago, then given a schedule: the schedule is the newer wish, so it is not held back for the hour. */
+    public function testASavedScheduleWinsOverAnEarlierHandSwitch(): void
+    {
+        $pdo = $this->pdo();
+        $now = new \DateTimeImmutable((string) (new ClockRepository($pdo))->ofDevice($this->ownLamp));
+        $all = \App\Schedules\ScheduleWindow::DAYS;
+        $at = static fn (string $by): string => $now->modify($by)->format('H:i');
+        $override = function (?string $set = null) use ($pdo): ?string {
+            if ($set !== null) {
+                $pdo->prepare('UPDATE devices SET override_until = ? WHERE id = ?')->execute([$set, $this->ownLamp]);
+            }
+            return $pdo->query("SELECT override_until FROM devices WHERE id = $this->ownLamp")->fetchColumn() ?: null;
+        };
+        $hour = $now->modify('+60 minutes')->format('Y-m-d H:i:s');
+
+        $override($hour);
+        $saved = $this->service()->save($this->ownLamp, self::body($all, $at('-5 minutes'), $at('+3 hours')), $this->owner);
+        self::assertLessThanOrEqual($now->format('Y-m-d H:i:s'), $override(), 'its time is now: it acts at the next tick');
+        self::assertSame('Its time is now: it is kept on until ' . $at('+3 hours') . '.', $saved['next']);
+
+        $override($hour);
+        $saved = $this->service()->save($this->ownLamp, self::body($all, $at('+20 minutes'), $at('+3 hours')), $this->owner);
+        self::assertSame($now->modify('+20 minutes')->format('Y-m-d H:i:00'), $override(), 'the hand switch holds until the schedule starts');
+        self::assertStringEndsWith(' at ' . $at('+20 minutes') . '.', $saved['next']);
+
+        $override($hour);
+        $this->service()->save($this->ownLamp, self::body($all, $at('+2 hours'), $at('+3 hours')), $this->owner);
+        self::assertSame($hour, $override(), 'a later start leaves the hour alone');
+        $saved = $this->service()->save($this->ownLamp, self::body($all, $at('-5 minutes'), $at('+3 hours')) + ['enabled' => false], $this->owner);
+        self::assertSame([$hour, 'It is paused, so it does nothing yet.'], [$override(), $saved['next']], 'a paused schedule changes nothing');
+    }
+
     public function testOnlyTheOwnerOfTheSpaceMayChangeSchedules(): void
     {
         foreach ([$this->other, $this->superAdmin] as $stranger) {

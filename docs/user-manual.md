@@ -480,7 +480,8 @@ a corridor light or anything else that should run at the same times every day.
    for **Switch off**. The form shows today's dawn and dusk times. An off time before the on time ends the next
    morning, so **At dusk** to **At dawn** runs through the night.
 4. Leave **Schedule is on** ticked. Untick it to pause the schedule without deleting it.
-5. Click **Save schedule**. **Cancel** closes the form, and **Delete schedule** removes it.
+5. Click **Save schedule**. A message says what happens next, such as "It switches on today at 18:00." **Cancel**
+   closes the form, and **Delete schedule** removes it.
 
 <!-- ![The schedule form for a device, with Save schedule boxed](user-manual/37-schedule-form.png) -->
 
@@ -494,7 +495,7 @@ What a schedule does:
 - **Outside its times** the schedule has no say: the rules and people decide, as before. A classroom light on dusk to
   dawn still comes on in the day when a class fills the room.
 - **A switch you change by hand wins for 60 minutes** (section 4.3). Then the schedule puts the device back to what
-  it should be.
+  it should be. Saving the schedule again ends that wait: the newer wish wins.
 - **Safety-critical devices can't have a schedule.** They have no Schedule link.
 
 Every change a schedule makes shows in **Live activity**, for example "Schedule changed Lamp: OFF to ON".
