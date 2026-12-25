@@ -5,13 +5,14 @@
 // The server moves the clock by the real time since the last tick, so a second tab
 // that also ticks does not make the clock run faster.
 //   SimPanel.start({ onTick(state, changed) {...} });  // errors show in the panel's own #sim-message
-// Live mode (CR-001): the clock is the real clock and moves on the server; the panel only shows it,
+// Every place but UIU follows the real time of day (mode real, CR-007), and so does UIU in live mode (CR-001): then the clock is the real clock and moves on the server; the panel only shows it,
 // asking every 15 seconds. The controls show only when the server says this user may use them.
 const SimPanel = (() => {
   const TICK_MS = 1000;
   const LIVE_TICK_MS = 15000;
   const $ = (id) => document.getElementById(id);
   let timer = null;
+  let timerMs = 0;
   let ticking = false; // a slow tick is never overlapped by the next one
   let acting = false; // one button action at a time
   let actions = 0; // counts button actions, so a tick answer older than the last action is dropped
@@ -34,15 +35,18 @@ const SimPanel = (() => {
 
   function render(state) {
     if (state.can_control === undefined && last) state.can_control = last.can_control; // tick answers omit it
+    if (state.also_real === undefined && last) state.also_real = last.also_real;
     last = state;
-    const live = state.mode === 'live';
+    const live = state.mode !== 'simulation';
+    const real = state.mode === 'real';
     const [day, clock] = state.sim_time.split(' ');
     $('sim-clock').textContent = clock;
-    $('sim-day').textContent = live
+    $('sim-day').textContent = real
+      ? `Your place runs on the real time of day, ${Format.date(day)}. A device or room without a sensor shows an estimate.`
+      : live
       ? `Real time, ${Format.date(day)}. Rooms without a sensor follow a simulated day${state.scenario ? ` (${state.scenario.name})` : ''}.`
-      : state.scenario ? `${state.can_control === false ? 'Shared day: ' : ''}${state.scenario.name}, ${Format.date(day)}` : Format.date(day);
-    // A User's place follows the building's clock; the heading says so without making the box taller.
-    $('sim-title').textContent = live ? 'Live' : state.can_control === false ? 'Simulated day for your place' : 'Simulation';
+      : state.scenario ? `${state.can_control === false ? 'Building day: ' : ''}${state.scenario.name}, ${Format.date(day)}` : Format.date(day);
+    $('sim-title').textContent = real ? 'Real time' : live ? 'Live' : state.can_control === false ? 'Simulated day' : 'Simulation';
     $('sim-controls').hidden = live || state.can_control === false;
 
     const status = live ? 'Live' : state.day_over ? 'Day over' : state.running ? 'Running' : 'Paused';
@@ -59,7 +63,7 @@ const SimPanel = (() => {
 
     const event = state.events.at(-1);
     if (state.can_control === false && !live) {
-      $('sim-last').textContent = `Every place follows this one clock. The UIU building's account plays, pauses and resets it${state.running ? '' : ', so your figures wait until it plays again'}. You can switch your devices at any time.`;
+      $('sim-last').textContent = `The UIU building's account plays, pauses and resets this day${state.running ? '' : ', so the figures wait until it plays again'}.`;
     } else if (event && !live) {
       const what = {
         occupancy: () => `${event.target} ${event.value === 1 ? 'occupied' : 'empty'}`,
@@ -70,8 +74,10 @@ const SimPanel = (() => {
     } else if (state.day_over) {
       $('sim-last').textContent = 'The simulated day is over. Reset to play it again.';
     }
+    $('sim-other').hidden = state.also_real !== true;
 
-    if (state.running || live) startTicking(live ? LIVE_TICK_MS : TICK_MS); // a live clock moves on every tick.php
+    if (state.running && !live) startTicking(TICK_MS);
+    else if (live || state.also_real) startTicking(LIVE_TICK_MS); // the real clock moves on every tick.php
     else stopTicking();
   }
 
@@ -109,7 +115,8 @@ const SimPanel = (() => {
     try {
       const state = await Api.post('api/simulation/tick.php');
       // A pause clicked while this tick was on its way must not show "Running" again.
-      const changed = state.events.length > 0 || state.rule_decisions.length > 0;
+      const changed = state.events.length > 0 || state.rule_decisions.length > 0
+        || (state.mode === 'simulation' && !state.running && last?.also_real === true); // only the other places moved
       showError('');
       if (before === actions) apply(state, changed);
       else if (changed) hooks.onTick(state, true); // still reload what this tick changed
@@ -123,7 +130,10 @@ const SimPanel = (() => {
   }
 
   function startTicking(ms) {
-    if (timer === null) timer = window.setInterval(tick, ms);
+    if (timer !== null && timerMs === ms) return;
+    stopTicking();
+    timerMs = ms;
+    timer = window.setInterval(tick, ms);
   }
 
   function stopTicking() {
@@ -160,7 +170,7 @@ const SimPanel = (() => {
     const state = await Api.get('api/simulation/control.php');
     render(state); // at once: a clock left running by another tab or a reload keeps going, and the list of days can wait
     $('simulation').classList.remove('reserving');
-    if (state.can_control !== false && state.mode !== 'live') { // the same test that shows #sim-controls
+    if (state.can_control !== false && state.mode === 'simulation') { // the same test that shows #sim-controls
       try {
         scenarios = await Api.get('api/scenarios.php');
       } catch {

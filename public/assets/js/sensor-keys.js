@@ -116,12 +116,13 @@ const SensorKeys = (() => {
     }
   }
 
-  // What a real reading does depends on the clock: on the shared simulated day it is easy to expect too much.
+  // What a real reading does depends on the clock: on UIU's simulated day it is easy to expect too much (CR-007).
   async function sayMode() {
-    const { mode } = await Api.get('api/simulation/control.php');
-    $('key-mode').textContent = mode === 'live'
+    const { mode, also_real: alsoReal } = await Api.get('api/simulation/control.php');
+    const real = 'Readings count as soon as they arrive, on the Dashboard, for the rules and in the reports. After 10 minutes without one the device is shown as silent and no energy is counted for it.';
+    $('key-mode').textContent = mode === 'real' ? real : mode === 'live'
       ? 'Readings count as soon as they arrive. After 10 minutes without one the device is shown as silent and no energy is counted for it; a room follows the simulated day again.'
-      : 'EcoSync now plays a simulated day that every place shares. What a real meter measures is counted on the real clock: the Dashboard and the list below show it as "measured today". It is not added to the simulated totals, the rules or the reports. After 10 minutes without a reading the device is shown as silent.';
+      : `${alsoReal ? 'In your other places readings count as soon as they arrive. ' : ''}The UIU building plays a simulated day. What a real meter there measures is counted on the real clock: the Dashboard and the list below show it as "measured today". It is not added to the simulated totals, the rules or the reports. After 10 minutes without a reading the device is shown as silent.`;
   }
 
   async function show() {
