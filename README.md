@@ -130,12 +130,16 @@ Setup, settings and what the tests leave in the database are in `tests/selenium/
 
 ```
 public/         web root: HTML pages, assets, api/*.php
-bin/            command-line scripts (refresh-external.php)
-src/            PHP classes (namespace App\): Http, External, Models, Repositories, Services, Simulation, Exceptions
-database/       schema.sql, seed.sql, migrations/, set_password.php
-scenarios/      24-hour scenario CSV files (uiu-weekday, uiu-exam-week, uiu-holiday), fallback-external.json
-tests/          Unit, Integration, Site, selenium, postman, rehearsal (demo dry run)
-docs/           SRS and diagrams (*.mmd + *.png)
+bin/            11 command-line scripts: the clock (sim-tick, live-tick), backup-database, refresh-external, demo account,
+                sensor keys, the MQTT bridge, assign-space-owner, prune-readings, coverage-gate
+src/            PHP classes (namespace App\): Http, Services, Repositories, Models, Exceptions, Simulation, Schedules,
+                AfterHours, Comfort, Devices, Energy, Solar, External, Mail
+database/       schema.sql, seed.sql, migrations/, set_password.php, uiu-building.sql (the whole campus, optional)
+scenarios/      24-hour scenario CSV files (uiu-weekday, uiu-exam-week, uiu-holiday, uiu-building), fallback-external.json
+tests/          Unit, Integration, Site, Support, browser, selenium, postman, a11y, rehearsal (demo dry run)
+deploy/         cpanel/ (upload zip for the live host), and the set-up of a server of our own (Caddy, Mosquitto, systemd)
+site/           the old showcase site with its recorded demo; CI still builds and tests it (site/ARCHITECTURE.md)
+docs/           api.md, final report, user manual, diagrams, testing, audit, presentation (see Documents below)
 ```
 
 ## Documents
