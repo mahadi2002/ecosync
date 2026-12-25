@@ -248,6 +248,15 @@ final class LoginThrottleTest extends DatabaseTestCase
         self::assertSame(5, $this->attemptsStored());
     }
 
+    public function testASuccessfulLoginOverIpv6ResetsTheCountToo(): void
+    {
+        foreach (['2001:db8:1:2:aaaa::1', '::ffff:203.0.113.10'] as $ip) {
+            $this->failWithin($this->throttle(), 'a@example.com', 5, $ip);
+            (new LoginAttemptRepository($this->pdo()))->clear(self::hash('a@example.com'), $ip, 15);
+            self::assertSame(0, $this->attemptsStored(), $ip);
+        }
+    }
+
     public function testASuccessfulLoginDoesNotResetAnotherEmailOnTheSameAddress(): void
     {
         $throttle = $this->throttle();
