@@ -160,11 +160,11 @@ try {
   await p.waitForFunction(() => document.getElementById('work-start')?.value !== '');
   check(await p.inputValue('#work-start') === '06:00' && await p.inputValue('#work-end') === '23:00', 'B-8: 06:00 to 23:00');
 
-  // B-5: the home page names the hour of the UIU dashboard
+  // B-5: the home page names the hour of the live UIU dashboard and of the savings replay
   const guest = await (await browser.newContext()).newPage();
   await guest.goto(`${BASE}home.html`);
-  check(/23:00\s*The evening peak is over: the EV charger resumes/.test(await guest.locator('.feed').innerText()), 'B-5: the charger resumes at 23:00');
-  step('B-5, B-8: charger at 23:00, home hours 06:00 to 23:00');
+  check(/20:00\s*Grid carbon back to moderate: the EV charger resumes/.test(await guest.locator('.feed').innerText()), 'B-5: the charger resumes at 20:00');
+  step('B-5, B-8: charger at 20:00, home hours 06:00 to 23:00');
 } finally {
   await browser.close();
 }
