@@ -7,7 +7,7 @@ use App\Models\User;
 use App\Repositories\AfterHoursRepository;
 use App\Repositories\DeviceStateRepository;
 use App\Repositories\SettingsRepository;
-use App\Repositories\SimulationRepository;
+use App\Repositories\ClockRepository;
 use App\Repositories\SiteRepository;
 use App\Services\AfterHoursService;
 use App\Services\DeviceStateMachine;
@@ -57,7 +57,7 @@ final class AfterHoursKeepOnTest extends DatabaseTestCase
             $settings,
             $states,
             new DeviceToggleService($states, $settings),
-            new SimulationRepository($pdo),
+            new ClockRepository($pdo),
             new SiteRepository($pdo),
             new DeviceStateMachine(static function (string $line): void {
             }),

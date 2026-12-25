@@ -48,7 +48,7 @@ final class OccupancyService
     {
         $zone = $this->zone($token);
         // Same answer as the dashboard and the rules: the log at the simulated time.
-        $simTime = $this->repo->simTime();
+        $simTime = $this->repo->simTime($zone['id']);
         if ($simTime !== null) {
             $zone['occupied'] = $this->repo->occupiedAt($zone['id'], $simTime) ?? false;
         }

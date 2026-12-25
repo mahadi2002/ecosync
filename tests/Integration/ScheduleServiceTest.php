@@ -7,7 +7,7 @@ use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationException;
 use App\Models\User;
 use App\Repositories\ScheduleRepository;
-use App\Repositories\SimulationRepository;
+use App\Repositories\ClockRepository;
 use App\Repositories\SiteRepository;
 use App\Schedules\SunTimes;
 use App\Services\ScheduleService;
@@ -70,7 +70,7 @@ final class ScheduleServiceTest extends DatabaseTestCase
         return new ScheduleService(
             new ScheduleRepository($pdo),
             new SunTimes(23.7978, 90.4497),
-            new SimulationRepository($pdo),
+            new ClockRepository($pdo),
             new SiteRepository($pdo),
         );
     }
@@ -137,9 +137,11 @@ final class ScheduleServiceTest extends DatabaseTestCase
         $forOwner = $this->service()->list($this->owner);
         self::assertSame([$this->ownSite], $forOwner['can_manage_sites']);
         self::assertSame(['Test Balcony lamp'], array_column($forOwner['schedules'], 'device'));
-        self::assertSame('2026-12-21', $forOwner['sun']['date'], 'the simulated day');
-        self::assertMatchesRegularExpression('/^06:[23]\d$/', $forOwner['sun']['dawn']);
-        self::assertMatchesRegularExpression('/^17:1\d$/', $forOwner['sun']['dusk']);
+        self::assertContains($forOwner['sun']['date'], [date('Y-m-d'), date('Y-m-d', time() - 60)], 'the real day of a home (CR-007)');
+        $sun = $this->service()->list($this->superAdmin)['sun'];
+        self::assertSame('2026-12-21', $sun['date'], "UIU's simulated day");
+        self::assertMatchesRegularExpression('/^06:[23]\d$/', $sun['dawn']);
+        self::assertMatchesRegularExpression('/^17:1\d$/', $sun['dusk']);
 
         self::assertSame([], $this->service()->list($this->other)['can_manage_sites']);
         self::assertContains(1, $this->service()->list($this->superAdmin)['can_manage_sites']);

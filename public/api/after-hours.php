@@ -22,7 +22,7 @@ use App\Http\Response;
 use App\Repositories\AfterHoursRepository;
 use App\Repositories\DeviceStateRepository;
 use App\Repositories\SettingsRepository;
-use App\Repositories\SimulationRepository;
+use App\Repositories\ClockRepository;
 use App\Repositories\SiteRepository;
 use App\Services\AfterHoursService;
 use App\Services\AlertService;
@@ -41,7 +41,7 @@ $service = new AfterHoursService(
     $settings,
     $states,
     new DeviceToggleService($states, $settings),
-    new SimulationRepository($pdo),
+    new ClockRepository($pdo),
     new SiteRepository($pdo),
 );
 $method = Request::method();

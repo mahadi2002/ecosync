@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Simulation\PlaceClock;
 use PDO;
 use PDOException;
 use Throwable;
@@ -54,10 +55,10 @@ final class EnergyHoursRepository
         }
     }
 
-    /** After the readings from $from to $to were deleted: their hours go too, and a first hour that was cut keeps what is left of it. */
-    public function clear(string $from, string $to): void
+    /** After the readings from $from to $to were deleted: their hours go too, and a first hour that was cut keeps what is left of it. $devices: a condition on device_id. */
+    public function clear(string $from, string $to, string $devices = '1 = 1'): void
     {
-        $this->pdo->prepare('DELETE FROM device_energy_hours WHERE hour_start BETWEEN ? AND ?')->execute([self::hour($from), $to]);
+        $this->pdo->prepare("DELETE FROM device_energy_hours WHERE hour_start BETWEEN ? AND ? AND $devices")->execute([self::hour($from), $to]);
         if (self::hour($from) !== $from) {
             $this->rollUp($from, $from);
         }
@@ -67,15 +68,20 @@ final class EnergyHoursRepository
      * Removes the minute readings before $before, hour by hour, oldest first. Each hour is added up from its
      * readings and loses them in one transaction, so a stop half-way never loses energy from the reports.
      *
+     * @param PlaceClock|null $clock only the devices of the places on this clock (CR-007); null: every device
      * @param int $maxHours at most this many hours, for a tick that has to be quick; the next one goes on
      * @return int the readings removed
      */
-    public function prune(string $before, int $maxHours = PHP_INT_MAX): int
+    public function prune(string $before, int $maxHours = PHP_INT_MAX, ?PlaceClock $clock = null): int
     {
+        // Per device, along the index: the building's simulated day may be a million older rows that stay.
+        $oldestOf = $clock === null ? 'SELECT MIN(sim_time) FROM energy_readings'
+            : 'SELECT MIN((SELECT MIN(r.sim_time) FROM energy_readings r WHERE r.device_id = d.id)) FROM devices d JOIN zones z ON z.id = d.zone_id WHERE ' . $clock->places('z.site_id');
+        $ours = $clock === null ? '' : ' AND device_id IN (SELECT d.id FROM devices d JOIN zones z ON z.id = d.zone_id WHERE ' . $clock->places('z.site_id') . ')';
         $before = self::hour($before);
         $removed = 0;
         while ($maxHours-- > 0) {
-            $oldest = $this->pdo->query('SELECT MIN(sim_time) FROM energy_readings')->fetchColumn();
+            $oldest = $this->pdo->query($oldestOf)->fetchColumn();
             if ($oldest === null || $oldest === false || (string) $oldest >= $before) {
                 return $removed;
             }
@@ -83,7 +89,7 @@ final class EnergyHoursRepository
             $this->pdo->beginTransaction();
             try {
                 $this->rollUp($hour, $hour);
-                $delete = $this->pdo->prepare('DELETE FROM energy_readings WHERE sim_time BETWEEN ? AND ?');
+                $delete = $this->pdo->prepare('DELETE FROM energy_readings WHERE sim_time BETWEEN ? AND ?' . $ours);
                 $delete->execute([$hour, self::endOf($hour)]);
                 $this->pdo->commit();
                 $removed += $delete->rowCount();

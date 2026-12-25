@@ -52,7 +52,7 @@ More rules:
 
 - **Roles:** `SUPER_ADMIN` and `ADMIN` (shown as Admin/Operator). Check the role in the API with `Guard`, not only by hiding a button.
 - **Safety:** a device with `safety_critical = 1` is never switched off by a rule. Every state change goes through `DeviceStateMachine`.
-- **Time:** the app runs on Asia/Dhaka. During a simulation, "now" is `sim_state.sim_time`, not the real clock.
+- **Time:** the app runs on Asia/Dhaka. "Now" in a place is the time of its clock in `sim_state` (`ClockRepository`): the simulated day in the UIU building, the real time everywhere else (CR-007).
 - **Schema changes:** a new numbered, re-runnable file in `database/migrations/` (copy the style of `003_sprint3_tables.sql`), the same change in `database/schema.sql`, and seed rows in `database/seed.sql`. Mention it in the PR description.
 - **New dependencies** (Composer or JS) need Mahadi's OK in the ticket first. Everything stays free.
 - **Phones:** every page must work at 390 px wide with no sideways scroll. Tables use `class="stack"` with `data-label` on each cell.

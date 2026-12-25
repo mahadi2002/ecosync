@@ -93,10 +93,10 @@ class DeviceStateRepository
      * Moves the device from $from to $to and logs it, in one transaction.
      * False if the state was not $from any more (a click in another tab or a rule got there first),
      * or if the device is safety-critical and $mayStopSafetyCritical is false while $to is not ON.
-     * A manual override ends $overrideMinutes after the simulated clock (the real clock if there is none),
-     * because the rules compare it with simulated time.
+     * A manual override ends $overrideMinutes after the clock of the device's place (CR-007; the real time if it has none),
+     * because the rules compare it with that time.
      * $ruleId and $simTime (the simulated time) are set by the RuleEngine. Without $simTime the row gets the
-     * simulated clock from sim_state (SCRUM-77), so manual switches and rule decisions read as one timeline;
+     * time of the device's place (SCRUM-77), so manual switches and rule decisions read as one timeline;
      * it stays NULL only when there is no simulation.
      * Checking safety_critical inside the UPDATE also catches a device marked safety-critical a moment ago.
      * The rules and the comfort settings check override_until there too, for a "Keep on" pressed while they run.
@@ -116,16 +116,17 @@ class DeviceStateRepository
         ?string $simTime = null,
         ?string $reason = null,
     ): bool {
+        $placeTime = $simTime === null || $overrideMinutes !== null ? (new ClockRepository($this->pdo))->ofDevice($deviceId) : null;
         $this->pdo->beginTransaction();
         try {
             $update = $this->pdo->prepare(
                 'UPDATE devices
-                 SET state = ?, override_until = IF(? IS NULL, override_until, COALESCE((SELECT sim_time FROM sim_state WHERE id = 1), NOW()) + INTERVAL ? MINUTE)
+                 SET state = ?, override_until = IF(? IS NULL, override_until, COALESCE(?, NOW()) + INTERVAL ? MINUTE)
                  WHERE id = ? AND state = ? AND (safety_critical = 0 OR ? = \'ON\' OR ? = 1)
                    AND (? = 0 OR override_until IS NULL OR override_until <= ?)'
             );
             $update->execute([
-                $to, $overrideMinutes, $overrideMinutes ?? 0, $deviceId, $from, $to, (int) $mayStopSafetyCritical,
+                $to, $overrideMinutes, $placeTime, $overrideMinutes ?? 0, $deviceId, $from, $to, (int) $mayStopSafetyCritical,
                 (int) ($simTime !== null && in_array($source, ['RULE', 'COMFORT'], true)), $simTime,
             ]);
             if ($update->rowCount() !== 1) {
@@ -134,8 +135,8 @@ class DeviceStateRepository
             }
             $this->pdo->prepare(
                 'INSERT INTO device_state_log (device_id, from_state, to_state, source, user_id, rule_id, sim_time, reason)
-                 VALUES (?, ?, ?, ?, ?, ?, COALESCE(?, (SELECT sim_time FROM sim_state WHERE id = 1)), ?)'
-            )->execute([$deviceId, $from, $to, $source, $userId, $ruleId, $simTime, $reason]);
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+            )->execute([$deviceId, $from, $to, $source, $userId, $ruleId, $simTime ?? $placeTime, $reason]);
             $this->pdo->commit();
         } catch (Throwable $e) {
             $this->pdo->rollBack();
@@ -153,21 +154,22 @@ class DeviceStateRepository
      */
     public function endOverride(int $deviceId, int $userId): bool
     {
+        $placeTime = (new ClockRepository($this->pdo))->ofDevice($deviceId);
         $this->pdo->beginTransaction();
         try {
             $update = $this->pdo->prepare(
                 'UPDATE devices SET override_until = NULL
-                 WHERE id = ? AND safety_critical = 0 AND override_until > COALESCE((SELECT sim_time FROM sim_state WHERE id = 1), NOW())'
+                 WHERE id = ? AND safety_critical = 0 AND override_until > COALESCE(?, NOW())'
             );
-            $update->execute([$deviceId]);
+            $update->execute([$deviceId, $placeTime]);
             if ($update->rowCount() !== 1) {
                 $this->pdo->rollBack();
                 return false;
             }
             $this->pdo->prepare(
                 "INSERT INTO device_state_log (device_id, from_state, to_state, source, user_id, sim_time, reason)
-                 SELECT id, state, state, 'MANUAL', ?, (SELECT sim_time FROM sim_state WHERE id = 1), ? FROM devices WHERE id = ?"
-            )->execute([$userId, self::HANDED_BACK, $deviceId]);
+                 SELECT id, state, state, 'MANUAL', ?, ?, ? FROM devices WHERE id = ?"
+            )->execute([$userId, $placeTime, self::HANDED_BACK, $deviceId]);
             $this->pdo->commit();
         } catch (Throwable $e) {
             $this->pdo->rollBack();

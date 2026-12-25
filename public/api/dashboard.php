@@ -25,10 +25,11 @@ $now = new DateTimeImmutable();
 // Weather, carbon and outdoor air, if the cache is older than 5 minutes (FR-09).
 ExternalDataServiceFactory::refreshForPage($pdo, $now);
 
+$dashboard = new DashboardRepository($pdo, SpaceScope::of($user, $pdo));
 $service = new DashboardService(
-    new DashboardRepository($pdo, SpaceScope::of($user, $pdo)), // CR-002: only the user's own Spaces
+    $dashboard, // CR-002: only the user's own Spaces
     new SettingsRepository($pdo),
-    SimulationEngineFactory::levels($pdo),
+    SimulationEngineFactory::levels($pdo, $dashboard->clock()), // the scenario's carbon and sun are UIU's day only (CR-007)
     new ClimateRepository($pdo), // SCRUM-123: room temperature, CO2 and PM2.5 on each zone
 );
 Response::ok($service->build($now, $user)); // SCRUM-129: can_manage per room and device

@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\AppMode;
+use App\Simulation\PlaceClock;
 use App\Services\SpaceScope;
 use DateTimeImmutable;
 use PDO;
@@ -11,20 +13,38 @@ use PDO;
  * Read-only queries behind GET /api/dashboard.php (FR-07, FR-08, FR-09). CR-002: every query about rooms,
  * devices and readings keeps to $scope, the viewer's Spaces; with no scope (the public Eco Board, the jobs)
  * every site counts.
+ *
+ * CR-007: rooms, devices and readings are read at the time of their own place. simTime() is the clock the viewer's
+ * pages show, UIU's for whoever has the building among their places.
  */
 class DashboardRepository
 {
     private readonly SpaceScope $scope;
+    private readonly ClockRepository $clocks;
+    private ?PlaceClock $clock = null;
 
     public function __construct(private readonly PDO $pdo, ?SpaceScope $scope = null)
     {
         $this->scope = $scope ?? SpaceScope::everything();
+        $this->clocks = new ClockRepository($pdo);
+    }
+
+    /** The clock the viewer's pages show (ClockRepository::forScope). */
+    public function clock(): PlaceClock
+    {
+        return $this->clock ??= $this->clocks->forScope($this->scope);
+    }
+
+    /** The time in the viewer's other places when they have UIU and another one, else null: those run on the real clock. */
+    public function otherTime(): ?string
+    {
+        return $this->clocks->hasBoth($this->scope) ? $this->clocks->time(PlaceClock::real()) : null;
     }
 
     /**
      * Every zone, by site, floor (bottom up), unit and name, with the names of its site, floor and
      * unit (SCRUM-110). occupied is read the way the simulation reads it: the latest
-     * occupancy_log row (scenario or QR) at or before the simulated time, and empty if there is
+     * occupancy_log row (scenario or QR) at or before the time in its place, and empty if there is
      * none. Only without a sim_state row does zones.occupied count.
      *
      * @return list<array<string, mixed>>
@@ -39,9 +59,9 @@ class DashboardRepository
                                         ORDER BY o.sim_time DESC, o.id DESC LIMIT 1), 0)
                     END AS occupied,
                     z.site_id, st.name AS site_name, st.type_label AS site_type_label, f.id AS floor_id, f.label AS floor_name,
-                    z.unit_id, u.name AS unit_name
+                    z.unit_id, u.name AS unit_name, ' . PlaceClock::idSql('z.site_id') . ' AS clock_id
              FROM zones z
-             LEFT JOIN sim_state s ON s.id = 1
+             LEFT JOIN sim_state s ON s.id = ' . PlaceClock::idSql('z.site_id') . '
              LEFT JOIN sites st ON st.id = z.site_id
              LEFT JOIN units u ON u.id = z.unit_id
              LEFT JOIN floors f ON f.id = u.floor_id
@@ -81,10 +101,11 @@ class DashboardRepository
         return $this->pdo->query(
             'SELECT d.id, d.zone_id, d.name, d.category, d.rated_watt, d.watt_source, d.priority, d.safety_critical, d.state,
                     d.override_until, d.active_hours, d.energy_kwh, d.sensor_seen_at,
+                    s.sim_time AS place_time, ' . PlaceClock::idSql('z.site_id') . ' AS clock_id,
                     ROUND(COALESCE(IF(d.state = \'ON\', (SELECT r.watts FROM energy_readings r
                         WHERE r.device_id = d.id AND r.sim_time BETWEEN DATE(s.sim_time) AND s.sim_time
                         ORDER BY r.sim_time DESC, r.id DESC LIMIT 1), NULL), d.rated_watt)) AS now_watts
-             FROM devices d JOIN zones z ON z.id = d.zone_id LEFT JOIN sim_state s ON s.id = 1
+             FROM devices d JOIN zones z ON z.id = d.zone_id LEFT JOIN sim_state s ON s.id = ' . PlaceClock::idSql('z.site_id') . '
              WHERE ' . $this->scope->sql('z.site_id') . '
              ORDER BY d.zone_id, d.name, d.id'
         )->fetchAll();
@@ -136,16 +157,17 @@ class DashboardRepository
     }
 
     /**
-     * kWh drawn on one simulated day: SUM(watts) / 60000, because each reading stands for the
-     * minute it is stamped (SimulationRepository::logMinuteReadings).
+     * kWh drawn on one day: SUM(watts) / 60000, because each reading stands for the
+     * minute it is stamped (SimulationRepository::logMinuteReadings). $clock: only the viewer's
+     * places on that clock, so that UIU's simulated day and another place's real day are never one sum (CR-007).
      */
-    public function kwhOfDay(string $day): float
+    public function kwhOfDay(string $day, ?PlaceClock $clock = null): float
     {
-        $stmt = $this->pdo->prepare($this->scope->isEverything()
+        $stmt = $this->pdo->prepare($this->scope->isEverything() && $clock === null
             ? 'SELECT COALESCE(SUM(watts), 0) / 60000 FROM energy_readings WHERE sim_time >= ? AND sim_time < ? + INTERVAL 1 DAY'
             : 'SELECT COALESCE(SUM(r.watts), 0) / 60000 FROM energy_readings r
                JOIN devices d ON d.id = r.device_id JOIN zones z ON z.id = d.zone_id
-               WHERE r.sim_time >= ? AND r.sim_time < ? + INTERVAL 1 DAY AND ' . $this->scope->sql('z.site_id'));
+               WHERE r.sim_time >= ? AND r.sim_time < ? + INTERVAL 1 DAY AND ' . $this->scope->sql('z.site_id') . ($clock === null ? '' : ' AND ' . $clock->places('z.site_id')));
         $stmt->execute(["$day 00:00:00", "$day 00:00:00"]);
         return (float) $stmt->fetchColumn();
     }
@@ -175,18 +197,29 @@ class DashboardRepository
         );
     }
 
-    /** The simulated day (Y-m-d) from sim_state, or null if the simulation is not set up. */
-    public function simDay(): ?string
+    /** The time on the real clock of every place but UIU, or null in live mode: then there is only one clock. */
+    public function realTime(): ?string
     {
-        $time = $this->pdo->query('SELECT sim_time FROM sim_state WHERE id = 1')->fetchColumn();
-        return $time === false ? null : substr((string) $time, 0, 10);
+        return AppMode::isLive() ? null : $this->clocks->time(PlaceClock::real());
     }
 
-    /** The simulated clock (Y-m-d H:i:s) from sim_state, or null if the simulation is not set up. */
+    /** @return list<int> the viewer's rooms that follow the real clock */
+    public function realClockZoneIds(): array
+    {
+        return array_map('intval', $this->pdo->query('SELECT z.id FROM zones z WHERE ' . $this->scope->sql('z.site_id') . ' AND ' . PlaceClock::real()->places('z.site_id'))->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    /** The day (Y-m-d) on clock(), or null if it has no row. */
+    public function simDay(): ?string
+    {
+        $time = $this->simTime();
+        return $time === null ? null : substr($time, 0, 10);
+    }
+
+    /** The time (Y-m-d H:i:s) on clock(), or null if it has no row. */
     public function simTime(): ?string
     {
-        $time = $this->pdo->query('SELECT sim_time FROM sim_state WHERE id = 1')->fetchColumn();
-        return $time === false ? null : (string) $time;
+        return $this->clocks->time($this->clock());
     }
 
     /**

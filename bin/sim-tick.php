@@ -7,7 +7,8 @@ declare(strict_types=1);
 // (only errors are kept; run it by hand to see the one-line summary it prints)
 // While the Super Admin has pressed Play, it moves the clock by the real time since the last tick
 // (at most two minutes) and runs the schedules, comfort and the rules once, as a dashboard tick does.
-// Paused or day over: nothing changes. Open dashboards keep ticking too; time is counted once.
+// Paused or day over: UIU's day waits. Every other place follows the real time, so its clock moves in any case.
+// Open dashboards keep ticking too; time is counted once.
 // Does nothing in live mode (that is bin/live-tick.php).
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -20,6 +21,8 @@ use App\AppMode;
 use App\Database;
 use App\Services\ReadingsCleanup;
 use App\Services\ServerCheck;
+use App\Services\SolarService;
+use App\Simulation\PlaceClock;
 use App\Simulation\SimulationEngine;
 use App\Simulation\SimulationEngineFactory;
 
@@ -45,27 +48,39 @@ if ($self !== false && !flock($self, LOCK_EX | LOCK_NB)) {
     exit(0);
 }
 
-try {
-    $state = SimulationEngineFactory::create(Database::connection())
-        ->tick(SimulationEngine::MAX_REAL_SECONDS_PER_CRON_TICK);
-} catch (Throwable $e) {
-    fwrite(STDERR, date('c') . ' simulation tick failed: ' . $e->getMessage() . "\n");
-    $check(false);
-    exit(1);
+// Two clocks (CR-007): UIU's simulated day, then the real time of every other place. If one fails the other still ticks.
+$pdo = Database::connection();
+$states = [];
+foreach (['simulation' => PlaceClock::uiu(false), 'real clock' => PlaceClock::real()] as $name => $clock) {
+    try {
+        $states[$name] = SimulationEngineFactory::create($pdo, false, $clock)->tick(SimulationEngine::MAX_REAL_SECONDS_PER_CRON_TICK);
+    } catch (Throwable $e) {
+        fwrite(STDERR, date('c') . " $name tick failed: " . $e->getMessage() . "\n");
+    }
 }
-// J3-3: old readings of real meters; the simulated day stays. Never fails the tick.
+// J3-3: old minutes of the places on the real clock and of real meters; the simulated day stays. Never fails the tick.
 try {
-    (new ReadingsCleanup(Database::connection()))->afterTick(new DateTimeImmutable());
+    (new ReadingsCleanup($pdo))->afterTick(new DateTimeImmutable());
 } catch (Throwable $e) {
     fwrite(STDERR, date('c') . ' old readings not removed: ' . $e->getMessage() . "\n");
 }
-$check(true);
+// SCRUM-124: this hour's sunlight, for the solar figures in the reports of the places on the real clock.
+try {
+    SolarService::recordRealRadiation($pdo, new DateTimeImmutable());
+} catch (Throwable $e) {
+    fwrite(STDERR, date('c') . ' solar radiation not saved: ' . $e->getMessage() . "\n");
+}
+$check(count($states) === 2);
 
-printf(
-    "%s clock %s, %s, %d scenario events, %d rule decisions\n",
-    date('c'),
-    $state['sim_time'],
-    $state['running'] ? 'running' : ($state['day_over'] ? 'day over' : 'paused'),
-    count($state['events']),
-    count($state['rule_decisions'])
-);
+foreach ($states as $name => $state) {
+    printf(
+        "%s %s %s, %s, %d scenario events, %d rule decisions\n",
+        date('c'),
+        $name === 'simulation' ? 'clock' : $name,
+        $state['sim_time'],
+        $state['running'] ? 'running' : ($state['day_over'] ? 'day over' : 'paused'),
+        count($state['events']),
+        count($state['rule_decisions'])
+    );
+}
+exit(count($states) === 2 ? 0 : 1);

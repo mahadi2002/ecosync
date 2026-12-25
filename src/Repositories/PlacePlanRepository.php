@@ -137,9 +137,9 @@ final class PlacePlanRepository
     {
         $this->pdo->prepare(
             "INSERT INTO device_state_log (device_id, from_state, to_state, source, user_id, sim_time, reason)
-             SELECT d.id, d.state, 'OFF', 'MANUAL', ?, (SELECT sim_time FROM sim_state WHERE id = 1), 'Set aside when the plan changed'
+             SELECT d.id, d.state, 'OFF', 'MANUAL', ?, ?, 'Set aside when the plan changed'
              FROM devices d JOIN zones z ON z.id = d.zone_id WHERE z.site_id = ? AND d.state <> 'OFF'"
-        )->execute([$userId, $siteId]);
+        )->execute([$userId, (new ClockRepository($this->pdo))->ofSite($siteId), $siteId]);
         $this->pdo->prepare(
             "UPDATE devices d JOIN zones z ON z.id = d.zone_id SET d.state = 'OFF', d.override_until = NULL WHERE z.site_id = ? AND d.state <> 'OFF'"
         )->execute([$siteId]);
