@@ -34,6 +34,8 @@ const Format = (() => {
   return {
     // Charge a rule held back from a car: shown on its own, because it is not energy saved.
     HELD_BACK: '(charge held back, not a saving)',
+    // CR-007: for an owner of the UIU building and another place
+    TWO_CLOCKS: "The totals add the UIU building's simulated days to the real days of your other places.",
     heldBack: (part) => (part?.kwh > 0
       ? `Not counted as saved: ${number(part.kwh, 2)} kWh of car charging that the rules held back. The car left with less charge.` : ''),
     date,
