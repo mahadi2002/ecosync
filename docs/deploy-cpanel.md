@@ -263,16 +263,17 @@ no `var/`, no data and none of the host's settings.
 | `RESTORE.md` | The steps to bring the site back from this zip, for somebody who has only this zip |
 | `MANIFEST.txt` | Every file with its SHA-256, and the number of tables and rows of the database |
 
-1. Run `php ~/ecosync-app/bin/backup-database.php` (Terminal, or a one-time cron job as in step 6 above). It must say
+1. Run `php ~/ecosync-app/bin/backup-database.php` (Terminal, or a one-time cron job as in
+   [section 6](#6-change-both-seed-passwords-before-you-share-the-link)). It must say
    `backup ok`, with the number of tables and rows.
 2. Put the five parts together in a folder in your home folder, **never inside `public/` or `public_html`**, and turn it into
    the zip there. In File Manager, switch "Show hidden files" on first, or `.env` and `.htaccess` are missing.
 3. Note the zip's SHA-256 (`sha256sum <file>`), download the zip to a folder outside the repo, and compare: on Windows
    `certutil -hashfile <file> SHA256`. Then delete the zip and the folder from the server.
-4. **Prove it by restoring it on a laptop.** Unpack it outside the repo, import the export into a **new, empty** database, and
-   change the copy's `.env`: the local `DB_*` values, `APP_URL=http://127.0.0.1:8090` and `MAIL_LOG=mail.log`, so that no real
-   person gets an email. Set up **no cron jobs**. Compare the files and the numbers of tables and rows with `MANIFEST.txt`,
-   start it with `php -S 127.0.0.1:8090 -t public`, sign in and open the dashboard. Delete the copy and its database after.
+4. **Prove it by restoring it on a laptop.** Unpack it outside the repo and compare the files with `MANIFEST.txt` at once, before
+   you change any. Import the export into a **new, empty** database and compare the numbers of tables and rows, before the
+   app runs (an open page moves the clock and adds rows). Then change the copy's `.env`: the local `DB_*` values, `APP_URL=http://127.0.0.1:8090` and `MAIL_LOG=mail.log`, so that no real
+   person gets an email. Set up **no cron jobs**. Start it with `php -S 127.0.0.1:8090 -t public`, sign in and open the dashboard. Delete the copy and its database after.
 5. Keep the last 3 full backups.
 
 **The zip holds passwords and personal data** (`.env`, the key, names, emails, password hashes). It never goes into git, a
