@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace Tests\Integration;
 
 use App\Devices\ApplianceCatalogue;
-use App\Exceptions\ForbiddenException;
 use App\Exceptions\ValidationException;
 use App\Models\User;
 use App\Repositories\DeviceRepository;

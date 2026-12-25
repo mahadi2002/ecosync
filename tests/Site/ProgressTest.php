@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Site;
 
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 
 require_once __DIR__ . '/../../site/SiteBuilder.php';
 require_once __DIR__ . '/../../site/recorder/ProgressRecorder.php';
