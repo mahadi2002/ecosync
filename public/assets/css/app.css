@@ -841,8 +841,9 @@ dialog.schedule-dialog .card-form > p { margin: 8px 0 0; }
 .schedule-days { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 16px 0 0; padding: 0; border: 0; }
 .schedule-days legend { margin-bottom: 4px; padding: 0; font-weight: 600; }
 .schedule-days label.check, dialog.schedule-dialog label.check { margin-top: 8px; font-weight: 400; }
-dialog.schedule-dialog .edit-row select { flex: 1; min-width: 0; }
-dialog.schedule-dialog .edit-row input[type="time"] { flex: 0 0 8.5rem; }
+dialog.schedule-dialog .edit-row { flex-wrap: wrap; }
+dialog.schedule-dialog .edit-row select { flex: 1 1 10rem; min-width: 0; }
+dialog.schedule-dialog .edit-row input[type="time"] { flex: 0 0 10rem; } /* room for "06:00 PM" and the clock icon in every browser */
 .form-message { min-height: 1.25em; margin: 12px 0 0; color: var(--high); }
 .form-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .small-note { font-size: .875rem; }
