@@ -226,6 +226,7 @@ Tables and columns that the later migrations added (`database/schema.sql` has th
 | `033_state_log_sim_time.sql` | Audit | an index on `device_state_log`, so the check of every tick stays fast as the log grows |
 | `034_audience_and_manager_mail.sql` | Account panel | `announcements.audience`: a message for everyone, Users or admins; `users.notify_email`: emails to managers about sign-ups and reports |
 | `035_account_security.sql` | Audit | `users.session_version`: a switched-off account ends its sessions for good; `users.totp_secret` (encrypted) and `users.totp_last_step`: the sign-in code of managers; `account_events.detail`; tables `recovery_codes` and `login_addresses` |
+| `040_two_clocks.sql` | CR-007 | `sim_state` holds two rows: UIU's simulated day and the real time of every other place; `sim_state.started_at` |
 
 ![Use case](diagrams/use-case.png)
 
@@ -271,7 +272,7 @@ Each entry is a short architecture decision record (ADR): the context, the decis
 #### ADR-3: Simulation instead of real hardware
 
 - **Context.** The project has no budget for meters or smart plugs (free tiers only, `site/PLAYBOOK.md`; CONTRIBUTING §4). The demo has to give the same result every time and work without internet: the rehearsal script blocks every outside host (§5.4a).
-- **Decision.** A scenario CSV (`scenarios/uiu-weekday.csv`) plays one working day minute by minute on a simulated clock (`SimulationEngine`). Everything time-based reads `sim_state.sim_time`, never the real clock (CONTRIBUTING §4, "Time"). During a run, grid carbon and sunshine also come from the scenario (SCRUM-89). Real devices came later as an option: sensor readings over HTTPS or MQTT and an MQTT plug driver (SCRUM-93, SCRUM-99, SCRUM-100; `docs/real-devices.md`).
+- **Decision.** A scenario CSV (`scenarios/uiu-weekday.csv`) plays one working day minute by minute on a simulated clock (`SimulationEngine`). Everything time-based reads the clock of its place in `sim_state`, never NOW() (CONTRIBUTING §4, "Time"). Only the UIU building plays the simulated day; every other place's clock is the real time (CR-007, `docs/CR-007-two-clocks.md`). During a run, grid carbon and sunshine also come from the scenario (SCRUM-89). Real devices came later as an option: sensor readings over HTTPS or MQTT and an MQTT plug driver (SCRUM-93, SCRUM-99, SCRUM-100; `docs/real-devices.md`).
 - **Consequences.** Every rule fires at a known minute. The savings replay runs the same day twice, without and with rules, in a throwaway copy (§4). Tests and CI need no hardware. The costs: the results describe a scenario day, not measured use, and the scenario's carbon and sunshine values are illustrative until their sources are checked (§10, SCRUM-72). Mixing the two clocks caused a real bug (manual overrides used `NOW()`); it was fixed with a regression test (§4, `docs/testing/bug-log.md`).
 - **Source.** `README.md`, §1.3 and §4 of this report, `CONTRIBUTING.md` §4.
 
@@ -306,7 +307,7 @@ Each entry is a short architecture decision record (ADR): the context, the decis
 
 ### 3.5 Sensors and data sources
 
-What EcoSync can detect about a room and the grid, and how each value gets in. Readings arrive over HTTPS with a key per sensor (`POST api/readings.php`) or over MQTT (`docs/real-devices.md`). A device or room without a sensor follows the simulated day. After 10 minutes of silence a room follows it again, and a device with a meter is shown as silent and counts no energy.
+What EcoSync can detect about a room and the grid, and how each value gets in. Readings arrive over HTTPS with a key per sensor (`POST api/readings.php`) or over MQTT (`docs/real-devices.md`). A device or room without a sensor follows the simulated day in the UIU building; elsewhere the device counts its rated power while it is on, as an estimate (CR-007). After 10 minutes of silence a room follows it again, and a device with a meter is shown as silent and counts no energy.
 
 **Table 8.** What EcoSync can read, and how
 
@@ -324,7 +325,7 @@ Not measured: humidity and light level. Each would need a new reading type and a
 
 ## 4. Implementation notes
 
-- **Simulated time.** Everything time-based uses the simulation clock, never the real clock: rules, grace periods, overrides, occupancy and energy readings. This was a real bug: manual overrides first used real NOW() and expired at the wrong time. It was found in review and fixed with a regression test.
+- **Simulated time.** Everything time-based uses the clock of its place, never NOW(): rules, grace periods, overrides, occupancy and energy readings. This was a real bug: manual overrides first used real NOW() and expired at the wrong time. It was found in review and fixed with a regression test.
 - **Savings.** The scenario day is replayed twice in a throwaway copy: once with no rules (baseline) and once with the rules. `EnergyIntegrator` turns the watt readings into kWh. CO2 is counted by time of day: each kWh, in both replays, at the grid carbon the scenario sets at that moment (550 g/kWh, 680 from 17:00 to 20:00, 560 after on the weekday), the same values the rules act on; 0.55 kg/kWh from `settings` is used only where the scenario sets none. Money = each kWh at the price of its hour for the place's customer class (campus: BDT 11.32, 15.72 from 17:00 to 23:00; table `tariffs`, BERC order of 3 June 2026). The CO2 factor is in `settings`, and the sources are discussed in `docs/research-figures.md`.
 - **Public pages** (Eco Board, check-in) show no emails, tokens or device names. A test checks the Eco Board JSON for each of these.
 - **Scenario-driven carbon and sunshine** (SCRUM-89). A scenario row such as `17:00,carbon,grid,680` wins over the live API while the simulation runs. The value is read from the file at the simulated time, so nothing is stored and Reset clears it.

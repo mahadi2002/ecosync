@@ -110,7 +110,7 @@ function renderDevices(report) {
   const basis = report.energy_basis;
   $('basis-summary').textContent = basis.measured_kwh > 0
     ? `${fmt(basis.measured_kwh, 2)} kWh measured by sensors, ${fmt(basis.estimated_kwh, 2)} kWh estimated from rated watts.`
-    : 'No sensor reported this month, so every figure comes from the simulated day and rated watts.';
+    : 'No sensor reported this month, so every figure is an estimate from rated watts (in the UIU building, from its simulated day).';
   $('device-rows').replaceChildren(...report.by_device.map((d) => {
     const row = el('tr');
     row.append(el('td', '', d.name), cell('num', fmt(d.kwh, 3), 'kWh'), cell('', BASIS_NAMES[d.energy_basis] || d.energy_basis, 'Basis'));
@@ -263,7 +263,7 @@ function render(report) {
   $('energy').hidden = !report.has_data;
   if (report.has_data) {
     $('kpi-kwh').textContent = `${fmt(report.totals.kwh, 2)} kWh`;
-    $('kpi-kwh-sub').textContent = 'Total for the month';
+    $('kpi-kwh-sub').textContent = `Total for the month${report.two_clocks ? `. ${Format.TWO_CLOCKS}` : ''}`;
     $('kpi-co2').textContent = `${fmt(report.totals.co2_kg, 2)} kg`;
     $('kpi-co2-sub').textContent = `At ${fmt(report.carbon_factor_kg_per_kwh, 2)} kg per kWh for all energy used, before solar`;
     $('kpi-bdt').textContent = `BDT ${fmt(report.totals.bdt, 2)}`;

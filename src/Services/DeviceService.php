@@ -73,7 +73,7 @@ final class DeviceService
         // CR-002: only the owner of the Space adds a device, and the owner decides whether it is safety-critical.
         $this->requireZoneAccess($zoneId, $actor);
 
-        // Every device costs the shared clock a little on each step, so one account cannot add them without end.
+        // Every device costs the clock of its place a little on each step, so one account cannot add them without end.
         if ($this->devices->countOwnedBy($actor->id) >= self::MAX_PER_ACCOUNT) {
             throw new ConflictException('An account can have ' . number_format(self::MAX_PER_ACCOUNT) . ' devices. Remove some first, or ask the EcoSync team');
         }

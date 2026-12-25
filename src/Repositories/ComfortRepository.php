@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Database;
+use App\Simulation\PlaceClock;
 use PDO;
 
 /** SCRUM-123: zone_comfort thresholds, and the devices comfort rules may switch. */
@@ -14,7 +15,8 @@ final class ComfortRepository
 
     private readonly PDO $pdo;
 
-    public function __construct(?PDO $pdo = null)
+    /** @param PlaceClock|null $clock devices() keep to the places on this clock (CR-007); null: every place */
+    public function __construct(?PDO $pdo = null, private readonly ?PlaceClock $clock = null)
     {
         $this->pdo = $pdo ?? Database::connection();
     }
@@ -50,7 +52,7 @@ final class ComfortRepository
                     (SELECT l.source FROM device_state_log l WHERE l.device_id = d.id AND " . DeviceStateRepository::A_CHANGE_SQL . " ORDER BY l.id DESC LIMIT 1) AS last_source,
                     " . RuleEngineRepository::COOLS_EQUIPMENT_SQL . " AS cools_equipment
              FROM devices d JOIN zones z ON z.id = d.zone_id JOIN sites s ON s.id = z.site_id
-             WHERE d.category IN ('FAN', 'HVAC', 'HEATER') AND s.parked_for IS NULL ORDER BY z.id, d.id"
+             WHERE d.category IN ('FAN', 'HVAC', 'HEATER') AND s.parked_for IS NULL AND " . ($this->clock?->places('z.site_id') ?? '1 = 1') . ' ORDER BY z.id, d.id'
         )->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static fn (array $r): array => [
             'id' => (int) $r['id'],

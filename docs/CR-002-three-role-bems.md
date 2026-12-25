@@ -16,7 +16,7 @@ link, code or QR stays **proposed**
   endpoint filters by owner inside its query (`SpaceScope`): dashboard, rooms, devices, activity, alerts, energy flow,
   solar, reports, comfort, schedules, after-hours. The Super Admin and Admins get 403 on all of them.
 - **The UIU Space:** the UIU campus site belongs to a UIU account (a User), made its owner once with
-  `bin/assign-space-owner.php`. Its owner is the **building operator**: the shared clock and scenario day, the rules
+  `bin/assign-space-owner.php`. Its owner is the **building operator**: the building's clock and scenario day, the rules
   (which now act on the UIU Space only, the owner's decision), the Planner what-if, the savings run and sensor keys.
 - Safety-critical devices: the owner of the device's Space switches them off and marks them.
 - The demo account watches and switches the UIU Space without owning it.

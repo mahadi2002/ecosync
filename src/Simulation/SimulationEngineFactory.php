@@ -35,13 +35,19 @@ use PDO;
  */
 final class SimulationEngineFactory
 {
-    /** $live: null reads APP_MODE from .env (CR-001); tests pass it. */
-    public static function create(PDO $pdo, ?bool $live = null): SimulationEngine
+    /**
+     * @param bool|null $live null reads APP_MODE from .env (CR-001); tests pass it
+     * @param PlaceClock|null $clock whose places the engine runs (CR-007); null: UIU's, in live mode everybody's
+     * @param (\Closure(): DateTimeImmutable)|null $time what the real time is; tests pass it
+     */
+    public static function create(PDO $pdo, ?bool $live = null, ?PlaceClock $clock = null, ?\Closure $time = null): SimulationEngine
     {
-        $alerts = new AlertService(new AlertRepository($pdo), self::afterHours($pdo));
-        $energy = self::energy($pdo);
-        $schedules = self::schedules($pdo);
-        $comfort = self::comfort($pdo, static fn (string $now): array => $schedules->keptOnAt($now)); // comfort leaves a device a schedule keeps on alone
+        $live ??= AppMode::isLive();
+        $clock ??= PlaceClock::uiu($live);
+        $alerts = new AlertService(new AlertRepository($pdo, null, $clock), self::afterHours($pdo, $clock));
+        $energy = self::energy($pdo, $clock);
+        $schedules = self::schedules($pdo, $clock);
+        $comfort = self::comfort($pdo, static fn (string $now): array => $schedules->keptOnAt($now), $clock); // comfort leaves a device a schedule keeps on alone
         $rules = self::rules(
             $pdo,
             static function (int $deviceId, string $ruleName, DateTimeImmutable $simTime) use ($alerts): void {
@@ -52,14 +58,17 @@ final class SimulationEngineFactory
             keptOn: static fn (string $now): array => array_merge($schedules->keptOnAt($now), $comfort->keptOnAt($now)),
             energy: static fn (string $now): array => $energy->siteStates($now), // CR-003: the solar-surplus and peak rules
             allPlaces: true,
+            clock: $clock,
         );
         return new SimulationEngine(
-            new SimulationRepository($pdo),
+            new SimulationRepository($pdo, $clock),
             new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'),
             new SchedulesThenRules($schedules, $rules, $comfort),
+            $time,
             alerts: $alerts,
-            live: $live ?? AppMode::isLive(),
+            live: $live || $clock->isReal(),
             energy: $energy,
+            realClock: $clock->isReal(),
         );
     }
 
@@ -81,10 +90,11 @@ final class SimulationEngineFactory
         ?\Closure $keptOn = null,
         ?\Closure $energy = null,
         bool $allPlaces = false,
+        ?PlaceClock $clock = null,
     ): RuleEngine {
-        $levels = self::levels($pdo);
+        $levels = self::levels($pdo, $clock);
         return new RuleEngine(
-            new RuleEngineRepository($pdo, $onlyRuleIds, $allPlaces),
+            new RuleEngineRepository($pdo, $onlyRuleIds, $allPlaces, $clock),
             new DeviceStateRepository($pdo, $drive ? DeviceDrivers::listener($pdo) : null),
             new DashboardRepository($pdo),
             $onSafetyBlocked,
@@ -98,11 +108,11 @@ final class SimulationEngineFactory
      * CR-003: each place's solar, battery and grid flow, recorded by the real clock. The savings
      * replays get none, so their rules see no surplus and no peak (see RuleEngine).
      */
-    public static function energy(PDO $pdo): EnergyRecorder
+    public static function energy(PDO $pdo, ?PlaceClock $clock = null): EnergyRecorder
     {
         $dashboard = new DashboardRepository($pdo);
         return new EnergyRecorder(
-            new EnergyFlowRepository($pdo),
+            new EnergyFlowRepository($pdo, $clock),
             new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'),
             static fn (): Prices => Prices::create($pdo),
             static fn (): ?float => DashboardService::weather($dashboard->externalCache()['WEATHER']['payload'] ?? null)['solar_w_m2'],
@@ -110,10 +120,10 @@ final class SimulationEngineFactory
     }
 
     /** The device schedules (SCRUM-121). They switch real devices too, like the tick's rules (SCRUM-93). */
-    public static function schedules(PDO $pdo): ScheduleRunner
+    public static function schedules(PDO $pdo, ?PlaceClock $clock = null): ScheduleRunner
     {
         return new ScheduleRunner(
-            new ScheduleRepository($pdo),
+            new ScheduleRepository($pdo, $clock),
             new DeviceStateRepository($pdo, DeviceDrivers::listener($pdo)),
             ScheduleWindow::withSun(SunTimes::fromEnv()),
         );
@@ -123,11 +133,11 @@ final class SimulationEngineFactory
      * SCRUM-122: after-hours alerts and the switch-off when nobody answers. It switches real devices
      * too (SCRUM-93). Answering an alert is done by api/after-hours.php, with its own service.
      */
-    public static function afterHours(PDO $pdo): AfterHoursService
+    public static function afterHours(PDO $pdo, ?PlaceClock $clock = null): AfterHoursService
     {
-        $schedules = self::schedules($pdo);
+        $schedules = self::schedules($pdo, $clock);
         return new AfterHoursService(
-            new AfterHoursRepository($pdo),
+            new AfterHoursRepository($pdo, $clock),
             new SettingsRepository($pdo),
             new DeviceStateRepository($pdo, DeviceDrivers::listener($pdo)),
             scheduledOn: static fn (string $now): array => $schedules->wantedOnAt($now), // SCRUM-121: on by schedule, on purpose
@@ -139,20 +149,20 @@ final class SimulationEngineFactory
      *
      * @param (\Closure(string): list<int>)|null $scheduleKeptOn devices a schedule keeps on, which comfort leaves alone
      */
-    public static function comfort(PDO $pdo, ?\Closure $scheduleKeptOn = null): ComfortRunner
+    public static function comfort(PDO $pdo, ?\Closure $scheduleKeptOn = null, ?PlaceClock $clock = null): ComfortRunner
     {
         return new ComfortRunner(
-            new ComfortRepository($pdo),
+            new ComfortRepository($pdo, $clock),
             new ClimateRepository($pdo),
-            new RuleEngineRepository($pdo),
+            new RuleEngineRepository($pdo, clock: $clock, everyPlace: $clock?->isReal() ?? false), // comfort is each owner's own setting, not one of the rules
             new SettingsRepository($pdo),
             new DeviceStateRepository($pdo, DeviceDrivers::listener($pdo)),
             $scheduleKeptOn,
         );
     }
 
-    public static function levels(PDO $pdo): ScenarioLevels
+    public static function levels(PDO $pdo, ?PlaceClock $clock = null): ScenarioLevels
     {
-        return new ScenarioLevels(new SimulationRepository($pdo), new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'));
+        return new ScenarioLevels(new SimulationRepository($pdo, $clock), new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'));
     }
 }

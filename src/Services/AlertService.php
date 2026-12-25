@@ -142,9 +142,9 @@ final class AlertService
         if ($candidates === []) {
             return 0;
         }
-        $baseline = $this->alerts->hourlyBaseline(substr($simTime, 0, 10) . ' 00:00:00');
-        $latest = $baseline === [] ? [] : $this->alerts->latestReadings($simTime, self::SPIKE_READINGS);
         $h = (int) substr($simTime, 11, 2);
+        $baseline = $this->alerts->hourlyBaseline(substr($simTime, 0, 10) . ' 00:00:00', $h);
+        $latest = $baseline === [] ? [] : $this->alerts->latestReadings($simTime, self::SPIKE_READINGS);
         $raised = 0;
         foreach ($candidates as $d) {
             $message = null;

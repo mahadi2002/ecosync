@@ -3,17 +3,28 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Simulation\PlaceClock;
 use PDO;
 
-/** SQL for the simulated clock (sim_state) and what a tick writes (FR-12, FR-13). */
+/** SQL for a clock (sim_state) and what its tick writes for the places that follow it (FR-12, FR-13, CR-007). */
 class SimulationRepository
 {
     private const INSERT_CHUNK = 500;
     /** The site the scenario files describe: the default one, UIU campus (SCRUM-110). */
     private const SITE = SiteRepository::DEFAULT_SITE_SQL;
 
-    public function __construct(private readonly PDO $pdo)
+    private readonly PlaceClock $clock;
+
+    /** $clock: whose clock this is and so whose places it writes for (CR-007); without one, UIU's. */
+    public function __construct(private readonly PDO $pdo, ?PlaceClock $clock = null)
     {
+        $this->clock = $clock ?? PlaceClock::uiu();
+    }
+
+    /** A condition on a device id column: a device in one of this clock's places. */
+    private function ours(string $deviceColumn): string
+    {
+        return "$deviceColumn IN (SELECT own.id FROM devices own JOIN zones oz ON oz.id = own.zone_id WHERE " . $this->clock->places('oz.site_id') . ')';
     }
 
     public function begin(): void
@@ -34,18 +45,20 @@ class SimulationRepository
     }
 
     /**
-     * The single sim_state row with its scenario, locked until commit so two browser
-     * tabs ticking at once can't apply the same rows twice.
+     * This clock's sim_state row with its scenario, locked until commit so two browser
+     * tabs ticking at once can't apply the same rows twice. Both rows are locked, always in this order:
+     * the two clocks write to the same tables, so their ticks take turns and cannot deadlock.
      *
      * @return array{scenario_id: ?int, scenario_name: ?string, csv_path: ?string, sim_time: string,
-     *               speed: int, running: bool, last_tick_real: ?string}|null
+     *               speed: int, running: bool, last_tick_real: ?string, started_at: ?string}|null
      */
     public function lockState(): ?array
     {
+        $this->pdo->query('SELECT id FROM sim_state ORDER BY id FOR UPDATE')->fetchAll();
         $row = $this->pdo->query(
-            'SELECT s.scenario_id, c.name AS scenario_name, c.csv_path, s.sim_time, s.speed, s.running, s.last_tick_real
+            'SELECT s.scenario_id, c.name AS scenario_name, c.csv_path, s.sim_time, s.speed, s.running, s.last_tick_real, s.started_at
              FROM sim_state s LEFT JOIN scenarios c ON c.id = s.scenario_id
-             WHERE s.id = 1 FOR UPDATE'
+             WHERE s.id = ' . $this->clock->id . ' FOR UPDATE'
         )->fetch();
         if ($row === false) {
             return null;
@@ -58,6 +71,7 @@ class SimulationRepository
             'speed' => (int) $row['speed'],
             'running' => (int) $row['running'] === 1,
             'last_tick_real' => $row['last_tick_real'],
+            'started_at' => $row['started_at'],
         ];
     }
 
@@ -69,7 +83,7 @@ class SimulationRepository
     public function scenarioAndTime(): ?array
     {
         $row = $this->pdo->query(
-            'SELECT c.csv_path, s.sim_time, s.running FROM sim_state s LEFT JOIN scenarios c ON c.id = s.scenario_id WHERE s.id = 1'
+            'SELECT c.csv_path, s.sim_time, s.running FROM sim_state s LEFT JOIN scenarios c ON c.id = s.scenario_id WHERE s.id = ' . $this->clock->id
         )->fetch();
         return $row === false ? null : ['csv_path' => $row['csv_path'], 'sim_time' => (string) $row['sim_time'], 'running' => (int) $row['running'] === 1];
     }
@@ -77,7 +91,7 @@ class SimulationRepository
     public function saveState(?int $scenarioId, string $simTime, int $speed, bool $running, ?string $lastTickReal): void
     {
         $this->pdo->prepare(
-            'UPDATE sim_state SET scenario_id = ?, sim_time = ?, speed = ?, running = ?, last_tick_real = ? WHERE id = 1'
+            'UPDATE sim_state SET scenario_id = ?, sim_time = ?, speed = ?, running = ?, last_tick_real = ? WHERE id = ' . $this->clock->id
         )->execute([$scenarioId, $simTime, $speed, (int) $running, $lastTickReal]);
     }
 
@@ -234,7 +248,7 @@ class SimulationRepository
 
     private function writeMinuteReadings(string $day, int $firstMinute, int $lastMinute, bool $live): int
     {
-        $devices = $this->pdo->query("SELECT id, rated_watt FROM devices WHERE state = 'ON' ORDER BY id")->fetchAll();
+        $devices = $this->pdo->query("SELECT id, rated_watt FROM devices WHERE state = 'ON' AND " . $this->ours('id') . ' ORDER BY id')->fetchAll();
         if ($devices === []) {
             return 0;
         }
@@ -248,7 +262,7 @@ class SimulationRepository
             "SELECT d.id AS device_id, (SELECT r.watts FROM energy_readings r
                  WHERE r.device_id = d.id AND r.sim_time >= ? AND r.sim_time < ?
                  ORDER BY r.sim_time DESC, r.id DESC LIMIT 1) AS watts
-             FROM devices d WHERE d.state = 'ON' HAVING watts IS NOT NULL"
+             FROM devices d WHERE d.state = 'ON' AND " . $this->ours('d.id') . ' HAVING watts IS NOT NULL'
         );
         $before->execute(["$day 00:00:00", $windowStart]);
         foreach ($before->fetchAll() as $row) {
@@ -324,18 +338,23 @@ class SimulationRepository
     /** Removes what an earlier replay of this simulated day wrote, so a reset starts clean. */
     public function clearDay(string $dayStart, string $dayEnd): void
     {
-        $this->pdo->prepare('DELETE FROM energy_readings WHERE sim_time BETWEEN ? AND ?')->execute([$dayStart, $dayEnd]);
-        (new EnergyHoursRepository($this->pdo))->clear($dayStart, $dayEnd);
-        $this->pdo->prepare("DELETE FROM occupancy_log WHERE source = 'SCENARIO' AND sim_time BETWEEN ? AND ?")
+        $this->pdo->prepare('DELETE FROM energy_readings WHERE sim_time BETWEEN ? AND ? AND ' . $this->ours('device_id'))->execute([$dayStart, $dayEnd]);
+        (new EnergyHoursRepository($this->pdo))->clear($dayStart, $dayEnd, $this->ours('device_id'));
+        $this->pdo->prepare("DELETE FROM occupancy_log WHERE source = 'SCENARIO' AND sim_time BETWEEN ? AND ? AND " . $this->ourRooms())
             ->execute([$dayStart, $dayEnd]);
-        $this->pdo->prepare("DELETE FROM climate_readings WHERE source = 'SCENARIO' AND sim_time BETWEEN ? AND ?")
+        $this->pdo->prepare("DELETE FROM climate_readings WHERE source = 'SCENARIO' AND sim_time BETWEEN ? AND ? AND " . $this->ourRooms())
             ->execute([$dayStart, $dayEnd]);
+    }
+
+    private function ourRooms(): string
+    {
+        return 'zone_id IN (SELECT oz.id FROM zones oz WHERE ' . $this->clock->places('oz.site_id') . ')';
     }
 
     /** On a reset by a person: a door code scanned in the earlier run would keep its room in use in the next one. */
     public function clearCheckIns(string $dayStart, string $dayEnd): void
     {
-        $this->pdo->prepare("DELETE FROM occupancy_log WHERE source = 'QR' AND sim_time BETWEEN ? AND ?")->execute([$dayStart, $dayEnd]);
+        $this->pdo->prepare("DELETE FROM occupancy_log WHERE source = 'QR' AND sim_time BETWEEN ? AND ? AND " . $this->ourRooms())->execute([$dayStart, $dayEnd]);
     }
 
     /**
@@ -345,7 +364,7 @@ class SimulationRepository
      */
     public function clearOverridesAfter(string $at): void
     {
-        $this->pdo->prepare('UPDATE devices SET override_until = NULL WHERE override_until > ?')->execute([$at]);
+        $this->pdo->prepare('UPDATE devices SET override_until = NULL WHERE override_until > ? AND zone_id IN (SELECT oz.id FROM zones oz WHERE ' . $this->clock->places('oz.site_id') . ')')->execute([$at]);
     }
 
     /**
@@ -355,19 +374,20 @@ class SimulationRepository
      */
     public function restartSchedules(string $at): void
     {
-        $this->pdo->exec('UPDATE device_schedules SET handled_until = NULL');
-        $this->pdo->prepare('UPDATE device_state_log SET sim_time = NULL WHERE sim_time >= ?')->execute([$at]);
+        $this->pdo->exec('UPDATE device_schedules SET handled_until = NULL WHERE ' . $this->ours('device_id'));
+        $this->pdo->prepare('UPDATE device_state_log SET sim_time = NULL WHERE sim_time >= ? AND ' . $this->ours('device_id'))->execute([$at]);
     }
 
     /**
      * On a simulation reset: the replay raises the day's alerts again, so the ones an earlier replay left unread are
-     * marked as read and stay in the list as history. Alerts about real equipment and services are left alone.
+     * marked as read and stay in the list as history. Alerts about real equipment and services, and those of the other
+     * places, are left alone.
      */
     public function readAlertsFrom(string $at): void
     {
         $this->pdo->prepare(
             "UPDATE alerts SET is_read = 1 WHERE is_read = 0 AND sim_time >= ?
-                AND type NOT IN ('API_DOWN', 'DEVICE_UNREACHABLE', 'SENSOR_SILENT')"
+                AND type NOT IN ('API_DOWN', 'DEVICE_UNREACHABLE', 'SENSOR_SILENT') AND (device_id IS NULL OR " . $this->ours('device_id') . ')'
         )->execute([$at]);
     }
 
@@ -377,10 +397,33 @@ class SimulationRepository
      */
     public function endAfterHoursAlerts(string $at): void
     {
-        $this->pdo->exec("UPDATE alerts SET action_status = 'RESOLVED' WHERE type = 'AFTER_HOURS' AND action_status = 'PENDING'");
+        $this->pdo->exec("UPDATE alerts SET action_status = 'RESOLVED' WHERE type = 'AFTER_HOURS' AND action_status = 'PENDING' AND " . $this->ours('device_id'));
         $this->pdo->prepare(
-            "UPDATE alerts SET keep_until = ? WHERE type = 'AFTER_HOURS' AND action_status = 'KEPT_ON' AND keep_until > ?"
+            "UPDATE alerts SET keep_until = ? WHERE type = 'AFTER_HOURS' AND action_status = 'KEPT_ON' AND keep_until > ? AND " . $this->ours('device_id')
         )->execute([$at, $at]);
+    }
+
+    /**
+     * The first tick of the real clock (CR-007): what the other places kept from the time when they followed UIU's
+     * simulated day must not act on the real one. Manual overrides and Keep on answers end, the waiting after-hours
+     * questions are closed, every schedule starts with its next window, and a door code scanned within the last 12 hours
+     * counts from now while an older one has ended. History stays, but not at a time that has not come yet: such readings go, such log rows lose their time.
+     */
+    public function startRealClock(string $now): void
+    {
+        $this->clearOverridesAfter('1000-01-01 00:00:00');
+        $this->endAfterHoursAlerts($now);
+        $this->pdo->prepare('UPDATE device_schedules SET handled_until = ? WHERE ' . $this->ours('device_id'))->execute([$now]);
+        $this->pdo->prepare('UPDATE device_state_log SET sim_time = NULL WHERE sim_time > ? AND ' . $this->ours('device_id'))->execute([$now]);
+        $this->clearDay($now, '9999-12-31 23:59:59');
+        $this->pdo->prepare('DELETE FROM site_energy_minutes WHERE minute_at > ? AND ' . $this->clock->places('site_id'))->execute([$now]);
+        $this->pdo->exec('UPDATE occupancy_log SET left_at = NOW() WHERE visitor IS NOT NULL AND left_at IS NULL AND created_at <= NOW() - INTERVAL 12 HOUR AND ' . $this->ourRooms());
+        $this->pdo->prepare(
+            "INSERT INTO occupancy_log (zone_id, occupied, source, sim_time)
+             SELECT o.zone_id, o.created_at > NOW() - INTERVAL 12 HOUR, 'QR', ? FROM occupancy_log o
+             WHERE o.id IN (SELECT MAX(l.id) FROM occupancy_log l GROUP BY l.zone_id) AND o.source = 'QR' AND o.occupied = 1 AND o." . $this->ourRooms()
+        )->execute([$now]);
+        $this->pdo->prepare('UPDATE sim_state SET started_at = ? WHERE id = ' . $this->clock->id)->execute([$now]);
     }
 
     /**
@@ -391,6 +434,9 @@ class SimulationRepository
      */
     public function occupancyAt(string $simTime): array
     {
+        if ($this->clock->isReal()) {
+            return []; // the scenario's rooms are UIU's
+        }
         $stmt = $this->pdo->prepare(
             'SELECT z.name,
                     (SELECT o.occupied FROM occupancy_log o
@@ -412,10 +458,14 @@ class SimulationRepository
         return $this->pdo->inTransaction();
     }
 
-    /** False when another tick is raising alerts; it is not waited for. Per database, because lock names are server-wide. */
+    /**
+     * False when another tick is raising alerts. It is not waited for, except by the real clock: that ticks once a
+     * minute, and a building played at full speed must not keep the other places without their alerts.
+     * Per database, because lock names are server-wide.
+     */
     public function tryScanLock(): bool
     {
-        return (int) $this->pdo->query("SELECT GET_LOCK(CONCAT('ecosync_alert_scan_', MD5(DATABASE())), 0)")->fetchColumn() === 1;
+        return (int) $this->pdo->query("SELECT GET_LOCK(CONCAT('ecosync_alert_scan_', MD5(DATABASE())), " . ($this->clock->isReal() ? 3 : 0) . ')')->fetchColumn() === 1;
     }
 
     public function releaseScanLock(): void
