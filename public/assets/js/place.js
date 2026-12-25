@@ -39,6 +39,7 @@ function showPlace(place) {
   current = place;
   $('plan').hidden = place === null;
   $('auto').hidden = place === null;
+  $('scan').hidden = place === null;
   $('new-name').hidden = place !== null;
   const canBuild = place === null || place.level === 'BUILDING';
   $('builder').hidden = !canBuild;
@@ -54,6 +55,7 @@ function showPlace(place) {
     : '';
   $('plan-line').textContent = `${place.name} is on the ${LEVEL_NAMES[place.level]} plan: ${place.level === 'BUILDING' ? `${plural(place.floors.length, 'floor')}, ` : ''}${plural(place.rooms.length, 'room')} and ${plural(place.devices, 'device')} in use.${aside}${place.can_change ? '' : ' It runs the scenarios, so it stays a building.'}`;
   $('auto-rules').checked = place.auto_rules;
+  showScan(place);
   $('auto-rules').disabled = !place.can_change; // the UIU building always has them
   document.querySelectorAll('input[name="level"]').forEach((input) => {
     input.checked = input.value === place.level;
@@ -135,6 +137,32 @@ $('auto-rules').addEventListener('change', async (event) => {
     showMessage(on ? `The energy rules now run in ${place.name}.` : `The energy rules no longer run in ${place.name}. Devices they switched off stay off until you switch them on.`, false);
   });
 });
+
+/* ---------- Who updates the rooms by QR code ---------- */
+
+function showScan(place) {
+  $('scan-line').textContent = place.caretakers
+    ? `Only caretakers with the code update the rooms of ${place.name}. When one taps "Everyone has left", the room's lights, fans and ACs go off. Other people who scan only see whether the room is in use.`
+    : 'Everyone who scans a room\'s QR code can say that they use the room. For a mosque, a hall or a shop, leave it to the people in charge: set a caretaker code.';
+  $('scan-save').textContent = place.caretakers ? 'Change the code' : 'Caretakers only';
+  $('scan-all').hidden = !place.caretakers;
+  $('scan-code').value = '';
+}
+
+async function setCode(button, code) {
+  const place = current;
+  await run(button, async () => {
+    Object.assign(place, await Api.patch('api/plan.php', { site_id: place.id, caretaker_code: code }));
+    if (current === place) showScan(place);
+    showMessage(code === null ? `Everyone who scans a code can check in at ${place.name} again.` : `Only caretakers with this code now update the rooms of ${place.name}. Write the code down: it is not shown again.`, false);
+  });
+}
+
+$('scan-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  setCode($('scan-save'), $('scan-code').value.trim());
+});
+$('scan-all').addEventListener('click', (event) => setCode(event.target, null));
 
 /* ---------- The building builder ---------- */
 
@@ -329,8 +357,10 @@ $('logout').addEventListener('click', async () => {
   $('who').textContent = me.full_name;
   $('role').textContent = ROLE_NAMES[me.role];
   $('users-link').hidden = true;
-  await load(null);
-  if (new URLSearchParams(window.location.search).has('new')) { // from the set-up page
+  const query = new URLSearchParams(window.location.search);
+  await load(Number(query.get('place')) || null); // from a room's QR code
+  if (window.location.hash === '#scan' && current !== null) $('scan').scrollIntoView({ block: 'center' }); // it was hidden when the page opened
+  if (query.has('new')) { // from the set-up page
     $('place-select').value = NEW;
     showPlace(null);
   }

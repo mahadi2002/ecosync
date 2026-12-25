@@ -48,7 +48,7 @@ const RoomCodes = (() => {
       el('p', 'qr-room', zone.name),
       el('p', 'qr-floor', place(zone)),
       svg(link(zone), `QR code of ${zone.name}`),
-      el('p', 'qr-hint', 'Scan to say the room is in use'),
+      el('p', 'qr-hint', zone.caretakers ? 'For the caretaker: scan when the room opens and when everyone has left' : 'Scan to say the room is in use'),
     );
     return box;
   }
@@ -89,6 +89,10 @@ const RoomCodes = (() => {
     $('qr-place').textContent = place(room);
     $('qr-image').replaceChildren(svg(link(room), `QR code of ${room.name}`));
     $('qr-link').href = link(room);
+    $('qr-who-link').href = `place.html?place=${room.site_id}#scan`;
+    $('qr-who').textContent = room.caretakers
+      ? 'Only the caretakers update this room: one scan when it opens, one when everyone has left. Other people don\'t need to scan.'
+      : 'People scan it at the door to say the room is in use or empty. They need no account.';
   }
 
   // A new code may have been made in another tab, and an old one is useless on a door: ask before showing or printing.

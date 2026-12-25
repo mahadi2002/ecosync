@@ -564,6 +564,12 @@ label.check input { width: auto; }
 .checkin h1 { margin: 0 0 16px; color: var(--text-2); font-size: 1rem; font-family: "Inter", system-ui, sans-serif; letter-spacing: 0; }
 .checkin #room-name { margin: 0 0 4px; font-size: 1.5rem; }
 .checkin .room-state { margin: 16px 0 0; font-weight: 600; }
+.checkin-buttons[hidden] { display: none; }
+.caretaker-code { margin-top: 20px; }
+.caretaker-code p { margin: 0; }
+.caretaker-code button { width: 100%; margin-top: 10px; }
+.caretaker-code input { font-size: 1.125rem; letter-spacing: .12em; }
+.caretaker-code input::placeholder { letter-spacing: 0; }
 .checkin-buttons { display: grid; gap: 10px; margin-top: 20px; }
 .checkin-buttons button { width: 100%; padding: 14px 16px; font-size: 1rem; }
 td a.button { padding: 5px 14px; font-size: .875rem; }

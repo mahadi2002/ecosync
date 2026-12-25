@@ -335,6 +335,12 @@ If a photo of a code goes round, click **New QR code**: the old one stops workin
 
 <!-- 15-qr-check-in-link.png shows the older Check-in page link: take it again. -->
 
+**Caretakers only.** In a mosque, a hall or a shop, not every visitor should scan. On **Rooms**, open **Plan, floors and
+energy rules**, find **Who updates the rooms by QR code**, type a 6-digit **Caretaker code** and click **Caretakers only**.
+Give the code to the people in charge, such as the imam, the muezzin and the khadem. Any of them can then update the
+rooms (section 5.2); other people who scan only see whether the room is in use. The code is not shown again. If it gets
+known, set a new one: every phone is then asked again. **Let everyone check in** goes back to the usual way.
+
 ### 3.8 Connect a sensor (real devices)
 
 A real meter, smart plug or room sensor sends its readings with its own key. On **Rooms**, open the tab **Sensors and solar**:
@@ -827,6 +833,13 @@ room stays in use while somebody else is checked in, or while its sensor or time
 signed in, sees **The room is empty now** instead and can always mark the room empty.
 
 ![Checked in](user-manual/36-checked-in-phone.png)
+
+**For caretakers** (section 3.7), one person scans for everybody:
+
+1. Scan the code. The first time, enter the caretaker code and tap **Continue**; the phone is remembered for half a year.
+2. When the room opens, tap **The room is in use**.
+3. When everyone has gone, tap **Everyone has left**. The room is marked as empty and its lights, fans and ACs go off.
+   A fridge, a computer and safety-critical devices stay on. A schedule may switch a device on again after 60 minutes.
 
 ## 6. Troubleshooting
 

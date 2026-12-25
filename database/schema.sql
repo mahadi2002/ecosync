@@ -151,6 +151,7 @@ CREATE TABLE sites (
     peak_grid_limit_kw DECIMAL(7,2) NULL DEFAULT NULL COMMENT 'CR-003: most kW to take from the grid in the peak hours; NULL = no limit',
     parked_for INT UNSIGNED NULL DEFAULT NULL COMMENT 'CR-005: rooms set aside from this site; NULL = a place in use',
     auto_rules TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'the owner lets the energy rules run here; the UIU building always has them',
+    caretaker_code VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin NULL DEFAULT NULL COMMENT 'hash of the code of the caretakers, who alone update the rooms by QR code; NULL = everybody may',
     PRIMARY KEY (id),
     KEY idx_sites_created_by (created_by),
     UNIQUE KEY uk_sites_parked_for (parked_for),
