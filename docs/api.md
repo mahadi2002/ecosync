@@ -1,7 +1,7 @@
 # The API and the features behind it
 
 How each part of EcoSync works, and the calls it answers. The project itself, the setup and the tests are in the
-[README](../README.md); how to use the app is in the [user manual](user-manual.md).
+[README](../README.md); how to use the app is in the [user manual](user-manual/EcoSync-User-Manual.pdf).
 
 - [Writing an API endpoint](#writing-an-api-endpoint)
 - [Dashboard API (P3)](#dashboard-api-p3)

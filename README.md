@@ -7,7 +7,7 @@ CSE 3422 Software Engineering Lab, UIU, Fall 2026, Section H.
 
 Team: Mahadi Hasan Tanmay (team lead and project architect; frontend and backend, with input on most of the work), Rohana Akter Nisha (backend), Masud Sarrowar (frontend and backend), Nushrat Shormi (testing and documentation).
 
-How to use it, with screenshots of every page: [docs/user-manual.md](docs/user-manual.md). The illustrated manual for users, as a PDF: [EcoSync-User-Manual.pdf](docs/user-manual/EcoSync-User-Manual.pdf).
+How to use it: the illustrated user manual, [EcoSync-User-Manual.pdf](docs/user-manual/EcoSync-User-Manual.pdf). An older text manual with more detail on some topics: [user-manual.md](docs/archive/user-manual-2026-12-19/user-manual.md).
 
 Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS + Chart.js, JSON REST API, PHPUnit.
 
@@ -150,7 +150,7 @@ docs/           api.md, final report, user manual, diagrams, testing, audit, pre
 | [docs/upgrading.md](docs/upgrading.md) | Which migration an existing database needs |
 | [docs/deploy-cpanel.md](docs/deploy-cpanel.md) | Putting the app on the live host: backup, update, restore |
 | [docs/real-devices.md](docs/real-devices.md) | Sensors and smart plugs over HTTPS and MQTT |
-| [docs/user-manual.md](docs/user-manual.md) | How to use every page |
+| [docs/user-manual/](docs/user-manual/README.md) | How to use every page (PDF), and how to rebuild it |
 | [docs/final-report.md](docs/final-report.md) | The course report: requirements, design, tests, results |
 | [docs/diagrams/](docs/diagrams/README.md) | Use case, class, ER and device state diagrams, and how to render them |
 | [docs/demo-script.md](docs/demo-script.md), [docs/install-checklist.md](docs/install-checklist.md) | The 5-minute demo and preparing the laptop for it |
