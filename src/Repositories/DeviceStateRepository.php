@@ -89,6 +89,16 @@ class DeviceStateRepository
         ], $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 
+    /** The room is in use again: what "everyone has left" switched off no longer waits for its manual hour to end. */
+    public function endHourOfEveryoneLeft(int $zoneId, string $reason): void
+    {
+        $this->pdo->prepare(
+            "UPDATE devices d SET d.override_until = NULL
+             WHERE d.zone_id = ? AND d.state = 'OFF' AND d.override_until IS NOT NULL
+               AND (SELECT l.reason FROM device_state_log l WHERE l.device_id = d.id ORDER BY l.id DESC LIMIT 1) = ?"
+        )->execute([$zoneId, $reason]);
+    }
+
     /**
      * Moves the device from $from to $to and logs it, in one transaction.
      * False if the state was not $from any more (a click in another tab or a rule got there first),

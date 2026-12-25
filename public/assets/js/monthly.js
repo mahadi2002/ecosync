@@ -258,7 +258,7 @@ function render(report) {
   $('report').hidden = false;
   renderNet(report, 'month');
   $('range').textContent = `${longDate(report.start)} to ${longDate(report.end)}`;
-  $('month').value = report.month;
+  choosePeriod('month', report.month, 24, monthBefore, monthWords);
   $('empty').hidden = report.has_data;
   $('energy').hidden = !report.has_data;
   if (report.has_data) {
@@ -326,7 +326,7 @@ if (window.matchMedia) {
 
 $('print').addEventListener('click', () => window.print());
 $('month').addEventListener('change', () => {
-  if ($('month').value) load($('month').value);
+  load($('month').value);
 });
 $('refresh').addEventListener('click', () => load($('month').value || null));
 

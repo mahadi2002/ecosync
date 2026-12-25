@@ -87,14 +87,15 @@ try {
     await page.getByRole('button', { name: 'Add an appliance to Bedroom' }).click();
     const row = page.locator('.appliance-row').first();
     // SCRUM-129: the new row starts empty, and Next refuses it until an appliance is chosen.
-    check((await row.getByLabel('Appliance', { exact: true }).inputValue()) === '', `${theme}: a new appliance row is not empty`);
+    check((await row.getByLabel('Find an appliance').inputValue()) === '', `${theme}: a new appliance row is not empty`);
     await page.click('#next');
     // The error sits under the field it belongs to, and the keyboard goes there.
-    const refused = row.getByLabel('Appliance', { exact: true });
+    const refused = row.getByLabel('Find an appliance');
     const errorId = await refused.getAttribute('data-error-id');
     check(errorId !== null && /choose an appliance/.test(await page.locator(`[id="${errorId}"]`).textContent()), `${theme}: an empty appliance row is not refused`);
     check(await page.isVisible('#step-4') && await refused.evaluate((node) => node === document.activeElement), `${theme}: the refused row does not keep the step and take the keyboard`);
-    await row.getByLabel('Appliance', { exact: true }).selectOption('ceiling_fan');
+    await row.getByLabel('Find an appliance').fill('ceiling fan');
+    await row.getByRole('option', { name: 'Ceiling fan', exact: true }).click();
     await row.getByLabel('Watts (W)').fill('75');
     await row.getByLabel('Hours a day').fill('8');
     check((await row.locator('.row-kwh').textContent()).trim() === '0.6 kWh a day', `${theme}: a 75 W fan for 8 hours is not 0.6 kWh a day`);

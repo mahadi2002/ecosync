@@ -95,8 +95,52 @@ const csvTotals = (report) => [
 const csvNet = (row) => row.net_bdt ?? (row.kwh > 0 ? 'No flow data' : '');
 
 // The savings comparison belongs to the UIU building: for everyone else the first link is the list of reports.
+// Remembered for this tab: theme.js sets it before the next report page is drawn, so the words do not change on screen.
 function nameSavingsLink(me) {
-  if (me.operator === false) $('savings-link').textContent = 'All reports';
+  const own = me.operator === false;
+  try {
+    sessionStorage.setItem('ecosync-own-reports', own ? '1' : '');
+  } catch {
+    // Storage blocked: the next page finds out by itself.
+  }
+  document.documentElement.toggleAttribute('data-own-reports', own);
+}
+
+// The week, month or year is picked from a list, newest first: Safari and Firefox have no week or month picker.
+function choosePeriod(id, now, count, before, words) {
+  const select = $(id);
+  if (![...select.options].some((o) => o.value === String(now))) {
+    const options = [];
+    for (let value = now; options.length < count; value = before(value)) options.push(new Option(words(value), value));
+    select.replaceChildren(...options);
+  }
+  select.value = now;
+}
+
+// "2026-W52" -> its Monday, and back.
+function weekMonday(week) {
+  const [y, w] = week.split('-W').map(Number);
+  return new Date(y, 0, 4 - ((new Date(y, 0, 4).getDay() + 6) % 7) + (w - 1) * 7);
+}
+function weekBefore(week) {
+  const monday = weekMonday(week);
+  const thursday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() - 4);
+  const year = thursday.getFullYear(); // the ISO week belongs to the year of its Thursday
+  return `${year}-W${String(Math.round((thursday - weekMonday(`${year}-W01`)) / 604800000 + 0.5)).padStart(2, '0')}`;
+}
+function weekWords(week) {
+  const from = weekMonday(week);
+  const to = new Date(from.getFullYear(), from.getMonth(), from.getDate() + 6);
+  const day = (date, year) => date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}) });
+  return `${day(from, from.getFullYear() !== to.getFullYear())} to ${day(to, true)}`;
+}
+function monthBefore(month) {
+  const [y, m] = month.split('-').map(Number);
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+}
+function monthWords(month) {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 }
 
 function setBusy(busy) {

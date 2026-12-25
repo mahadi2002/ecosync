@@ -31,13 +31,13 @@ function render(user) {
   $('username').value = user.username ?? '';
   const noMail = /\.(local|localhost|test|invalid|example)$/i.test(user.email);
   $('checks').replaceChildren(...[
-    [!noMail, 'Your email can receive mail', 'Your email cannot receive mail'],
-    [user.email_verified && !noMail, 'Your email is confirmed', 'Your email is not confirmed'],
+    [user.email_verified && !noMail, 'Your email is confirmed', noMail ? 'This is not a real email address' : 'Your email is not confirmed'],
     [Boolean(user.username), 'You have a user name', 'You have no user name yet'],
   ].map(([ok, yes, no]) => Object.assign(document.createElement('li'), { className: ok ? 'ok' : 'todo', textContent: ok ? yes : no })));
   $('email-warning').textContent = noMail
     ? 'A forgotten password could not be reset. Add a real address under Change email.'
     : 'Confirm this address, so you can be sure to get back in if you forget your password.';
+  $('email-use').hidden = user.role !== 'USER'; // managers have their own mail choices
   $('email-warning').hidden = user.email_verified && !noMail;
   $('resend').hidden = user.email_verified || noMail;
   renderCode(user);

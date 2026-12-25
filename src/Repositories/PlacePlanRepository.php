@@ -20,12 +20,12 @@ final class PlacePlanRepository
     /**
      * The user's places in use, or one of them.
      *
-     * @return list<array{id: int, name: string, type: string, type_label: ?string, is_default: bool, auto_rules: bool, parked_id: ?int}>
+     * @return list<array{id: int, name: string, type: string, type_label: ?string, is_default: bool, auto_rules: bool, caretakers: bool, parked_id: ?int}>
      */
     public function places(int $userId): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT s.id, s.name, s.type, s.type_label, s.id = ' . SiteRepository::DEFAULT_SITE_SQL . ' AS is_default, s.auto_rules, p.id AS parked_id
+            'SELECT s.id, s.name, s.type, s.type_label, s.id = ' . SiteRepository::DEFAULT_SITE_SQL . ' AS is_default, s.auto_rules, s.caretaker_code IS NOT NULL AS caretakers, p.id AS parked_id
              FROM sites s LEFT JOIN sites p ON p.parked_for = s.id
              WHERE s.created_by = ? AND s.parked_for IS NULL ORDER BY s.id'
         );
@@ -37,6 +37,7 @@ final class PlacePlanRepository
             'type_label' => $r['type_label'] === null ? null : (string) $r['type_label'],
             'is_default' => (int) $r['is_default'] === 1,
             'auto_rules' => (int) $r['auto_rules'] === 1,
+            'caretakers' => (int) $r['caretakers'] === 1,
             'parked_id' => $r['parked_id'] === null ? null : (int) $r['parked_id'],
         ], $stmt->fetchAll());
     }
@@ -193,6 +194,12 @@ final class PlacePlanRepository
     public function setAutoRules(int $siteId, bool $on): void
     {
         $this->pdo->prepare('UPDATE sites SET auto_rules = ? WHERE id = ?')->execute([(int) $on, $siteId]);
+    }
+
+    /** @param string|null $hash the hash of the caretakers' code, or null: everybody may check in */
+    public function setCaretakerCode(int $siteId, ?string $hash): void
+    {
+        $this->pdo->prepare('UPDATE sites SET caretaker_code = ? WHERE id = ?')->execute([$hash, $siteId]);
     }
 
     public function setType(int $siteId, string $type): void

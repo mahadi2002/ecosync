@@ -65,6 +65,23 @@ final class LoginThrottle
         }
     }
 
+    /** Call before checking a place's caretaker code: counted for the place from every address, and it stops nobody whose phone has the pass. */
+    public function attemptCaretaker(int $siteId, string $ip): void
+    {
+        $hash = self::hash("caretaker:$siteId");
+        $id = $this->attempts->add($hash, $ip);
+        $recent = $this->attempts->recentAnywhere($hash, self::WINDOW_MINUTES);
+        if ($recent['count'] > self::MAX_CODES) {
+            $this->attempts->remove($id);
+            $this->refuse('Too many codes tried', $recent['wait']);
+        }
+    }
+
+    public function clearCaretaker(int $siteId, string $ip): void
+    {
+        $this->clear("caretaker:$siteId", $ip);
+    }
+
     public function clearCode(int $userId, string $ip): void
     {
         $this->clear("code:$userId", $ip);

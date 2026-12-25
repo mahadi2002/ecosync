@@ -71,7 +71,7 @@ const Schedules = (() => {
     const form = node('form', { method: 'dialog', class: 'card-form' });
     form.append(node('h3', { id: 'schedule-title' }, `Schedule for ${device.name}`));
     form.append(node('p', { class: 'muted' },
-      'Between the on and off time the device stays on: no rule switches it off, though an EV charger can still pause at high carbon. At the off time it switches off once, and outside these times the usual rules and switches apply. Switching it by hand still wins for the next 60 minutes.'));
+      'Between the on and off time the device stays on: no rule switches it off, though an EV charger can still pause at high carbon. At the off time it switches off once, and outside these times the usual rules and switches apply. Switching it by hand later still wins for 60 minutes.'));
 
     const days = node('fieldset', { class: 'schedule-days' });
     days.append(node('legend', {}, 'Days'));
@@ -136,10 +136,10 @@ const Schedules = (() => {
       save.disabled = true;
       message.textContent = '';
       try {
-        await Api.put(`api/schedules.php?device_id=${device.id}`, body);
+        const saved = await Api.put(`api/schedules.php?device_id=${device.id}`, body);
         await load();
         close();
-        onChange?.(`${device.name}: schedule saved.`);
+        onChange?.(`${device.name}: schedule saved. ${saved?.next ?? ''}`.trim());
       } catch (error) {
         message.textContent = error.message;
         save.disabled = false;

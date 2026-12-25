@@ -111,6 +111,20 @@
       <p class="muted" id="auto-line">They switch off the lights and ACs of a room some time after everyone has checked out, and ease the ACs and pause EV charging while grid carbon is high. A room with no check-in or check-out yet is never treated as empty.</p>
     </section>
 
+    <section class="panel" id="scan" aria-labelledby="scan-title" hidden>
+      <h2 id="scan-title">Who updates the rooms by QR code</h2>
+      <p class="muted" id="scan-line"></p>
+      <form class="card-form" id="scan-form" novalidate>
+        <label for="scan-code">Caretaker code</label>
+        <input id="scan-code" inputmode="numeric" autocomplete="off" placeholder="6 digits" aria-describedby="scan-hint">
+        <p class="hint" id="scan-hint">Choose 6 digits and give them only to the people in charge, such as the imam, muezzin and khadem, or a guard. Each enters the code once; their phone is remembered for half a year. A new code ends that on every phone.</p>
+        <div class="row-actions">
+          <button type="submit" id="scan-save"></button>
+          <button type="button" class="secondary" id="scan-all">Let everyone check in</button>
+        </div>
+      </form>
+    </section>
+
     <section class="panel" id="builder" aria-labelledby="builder-title" hidden>
       <h2 id="builder-title">Add floors and rooms</h2>
       <p class="muted" id="builder-line">Say how many floors and rooms you have. Every room gets its usual equipment, switched off, for you to adjust later.</p>
@@ -132,6 +146,7 @@
         </table>
         <div class="row-actions"><button type="button" class="secondary" id="floor-more">Add a floor</button></div>
         <label class="check"><input type="checkbox" id="shared" checked> Add a corridor with lights and cameras to each floor</label>
+        <p class="hint tower-hint" id="tower-hint">This drawing is a preview of your building: each square is one room. Click a floor in it to change that floor.</p>
         <div class="tower" id="tower" aria-hidden="true"></div>
         <p class="total" id="builder-total" aria-live="polite"></p>
         <div class="row-actions"><button type="submit" id="builder-save">Add to my building</button></div>

@@ -86,6 +86,24 @@ final class ScheduleWindow
     }
 
     /**
+     * The window $at is inside, or else the next one to start within a week.
+     *
+     * @param list<string> $days
+     * @return array{start: string, end: string}|null Y-m-d H:i:s
+     */
+    public function currentOrNext(array $days, string $onAt, string $offAt, string $at): ?array
+    {
+        $today = substr($at, 0, 10);
+        for ($offset = -1; $offset <= 7; $offset++) {
+            $w = $this->window($days, $onAt, $offAt, date('Y-m-d', (int) strtotime("$today $offset day")));
+            if ($w !== null && $w['end'] > $at) {
+                return $w;
+            }
+        }
+        return null;
+    }
+
+    /**
      * The window that starts on $date, or null when $date is not a chosen day. An off time at or
      * before the on time ends the next day.
      *
