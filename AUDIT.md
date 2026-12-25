@@ -46,4 +46,4 @@ found, on the branch or live.
 ## Older rounds
 
 They are in git history, as `AUDIT.md` at these commits: 21 December `307d3bf`, 22 December `d65cc4b`, 23 and
-24 December (first round, 103 items) `f4c2ec2`. Comments in the code such as "AUDIT.md D10" mean those versions.
+24 December (first round, 103 items) `f4c2ec2`. Comments in the code such as "AUDIT.md D10" mean the version of 21 December.
