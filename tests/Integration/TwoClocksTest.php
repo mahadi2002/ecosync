@@ -176,6 +176,15 @@ final class TwoClocksTest extends DatabaseTestCase
         self::assertSame(['real', [], null], [$again['mode'], $again['occupancy'], $again['scenario']]);
     }
 
+    public function testCorrectedWattsCountFromTheNextMinuteOn(): void
+    {
+        $this->real()->tick();
+        $this->minutes(2);
+        $this->pdo()->exec("UPDATE devices SET rated_watt = 1500 WHERE id = $this->lamp");
+        $this->minutes(2);
+        self::assertSame([100, 100, 100, 1500, 1500], array_map(intval(...), $this->pdo()->query("SELECT watts FROM energy_readings WHERE device_id = $this->lamp ORDER BY sim_time")->fetchAll(PDO::FETCH_COLUMN)));
+    }
+
     public function testAfterADowntimeTheRealClockGoesOnFromNow(): void
     {
         $this->real()->tick();

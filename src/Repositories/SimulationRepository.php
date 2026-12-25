@@ -230,23 +230,26 @@ class SimulationRepository
      * $live: a device with a real meter gets what the meter said, and no row at all for a minute in which it had been
      * silent for AppMode::SENSOR_SILENT_MINUTES: energy nobody measured is not made up (J3-2).
      *
+     * $realClock (CR-007): no scenario plays there, so the last reading of a device without a meter is only our own
+     * estimate. Its rated_watt counts instead, or watts corrected by the owner would not count until the next day.
+     *
      * The hours these minutes fall in are added up again for the reports (EnergyHoursRepository).
      *
      * Retention: at most devices x 1440 rows per simulated day, and reset or a replay of the same day
      * clears them (clearDay). In live mode ReadingsCleanup removes old minutes; their hours stay.
      */
-    public function logMinuteReadings(string $day, int $firstMinute, int $lastMinute, bool $live = false): int
+    public function logMinuteReadings(string $day, int $firstMinute, int $lastMinute, bool $live = false, bool $realClock = false): int
     {
         if ($firstMinute > $lastMinute) {
             return 0;
         }
-        $written = $this->writeMinuteReadings($day, $firstMinute, $lastMinute, $live);
+        $written = $this->writeMinuteReadings($day, $firstMinute, $lastMinute, $live, $realClock);
         // Also when nothing was written here: the scenario's own rows of these minutes count too.
         (new EnergyHoursRepository($this->pdo))->rollUp("$day " . gmdate('H:i:s', $firstMinute * 60), "$day " . gmdate('H:i:s', $lastMinute * 60));
         return $written;
     }
 
-    private function writeMinuteReadings(string $day, int $firstMinute, int $lastMinute, bool $live): int
+    private function writeMinuteReadings(string $day, int $firstMinute, int $lastMinute, bool $live, bool $realClock): int
     {
         $devices = $this->pdo->query("SELECT id, rated_watt FROM devices WHERE state = 'ON' AND " . $this->ours('id') . ' ORDER BY id')->fetchAll();
         if ($devices === []) {
@@ -282,7 +285,7 @@ class SimulationRepository
         $rows = []; // flat [device_id, watts, sim_time] triples
         foreach ($devices as $device) {
             $id = (int) $device['id'];
-            $watts = $latest[$id] ?? (float) $device['rated_watt'];
+            $watts = ($realClock ? null : $latest[$id] ?? null) ?? (float) $device['rated_watt'];
             $scenario = $inWindow[$id] ?? [];
             for ($minute = $firstMinute; $minute <= $lastMinute; $minute++) {
                 $second = $minute * 60;
