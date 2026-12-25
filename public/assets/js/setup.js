@@ -12,9 +12,10 @@ const UNIT_TYPES = { FLAT: 'Flat', OFFICE: 'Office', SHOP: 'Shop', LAB: 'Lab', C
 const HOME_ROOMS = [['Bedroom', 'HOME_ROOM'], ['Living room', 'HOME_ROOM'], ['Kitchen', 'HOME_ROOM'], ['Dining room', 'HOME_ROOM'], ['Bathroom', 'HOME_ROOM'], ['Study room', 'HOME_ROOM'], ['Balcony', 'HOME_ROOM'], ['Store room', 'HOME_ROOM']];
 const OFFICE_ROOMS = [['Office room', 'OFFICE'], ['Meeting room', 'OFFICE'], ['Reception', 'OFFICE'], ['Server room', 'OFFICE'], ['Classroom', 'CLASSROOM'], ['Lab', 'LAB'], ['Pantry', 'OFFICE'], ['Washroom', 'OFFICE'], ['Store room', 'OFFICE'], ['Corridor', 'COMMON'], ['Parking', 'COMMON']];
 const OTHER_ROOMS = [['Main hall', 'OFFICE'], ['Room', 'OFFICE'], ['Store room', 'OFFICE'], ['Washroom', 'OFFICE'], ['Office room', 'OFFICE'], ['Prayer room', 'OFFICE'], ['Classroom', 'CLASSROOM'], ['Lab', 'LAB'], ['Kitchen', 'OFFICE'], ['Corridor', 'COMMON'], ['Parking', 'COMMON']]; // SCRUM-120
+const COMMON_ROOMS = ['Corridor', 'Stairs', 'Lobby', 'Main gate', 'Parking', 'Pump room', 'Generator room', 'Rooftop', 'Guard room'].map((name) => [name, 'COMMON']);
 // The type is only a label in the room list, so it is read from the room's name instead of asked. The Rooms page can change it.
 const TYPES_BY_NAME = [[/class ?room|lecture/i, 'CLASSROOM'], [/\blab(oratory)?\b/i, 'LAB'], [/\bev\b|charging bay/i, 'EV_BAY'], [/corridor|lobby|stair|parking|garage|hallway|common/i, 'COMMON']];
-const roomType = (room) => TYPES_BY_NAME.find(([word]) => word.test(room.name))?.[1] ?? roomPresets()[0][1];
+const roomType = (room, unit) => TYPES_BY_NAME.find(([word]) => word.test(room.name))?.[1] ?? roomPresets(unit)[0][1];
 // A starting guess for hours a day; the user changes it.
 const HOURS_BY_KEY = {
   refrigerator: 24, deep_freezer: 24, wifi_router: 24, cctv_dvr: 24, medical_equipment: 24, microwave: 0.5, electric_kettle: 0.5, clothes_iron: 0.5, rice_cooker: 1, geyser: 1, washing_machine: 1, water_pump: 1,
@@ -142,8 +143,9 @@ function bringRoomsBack() {
   state.setAside = null;
 }
 
-function roomPresets() {
+function roomPresets(unit) {
   if (state.type === 'OTHER') return OTHER_ROOMS;
+  if (unit.type === 'COMMON_AREA') return COMMON_ROOMS;
   return isOffice(state.type) ? OFFICE_ROOMS : HOME_ROOMS;
 }
 
@@ -446,8 +448,13 @@ function unitCard(floor, unit, u) {
   if (!isSingle()) {
     const head = el('div', 'form-grid unit-head');
     unit.inputId = uid('unit-name');
+    unit.typeId = uid('unit-type');
     head.append(field('Unit name', textInput(unit.inputId, unit.name, 100, (v) => { unit.name = v; })));
-    head.append(field('Unit type', select(uid('unit-type'), unitTypes(), unit.type, (v) => { unit.type = v; })));
+    head.append(field('Unit type', select(unit.typeId, unitTypes(), unit.type, (v) => {
+      unit.type = v;
+      renderUnits(); // other rooms are suggested
+      $(unit.typeId).focus();
+    })));
     card.append(head);
     if (floor.units.length > 1) {
       const remove = el('button', 'secondary small', 'Remove unit');
@@ -493,7 +500,7 @@ function unitCard(floor, unit, u) {
     renderUnits();
     $(unit.rooms[unit.rooms.length - 1].inputId).focus();
   };
-  roomPresets().forEach(([name, type], i) => {
+  roomPresets(unit).forEach(([name, type], i) => {
     const chip = el('button', 'secondary chip', `+ ${name}`);
     chip.type = 'button';
     if (i === 0) unit.addId = chip.id = uid('room-add');
@@ -502,7 +509,7 @@ function unitCard(floor, unit, u) {
   });
   const other = el('button', 'secondary chip', '+ Another room');
   other.type = 'button';
-  other.addEventListener('click', () => addRoom('Room', roomPresets()[0][1]));
+  other.addEventListener('click', () => addRoom('Room', roomPresets(unit)[0][1]));
   chips.append(other);
   card.append(chips);
   return card;
@@ -560,11 +567,12 @@ function renderAppliances() {
   }
 }
 
-// SCRUM-120: "fan" finds every fan, by name or by key.
+// SCRUM-120: "fan" finds every fan, by name or by key; "light" and "lamp" find every bulb too.
 function matchesAppliance(entry, query) {
   const q = query.toLowerCase();
   return entry.name.toLowerCase().includes(q)
-    || entry.key.includes(q.replace(/\s+/g, '_'));
+    || entry.key.includes(q.replace(/\s+/g, '_'))
+    || (entry.category === 'LIGHTING' && ['lights', 'lamps'].some((word) => word.startsWith(q)));
 }
 
 function numberInput(id, value, attrs, onInput) {
@@ -841,7 +849,7 @@ function cell(text, label, className) {
 function payload() {
   const rooms = (unit) => unit.rooms.map((room) => ({
     name: room.name.trim(),
-    type: roomType(room),
+    type: roomType(room, unit),
     appliances: room.appliances.map((a) => ({
       appliance_key: a.key,
       name: a.name.trim(),

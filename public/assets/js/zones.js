@@ -169,6 +169,20 @@ async function showConflict(kind, id, error) {
 
 /* Zones */
 
+// The names of the place's floors, and for a new room the type most rooms of that place have.
+function fitPlace(zone) {
+  const siteId = zone?.site_id ?? Number($('zone-site').value);
+  const inPlace = zones.filter((z) => z.site_id === siteId);
+  $('zone-floor-names').replaceChildren(...[...new Set(inPlace.map((z) => z.floor_name).filter(Boolean))].map((name) => {
+    const option = el('option');
+    option.value = name;
+    return option;
+  }));
+  const count = (type) => inPlace.filter((z) => z.type === type).length;
+  $('zone-type').value = zone?.type ?? Object.keys(TYPE_NAMES).reduce((best, type) => (count(type) > count(best) ? type : best), 'HOME_ROOM');
+}
+$('zone-site').addEventListener('change', () => fitPlace(null));
+
 function openZoneForm(zone) {
   openers['zone-form'] = document.activeElement;
   editingZoneId = zone ? zone.id : null;
@@ -176,7 +190,6 @@ function openZoneForm(zone) {
   $('zone-form-title').textContent = zone ? `Edit ${zone.name}` : 'Add room';
   $('zone-name').value = zone?.name ?? '';
   $('zone-floor').value = zone?.floor ?? '';
-  $('zone-type').value = zone?.type ?? 'CLASSROOM';
   $('zone-description').value = zone?.description ?? '';
   // Only somebody with more than one place has to say which one a new room is in.
   const places = new Map(zones.filter((z) => z.can_manage === true).map((z) => [z.site_id, z.site_name]));
@@ -186,6 +199,7 @@ function openZoneForm(zone) {
     option.value = String(id);
     return option;
   }));
+  fitPlace(zone);
   rememberOpened('zone', zone);
   timesOpened['zone-form'] += 1;
   $('zone-form').hidden = false;
@@ -290,7 +304,7 @@ $('zone-form').addEventListener('submit', async (event) => {
     return;
   }
   if (body.floor === '') {
-    Fields.fail($('zone-floor'), 'Enter the floor, for example 0 or 3.');
+    Fields.fail($('zone-floor'), 'Enter the floor: its name, or a number such as 0 or 3.');
     return;
   }
   if (!$('zone-site-field').hidden) body.site_id = Number($('zone-site').value);
@@ -423,6 +437,11 @@ async function loadDevices() {
   const ids = new Set(floorZones.map((zone) => zone.id));
   renderDevices(floorZones.length === zones.length ? devices : devices.filter((device) => ids.has(device.zone_id)));
 }
+
+// A new fridge or water pump starts as safety-critical, as in the set-up wizard; the owner can untick it.
+$('device-category').addEventListener('change', () => {
+  if (editingDeviceId === null) $('device-safety').checked = ['REFRIGERATION', 'WATER_PUMP'].includes($('device-category').value);
+});
 
 $('zone-filter').addEventListener('change', () => loadDevices().catch((error) => showMessage(error.message, true)));
 $('device-add').addEventListener('click', () => openDeviceForm(null));
