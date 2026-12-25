@@ -337,7 +337,7 @@ final class SimulationEngine
     {
         if ($this->writeReadings) {
             $first = $from === 0 ? 0 : intdiv($from, 60) + 1;
-            $this->repo->logMinuteReadings($day, $first, intdiv($to, 60), $this->live);
+            $this->repo->logMinuteReadings($day, $first, intdiv($to, 60), $this->live, $this->realClock);
             $this->energy?->record($day, $first, intdiv($to, 60), $csvPath);
         }
     }
