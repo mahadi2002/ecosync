@@ -115,4 +115,8 @@ INSERT INTO scenarios (name, csv_path) VALUES
 INSERT INTO sim_state (id, scenario_id, sim_time, speed, running, last_tick_real)
 SELECT 1, id, '2026-12-21 00:00:00', 1, 0, NULL FROM scenarios WHERE csv_path = 'uiu-weekday.csv';
 
+-- The second clock is the real time, for every place but UIU (CR-007). The first tick moves it to now.
+INSERT INTO sim_state (id, scenario_id, sim_time, speed, running, last_tick_real)
+VALUES (2, NULL, DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:00'), 1, 1, NULL);
+
 COMMIT;
