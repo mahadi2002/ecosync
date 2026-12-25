@@ -115,6 +115,21 @@ final class ScheduleRunnerTest extends DatabaseTestCase
         self::assertSame(['schedule', 'SCHEDULE'], [$feed[0]['kind'], $feed[0]['source']]);
     }
 
+    /** 15:00 to 17:00 and again 18:00 to 21:00, and only 10:00 to 12:00 on another day. */
+    public function testSeveralTimesADaySwitchTheLampOnAndOffEachTime(): void
+    {
+        $lamp = $this->addDevice('Test many times', 'LIGHTING', 1, 'OFF');
+        (new ScheduleRepository($this->pdo()))->save($lamp, ['MON'], '15:00', '17:00', true, 1, [['18:00', '21:00', ['MON']], ['10:00', '12:00', ['FRI']]]);
+        $state = fn (): string => (string) $this->pdo()->query("SELECT state FROM devices WHERE id = $lamp")->fetchColumn();
+        foreach (['11:00' => 'OFF', '15:00' => 'ON', '16:59' => 'ON', '17:00' => 'OFF', '17:30' => 'OFF', '18:00' => 'ON', '20:59' => 'ON', '21:00' => 'OFF', '22:00' => 'OFF'] as $time => $want) {
+            $this->runner()->run($this->at("$time:00"));
+            self::assertSame($want, $state(), $time);
+        }
+        self::assertSame([$lamp], $this->runner()->keptOnAt(self::DAY . ' 19:00:00'), 'no rule switches it off in the second time');
+        self::assertSame([$lamp], $this->runner()->wantedOnAt('2026-12-25 11:00:00'), 'Friday has its own time');
+        self::assertSame([], $this->runner()->wantedOnAt('2026-12-25 16:00:00'), 'and not the ones of Monday');
+    }
+
     public function testDuskToDawnTurnsTheLightOnAtSunset(): void
     {
         $light = $this->addDevice('Test Porch light', 'LIGHTING', 1, 'OFF');

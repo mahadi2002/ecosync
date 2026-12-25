@@ -959,8 +959,10 @@ const Api = (() => {
   }
 
   // ScheduleWindow: on from the on time to the off time on a chosen day; an off time before the on time ends the next morning.
-  function inWindow(data, s, minute) {
-    if (!s || !s.enabled) return false;
+  // A schedule has a first time and further ones (more), each with its own days.
+  const scheduleTimes = (s) => (!s || !s.enabled ? [] : [s, ...(s.more ?? [])]);
+  const inWindow = (data, schedule, minute) => scheduleTimes(schedule).some((s) => inOne(data, s, minute));
+  function inOne(data, s, minute) {
     const on = scheduleMinute(s.on_at);
     const off = scheduleMinute(s.off_at);
     const { today, yesterday } = dayKeys(data);
@@ -969,8 +971,11 @@ const Api = (() => {
   }
 
   // The off time already passed today, if the schedule ran up to it.
-  function offEdge(data, s, minute) {
-    if (!s || !s.enabled) return null;
+  function offEdge(data, schedule, minute) {
+    const edges = scheduleTimes(schedule).map((s) => offEdgeOf(data, s, minute)).filter((edge) => edge !== null);
+    return edges.length === 0 ? null : Math.max(...edges);
+  }
+  function offEdgeOf(data, s, minute) {
     const on = scheduleMinute(s.on_at);
     const off = scheduleMinute(s.off_at);
     const { today, yesterday } = dayKeys(data);
@@ -996,7 +1001,7 @@ const Api = (() => {
     return {
       id: s.id, device_id: s.device_id, device: device.name, category: device.category, state: device.state,
       safety_critical: device.safety_critical, zone_id: device.zone_id, zone: zone?.name ?? '', site_id: zone?.site_id ?? PILOT.id,
-      site: zone?.site_name ?? PILOT.name, days: s.days, on_at: s.on_at, off_at: s.off_at, enabled: s.enabled,
+      site: zone?.site_name ?? PILOT.name, days: s.days, on_at: s.on_at, off_at: s.off_at, more: s.more ?? [], enabled: s.enabled,
       created_by: currentUser().id, updated_at: s.updated_at,
     };
   }
@@ -1020,17 +1025,23 @@ const Api = (() => {
       throw fail(400, `${device.name} is safety-critical, so it cannot have a schedule: a schedule never switches it off.`);
     }
     const input = body ?? {};
-    if (!Array.isArray(input.days) || input.days.length === 0) throw fail(400, 'Choose at least one day.');
-    if (input.days.some((d) => typeof d !== 'string' || !DAYS.includes(d))) throw fail(400, 'Days must be MON, TUE, WED, THU, FRI, SAT or SUN.');
-    const times = {};
-    for (const [key, label] of [['on_at', 'on time'], ['off_at', 'off time']]) {
-      const value = typeof input[key] === 'string' ? input[key].trim().toUpperCase() : null;
-      if (value === null || !(value === 'DUSK' || value === 'DAWN' || /^([01]\d|2[0-3]):[0-5]\d$/.test(value))) {
-        throw fail(400, `The ${label} must be a time such as 18:00, or DUSK or DAWN.`);
+    const checked = (time) => {
+      if (!Array.isArray(time.days) || time.days.length === 0) throw fail(400, 'Choose at least one day.');
+      if (time.days.some((d) => typeof d !== 'string' || !DAYS.includes(d))) throw fail(400, 'Days must be MON, TUE, WED, THU, FRI, SAT or SUN.');
+      const times = { days: DAYS.filter((d) => time.days.includes(d)) };
+      for (const [key, label] of [['on_at', 'on time'], ['off_at', 'off time']]) {
+        const value = typeof time[key] === 'string' ? time[key].trim().toUpperCase() : null;
+        if (value === null || !(value === 'DUSK' || value === 'DAWN' || /^([01]\d|2[0-3]):[0-5]\d$/.test(value))) {
+          throw fail(400, `The ${label} must be a time such as 18:00, or DUSK or DAWN.`);
+        }
+        times[key] = value;
       }
-      times[key] = value;
-    }
-    if (times.on_at === times.off_at) throw fail(400, 'The on time and the off time must be different.');
+      if (times.on_at === times.off_at) throw fail(400, 'The on time and the off time must be different.');
+      return times;
+    };
+    const times = checked(input);
+    if ((input.more ?? []).length > 4) throw fail(400, 'Choose up to 5 times.');
+    times.more = (input.more ?? []).map((time) => checked({ days: times.days, ...time }));
     const enabled = input.enabled ?? true;
     if (typeof enabled !== 'boolean') throw fail(400, 'enabled must be true or false.');
     const schedules = structuredClone(readSchedules());
@@ -1040,7 +1051,7 @@ const Api = (() => {
       s = { id: schedules.next, device_id: deviceId };
       schedules.list.push(s);
     }
-    Object.assign(s, { days: DAYS.filter((d) => input.days.includes(d)), ...times, enabled, updated_at: stamp(data, clock.seconds) });
+    Object.assign(s, { ...times, enabled, updated_at: stamp(data, clock.seconds) });
     writeStored(SCHEDULES_KEY, schedules);
     toggles.delete(deviceId); // the schedule decides from now on, as when the app's schedule runs
     return scheduleRow(data, s);

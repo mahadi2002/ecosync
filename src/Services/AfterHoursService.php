@@ -14,6 +14,7 @@ use App\Repositories\DeviceStateRepository;
 use App\Repositories\SettingsRepository;
 use App\Repositories\ClockRepository;
 use App\Repositories\SiteRepository;
+use App\Schedules\TimePeriods;
 
 /**
  * After-hours alerts that can be answered (SCRUM-122, extends FR-14).
@@ -348,6 +349,7 @@ final class AfterHoursService
             'own_hours' => $custom !== null,
             'work_start' => $hours->start,
             'work_end' => $hours->end,
+            'more' => TimePeriods::output($hours->more, 'work_start', 'work_end'),
             'work_days' => $hours->days,
             'grace_minutes' => $hours->graceMinutes,
             'can_manage' => SiteService::canManage($viewer, $site['created_by']),
@@ -358,7 +360,7 @@ final class AfterHoursService
     /**
      * Sets a site's own working hours.
      *
-     * @param array<string, mixed> $input work_start, work_end (HH:MM), work_days (list of MON..SUN), grace_minutes (0 to 1440)
+     * @param array<string, mixed> $input work_start, work_end (HH:MM), more (further hours: list of {days, work_start, work_end}), work_days (list of MON..SUN), grace_minutes (0 to 1440)
      * @return array<string, mixed>
      */
     public function saveSiteHours(int $siteId, array $input, User $actor): array
@@ -380,12 +382,14 @@ final class AfterHoursService
             || array_diff($days, WorkingHours::DAYS) !== [] || count(array_filter($days, 'is_string')) !== count($days)) {
             throw new ValidationException('Choose at least one working day: MON, TUE, WED, THU, FRI, SAT or SUN.');
         }
+        $days = WorkingHours::parseDays(implode(',', $days));
+        $more = TimePeriods::fromInput($input['more'] ?? null, $days, 'work_start', 'work_end', WorkingHours::isTime(...), 'working hours must be times such as 09:00 and 18:00.');
         // Left out means the usual wait; an empty box (null) is a mistake, not a choice.
         $grace = array_key_exists('grace_minutes', $input) ? $input['grace_minutes'] : WorkingHours::DEFAULT_GRACE_MINUTES;
         if (!is_int($grace) || $grace < 0 || $grace > WorkingHours::MAX_GRACE_MINUTES) {
             throw new ValidationException('The wait must be a whole number of minutes from 0 to 1440 (0: never switch off).');
         }
-        $this->repo->saveSiteHours($siteId, $start, $end, WorkingHours::parseDays(implode(',', $days)), $grace);
+        $this->repo->saveSiteHours($siteId, $start, $end, $days, $grace, TimePeriods::store($more));
         return $this->siteSettings($siteId, $actor);
     }
 
@@ -411,10 +415,10 @@ final class AfterHoursService
         return $custom !== null ? self::fromRow($custom) : WorkingHours::fromSettings($this->settings->all());
     }
 
-    /** @param array{work_start: string, work_end: string, work_days: string, grace_minutes: int} $row */
+    /** @param array{work_start: string, work_end: string, more_times: string, work_days: string, grace_minutes: int} $row */
     private static function fromRow(array $row): WorkingHours
     {
-        return new WorkingHours($row['work_start'], $row['work_end'], WorkingHours::parseDays($row['work_days']), $row['grace_minutes']);
+        return new WorkingHours($row['work_start'], $row['work_end'], WorkingHours::parseDays($row['work_days']), $row['grace_minutes'], TimePeriods::parse($row['more_times']));
     }
 
     /** The time in a place: UIU's simulated clock or the real one of the others (CR-007). */

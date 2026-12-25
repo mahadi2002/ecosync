@@ -201,7 +201,7 @@ The sources were updated on 24 December 2026 (SCRUM-149) and the pictures render
 
 Tables and columns that the later migrations added (`database/schema.sql` has them all; an existing database gets them from the migration):
 
-**Table 7.** Database migrations 014 to 041
+**Table 7.** Database migrations 014 to 042
 
 | Migration | Ticket | Adds |
 |---|---|---|
@@ -231,6 +231,7 @@ Tables and columns that the later migrations added (`database/schema.sql` has th
 | `039_signup_echoes.sql` | Audit | table `signup_echoes`: a keyed digest, for a week, so that signing in after a sign-up answers the same whether or not the address had an account |
 | `040_two_clocks.sql` | CR-007 | `sim_state` holds two rows: UIU's simulated day and the real time of every other place; `sim_state.started_at` |
 | `041_caretaker_check_in.sql` | Live test | `sites.caretaker_code` (a hash): only the caretakers of the place update its rooms by QR code; empty = everybody may |
+| `042_more_times.sql` | Live test | `more_times` on `device_schedules` and `site_hours`: up to 4 further times, each with its own days |
 
 ![Use case](diagrams/use-case.png)
 

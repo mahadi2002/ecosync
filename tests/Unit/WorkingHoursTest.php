@@ -42,6 +42,18 @@ final class WorkingHoursTest extends TestCase
         self::assertTrue($nights->isAfterHours('2026-12-21 03:00:00'), 'Sunday night was not chosen');
     }
 
+    public function testOtherHoursHaveTheirOwnDaysAndABreakIsAfterHours(): void
+    {
+        $h = new WorkingHours('09:00', '13:00', ['MON'], 30, [['15:00', '20:00', ['MON']], ['10:00', '12:00', ['FRI']]]);
+        self::assertFalse($h->isAfterHours('2026-12-21 10:00:00'));
+        self::assertTrue($h->isAfterHours('2026-12-21 14:00:00'), 'the break');
+        self::assertFalse($h->isAfterHours('2026-12-21 19:59:00'));
+        self::assertFalse($h->isAfterHours('2026-12-25 11:00:00'), 'Friday');
+        self::assertTrue($h->isAfterHours('2026-12-25 16:00:00'), 'Friday has only its own hours');
+        self::assertSame('2026-12-21 15:00:00', $h->nextStart('2026-12-21 14:00:00'));
+        self::assertSame('2026-12-25 10:00:00', $h->nextStart('2026-12-21 21:00:00'));
+    }
+
     public function testDefaultsComeFromTheSettingsAndBadValuesFallBack(): void
     {
         $h = WorkingHours::fromSettings([

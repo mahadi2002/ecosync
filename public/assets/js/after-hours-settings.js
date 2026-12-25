@@ -14,8 +14,10 @@
 
   let current = null; // the settings shown
 
-  function dayBoxes(chosen, disabled) {
-    const box = $('work-days');
+  const MAX_MORE = 4; // TimePeriods::MAX_MORE
+  let blocks = 1; // makes the ids of the added hours unique
+
+  function dayBoxes(chosen, disabled, box = $('work-days')) {
     box.querySelectorAll('label').forEach((l) => l.remove());
     DAYS.forEach((d) => {
       const label = el('label', 'check');
@@ -28,6 +30,54 @@
       box.append(label);
     });
   }
+
+  const ticked = (box) => [...box.querySelectorAll('input:checked')].map((i) => i.value);
+
+  // Further hours, each with its own days: a break in the middle of the day, or other hours on Friday.
+  function moreHours(value, disabled) {
+    const id = (blocks += 1);
+    const wrap = el('div', 'schedule-time');
+    wrap.setAttribute('role', 'group');
+    wrap.setAttribute('aria-label', 'Other hours');
+    const head = el('p', 'schedule-time-head');
+    head.append(el('strong', '', 'Other hours'));
+    if (!disabled) {
+      const remove = el('button', 'secondary small', 'Remove');
+      remove.type = 'button';
+      remove.setAttribute('aria-label', 'Remove these hours');
+      remove.addEventListener('click', () => { wrap.remove(); countMore(); $('more-hours-add').focus(); });
+      head.append(remove);
+    }
+    const grid = el('div', 'form-grid');
+    const [start, end] = [['work_start', 'Work starts'], ['work_end', 'Work ends']].map(([key, text]) => {
+      const cell = el('div');
+      const label = el('label', '', text);
+      const input = el('input');
+      Object.assign(input, { type: 'time', required: true, value: value[key], disabled, id: `${key.replace('_', '-')}-${id}` });
+      label.htmlFor = input.id;
+      cell.append(label, input);
+      grid.append(cell);
+      return input;
+    });
+    const days = el('fieldset', 'wide work-days');
+    days.append(el('legend', '', 'Working days'));
+    dayBoxes(value.days, disabled, days);
+    grid.append(days);
+    wrap.append(head, grid);
+    wrap.hours = () => ({ days: ticked(days), work_start: start.value, work_end: end.value });
+    return wrap;
+  }
+
+  const more = () => [...$('more-hours').children];
+  function countMore() {
+    $('more-hours-add').hidden = !current?.can_manage || more().length >= MAX_MORE;
+  }
+  $('more-hours-add').addEventListener('click', () => {
+    const added = moreHours({ days: ticked($('work-days')), work_start: '18:00', work_end: '21:00' }, false);
+    $('more-hours').append(added);
+    countMore();
+    added.querySelector('input').focus();
+  });
 
   function deviceRow(device, canManage) {
     const li = el('li');
@@ -62,6 +112,8 @@
     $('grace-minutes').value = String(current.grace_minutes);
     ['work-start', 'work-end', 'grace-minutes', 'after-hours-save'].forEach((id) => { $(id).disabled = locked; });
     dayBoxes(current.work_days, locked);
+    $('more-hours').replaceChildren(...(current.more ?? []).map((m) => moreHours(m, locked)));
+    countMore();
     $('after-hours-own').textContent = current.own_hours
       ? 'This place has its own working hours.'
       : 'This place uses the default working hours from the settings until you save its own.';
@@ -86,7 +138,8 @@
       await Api.put(`api/after-hours.php?site_id=${current.site_id}`, {
         work_start: $('work-start').value,
         work_end: $('work-end').value,
-        work_days: [...$('work-days').querySelectorAll('input:checked')].map((i) => i.value),
+        work_days: ticked($('work-days')),
+        more: more().map((m) => m.hours()),
         grace_minutes: $('grace-minutes').value === '' ? null : Number($('grace-minutes').value), // empty is a mistake, not 0
       });
       showMessage(`${current.site}: working hours saved.`, false);

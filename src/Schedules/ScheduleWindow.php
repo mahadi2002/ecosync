@@ -42,6 +42,65 @@ final class ScheduleWindow
     }
 
     /**
+     * Every time of a schedule row, each with its days: the first one, then the further ones.
+     *
+     * @param array{days: list<string>, on_at: string, off_at: string, more_times: list<array{string, string, list<string>}>, ...} $s
+     * @return list<array{string, string, list<string>}>
+     */
+    public static function periods(array $s): array
+    {
+        return [[$s['on_at'], $s['off_at'], $s['days']], ...$s['more_times']];
+    }
+
+    /**
+     * ON inside any of the periods. Where two of them overlap or touch, the device simply stays on.
+     *
+     * @param list<array{string, string, list<string>}> $periods
+     */
+    public function isOn(array $periods, string $at): bool
+    {
+        foreach ($periods as [$onAt, $offAt, $days]) {
+            if ($this->wanted($days, $onAt, $offAt, $at) === 'ON') {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The end of the latest window of any period that ended at or before $at, or null.
+     *
+     * @param list<array{string, string, list<string>}> $periods
+     */
+    public function lastEnd(array $periods, string $at): ?string
+    {
+        $ends = [];
+        foreach ($periods as [$onAt, $offAt, $days]) {
+            $ends[] = $this->lastEnded($days, $onAt, $offAt, $at)['end'] ?? '';
+        }
+        $last = max($ends ?: ['']);
+        return $last === '' ? null : $last;
+    }
+
+    /**
+     * The window $at is inside, or else the next one of any period.
+     *
+     * @param list<array{string, string, list<string>}> $periods
+     * @return array{start: string, end: string}|null
+     */
+    public function nowOrNext(array $periods, string $at): ?array
+    {
+        $best = null;
+        foreach ($periods as [$onAt, $offAt, $days]) {
+            $w = $this->currentOrNext($days, $onAt, $offAt, $at);
+            if ($w !== null && ($best === null || $w['start'] < $best['start'])) {
+                $best = $w;
+            }
+        }
+        return $best;
+    }
+
+    /**
      * @param list<string> $days chosen days, from DAYS
      * @param string $at Y-m-d H:i:s
      * @return 'ON'|'OFF'|null
