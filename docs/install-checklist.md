@@ -49,10 +49,10 @@ the `mysql` imports.
    `DB_NAME=ecosync`, `DB_USER=root`, `DB_PASS=` (empty on a default XAMPP) and `APP_DEBUG=0`.
    In Notepad, check it was not saved as `.env.txt` (turn on "File name extensions" in Explorer's View menu).
 6. **Smoke test.**
-   - http://localhost/ecosync/public/ opens the login page; log in as `uiu@ecosync.local` / `EcoSync@2026` (the Super Admin
+   - http://localhost/ecosync/public/ opens the start page; choose **Sign in** and use `uiu@ecosync.local` / `EcoSync@2026` (the Super Admin
      has no dashboard).
    - http://localhost/ecosync/.env shows **403 Forbidden**.
-   - The dashboard shows the banner, five KPI cards, four rooms and the Simulation panel.
+   - The dashboard shows the key-figure cards, the rooms and the Simulation panel.
 7. **Rehearse twice** with `docs/demo-script.md` and a timer (target 5:00). After each run, do the
    cleanup in the next section. Optional first check: the automated dry run at the end of the script
    (`tests/rehearsal/dry-run.mjs`) clicks through the whole demo in about 36 seconds.

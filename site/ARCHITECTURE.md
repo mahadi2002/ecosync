@@ -12,7 +12,7 @@ flowchart LR
     PROG["recorder/progress.php\nGitHub REST, GITHUB_TOKEN"]
     BUILD["build.php\nallowlist copy + checks"]
     REC <--> DB
-    REC -->|recording/*.json| BUILD
+    REC -->|demo-data/*.json| BUILD
     PROG -->|progress.json| BUILD
     SRC["site/src/*.html, css, js"] --> BUILD
     APP["public/*.html + assets/ from main"] --> BUILD
@@ -32,7 +32,7 @@ site/
   src/                  index.html, how-it-works.html, progress.html, docs.html, faq.html, 404.html, demo/index.html, site.css, site.js,
                         features.json, schedule.json, icons, og-image.png, site.webmanifest, robots.txt
   src/demo/assets/demo-api.js  stand-in for public/assets/js/api.js
-  recorder/record.php   writes recording/*.json from a fresh database
+  recorder/record.php   writes demo-data/*.json from a fresh database
   recorder/progress.php writes progress.json from the GitHub API
   build.php             writes dist/ and fails on any check
   tests/                PHPUnit for recorder, progress and build; Playwright smoke test
