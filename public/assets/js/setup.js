@@ -739,9 +739,14 @@ function applianceRow(room, a, i) {
     renderAppliances();
     $(a.countId).focus();
   };
-  grid.append(applianceBox(a, found, pick));
+  // One box for what it is. Only "Other" also asks for a name, because the list does not say what it is.
+  const isOther = /^other\b/i.test(byKey(a.key)?.name ?? '');
+  const box = applianceBox(a, found, pick);
+  box.classList.toggle('half', isOther);
+  box.classList.toggle('wide', !isOther);
+  grid.append(box);
   a.nameId = uid('appliance-name');
-  grid.append(field('Name', textInput(a.nameId, a.name, 90, (v) => { a.name = v; }), 'field half'));
+  if (isOther) grid.append(field('Name', textInput(a.nameId, a.name, 90, (v) => { a.name = v; }), 'field half'));
   grid.append(found);
   a.countId = uid('count');
   grid.append(field('How many', numberInput(a.countId, a.count, { min: 1, max: LIMITS.count, step: '1' }, (v) => { a.count = Number(v); update(); })));

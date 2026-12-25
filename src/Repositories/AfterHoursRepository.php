@@ -20,14 +20,15 @@ final class AfterHoursRepository
         $this->pdo = $pdo ?? Database::connection();
     }
 
-    /** @return array<int, array{work_start: string, work_end: string, work_days: string, grace_minutes: int}> by site id */
+    /** @return array<int, array{work_start: string, work_end: string, more_times: string, work_days: string, grace_minutes: int}> by site id */
     public function siteHours(): array
     {
         $out = [];
-        foreach ($this->pdo->query('SELECT site_id, work_start, work_end, work_days, grace_minutes FROM site_hours')->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        foreach ($this->pdo->query('SELECT site_id, work_start, work_end, more_times, work_days, grace_minutes FROM site_hours')->fetchAll(PDO::FETCH_ASSOC) as $r) {
             $out[(int) $r['site_id']] = [
                 'work_start' => (string) $r['work_start'],
                 'work_end' => (string) $r['work_end'],
+                'more_times' => (string) $r['more_times'],
                 'work_days' => (string) $r['work_days'],
                 'grace_minutes' => (int) $r['grace_minutes'],
             ];
@@ -36,13 +37,14 @@ final class AfterHoursRepository
     }
 
     /** @param list<string> $days */
-    public function saveSiteHours(int $siteId, string $start, string $end, array $days, int $graceMinutes): void
+    public function saveSiteHours(int $siteId, string $start, string $end, array $days, int $graceMinutes, string $moreTimes = ''): void
     {
         $this->pdo->prepare(
-            'INSERT INTO site_hours (site_id, work_start, work_end, work_days, grace_minutes) VALUES (?, ?, ?, ?, ?)
+            'INSERT INTO site_hours (site_id, work_start, work_end, work_days, grace_minutes, more_times) VALUES (?, ?, ?, ?, ?, ?)
              ON DUPLICATE KEY UPDATE work_start = VALUES(work_start), work_end = VALUES(work_end),
-                                     work_days = VALUES(work_days), grace_minutes = VALUES(grace_minutes)'
-        )->execute([$siteId, $start, $end, implode(',', $days), $graceMinutes]);
+                                     work_days = VALUES(work_days), grace_minutes = VALUES(grace_minutes),
+                                     more_times = VALUES(more_times)'
+        )->execute([$siteId, $start, $end, implode(',', $days), $graceMinutes, $moreTimes]);
     }
 
     /** CR-007: a pass of the clock looks only at the places that follow it. */

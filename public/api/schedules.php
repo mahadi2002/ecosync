@@ -6,7 +6,8 @@ declare(strict_types=1);
 //   GET    ?site_id=N         one site's schedules
 //   GET    ?device_id=N       one device's schedule (an empty list if it has none)
 //   PUT    ?device_id=N       create or replace that device's schedule:
-//                             {"days": ["MON", ...], "on_at": "18:00" | "DUSK" | "DAWN", "off_at": ..., "enabled": true}
+//                             {"days": ["MON", ...], "on_at": "18:00" | "DUSK" | "DAWN", "off_at": ..., "enabled": true,
+//                              "more": [{"days": ["FRI"], "on_at": ..., "off_at": ...}]}   up to 4 further times, optional
 //   DELETE ?id=N              delete a schedule
 // Writes: the Super Admin and the user who created the device's site; never the demo account.
 require __DIR__ . '/../../src/bootstrap.php';

@@ -868,6 +868,12 @@ dialog.schedule-dialog { width: min(480px, calc(100vw - 32px)); max-height: calc
 dialog.schedule-dialog::backdrop { background: rgb(0 0 0 / .45); }
 dialog.schedule-dialog .card-form { margin: 0; }
 dialog.schedule-dialog .card-form > p { margin: 8px 0 0; }
+/* One time of a schedule or of the working hours, when there are several. */
+.schedule-time + .schedule-time, #more-hours .schedule-time { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.schedule-time-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; }
+.schedule-time-head[hidden] { display: none; }
+.schedule-time .schedule-days { margin-top: 10px; }
+.schedule-time ~ button.small, .schedule-dialog div + button.small, #more-hours-add { margin-top: 14px; }
 .schedule-days { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 16px 0 0; padding: 0; border: 0; }
 .schedule-days legend { margin-bottom: 4px; padding: 0; font-weight: 600; }
 .schedule-days label.check, dialog.schedule-dialog label.check { margin-top: 8px; font-weight: 400; }

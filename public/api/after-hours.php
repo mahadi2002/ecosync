@@ -7,7 +7,7 @@ declare(strict_types=1);
 //   POST {alert_id, action: "TURN_OFF" | "KEEP_ON", until: "21:00" | "TOMORROW"}   answer an alert
 //   POST {floor_id | zone_id, action, until, up_to}   the same answer for every waiting device of a floor or a room;
 //                       up_to: the newest alert id on the screen. Answers {turned_off, kept_on, keep_until, left_on: [{device, room, reason}]}
-//   PUT  ?site_id=N     {work_start, work_end, work_days: ["MON", ...], grace_minutes}   the site's own hours
+//   PUT  ?site_id=N     {work_start, work_end, more: [{days, work_start, work_end}], work_days: ["MON", ...], grace_minutes}   the site's own hours
 //   PUT  ?device_id=N   {auto_off: true | false}   may this device be switched off when nobody answers
 // Answers and settings: the owner of the Space only. Writes need the CSRF token; never the demo account.
 require __DIR__ . '/../../src/bootstrap.php';

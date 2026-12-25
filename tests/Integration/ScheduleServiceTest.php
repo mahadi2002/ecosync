@@ -103,6 +103,36 @@ final class ScheduleServiceTest extends DatabaseTestCase
     }
 
     /** Switched off by hand a moment ago, then given a schedule: the schedule is the newer wish, so it is not held back for the hour. */
+    public function testAScheduleKeepsFurtherTimesEachWithItsDays(): void
+    {
+        $more = [['on_at' => '18:00', 'off_at' => '21:00'], ['days' => ['SAT', 'FRI'], 'on_at' => 'dusk', 'off_at' => '23:00']];
+        $saved = $this->service()->save($this->ownLamp, self::body(['MON', 'TUE'], '15:00', '17:00') + ['more' => $more], $this->owner);
+        self::assertSame([
+            ['days' => ['MON', 'TUE'], 'on_at' => '18:00', 'off_at' => '21:00'],
+            ['days' => ['FRI', 'SAT'], 'on_at' => 'DUSK', 'off_at' => '23:00'],
+        ], $saved['more']);
+        $again = $this->service()->save($this->ownLamp, self::body(['MON'], '15:00', '17:00'), $this->owner);
+        self::assertSame([], $again['more'], 'the newer schedule replaces all times');
+        $week = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+        $this->service()->save($this->ownLamp, self::body($week, 'DUSK', 'DAWN') + ['more' => array_fill(0, 4, ['on_at' => 'DUSK', 'off_at' => 'DAWN'])], $this->owner); // the longest one fits
+        $bad = [
+            'Choose up to 5 times.' => array_fill(0, 5, ['on_at' => '18:00', 'off_at' => '21:00']),
+            'Time 2: choose at least one day.' => [['days' => [], 'on_at' => '18:00', 'off_at' => '21:00']],
+            'Time 2: days must be MON, TUE, WED, THU, FRI, SAT or SUN.' => [['days' => ['XYZ'], 'on_at' => '18:00', 'off_at' => '21:00']],
+            'Time 2: on and off must be a time such as 18:00, or DUSK or DAWN.' => [['on_at' => '25:00', 'off_at' => '21:00']],
+            'Time 2: the start and the end must be different.' => [['on_at' => '18:00', 'off_at' => '18:00']],
+            'more must be a list of times.' => 'x',
+        ];
+        foreach ($bad as $message => $list) {
+            try {
+                $this->service()->save($this->ownLamp, self::body() + ['more' => $list], $this->owner);
+                self::fail($message);
+            } catch (\App\Exceptions\ValidationException $e) {
+                self::assertSame($message, $e->getMessage());
+            }
+        }
+    }
+
     public function testASavedScheduleWinsOverAnEarlierHandSwitch(): void
     {
         $pdo = $this->pdo();

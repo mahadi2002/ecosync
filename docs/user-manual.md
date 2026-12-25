@@ -247,6 +247,7 @@ for example to add a second place.
    **Hours a day** it runs.
    - Type in **Find an appliance**, for example "fan", and pick one of the suggestions under the box. Or click the
      box to see them all. The list has more than 90 common household and office items.
+   - Not in the list? Pick **Other appliance**. A **Name** box then appears, so you can say what it is.
    - The watts start at a typical value. Change them to the number on the appliance's label if you can. **Where do I
      find this?** shows where the label is.
    - If the label shows only amps, tick **My label shows amps (A), not watts**. EcoSync then uses 220 × A, marked as
@@ -486,8 +487,10 @@ a corridor light or anything else that should run at the same times every day.
 3. For **Switch on**, choose **At a set time** and type the time, or choose **At dusk** or **At dawn**. Do the same
    for **Switch off**. The form shows today's dawn and dusk times. An off time before the on time ends the next
    morning, so **At dusk** to **At dawn** runs through the night.
-4. Leave **Schedule is on** ticked. Untick it to pause the schedule without deleting it.
-5. Click **Save schedule**. A message says what happens next, such as "It switches on today at 18:00." **Cancel**
+4. For more than one time, click **Add another time**. Each time has its own days, so a light can be on 15:00 to 17:00
+   and 18:00 to 21:00 every day, and 10:00 to 12:00 only on Friday. A schedule holds up to 5 times. **Remove** takes one out.
+5. Leave **Schedule is on** ticked. Untick it to pause the schedule without deleting it.
+6. Click **Save schedule**. A message says what happens next, such as "It switches on today at 18:00." **Cancel**
    closes the form, and **Delete schedule** removes it.
 
 <!-- ![The schedule form for a device, with Save schedule boxed](user-manual/37-schedule-form.png) -->
@@ -498,7 +501,7 @@ schedule is off.
 What a schedule does:
 - **Inside its times** the device is kept on. No rule switches it off, even in an empty room. Other rules still act:
   at high carbon a scheduled EV charger is still paused, and an AC's setpoint is still raised.
-- **At the off time** it switches the device off once.
+- **At the off time** it switches the device off once. With several times, this happens at the end of each one.
 - **Outside its times** the schedule has no say: the rules and people decide, as before. A classroom light on dusk to
   dawn still comes on in the day when a class fills the room.
 - **A switch you change by hand wins for 60 minutes** (section 4.3). Then the schedule puts the device back to what
@@ -586,8 +589,10 @@ switched.
 1. Choose the **Place**.
 2. Set **Work starts**, **Work ends**, the **Working days**, and **Wait for an answer (minutes)**: how long an alert
    waits before a ticked device is switched off. 0 means never switch off on its own.
-3. Click **Save working hours**.
-4. Under **Switch off if nobody answers**, tick the devices that may be switched off. Each tick is saved at once.
+3. If the place closes in between, or has other hours on some days, click **Add other hours** and set their start, end
+   and days. A place can have up to 5 working hours.
+4. Click **Save working hours**.
+5. Under **Switch off if nobody answers**, tick the devices that may be switched off. Each tick is saved at once.
 
 <!-- ![After hours on the Rooms page, with Save working hours and the device ticks boxed](user-manual/40-after-hours-settings.png) -->
 

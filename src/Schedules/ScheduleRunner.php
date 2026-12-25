@@ -45,7 +45,7 @@ final class ScheduleRunner
         $decisions = [];
         foreach ($this->schedules->enabledWithDevices() as $s) {
             $endOf = null; // the end of the window being switched off, once that is settled
-            $want = $this->window->wanted($s['days'], $s['on_at'], $s['off_at'], $now);
+            $want = $this->window->isOn(ScheduleWindow::periods($s), $now) ? 'ON' : null;
             if ($want === null) {
                 $endOf = $this->unhandledEnd($s, $now);
                 if ($endOf === null) {
@@ -106,7 +106,7 @@ final class ScheduleRunner
     {
         $kept = [];
         foreach ($this->schedules->enabledWithDevices() as $s) {
-            if ($this->window->wanted($s['days'], $s['on_at'], $s['off_at'], $now) === 'ON') {
+            if ($this->window->isOn(ScheduleWindow::periods($s), $now)) {
                 $kept[] = $s['device_id'];
             }
         }
@@ -118,15 +118,12 @@ final class ScheduleRunner
      * A window is handled once its switch-off was done or found unneeded, and windows that ended
      * before the schedule was saved count as handled (handled_until), so each end acts once.
      *
-     * @param array{days: list<string>, on_at: string, off_at: string, handled_until: ?string} $s
+     * @param array{days: list<string>, on_at: string, off_at: string, more_times: list<array{string, string, list<string>}>, handled_until: ?string, ...} $s
      */
     private function unhandledEnd(array $s, string $now): ?string
     {
-        $ended = $this->window->lastEnded($s['days'], $s['on_at'], $s['off_at'], $now);
-        if ($ended === null || ($s['handled_until'] !== null && $ended['end'] <= $s['handled_until'])) {
-            return null;
-        }
-        return $ended['end'];
+        $end = $this->window->lastEnd(ScheduleWindow::periods($s), $now);
+        return $end === null || ($s['handled_until'] !== null && $end <= $s['handled_until']) ? null : $end;
     }
 
     /**
@@ -139,7 +136,7 @@ final class ScheduleRunner
     {
         $on = [];
         foreach ($this->schedules->enabledWithDevices() as $s) {
-            if ($this->window->wanted($s['days'], $s['on_at'], $s['off_at'], $now) === 'ON') {
+            if ($this->window->isOn(ScheduleWindow::periods($s), $now)) {
                 $on[] = $s['device_id'];
             }
         }
