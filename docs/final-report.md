@@ -83,7 +83,7 @@ Two names changed during the project. Until 22 December 2026 an ordinary account
 | ID | Requirement | Where it is built | Status |
 |---|---|---|---|
 | FR-01 | Sign up. A new account waits for approval by the Super Admin or an Admin. | `api/auth/signup.php`, `AuthService` | Done |
-| FR-02 | Log in and log out with a session. Login attempts are limited per account and IP, and per account for places it never signed in from. | `api/auth/*`, `login_attempts` | Done |
+| FR-02 | Log in and log out with a session. Login attempts are limited per account and IP, and per account for places it never signed in from (when a reset link can reach the owner). | `api/auth/*`, `login_attempts` | Done |
 | FR-03 | The Super Admin and Admins approve or reject accounts. | `api/users.php`, `users.html` | Done |
 | FR-04 | Create, edit and delete zones. | `api/zones.php`, `zones.html` | Done |
 | FR-05 | Create, edit and delete devices (category, rated watts, priority, safety-critical). | `api/devices.php` | Done |

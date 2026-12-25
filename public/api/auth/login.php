@@ -13,6 +13,7 @@ use App\Http\Guard;
 use App\Http\Request;
 use App\Http\Response;
 use App\Http\Session;
+use App\Mail\PhpMailer;
 use App\Repositories\LoginAddressRepository;
 use App\Repositories\LoginAttemptRepository;
 use App\Repositories\UserRepository;
@@ -53,7 +54,11 @@ $password = is_string($input['password'] ?? null) ? $input['password'] : '';
 // CR-006: one allowance per account, whichever name is typed; an unknown name counts under itself.
 $found = $users->findByLogin($email);
 $account = $found->email ?? $email;
-$throttle->attempt($account, $ip, $found !== null && $places->knows($found->id, $ip));
+// X4: guessing from many addresses also counts for the account as a whole, but never where that would lock its owner out:
+// in a place they signed in from, before any such place is known, or without a mailbox for the reset link. A name without an
+// account is treated like most accounts, so the limit says little about who has one.
+$ownerCanGetIn = PhpMailer::fromEnv()->canReach($account) && ($found === null || $places->knowsAny($found->id));
+$throttle->attempt($account, $ip, $ownerCanGetIn && ($found === null || !$places->knows($found->id, $ip)));
 $user = (new AuthService($users))->login($email, $password);
 $throttle->clear($account, $ip);
 if ($user->codeOn) {

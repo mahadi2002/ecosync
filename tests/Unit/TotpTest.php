@@ -55,8 +55,35 @@ final class TotpTest extends TestCase
             file_put_contents($file, random_bytes(32));
             self::assertNull($app->open($sealed, 'totp:1'), 'another key');
         } finally {
-            @unlink($file);
+            array_map(unlink(...), glob(dirname($file) . '/*') ?: []);
             @rmdir(dirname($file));
+        }
+    }
+
+    /** Shared hosts switch some functions off, link() among them. Four requests at once still end with one key. */
+    public function testRequestsAtOnceMakeOneKeyOnARestrictedHost(): void
+    {
+        $dir = sys_get_temp_dir() . '/ecokey-' . bin2hex(random_bytes(6));
+        $code = 'require ' . var_export(dirname(__DIR__, 2) . '/src/Services/AppKey.php', true) . ';'
+            . 'echo (new App\\Services\\AppKey(' . var_export("$dir/app.key", true) . '))->seal("text", "me");';
+        $command = [PHP_BINARY, ...(php_ini_loaded_file() ? ['-c', php_ini_loaded_file()] : []), '-d', 'disable_functions=link', '-r', $code];
+        try {
+            $running = [];
+            for ($i = 0; $i < 4; $i++) {
+                $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+                self::assertIsResource($process);
+                $running[] = [$process, $pipes];
+            }
+            foreach ($running as [$process, $pipes]) {
+                $sealed = (string) stream_get_contents($pipes[1]);
+                $error = (string) stream_get_contents($pipes[2]);
+                array_map(fclose(...), $pipes);
+                proc_close($process);
+                self::assertSame('text', (new AppKey("$dir/app.key"))->open($sealed, 'me'), $sealed . $error);
+            }
+        } finally {
+            array_map(unlink(...), glob("$dir/*") ?: []);
+            @rmdir($dir);
         }
     }
 }

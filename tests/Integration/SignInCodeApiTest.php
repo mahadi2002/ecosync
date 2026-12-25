@@ -31,6 +31,7 @@ final class SignInCodeApiTest extends HttpApiTestCase
         parent::tearDown();
         unlink($this->mail);
         $this->pdo()->exec("DELETE FROM users WHERE email LIKE '%@code.test'");
+        $this->pdo()->exec('DELETE FROM recovery_codes');
         $this->pdo()->exec("UPDATE users SET totp_secret = NULL WHERE email = '" . self::SUPER . "'");
     }
 
@@ -191,11 +192,23 @@ final class SignInCodeApiTest extends HttpApiTestCase
         $this->logIn(self::SUPER, 'EcoSync@2026');
         $row = array_column($this->call('GET', 'api/users.php')[2]['data'], null, 'id')[$id];
         self::assertTrue($row['code_on']);
-        self::assertSame(200, $reset());
+        unlink($this->mail);
+        mkdir($this->mail); // the mail program cannot write
+        try {
+            self::assertSame(200, $reset(), 'a failed email does not make it look refused');
+        } finally {
+            rmdir($this->mail);
+            touch($this->mail);
+        }
         self::assertSame(409, $reset(), 'off already');
         $event = $this->call('GET', 'api/users.php?view=events')[2]['data'][0];
         self::assertSame(['CODE_RESET', 'Code admin'], [$event['action'], $event['target']]);
-        self::assertStringContainsString('The Super Admin turned it off.', (string) file_get_contents($this->mail));
         self::assertArrayHasKey('user', $this->password('admin@code.test')[2]['data']);
+
+        $this->turnOn('admin@code.test');
+        $this->cookie = '';
+        $this->logIn(self::SUPER, 'EcoSync@2026');
+        self::assertSame(200, $reset());
+        self::assertStringContainsString('The Super Admin turned it off.', (string) file_get_contents($this->mail));
     }
 }
