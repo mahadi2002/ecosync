@@ -294,6 +294,22 @@ final class ZoneRepository
     }
 
     /**
+     * A floor of the place by its name: its number and the unit with the most rooms.
+     *
+     * @return array{floor: int, unit_id: int}|null
+     */
+    public function floorByName(int $siteId, string $name): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT f.sort_order, u.id FROM floors f JOIN units u ON u.floor_id = f.id WHERE f.site_id = ? AND f.label = ?
+             ORDER BY (SELECT COUNT(*) FROM zones z WHERE z.unit_id = u.id) DESC, u.id LIMIT 1'
+        );
+        $stmt->execute([$siteId, $name]);
+        $row = $stmt->fetch(PDO::FETCH_NUM);
+        return $row === false ? null : ['floor' => (int) $row[0], 'unit_id' => (int) $row[1]];
+    }
+
+    /**
      * Where a room on floor $floor of a place goes: the unit most of that floor's rooms are in, else the floor's first
      * unit, else a new floor ("Ground floor" or "Floor N") with one unit of the same name.
      */

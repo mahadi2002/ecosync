@@ -91,7 +91,9 @@ final class SolarReportService
                 $measuredKwh += $add($hour, 'solar', $m['kwh']) ? $m['kwh'] : 0.0;
             }
             foreach ($size > 0 ? $radiation : [] as $hour => $r) {
-                $kwh = SolarMath::uncoveredEstimateKwh($size, $r['w_m2'], $r['minutes'], $measured[$hour]['seconds'] ?? 0);
+                $minutes = $site['solar_since'] === null ? $r['minutes']
+                    : min($r['minutes'], (int) max(0, 60 - intdiv(max(0, strtotime($site['solar_since']) - strtotime($hour)), 60)));
+                $kwh = SolarMath::uncoveredEstimateKwh($size, $r['w_m2'], $minutes, $measured[$hour]['seconds'] ?? 0);
                 $estimatedKwh += $add($hour, 'solar', $kwh) ? $kwh : 0.0;
             }
             foreach ($hours as $dayHours) {

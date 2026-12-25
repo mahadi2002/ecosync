@@ -12,6 +12,8 @@ One new account was created on the live site and used like a first-time user wou
 
 **What does not.** No feature is broken and no data was lost. Five findings are of medium severity, all about something the page does not say or shows wrongly.
 
+**All 12 findings are fixed** in commit 8c92fc6 of 26 December (section 2 says how). The list below describes the version before it.
+
 **What could go wrong at the show**
 
 1. **The UIU clock stands at the end of its day (23:59:59, paused).** The Eco Board then shows an almost empty building. Sign in as UIU, press **Reset**, choose **60x**, set **Start at** to 11:30, press **Go**, then **Play**.
@@ -37,6 +39,23 @@ One new account was created on the live site and used like a first-time user wou
 | B-10 | All | Wizard, appliances | Type "light" | LED bulb is among the results | It is missing; "LED" or "bulb" finds it | Low | `b1-search` | Search words of the appliance list | Add "light" to the bulbs |
 | B-11 | Home | Monthly and yearly report | Enter solar panels at 23:46 | Solar from that moment on | The reports show 5.90 kWh for the whole day, the Energy flow card 0.00 | Low | none | The solar estimate counts the whole day | Start at the time when the size was saved |
 | B-12 | Society | Wizard, rooms | Add a unit of the type Common area | Rooms such as pump room, stairs, gate | Bedroom, Bathroom and so on | Low | `c-society` | Room buttons do not depend on the unit's type | Own buttons for common areas |
+
+**Status, 26 December.** All 12 are fixed in commit 8c92fc6. `tests/Integration/WalkthroughFindingsTest.php` and `tests/browser/walkthrough-findings.mjs` check them.
+
+| ID | What the app does now |
+|---|---|
+| B-1 | Rooftop solar shows on every way into the tab |
+| B-2 | The page says that a home needs a second room, before and after the change. The plan becomes Home when the room is added |
+| B-3 | The old and the new price are named before the change, and that past months use the new one too |
+| B-4 | The safety-critical devices that will be switched off are named before, and listed again when they come back |
+| B-5 | The home page says 23:00 |
+| B-6 | The floor's name is accepted, and offered as a list |
+| B-7 | A new room starts with the type that most rooms of the place have: Home room in a home |
+| B-8 | A home or flat without hours of its own uses 06:00 to 23:00 |
+| B-9 | The box is ticked for a new fridge, freezer or water pump, and can be unticked |
+| B-10 | "light" and "lamp" find every bulb |
+| B-11 | The reports estimate solar from the moment the size was entered (migration 043). Places that had solar before keep their reports |
+| B-12 | A common area offers a corridor, stairs, a lobby, a gate, a pump room and more |
 
 **Open question.** The test account was signed out by itself at about 23:27 on 25 December, two minutes after its approval. It did not happen again in more than an hour. The cause was not found. An action by a manager on the account, such as Deactivate and Reactivate, would explain it; nobody has confirmed one.
 
@@ -95,6 +114,8 @@ In `README.md`:
 | After hours, Answers | "For a device on the UIU campus, anyone who sees alerts (Super Admin ...)" | "Only the owner of the place answers" |
 
 ## 7. Improvements, best first
+
+Numbers 1 to 7 were done on 26 December (section 2). Numbers 8 and 9 are open.
 
 | # | Improvement | Impact | Effort |
 |---|---|---|---|
