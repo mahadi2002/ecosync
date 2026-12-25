@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Services\SpaceScope;
+use App\Simulation\PlaceClock;
 use PDO;
 
 /**
@@ -12,19 +13,21 @@ use PDO;
  */
 final class EnergyFlowRepository
 {
-    public function __construct(private readonly PDO $pdo)
+    /** @param PlaceClock|null $clock sites() and clearDay() keep to the places on this clock (CR-007); null: every place */
+    public function __construct(private readonly PDO $pdo, private readonly ?PlaceClock $clock = null)
     {
     }
 
     /**
      * Every place with its energy settings.
      *
-     * @return list<array{id: int, name: string, created_by: ?int, solar_kw: float, battery_kwh: float, exports: bool, peak_limit_kw: ?float}>
+     * @return list<array{id: int, name: string, created_by: ?int, solar_kw: float, battery_kwh: float, exports: bool, peak_limit_kw: ?float, is_default: bool}>
      */
     public function sites(): array
     {
         $rows = $this->pdo->query(
-            'SELECT id, name, created_by, solar_kw, battery_kwh, exports_to_grid, peak_grid_limit_kw FROM sites WHERE parked_for IS NULL ORDER BY id'
+            'SELECT id, name, created_by, solar_kw, battery_kwh, exports_to_grid, peak_grid_limit_kw, id = ' . SiteRepository::DEFAULT_SITE_SQL . ' AS is_default
+             FROM sites WHERE parked_for IS NULL AND ' . ($this->clock?->places('id') ?? '1 = 1') . ' ORDER BY id'
         )->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static fn (array $r): array => [
             'id' => (int) $r['id'],
@@ -34,6 +37,7 @@ final class EnergyFlowRepository
             'battery_kwh' => $r['battery_kwh'] === null ? 0.0 : (float) $r['battery_kwh'],
             'exports' => (bool) $r['exports_to_grid'],
             'peak_limit_kw' => $r['peak_grid_limit_kw'] === null ? null : (float) $r['peak_grid_limit_kw'],
+            'is_default' => (bool) $r['is_default'],
         ], $rows);
     }
 
@@ -118,7 +122,7 @@ final class EnergyFlowRepository
 
     public function clearDay(string $dayStart, string $dayEnd): void
     {
-        $this->pdo->prepare('DELETE FROM site_energy_minutes WHERE minute_at BETWEEN ? AND ?')->execute([$dayStart, $dayEnd]);
+        $this->pdo->prepare('DELETE FROM site_energy_minutes WHERE minute_at BETWEEN ? AND ? AND ' . ($this->clock?->places('site_id') ?? '1 = 1'))->execute([$dayStart, $dayEnd]);
     }
 
     /**

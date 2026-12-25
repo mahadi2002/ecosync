@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Simulation\PlaceClock;
 use App\Services\SpaceScope;
 use PDO;
 
@@ -18,9 +19,16 @@ class AlertRepository
 
     private readonly SpaceScope $scope;
 
-    public function __construct(private readonly PDO $pdo, ?SpaceScope $scope = null)
+    /** @param PlaceClock|null $clock the queries of a scan() keep to the places on this clock (CR-007); null: every place */
+    public function __construct(private readonly PDO $pdo, ?SpaceScope $scope = null, private readonly ?PlaceClock $clock = null)
     {
         $this->scope = $scope ?? SpaceScope::everything();
+    }
+
+    /** The WHERE condition for a scan: rooms z of the places on this clock. */
+    private function onClock(string $siteColumn = 'z.site_id'): string
+    {
+        return $this->clock?->places($siteColumn) ?? '1 = 1';
     }
 
     /** The WHERE condition for alerts a (with d = its device, z = the device's zone) in the scope. */
@@ -36,12 +44,15 @@ class AlertRepository
      * newest device_state_log row that has a sim_time (or $dayStart if there is none). A raised setpoint is logged
      * as ON to ON: that is not a switch.
      *
+     * On the real clock (CR-007) a room nobody ever reported on is not "empty": homes without sensors would get such
+     * alerts day and night. And nothing counts as on for longer than that clock has been running.
+     *
      * @return list<array{id: int, name: string, category: string, rated_watt: int, safety_critical: bool, zone_name: string, empty_for_hour: bool, watts: ?float, on_since: string, switched_by: ?string}>
      */
     public function devicesOn(string $simTime, string $dayStart): array
     {
         $stmt = $this->pdo->prepare(
-            "SELECT d.id, d.name, d.category, d.rated_watt, d.safety_critical, z.name AS zone_name,
+            "SELECT d.id, d.zone_id, d.name, d.category, d.rated_watt, d.safety_critical, z.name AS zone_name,
                     COALESCE((SELECT o.occupied FROM occupancy_log o
                               WHERE o.zone_id = d.zone_id AND o.sim_time <= ?
                               ORDER BY o.sim_time DESC, o.id DESC LIMIT 1), 0) AS occupied,
@@ -60,10 +71,13 @@ class AlertRepository
                  SELECT l.id FROM device_state_log l
                  WHERE l.device_id = d.id AND l.from_state <> l.to_state AND l.sim_time <= ?
                  ORDER BY l.sim_time DESC, l.id DESC LIMIT 1)
-             WHERE d.state = 'ON'
-             ORDER BY d.id"
+             WHERE d.state = 'ON' AND " . $this->onClock() . '
+             ORDER BY d.id'
         );
         $stmt->execute([$simTime, $simTime, $simTime, $simTime, $simTime, $dayStart, $simTime]);
+        $real = $this->clock?->isReal() ?? false;
+        $known = $real ? array_fill_keys($this->pdo->query('SELECT DISTINCT zone_id FROM occupancy_log')->fetchAll(PDO::FETCH_COLUMN), true) : [];
+        $started = $real ? (string) $this->pdo->query('SELECT started_at FROM sim_state WHERE id = ' . PlaceClock::REAL)->fetchColumn() : '';
         $rows = [];
         foreach ($stmt->fetchAll() as $r) {
             $rows[] = [
@@ -74,18 +88,21 @@ class AlertRepository
                 'safety_critical' => (int) $r['safety_critical'] === 1,
                 'zone_name' => (string) $r['zone_name'],
                 // SCRUM-91: empty for the whole last hour (not in use then, and no check-in since)
-                'empty_for_hour' => (int) $r['occupied'] === 0 && (int) $r['used_last_hour'] === 0,
+                'empty_for_hour' => (int) $r['occupied'] === 0 && (int) $r['used_last_hour'] === 0 && (!$real || isset($known[(int) $r['zone_id']])),
                 'watts' => $r['watts'] === null ? null : (float) $r['watts'],
-                'on_since' => (string) $r['on_since'],
+                'on_since' => max((string) $r['on_since'], $started),
                 'switched_by' => $r['switched_by'] === null ? null : (string) $r['switched_by'],
             ];
         }
         return $rows;
     }
 
-    /** @return list<string> sources whose last fetch failed */
+    /** @return list<string> sources whose last fetch failed. They are nobody's place, so only the building's clock reports them. */
     public function failedSources(): array
     {
+        if ($this->clock?->isReal() ?? false) {
+            return [];
+        }
         return $this->pdo->query('SELECT source FROM external_cache WHERE ok = 0 ORDER BY source')->fetchAll(PDO::FETCH_COLUMN);
     }
 
@@ -101,7 +118,7 @@ class AlertRepository
 
     /**
      * When each device last got a LONG_RUNTIME alert in the day before $simTime, or an EMPTY_ZONE alert since its room
-     * was last used; read or not. An alert from before a reset of the simulated day does not count: after it came one
+     * was last used; read or not. Only alerts of the places on this clock. An alert from before a reset of the simulated day does not count: after it came one
      * with a later time than now.
      *
      * @return array<string, array<int, string>> type => device id => simulated time
@@ -113,10 +130,12 @@ class AlertRepository
              SELECT type, device_id, MAX(sim_time) AS at FROM alerts
              WHERE type IN ('LONG_RUNTIME', 'EMPTY_ZONE') AND device_id IS NOT NULL
                AND sim_time <= ? AND (type = 'EMPTY_ZONE' OR sim_time > ? - INTERVAL 1 DAY)
-               AND id > COALESCE((SELECT MAX(recent.id) FROM (SELECT id, sim_time FROM alerts ORDER BY id DESC LIMIT 5000) recent
-                                  WHERE recent.sim_time > ?), 0)
-             GROUP BY type, device_id) t JOIN devices d ON d.id = t.device_id
-             WHERE d.state = 'ON' AND (t.type = 'LONG_RUNTIME' OR NOT EXISTS (
+               AND id > COALESCE((SELECT MAX(recent.id) FROM (SELECT id, sim_time, device_id, type FROM alerts ORDER BY id DESC LIMIT 5000) recent
+                                  LEFT JOIN devices rd ON rd.id = recent.device_id LEFT JOIN zones rz ON rz.id = rd.zone_id
+                                  WHERE recent.sim_time > ? AND " . ($this->clock === null ? '1 = 1'
+                    : ($this->clock->isReal() ? $this->onClock('rz.site_id') : '(recent.device_id IS NULL OR ' . $this->onClock('rz.site_id') . ')')) . "), 0)
+             GROUP BY type, device_id) t JOIN devices d ON d.id = t.device_id JOIN zones z ON z.id = d.zone_id
+             WHERE d.state = 'ON' AND " . $this->onClock() . " AND (t.type = 'LONG_RUNTIME' OR NOT EXISTS (
                  SELECT 1 FROM occupancy_log o
                  WHERE o.zone_id = d.zone_id AND o.occupied = 1 AND o.sim_time > t.at AND o.sim_time <= ?))"
         );
@@ -163,16 +182,22 @@ class AlertRepository
     /**
      * Usual watts per device per hour of day (SCRUM-91): the median, over the 7 days before $dayStart,
      * of each day's average for that hour. One query for every device; days with no reading for an
-     * hour do not count. Empty when there is no earlier day (a single simulated day has none).
+     * hour do not count. $hour: only that hour of the day, which is all a scan needs. Empty when there is no earlier day (a single simulated day has none).
      *
      * @return array<int, array<int, float>> device id => hour (0-23) => watts
      */
-    public function hourlyBaseline(string $dayStart): array
+    public function hourlyBaseline(string $dayStart, ?int $hour = null): array
     {
+        $hours = [];
+        for ($back = 1; $hour !== null && $back <= 7; $back++) {
+            $at = date('Y-m-d ', strtotime("$dayStart -$back days")) . sprintf('%02d', $hour);
+            $hours[] = "sim_time BETWEEN '$at:00:00' AND '$at:59:59'";
+        }
         $stmt = $this->pdo->prepare(
             'SELECT device_id, HOUR(sim_time) AS h, DATE(sim_time) AS d, AVG(watts) AS w
              FROM energy_readings
-             WHERE sim_time >= ? - INTERVAL 7 DAY AND sim_time < ?
+             WHERE sim_time >= ? - INTERVAL 7 DAY AND sim_time < ?' . ($hours === [] ? '' : ' AND (' . implode(' OR ', $hours) . ')')
+            . ($this->clock === null ? '' : " AND device_id IN (SELECT d.id FROM devices d JOIN zones z ON z.id = d.zone_id WHERE d.state = 'ON' AND " . $this->onClock() . ')') . '
              GROUP BY device_id, DATE(sim_time), HOUR(sim_time)'
         );
         $stmt->execute([$dayStart, $dayStart]);
@@ -246,7 +271,8 @@ class AlertRepository
     }
 
     /**
-     * Sensors that reported once but not since $since (CR-001): devices and zones.
+     * Sensors that reported once but not since $since (CR-001): devices and zones. On the real clock next to a simulated
+     * building only devices: an alert about a room belongs to no device, so it would show to UIU's owner and not to the room's.
      *
      * @return list<array{device_id: ?int, name: string, kind: string, seen: string}>
      */
@@ -254,11 +280,11 @@ class AlertRepository
     {
         $rows = $this->pdo->prepare(
             "SELECT id AS device_id, name, 'device' AS kind, sensor_seen_at AS seen FROM devices
-              WHERE sensor_seen_at IS NOT NULL AND sensor_seen_at < ?
+              WHERE sensor_seen_at IS NOT NULL AND sensor_seen_at < ? AND zone_id IN (SELECT z.id FROM zones z WHERE " . $this->onClock() . ")
              UNION ALL
              SELECT NULL, name, 'zone', sensor_seen_at FROM zones
-              WHERE sensor_seen_at IS NOT NULL AND sensor_seen_at < ?
-             ORDER BY name"
+              WHERE sensor_seen_at IS NOT NULL AND sensor_seen_at < ? AND " . ($this->clock?->isReal() ?? false ? '1 = 0' : '1 = 1') . '
+             ORDER BY name'
         );
         $rows->execute([$since, $since]);
         return array_map(static fn (array $r): array => [

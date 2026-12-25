@@ -100,7 +100,7 @@ final class EnergyHoursTest extends DatabaseTestCase
         self::assertEqualsWithDelta($before + (6000.0 - $was + 1200.0) / 60000, $this->weekly()->report('2026-W52')['totals']['kwh'], 0.0011);
     }
 
-    public function testTheCleanUpKeepsEveryReportFigureAndRunsOnlyInLiveMode(): void
+    public function testTheCleanUpKeepsEveryReportFigureAndNeverRemovesUiusSimulatedDay(): void
     {
         $pdo = $this->pdo();
         SimulationEngineFactory::create($pdo, false)->step(130);
@@ -110,8 +110,8 @@ final class EnergyHoursTest extends DatabaseTestCase
         $clean = new ReadingsCleanup($pdo);
         $later = new DateTimeImmutable('2027-03-01 03:15:00');
 
-        self::assertStringContainsString('nothing to do', $clean->run($later, false, '60'));
-        self::assertSame($all, $count(), 'simulation mode changes nothing');
+        self::assertStringStartsWith('0 minute readings', $clean->run($later, false, '60'));
+        self::assertSame($all, $count(), "in simulation mode UIU's simulated day stays (CR-007)");
         $clean->run(new DateTimeImmutable('2027-02-19 03:15:00'), true, '60'); // the day is 60 days old: kept
         self::assertSame($all, $count());
 

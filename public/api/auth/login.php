@@ -20,6 +20,7 @@ use App\Repositories\UserRepository;
 use App\Services\AuthService;
 use App\Services\LoginThrottle;
 use App\Services\SignInCodeService;
+use App\Services\SignupEcho;
 
 Guard::method('POST');
 Guard::requireCsrf();
@@ -59,7 +60,7 @@ $account = $found->email ?? $email;
 // account is treated like most accounts, so the limit says little about who has one.
 $ownerCanGetIn = PhpMailer::fromEnv()->canReach($account) && ($found === null || $places->knowsAny($found->id));
 $throttle->attempt($account, $ip, $ownerCanGetIn && ($found === null || !$places->knows($found->id, $ip)));
-$user = (new AuthService($users))->login($email, $password);
+$user = (new AuthService($users, null, SignupEcho::create(Database::connection())))->login($email, $password);
 $throttle->clear($account, $ip);
 if ($user->codeOn) {
     Session::awaitCode($user);

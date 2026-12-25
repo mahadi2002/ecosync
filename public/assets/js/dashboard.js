@@ -105,7 +105,9 @@ function renderKpis({ grid_carbon: carbon, weather, active_load: load, today_car
   } else {
     $('kpi-today').textContent = `${Format.number(today.kg, 2)} kg CO2`;
   }
-  $('kpi-today-sub').textContent = `${Format.kwh(today.kwh)} used today`;
+  // CR-007: another place's real day is said next to UIU's simulated day, never added to it
+  const other = today.real_time;
+  $('kpi-today-sub').textContent = `${Format.kwh(today.kwh)} used today${other ? ` in the UIU building. Your other places, real time: ${Format.kwh(other.kwh)}` : ''}`;
 
   // The empty text lives in the page (data-empty), so a copy of the page can word it for its own setting.
   $('kpi-saved').textContent = saved.kg === null ? (hasSavings ? 'Not yet' : 'Not measured') : `${Format.number(saved.kg, 2)} kg CO2`;

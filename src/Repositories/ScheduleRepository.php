@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Database;
+use App\Simulation\PlaceClock;
 use PDO;
 
 /** device_schedules (SCRUM-121): at most one schedule per device. */
@@ -20,7 +21,8 @@ final class ScheduleRepository
 
     private readonly PDO $pdo;
 
-    public function __construct(?PDO $pdo = null)
+    /** @param PlaceClock|null $clock the schedules the runner works through keep to the places on this clock (CR-007); null: every place */
+    public function __construct(?PDO $pdo = null, private readonly ?PlaceClock $clock = null)
     {
         $this->pdo = $pdo ?? Database::connection();
     }
@@ -38,7 +40,7 @@ final class ScheduleRepository
                     d.name, d.category, d.safety_critical, d.state, d.override_until
              FROM device_schedules s JOIN devices d ON d.id = s.device_id
              JOIN zones z ON z.id = d.zone_id JOIN sites si ON si.id = z.site_id
-             WHERE s.enabled = 1 AND si.parked_for IS NULL ORDER BY s.device_id'
+             WHERE s.enabled = 1 AND si.parked_for IS NULL AND ' . ($this->clock?->places('z.site_id') ?? '1 = 1') . ' ORDER BY s.device_id'
         )->fetchAll(PDO::FETCH_ASSOC);
         $out = [];
         foreach ($rows as $r) {
@@ -122,7 +124,7 @@ final class ScheduleRepository
 
     /**
      * Creates the device's schedule or replaces it (one per device). Returns the schedule id.
-     * Windows that ended before now (the simulated clock) count as handled: saving a schedule never
+     * Windows that ended before now (on the clock of the device's place) count as handled: saving a schedule never
      * switches a device off for a window that was over before the schedule existed.
      *
      * @param list<string> $days
@@ -131,11 +133,11 @@ final class ScheduleRepository
     {
         $this->pdo->prepare(
             'INSERT INTO device_schedules (device_id, days, on_at, off_at, enabled, created_by, handled_until)
-             VALUES (?, ?, ?, ?, ?, ?, COALESCE((SELECT sim_time FROM sim_state WHERE id = 1), NOW()))
+             VALUES (?, ?, ?, ?, ?, ?, COALESCE(?, NOW()))
              ON DUPLICATE KEY UPDATE days = VALUES(days), on_at = VALUES(on_at), off_at = VALUES(off_at),
                                      enabled = VALUES(enabled), handled_until = VALUES(handled_until),
                                      id = LAST_INSERT_ID(id)'
-        )->execute([$deviceId, implode(',', $days), $onAt, $offAt, (int) $enabled, $userId]);
+        )->execute([$deviceId, implode(',', $days), $onAt, $offAt, (int) $enabled, $userId, (new ClockRepository($this->pdo))->ofDevice($deviceId)]);
         return (int) $this->pdo->lastInsertId();
     }
 

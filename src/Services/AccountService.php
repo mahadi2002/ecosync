@@ -297,8 +297,11 @@ final class AccountService
         return $this->sendVerification($user, $email);
     }
 
-    /** A free user name made from the email: "rahim.khan@..." gives rahim.khan, or rahim.khan2 if taken. */
-    public static function suggestUsername(string $email, UserRepository $users): ?string
+    /**
+     * A free user name made from the email: "rahim.khan@..." gives rahim.khan, or rahim.khan2 if taken. A name held by the
+     * account $without counts as free: what a sign-up would give if that account were not there (SignupEcho).
+     */
+    public static function suggestUsername(string $email, UserRepository $users, ?string $without = null): ?string
     {
         $base = (string) preg_replace('/[^a-z0-9._-]+/', '', strtolower((string) strstr($email, '@', true)));
         $base = substr((string) preg_replace('/^[^a-z]+/', '', $base), 0, 26);
@@ -307,7 +310,8 @@ final class AccountService
         }
         for ($n = 1; $n < 1000; $n++) {
             $name = $n === 1 ? $base : $base . $n;
-            if ($users->findByLogin($name) === null) {
+            $holder = $users->findByLogin($name);
+            if ($holder === null || $holder->email === $without) {
                 return $name;
             }
         }

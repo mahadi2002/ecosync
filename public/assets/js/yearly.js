@@ -94,7 +94,7 @@ function renderMonths(report) {
   const b = report.energy_basis;
   $('basis-summary').textContent = b.measured_kwh > 0
     ? `${fmt(b.measured_kwh, 2)} kWh measured by sensors, ${fmt(b.estimated_kwh, 2)} kWh estimated from rated watts.`
-    : 'No sensor reported this year, so every figure comes from the simulated day and rated watts.';
+    : 'No sensor reported this year, so every figure is an estimate from rated watts (in the UIU building, from its simulated day).';
 }
 
 function solarCells(s) {
@@ -140,7 +140,7 @@ function render(report) {
   $('energy').hidden = !report.has_data;
   if (report.has_data) {
     $('kpi-kwh').textContent = `${fmt(report.totals.kwh, 2)} kWh`;
-    $('kpi-kwh-sub').textContent = 'Total for the year';
+    $('kpi-kwh-sub').textContent = `Total for the year${report.two_clocks ? `. ${Format.TWO_CLOCKS}` : ''}`;
     $('kpi-co2').textContent = `${fmt(report.totals.co2_kg, 2)} kg`;
     $('kpi-co2-sub').textContent = report.carbon_factor_varies
       ? 'Carbon factor varies by month'

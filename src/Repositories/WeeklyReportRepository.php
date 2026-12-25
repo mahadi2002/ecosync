@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Simulation\PlaceClock;
 use App\Services\SpaceScope;
 use PDO;
 
@@ -60,12 +61,12 @@ class WeeklyReportRepository
      * kWh per device in the range (SCRUM-111), biggest first, with what the report needs to say
      * whether it was measured or estimated. Only devices with readings in the range.
      *
-     * @return list<array{device_id: int, zone_id: int, room: string, floor: string, place: string, name: string, category: string, rated_watt: int, watt_source: string, sensor_seen_at: ?string, kwh: float}>
+     * @return list<array{device_id: int, zone_id: int, room: string, floor: string, place: string, name: string, category: string, rated_watt: int, watt_source: string, sensor_seen_at: ?string, real_clock: bool, kwh: float}>
      */
     public function kwhByDevice(string $from, string $to): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT d.id, d.zone_id, z.name AS room, z.floor, s.name AS place, d.name, d.category, d.rated_watt, d.watt_source, d.sensor_seen_at,
+            'SELECT d.id, d.zone_id, z.name AS room, z.floor, s.name AS place, d.name, d.category, d.rated_watt, d.watt_source, d.sensor_seen_at, MAX(' . PlaceClock::idSql('z.site_id') . ' = ' . PlaceClock::REAL . ') AS real_clock,
                     SUM(h.watt_minutes) / 60000 AS kwh
              FROM device_energy_hours h JOIN devices d ON d.id = h.device_id JOIN zones z ON z.id = d.zone_id JOIN sites s ON s.id = z.site_id
              WHERE h.hour_start BETWEEN ? AND ? AND ' . $this->scope->sql('z.site_id') . '
@@ -86,6 +87,7 @@ class WeeklyReportRepository
                 'rated_watt' => (int) $row['rated_watt'],
                 'watt_source' => (string) $row['watt_source'],
                 'sensor_seen_at' => $row['sensor_seen_at'] === null ? null : (string) $row['sensor_seen_at'],
+                'real_clock' => (int) $row['real_clock'] === 1,
                 'kwh' => (float) $row['kwh'],
             ];
         }

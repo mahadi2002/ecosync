@@ -10,6 +10,7 @@ SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS announcements;
+DROP TABLE IF EXISTS signup_echoes;
 DROP TABLE IF EXISTS login_addresses;
 DROP TABLE IF EXISTS recovery_codes;
 DROP TABLE IF EXISTS account_tokens;
@@ -118,6 +119,14 @@ CREATE TABLE login_addresses (
     PRIMARY KEY (user_id, ip),
     CONSTRAINT fk_login_addresses_user FOREIGN KEY (user_id) REFERENCES users (id)
         ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- signup_echoes (SEC-11): a sign-up with a known address, so a sign-in right after answers as for a new account.
+CREATE TABLE signup_echoes (
+    digest     CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'HMAC-SHA-256 of the typed name and password with var/app.key',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'deleted after 7 days',
+    PRIMARY KEY (digest),
+    KEY idx_signup_echoes_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
@@ -515,7 +524,7 @@ CREATE TABLE scenarios (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
--- sim_state (FR-12): exactly one row (id = 1) holding the simulated clock.
+-- sim_state (FR-12, CR-007): two clocks. Row 1 is UIU's simulated day, row 2 the real time of every other place.
 -- ---------------------------------------------------------------------------
 CREATE TABLE sim_state (
     id             TINYINT UNSIGNED NOT NULL,
@@ -524,10 +533,11 @@ CREATE TABLE sim_state (
     speed          SMALLINT UNSIGNED NOT NULL DEFAULT 1,
     running        TINYINT(1) NOT NULL DEFAULT 0,
     last_tick_real DATETIME(3) NULL DEFAULT NULL,
+    started_at     DATETIME NULL DEFAULT NULL COMMENT 'clock 2: when the other places began to follow the real time',
     PRIMARY KEY (id),
     CONSTRAINT fk_sim_state_scenario FOREIGN KEY (scenario_id) REFERENCES scenarios (id)
         ON DELETE SET NULL ON UPDATE CASCADE,
-    CONSTRAINT chk_sim_state_single CHECK (id = 1),
+    CONSTRAINT chk_sim_state_clock CHECK (id IN (1, 2)),
     CONSTRAINT chk_sim_state_speed CHECK (speed IN (1, 10, 60)),
     CONSTRAINT chk_sim_state_running CHECK (running IN (0, 1))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

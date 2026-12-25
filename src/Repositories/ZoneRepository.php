@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Simulation\PlaceClock;
 use App\Database;
 use App\Models\User;
 use App\Services\SpaceScope;
@@ -35,10 +36,10 @@ final class ZoneRepository
 
     /**
      * The zone columns of the list and of findById. occupied follows the simulation: the latest
-     * occupancy_log row at or before the simulated time, empty if none; only without a sim_state
+     * occupancy_log row at or before the time in its place, empty if none; only without a sim_state
      * row does zones.occupied count. SCRUM-110 adds the site, floor and unit (ids and names).
      */
-    private const SELECT = 'SELECT z.id, z.name, z.floor, z.type, z.description,
+    private const SELECT_SQL = 'SELECT z.id, z.name, z.floor, z.type, z.description,
                        CASE WHEN s.id IS NULL THEN z.occupied
                             ELSE COALESCE((SELECT o.occupied FROM occupancy_log o
                                            WHERE o.zone_id = z.id AND o.sim_time <= s.sim_time
@@ -49,10 +50,16 @@ final class ZoneRepository
                        z.site_id, st.name AS site_name, st.type_label AS site_type_label, f.id AS floor_id, f.label AS floor_name,
                        z.unit_id, u.name AS unit_name
                 FROM zones z
-                LEFT JOIN sim_state s ON s.id = 1
+                LEFT JOIN sim_state s ON s.id = %s
                 LEFT JOIN sites st ON st.id = z.site_id
                 LEFT JOIN units u ON u.id = z.unit_id
                 LEFT JOIN floors f ON f.id = u.floor_id';
+
+    /** SELECT_SQL with each room's own clock (CR-007). */
+    private static function select(): string
+    {
+        return sprintf(self::SELECT_SQL, PlaceClock::idSql('z.site_id'));
+    }
 
     /**
      * By site, then floor (bottom up), unit and name.
@@ -61,7 +68,7 @@ final class ZoneRepository
      */
     public function findAllWithDeviceCount(): array
     {
-        $stmt = $this->pdo->query(self::SELECT . ' ORDER BY z.site_id ASC, f.sort_order ASC, f.label ASC, u.name ASC, z.name ASC, z.id ASC');
+        $stmt = $this->pdo->query(self::select() . ' ORDER BY z.site_id ASC, f.sort_order ASC, f.label ASC, u.name ASC, z.name ASC, z.id ASC');
 
         return array_map([self::class, 'cast'], $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
@@ -71,7 +78,7 @@ final class ZoneRepository
      */
     public function findById(int $id): ?array
     {
-        $stmt = $this->pdo->prepare(self::SELECT . ' WHERE z.id = ?');
+        $stmt = $this->pdo->prepare(self::select() . ' WHERE z.id = ?');
         $stmt->execute([$id]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 

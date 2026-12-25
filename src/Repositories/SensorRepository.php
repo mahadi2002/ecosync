@@ -159,16 +159,16 @@ class SensorRepository
 
     /**
      * Stores the device's watts for the minute that starts at $minute, replacing a reading already there, and marks
-     * the device as reporting. The reading always counts on the real clock (MeterRepository). Only in live mode is
-     * that also the clock of the building, so only then does it go into energy_readings and its hour too: a real
-     * reading never lands in a simulated day (J3-1). Each step is committed on its own: the clock's tick locks
+     * the device as reporting. The reading always counts on the real clock (MeterRepository). Where the
+     * place follows the real clock too (every place but UIU, and all of them in live mode, CR-007) it also goes into
+     * energy_readings and its hour; a real reading never lands in UIU's simulated day (J3-1). Each step is committed on its own: the clock's tick locks
      * readings, devices and hours in another order, and holding two of them here could deadlock.
      */
     public function storeWatts(int $deviceId, float $watts, string $minute, string $now): void
     {
         (new MeterRepository($this->pdo))->store($deviceId, $watts, $minute);
         $this->pdo->prepare('UPDATE devices SET sensor_seen_at = ? WHERE id = ?')->execute([$now, $deviceId]);
-        if (!$this->live) {
+        if (!$this->live && $this->siteOf($deviceId) === $this->defaultSiteId()) {
             return;
         }
         $this->inTransaction(function () use ($deviceId, $watts, $minute): void {
@@ -253,6 +253,13 @@ class SensorRepository
                 AND NOT EXISTS (SELECT 1 FROM sensor_keys k WHERE k.device_id = devices.id AND k.revoked_at IS NULL)'
         )->execute([$id]);
         return true;
+    }
+
+    private function siteOf(int $deviceId): int
+    {
+        $stmt = $this->pdo->prepare('SELECT z.site_id FROM devices d JOIN zones z ON z.id = d.zone_id WHERE d.id = ?');
+        $stmt->execute([$deviceId]);
+        return (int) $stmt->fetchColumn();
     }
 
     private function hasReading(int $deviceId, string $minute): bool

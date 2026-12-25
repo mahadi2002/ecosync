@@ -7,17 +7,22 @@ declare(strict_types=1);
 // estimated. Also saves the radiation of the simulated hours passed so far, for the reports. SA, AO.
 require __DIR__ . '/../../src/bootstrap.php';
 
+use App\Database;
 use App\Http\Guard;
 use App\Http\Response;
+use App\Repositories\ClockRepository;
 use App\Services\SolarService;
+use App\Services\SpaceScope;
 
 Guard::method('GET');
 $user = Guard::requireUserAccount(Guard::requireLogin());
 
 $now = new DateTimeImmutable();
-$service = SolarService::create();
+$pdo = Database::connection();
+$service = SolarService::create($pdo, (new ClockRepository($pdo))->forScope(SpaceScope::of($user, $pdo)));
 try {
-    $service->recordRadiation($now);
+    SolarService::create($pdo)->recordRadiation($now);
+    SolarService::recordRealRadiation($pdo, $now);
 } catch (Throwable $e) {
     error_log('EcoSync: solar radiation not saved: ' . $e->getMessage()); // never blanks the panel
 }
