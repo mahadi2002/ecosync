@@ -40,7 +40,7 @@ final class ComfortService
     {
         $defaults = $this->defaults();
         $own = $this->comfort->thresholds();
-        $latest = $this->climate->latest($this->dashboard->simTime() ?? date('Y-m-d H:i:s'));
+        $latest = $this->latest();
         $zones = [];
         foreach ($this->comfort->zones() as $z) {
             if ($scope !== null ? !$scope->includes($z['site_id']) : !SiteService::canManage($viewer, $z['created_by'])) {
@@ -99,6 +99,19 @@ final class ComfortService
             }
         }
         throw new NotFoundException('There is no zone with this id.');
+    }
+
+    /**
+     * Every room's latest values at the time of its own place (CR-007).
+     *
+     * @return array<int, array{temperature_c: ?float, co2_ppm: ?int, pm25: ?float, at: ?string}>
+     */
+    private function latest(): array
+    {
+        $latest = $this->climate->latest($this->dashboard->simTime() ?? date('Y-m-d H:i:s'));
+        $real = array_fill_keys($this->dashboard->realClockZoneIds(), true);
+        $time = $real === [] ? null : $this->dashboard->realTime();
+        return $time === null ? $latest : array_diff_key($latest, $real) + array_intersect_key($this->climate->latest($time), $real);
     }
 
     /** @return array{hot_c: float, cold_c: float} */

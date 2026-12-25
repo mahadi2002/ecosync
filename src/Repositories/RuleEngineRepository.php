@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\AppMode;
+use App\Simulation\PlaceClock;
 use PDO;
 
 /** What the RuleEngine reads: the rules, the devices and how long a zone has been empty (FR-10). */
@@ -24,13 +25,23 @@ class RuleEngineRepository
      *                                    null means every enabled rule (the normal case)
      * @param bool $allPlaces the live tick: also the places whose owner switched the rules on (sites.auto_rules).
      *                        The savings comparison and the planner leave it false: they are about the UIU building.
+     * @param PlaceClock|null $clock only the places on this clock (CR-007)
+     * @param bool $everyPlace each of them, whatever its owner chose for the rules: for the comfort settings
      */
-    public function __construct(private readonly PDO $pdo, private readonly ?array $onlyRuleIds = null, bool $allPlaces = false)
-    {
+    public function __construct(
+        private readonly PDO $pdo,
+        private readonly ?array $onlyRuleIds = null,
+        bool $allPlaces = false,
+        ?PlaceClock $clock = null,
+        bool $everyPlace = false,
+    ) {
         $uiu = 'z.site_id = ' . SiteRepository::DEFAULT_SITE_SQL;
-        $this->places = $allPlaces
-            ? "($uiu OR z.site_id IN (SELECT id FROM sites WHERE auto_rules = 1 AND parked_for IS NULL))"
-            : $uiu;
+        $places = match (true) {
+            $everyPlace => '1 = 1',
+            $allPlaces => "($uiu OR z.site_id IN (SELECT id FROM sites WHERE auto_rules = 1 AND parked_for IS NULL))",
+            default => $uiu,
+        };
+        $this->places = $clock === null ? $places : "($places AND " . $clock->places('z.site_id') . ')';
     }
 
     /**

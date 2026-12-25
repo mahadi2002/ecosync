@@ -44,6 +44,12 @@ final class AppKey
         return $text === false ? null : $text;
     }
 
+    /** A digest nobody can compute or test a guess against without the key file. $for keeps the uses apart. */
+    public function digest(string $text, string $for): string
+    {
+        return hash_hmac('sha256', $for . "\0" . $text, $this->key(true) ?? throw new RuntimeException('no key'));
+    }
+
     private function key(bool $make): ?string
     {
         if ($make && !is_file($this->file)) {

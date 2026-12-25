@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Simulation\PlaceClock;
 use App\AppMode;
 use App\Devices\EnergyBasis;
 use App\Models\User;
@@ -59,7 +60,7 @@ final class DashboardService
         $simTime = $this->dashboard->simTime() ?? $now->format('Y-m-d H:i:s');
         $rows = $this->dashboard->devices();
         $meters = $this->dashboard->meters(array_column($rows, 'sensor_seen_at', 'id'), $now);
-        $devices = array_map(fn (array $row): array => self::device($row, $meters[(int) $row['id']] ?? null, $sensorSince, $now, $simTime, $this->live), $rows);
+        $devices = array_map(fn (array $row): array => self::device($row, $meters[(int) $row['id']] ?? null, $sensorSince, $now, (string) ($row['place_time'] ?? $simTime), $this->onRealClock($row)), $rows);
 
         $carbonRow = $cache['CARBON'] ?? null;
         $weatherRow = $cache['WEATHER'] ?? null;
@@ -72,14 +73,22 @@ final class DashboardService
             $weather['solar_w_m2'] = $scenario['solar'];
         }
 
-        // Today is the simulated day: the sum of its energy_readings (FR-15, FR-17).
-        $todayKwh = round($this->dashboard->kwhOfDay($this->dashboard->simDay() ?? $now->format('Y-m-d')), 3);
+        // Today is the day on the viewer's clock: the sum of its energy_readings (FR-15, FR-17). A viewer of UIU and
+        // another place gets the other's real day next to it, not in it (CR-007).
+        $otherTime = $this->dashboard->otherTime();
+        $todayKwh = round($this->dashboard->kwhOfDay($this->dashboard->simDay() ?? $now->format('Y-m-d'), $otherTime === null ? null : $this->dashboard->clock()), 3);
         $factor = (float) ($settings['carbon_factor_kg_per_kwh'] ?? 0.55);
 
         $status = [
             'carbon' => ['status' => self::sourceStatus($carbonRow, $now), 'fetched_at' => $carbonRow['fetched_at'] ?? null],
             'weather' => ['status' => self::sourceStatus($weatherRow, $now), 'fetched_at' => $weatherRow['fetched_at'] ?? null],
         ];
+
+        $other = null;
+        if ($otherTime !== null) {
+            $kwh = round($this->dashboard->kwhOfDay(substr($otherTime, 0, 10), PlaceClock::real()), 3);
+            $other = ['real_time' => ['day' => substr($otherTime, 0, 10), 'kwh' => $kwh, 'kg' => round($kwh * $factor, 2)]];
+        }
 
         return [
             'generated_at' => $now->format('Y-m-d H:i:s'),
@@ -101,12 +110,22 @@ final class DashboardService
                     'devices_on' => count(array_filter($devices, static fn (array $d): bool => $d['state'] === 'ON')),
                     'devices_total' => count($devices),
                 ],
-                'today_carbon' => ['kwh' => $todayKwh, 'kg' => round($todayKwh * $factor, 2)],
+                'today_carbon' => ['kwh' => $todayKwh, 'kg' => round($todayKwh * $factor, 2)] + ($other ?? []),
                 'carbon_saved' => self::carbonSaved($this->dashboard->latestSavingsRun()),
             ],
             'zones' => $this->withAccess($this->withClimate(self::zonesWithDevices($this->dashboard->zones(), $devices), $settings, $now), $viewer),
             'best_window' => $this->bestWindowNow($weatherRow['payload'] ?? null, $now),
         ];
+    }
+
+    /**
+     * Whether a device's or room's place follows the real time: every place in live mode, every one but UIU otherwise.
+     *
+     * @param array<string, mixed> $row with its clock_id
+     */
+    private function onRealClock(array $row): bool
+    {
+        return $this->live || (int) ($row['clock_id'] ?? PlaceClock::UIU) === PlaceClock::REAL;
     }
 
     /**
@@ -314,7 +333,7 @@ final class DashboardService
             'name' => $row['name'],
             'category' => $row['category'],
             'rated_watt' => (int) $row['rated_watt'],
-            // What it draws while ON. In live mode nothing is known, and nothing counted, while its meter is silent.
+            // What it draws while ON. On the real clock nothing is known, and nothing counted, while its meter is silent.
             'now_watts' => $live && $meter !== null && $meter['silent'] ? 0 : (int) ($row['now_watts'] ?? $row['rated_watt']),
             'priority' => $row['priority'],
             'safety_critical' => (bool) $row['safety_critical'],
@@ -327,7 +346,7 @@ final class DashboardService
             'source' => ($row['sensor_seen_at'] ?? null) !== null && $row['sensor_seen_at'] >= $sensorSince ? 'SENSOR' : 'SIMULATED',
             // SCRUM-111: added fields only (the showcase demo reads the ones above).
             'watt_source' => $row['watt_source'] ?? 'LABEL',
-            // The figures above follow the app's clock: while that plays a simulated day they are never measured (J3-1).
+            // The figures above follow the clock of the place: on UIU's simulated day they are never measured (J3-1).
             'energy_basis' => $live ? EnergyBasis::now($row['sensor_seen_at'] ?? null, $now) : EnergyBasis::ESTIMATED,
             // What its real meter says, on the real clock; null without one. Never part of a simulated total.
             'meter' => $meter,
@@ -353,6 +372,11 @@ final class DashboardService
             return $zones;
         }
         $latest = $this->climate->latest($this->dashboard->simTime() ?? $now->format('Y-m-d H:i:s'));
+        $otherTime = $this->dashboard->otherTime();
+        if ($otherTime !== null) { // CR-007: each room at the time of its own place
+            $real = array_fill_keys($this->dashboard->realClockZoneIds(), true);
+            $latest = array_diff_key($latest, $real) + array_intersect_key($this->climate->latest($otherTime), $real);
+        }
         $co2High = is_numeric($settings['co2_high_ppm'] ?? null) ? (float) $settings['co2_high_ppm'] : 1000.0;
         $pm25High = is_numeric($settings['pm25_high'] ?? null) ? (float) $settings['pm25_high'] : 35.0;
         return array_map(static function (array $zone) use ($latest, $co2High, $pm25High): array {

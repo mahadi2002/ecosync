@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Repositories\ClockRepository;
+use App\Simulation\PlaceClock;
 use App\AppMode;
 use App\Database;
 use App\Devices\EnergyBasis;
@@ -54,15 +56,17 @@ final class SolarService
     ) {
     }
 
-    public static function create(?PDO $pdo = null): self
+    /** @param PlaceClock|null $clock whose time and sunlight (CR-007); null: UIU's */
+    public static function create(?PDO $pdo = null, ?PlaceClock $clock = null): self
     {
         $pdo ??= Database::connection();
         return new self(
             new SolarRepository($pdo),
             new SiteRepository($pdo),
-            new SimulationRepository($pdo),
+            new SimulationRepository($pdo, $clock),
             new DashboardRepository($pdo),
-            SimulationEngineFactory::levels($pdo),
+            SimulationEngineFactory::levels($pdo, $clock),
+            $clock?->isReal() ?? false ? true : null,
         );
     }
 
@@ -182,6 +186,19 @@ final class SolarService
         }
         $api = DashboardService::weather($this->dashboard->externalCache()['WEATHER']['payload'] ?? null)['solar_w_m2'];
         return [$api, $api === null ? null : 'api'];
+    }
+
+    /**
+     * recordRadiation() for the places on the real clock (CR-007). There is one sunlight value for each hour of a
+     * date, so on the very date of UIU's simulated day the scenario's stay.
+     */
+    public static function recordRealRadiation(PDO $pdo, DateTimeImmutable $now): void
+    {
+        $building = (new ClockRepository($pdo))->time(PlaceClock::uiu());
+        if (AppMode::isLive() || substr((string) $building, 0, 10) === $now->format('Y-m-d')) {
+            return;
+        }
+        self::create($pdo, PlaceClock::real())->recordRadiation($now);
     }
 
     /** Saves the radiation of the simulated hours passed so far today (see the class comment). */
