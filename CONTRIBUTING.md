@@ -113,7 +113,7 @@ A ticket is **Done** when:
 - **Where files go:**
   - test evidence → `docs/testing/` (e.g. `docs/testing/manual-test-cases.md`, `docs/testing/screenshots/`)
   - research → `docs/research-figures.md`
-  - the user manual → `docs/user-manual.md` with images in `docs/user-manual/`
+  - the user manual → `docs/user-manual/` (its `README.md` says which file to edit and how to build the PDF)
   - presentation → `docs/presentation/`
 - **Screenshots:** PNG, named `page-device-what.png` (e.g. `zones-android-table-overflow.png`). Full window, with the address bar visible.
 - **Sources:** every number has a link and the date you read it.
