@@ -261,15 +261,23 @@ function total() {
 // The list as a small building, top floor first. A floor that did not change keeps its node, so only new ones move.
 const drawn = new WeakMap(); // table row => its floor
 function draw() {
+  $('tower-hint').hidden = rows().length === 0;
   $('tower').replaceChildren(...[...$('floor-rows').rows].map((row) => {
     const value = (key) => row.querySelector(`[data-key="${key}"]`).value;
     const rooms = clamp(value('rooms'), 0, data.limits.rooms_per_floor);
     const key = `${rooms} ${value('kind')}`;
     const old = drawn.get(row);
-    if (old?.dataset.key === key) return old;
+    if (old?.dataset.key === key) {
+      old.firstChild.textContent = value('label'); // typing a name does not make the floor drop in again
+      return old;
+    }
     const floor = el('div', `tower-floor ${value('kind')}`);
     floor.dataset.key = key;
-    floor.append(...Array.from({ length: rooms }, () => el('i')));
+    floor.append(el('b', '', value('label')), ...Array.from({ length: rooms }, () => el('i')));
+    floor.addEventListener('click', () => { // the row in the list above it; a keyboard goes there directly
+      row.scrollIntoView({ block: 'center' });
+      row.querySelector('[data-key="rooms"]').select();
+    });
     drawn.set(row, floor);
     return floor;
   }).reverse());

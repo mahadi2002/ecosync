@@ -116,4 +116,23 @@ final class ActivityFeedTest extends DatabaseTestCase
         $this->assertStringNotContainsString('password', $json);
         $this->assertStringNotContainsString('email', $json);
     }
+
+    /** Only UIU's day can be reset, so only its old switches may say "Before Reset"; other places show the real time. */
+    public function testSaysWhetherTheDeviceIsInTheSimulatedBuilding(): void
+    {
+        $pdo = $this->pdo();
+        $pdo->exec("INSERT INTO sites (name, type) VALUES ('Feed home', 'HOME')");
+        $site = (int) $pdo->lastInsertId();
+        $pdo->exec("INSERT INTO zones (site_id, name, floor, type, qr_token) VALUES ($site, 'Feed room', '1', 'HOME_ROOM', MD5(RAND()))");
+        $pdo->exec("INSERT INTO devices (zone_id, name, category, rated_watt) VALUES ({$pdo->lastInsertId()}, 'Feed lamp', 'LIGHTING', 10)");
+        $lamp = (int) $pdo->lastInsertId();
+        $uiu = (int) $pdo->query('SELECT MIN(id) FROM devices')->fetchColumn();
+        foreach ([$uiu, $lamp] as $id) {
+            $pdo->exec("INSERT INTO device_state_log (device_id, from_state, to_state, source) VALUES ($id, 'ON', 'OFF', 'MANUAL')");
+        }
+        self::assertSame([false, true], array_column($this->svc()->feed(null, '2')['items'], 'simulated'));
+        $pdo->exec("DELETE FROM devices WHERE id = $lamp");
+        $pdo->exec("DELETE FROM zones WHERE site_id = $site");
+        $pdo->exec("DELETE FROM sites WHERE id = $site");
+    }
 }

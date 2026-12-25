@@ -219,7 +219,7 @@ deactivated user is signed out at their next click. **Reactivate** brings them b
 
 When a new user (not the Super Admin) logs in for the first time, EcoSync opens **Set up a place** instead of the
 dashboard. It is a guided wizard with five steps, and nothing is saved until the last one. **Skip for now** goes
-to the dashboard, and the dashboard's **Set up a place** button (next to "Rooms and devices") opens it again later,
+to the dashboard, and the dashboard's **Set up a place** button (at the top of the page) opens it again later,
 for example to add a second place.
 
 1. **Type:** choose Home, Flat, Office floor, Office building, Society or **Something else**, then click **Next**.
@@ -237,8 +237,8 @@ for example to add a second place.
 
 ![Step 2, name and floors](user-manual/07-wizard-name.png)
 
-3. **Rooms:** add the rooms you want to manage, each with a **Room type**. Click a name such as **+ Bedroom** to add
-   it, or **+ Another room** and type its name. For an office floor, office building or society, add the units
+3. **Rooms:** add the rooms you want to manage. Click a name such as **+ Bedroom** to add it, or **+ Another
+   room** and type its name. EcoSync sets the room's type from its name; the **Rooms** page can change it. For an office floor, office building or society, add the units
    (offices, flats, shops) first, then the rooms in each.
 
 ![Step 3, units and rooms](user-manual/08-wizard-rooms.png)

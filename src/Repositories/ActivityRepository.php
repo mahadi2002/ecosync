@@ -27,7 +27,8 @@ class ActivityRepository
     {
         $stmt = $this->pdo->prepare(
             'SELECT l.id, l.from_state, l.to_state, l.source, l.sim_time, l.created_at, l.reason,
-                    d.name AS device_name, u.full_name AS user_name, r.name AS rule_name
+                    d.name AS device_name, u.full_name AS user_name, r.name AS rule_name,
+                    z.site_id <=> ' . SiteRepository::DEFAULT_SITE_SQL . ' AS simulated
              FROM device_state_log l
              JOIN devices d ON d.id = l.device_id
              JOIN zones z ON z.id = d.zone_id
