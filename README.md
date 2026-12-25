@@ -7,7 +7,7 @@ CSE 3422 Software Engineering Lab, UIU, Fall 2026, Section H.
 
 Team: Mahadi Hasan Tanmay (team lead and project architect; frontend and backend, with input on most of the work), Rohana Akter Nisha (backend), Masud Sarrowar (frontend and backend), Nushrat Shormi (testing and documentation).
 
-How to use it, with screenshots of every page: [docs/user-manual.md](docs/user-manual.md).
+How to use it, with screenshots of every page: [docs/user-manual.md](docs/user-manual.md). The illustrated manual for users, as a PDF: [EcoSync-User-Manual.pdf](docs/user-manual/EcoSync-User-Manual.pdf).
 
 Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS + Chart.js, JSON REST API, PHPUnit.
 
