@@ -146,6 +146,7 @@ CREATE TABLE sites (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     type_label VARCHAR(50) NULL DEFAULT NULL COMMENT 'SCRUM-120: the user''s own type name when type is OTHER',
     solar_kw    DECIMAL(6,2) NULL DEFAULT NULL COMMENT 'SCRUM-124: rooftop solar size in kW (peak); NULL = none',
+    solar_since DATETIME NULL DEFAULT NULL COMMENT 'when the owner entered the solar size: the reports estimate from then on; NULL = always',
     battery_kwh DECIMAL(6,2) NULL DEFAULT NULL COMMENT 'SCRUM-124: battery size in kWh; NULL = none',
     exports_to_grid TINYINT(1) NOT NULL DEFAULT 1 COMMENT 'CR-003: surplus solar is sold to the grid (net metering); 0 = curtailed',
     peak_grid_limit_kw DECIMAL(7,2) NULL DEFAULT NULL COMMENT 'CR-003: most kW to take from the grid in the peak hours; NULL = no limit',

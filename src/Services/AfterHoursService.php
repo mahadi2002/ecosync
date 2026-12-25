@@ -82,9 +82,12 @@ final class AfterHoursService
     {
         $defaults = WorkingHours::fromSettings($this->settings->all());
         $custom = $this->repo->siteHours();
-        $hoursFor = static fn (?int $siteId): WorkingHours => $siteId !== null && isset($custom[$siteId])
-            ? self::fromRow($custom[$siteId])
-            : $defaults;
+        $homes = $this->repo->homes();
+        $hoursFor = static fn (?int $siteId): WorkingHours => match (true) {
+            $siteId !== null && isset($custom[$siteId]) => self::fromRow($custom[$siteId]),
+            $siteId !== null && isset($homes[$siteId]) => $defaults->forHome(),
+            default => $defaults,
+        };
         $machine = $this->machine ?? new DeviceStateMachine();
         $result = ['raised' => 0, 'switched_off' => 0, 'resolved' => 0];
 
@@ -412,7 +415,11 @@ final class AfterHoursService
     private function hoursFor(?int $siteId): WorkingHours
     {
         $custom = $siteId === null ? null : ($this->repo->siteHours()[$siteId] ?? null);
-        return $custom !== null ? self::fromRow($custom) : WorkingHours::fromSettings($this->settings->all());
+        if ($custom !== null) {
+            return self::fromRow($custom);
+        }
+        $defaults = WorkingHours::fromSettings($this->settings->all());
+        return $siteId !== null && isset($this->repo->homes()[$siteId]) ? $defaults->forHome() : $defaults;
     }
 
     /** @param array{work_start: string, work_end: string, more_times: string, work_days: string, grace_minutes: int} $row */

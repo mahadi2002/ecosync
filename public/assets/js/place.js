@@ -85,6 +85,9 @@ function preview() {
   changeLine();
 }
 
+// "Server, Fridge and 3 more"
+const some = (names) => (names.length > 6 ? `${names.slice(0, 5).join(', ')} and ${names.length - 5} more` : names.join(', '));
+
 function changeLine() {
   const level = chosenLevel();
   const keepId = $('keep').hidden ? null : Number($('keep-select').value);
@@ -94,11 +97,20 @@ function changeLine() {
   else if (level !== 'BUILDING' && keepId !== null) leaving = current.rooms.filter((room) => room.floor_id !== keepId);
   if (leaving.length > 0) {
     parts.push(`${plural(leaving.length, 'room')} with ${plural(leaving.reduce((sum, room) => sum + room.devices, 0), 'device')} will be switched off and set aside. Their devices, schedules and history are kept, and come back when you go up again.`);
+    const safety = leaving.flatMap((room) => room.safety);
+    if (safety.length > 0) parts.push(`This also switches off your safety-critical ${safety.length === 1 ? 'device' : 'devices'}: ${some(safety)}. ${safety.length === 1 ? 'It stays' : 'They stay'} off until you switch ${safety.length === 1 ? 'it' : 'them'} on by hand.`);
   }
   if (level === 'BUILDING' && current.set_aside.rooms > 0) parts.push(`${plural(current.set_aside.rooms, 'room')} you set aside will come back.`);
   else if (LEVELS.indexOf(level) > LEVELS.indexOf(current.level) && current.set_aside.rooms > 0) parts.push('Rooms you set aside from this floor will come back.');
   if (level === 'BUILDING') parts.push('Then you can add floors and rooms below.');
+  const kept = current.rooms.length - leaving.length;
+  if (level === 'HOME' && kept === 1 && current.set_aside.rooms === 0) {
+    parts.push('A home has two rooms or more. With one room the plan still shows Room; add a second room on the Rooms page and it becomes Home.');
+  }
   if (parts.length === 0) parts.push('Your rooms and devices stay as they are.');
+  if (current.prices[level] !== current.prices[current.level]) {
+    parts.push(`The electricity price changes from ${current.prices[current.level]} to ${current.prices[level]}. All your reports use the new price, past months too.`);
+  }
   $('change-line').textContent = parts.join(' ');
   $('change-save').textContent = `Change to ${LEVEL_WORDS[level]}`;
 }
@@ -115,10 +127,15 @@ $('plan-form').addEventListener('submit', async (event) => {
   const level = chosenLevel();
   const body = { site_id: current.id, level };
   if (!$('keep').hidden) body[level === 'ROOM' ? 'keep_room_id' : 'keep_floor_id'] = Number($('keep-select').value);
+  const aside = current.set_aside.safety;
   await run($('change-save'), async () => {
     const place = await Api.put('api/plan.php', body);
     await load(place.id);
-    showMessage(`${place.name} is now ${LEVEL_WORDS[place.level]}.`, false);
+    const left = [...place.set_aside.safety];
+    const back = aside.filter((name) => !left.includes(name) || left.splice(left.indexOf(name), 1).length === 0);
+    showMessage(level === 'HOME' && place.level === 'ROOM'
+      ? `${place.name} still has one room, so its plan shows Room. Add a second room on the Rooms page and it becomes Home.`
+      : `${place.name} is now ${LEVEL_WORDS[place.level]}.${back.length > 0 ? ` Back, but still off: ${some(back)}. Switch ${back.length === 1 ? 'it' : 'them'} on from the Dashboard.` : ''}`, false);
   });
 });
 

@@ -20,9 +20,9 @@
   <script src="assets/js/fields.js?v=20261236" defer></script>
   <script src="assets/vendor/qrcode/qrcode.js" defer></script>
   <script src="assets/js/room-tabs.js?v=20261225020" defer></script>
-  <script src="assets/js/zones.js?v=20261225020" defer></script>
+  <script src="assets/js/zones.js?v=20261226002" defer></script>
   <script src="assets/js/qr-codes.js" defer></script>
-  <script src="assets/js/solar-settings.js?v=20261225020" defer></script>
+  <script src="assets/js/solar-settings.js?v=20261226002" defer></script>
   <script src="assets/js/sensor-keys.js?v=20261225031" defer></script>
   <script src="assets/js/schedules.js?v=20261226001" defer></script>
   <script src="assets/js/schedule-list.js?v=20261225020" defer></script>
@@ -107,8 +107,9 @@
             <input id="zone-name" name="name" maxlength="100" required>
           </div>
           <div>
-            <label for="zone-floor">Floor <span class="muted">(0 is the ground floor)</span></label>
-            <input id="zone-floor" name="floor" maxlength="20" required>
+            <label for="zone-floor">Floor <span class="muted">(name, or 0 for ground)</span></label>
+            <input id="zone-floor" name="floor" maxlength="50" list="zone-floor-names" autocomplete="off" required>
+            <datalist id="zone-floor-names"></datalist>
           </div>
           <div>
             <label for="zone-type">Type</label>

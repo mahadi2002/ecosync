@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Database;
+use App\Energy\Prices;
 use App\Exceptions\ConflictException;
 use App\Exceptions\ForbiddenException;
 use App\Exceptions\NotFoundException;
@@ -35,6 +36,8 @@ final class PlacePlanService
 
     private readonly PDO $pdo;
     private readonly PlacePlanRepository $plans;
+    /** @var array<string, string>|null place type => its electricity price in words */
+    private ?array $priceNotes = null;
 
     public function __construct(?PDO $pdo = null)
     {
@@ -269,6 +272,7 @@ final class PlacePlanService
     private function describe(array $place): array
     {
         $rooms = $this->plans->rooms($place['id']);
+        $prices = $this->priceNotes ??= Prices::notesByType($this->pdo);
         $aside = $place['parked_id'] === null ? [] : $this->plans->rooms($place['parked_id']);
         $level = match (true) {
             in_array($place['type'], self::BUILDING_TYPES, true) => 'BUILDING',
@@ -281,12 +285,13 @@ final class PlacePlanService
             'type' => $place['type'],
             'level' => $level,
             'can_change' => !$place['is_default'],
+            'prices' => array_combine(self::LEVELS, array_map(static fn (string $l): string => $prices[self::typeFor($l, $place['type'])] ?? '', self::LEVELS)),
             'auto_rules' => $place['is_default'] || $place['auto_rules'],
             'caretakers' => $place['caretakers'],
             'floors' => $this->plans->floors($place['id']),
             'rooms' => $rooms,
             'devices' => array_sum(array_column($rooms, 'devices')),
-            'set_aside' => ['rooms' => count($aside), 'devices' => array_sum(array_column($aside, 'devices')), 'names' => array_slice(array_column($aside, 'name'), 0, 6)],
+            'set_aside' => ['rooms' => count($aside), 'devices' => array_sum(array_column($aside, 'devices')), 'names' => array_slice(array_column($aside, 'name'), 0, 6), 'safety' => array_merge(...array_column($aside, 'safety'))],
         ];
     }
 
