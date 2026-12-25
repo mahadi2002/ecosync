@@ -11,7 +11,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261225020">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261225040">
   <script src="assets/js/api.js?v=20261236" defer></script>
   <script src="assets/js/format.js?v=20261225031" defer></script>
   <script src="assets/js/menu.js" defer></script>
@@ -100,6 +100,15 @@
         </div>
         <button type="button" class="secondary" id="sim-step">Step 15 min</button>
         <button type="button" class="secondary" id="sim-reset">Reset</button>
+        <div class="sim-from">
+          <label for="sim-from">Start at</label>
+          <input type="time" id="sim-from" value="08:00" required>
+          <button type="button" class="secondary" id="sim-go">Go</button>
+        </div>
+      </div>
+      <div class="sim-jump" id="sim-jump" hidden>
+        <progress id="sim-jump-bar" max="1" value="0" aria-label="Getting the day ready"></progress>
+        <span class="muted" id="sim-jump-text"></span>
       </div>
       <p class="muted sim-last" id="sim-last" aria-live="polite"></p>
       <p class="muted sim-last" id="sim-other" hidden>Your other places run on the real time of day. Play and Reset do not touch them.</p>

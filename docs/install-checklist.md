@@ -99,7 +99,7 @@ rehearsal shows up again when the clock passes that time.
      for (const m of [240, 240, 15]) await Api.post('api/simulation/control.php', { action: 'step', minutes: m });
      ```
    - Press F5. The panel shows **08:15:00 Paused**. Close the console.
-   - No console? Click **Step 15 min** 33 times instead.
+   - No console? Type **08:15** in **Start at** and press **Go** instead.
    - Set the speed to **1x** so the 60x click is visible in the demo.
 5. **Window 2**: a private / incognito window on http://localhost/ecosync/public/signup.html.
 6. **Phone** on the same network as the laptop, the Room 302 check-in page open and showing "Empty".

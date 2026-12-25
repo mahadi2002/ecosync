@@ -39,9 +39,9 @@ The same owners as the demo video, except Rohana takes the close here so that ev
   Type the name and email by hand: browser autofill puts a real person's name and email in the form. If that
   email was used in a rehearsal, use a new one (`visitor2@ecosync.local`), since each place a visitor saves stays
   in the app.
-- **The clock, about 15 minutes before:** in the UIU window **Reset** (UIU weekday), **60x**, **Play**, and
-  **Pause** when the clock reads about **11:30** (about 12 minutes). Lab 4 empties at 11:30, so at 60x its lights go
-  off by rule about 30 seconds after Play. **Step 15 min** gets closer if you pause too early. The scenario must say
+- **The clock, about 15 minutes before:** in the UIU window **Reset** (UIU weekday), set the speed to
+  **60x**, type **11:30** in **Start at** and press **Go**. It takes about half a minute and arrives paused at 11:30.
+  Lab 4 empties at 11:30, so at 60x its lights go off by rule about 30 seconds after Play. The scenario must say
   **UIU weekday**, not UIU building: the numbers below are the weekday's.
 - **The floor:** the UIU Space is the whole building, 173 rooms, shown one floor at a time. Pick **Floor 4** before the
   pitch: Lab 4 and its Server Rack are there. The choice stays until the tab closes.

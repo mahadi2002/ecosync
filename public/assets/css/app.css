@@ -535,6 +535,15 @@ label.check input { width: auto; }
 .sim-speeds button { min-height: 34px; padding: 4px 14px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--text-2); font-size: .875rem; }
 .sim-speeds button:hover { background: var(--surface-3); color: var(--text); }
 .sim-speeds button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.sim-from { display: inline-flex; align-items: center; gap: 8px; }
+.sim-from label { margin: 0; color: var(--text-2); font-size: .875rem; font-weight: 500; white-space: nowrap; }
+.sim-from input { width: auto; min-width: 7.5rem; min-height: 40px; }
+.sim-jump { display: flex; flex-basis: 100%; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: .875rem; }
+.sim-jump[hidden] { display: none; }
+.sim-jump progress { flex: 1 1 200px; height: 8px; border: 0; border-radius: 999px; background: var(--surface-3); overflow: hidden; appearance: none; }
+.sim-jump progress::-webkit-progress-bar { background: var(--surface-3); }
+.sim-jump progress::-webkit-progress-value { border-radius: 999px; background: var(--primary); transition: inline-size 400ms var(--ease-out); }
+.sim-jump progress::-moz-progress-bar { border-radius: 999px; background: var(--primary); }
 .sim-last { flex-basis: 100%; margin: 0; font-size: .875rem; }
 .sim-last:empty { display: none; }
 .sim-message { flex-basis: 100%; margin: 0; }
@@ -1119,6 +1128,8 @@ li.just-saved::after, tr.just-saved > td::after { content: ""; position: absolut
   .sim-speeds { order: 3; }
   .sim-controls #sim-step { order: 4; padding: 6px 14px; font-size: .875rem; }
   .sim-controls #sim-reset { order: 5; padding: 6px 14px; font-size: .875rem; }
+  .sim-from { order: 6; flex: 1 1 100%; }
+  .sim-from input { flex: 1 1 auto; min-width: 0; }
 }
 .feed .panel-head { margin-bottom: 0; }
 .feed .panel-head h2 { margin: 0; margin-right: auto; }
