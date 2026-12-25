@@ -104,7 +104,7 @@ A ticket is **Done** when:
 - [ ] Every acceptance criterion is met, with proof (a test, a screenshot or a document).
 - [ ] New or changed behaviour has tests; `vendor/bin/phpunit` passes locally and in CI.
 - [ ] Pages work at 390 px and 1280 px with no console errors.
-- [ ] Docs that describe the change are updated in the same PR (README section, `docs/demo-script.md`, `docs/final-report.md` numbers).
+- [ ] Docs that describe the change are updated in the same PR (`README.md` or `docs/api.md`, `docs/demo-script.md`, `docs/final-report.md` numbers).
 - [ ] The PR is merged into `main`, and the ticket has a comment with the PR link.
 
 ## 8. Non-code tickets (testing, research, documents)

@@ -280,7 +280,7 @@ Each entry is a short architecture decision record (ADR): the context, the decis
 - **Context.** The project has no budget for meters or smart plugs (free tiers only, `site/PLAYBOOK.md`; CONTRIBUTING §4). The demo has to give the same result every time and work without internet: the rehearsal script blocks every outside host (§5.4a).
 - **Decision.** A scenario CSV (`scenarios/uiu-weekday.csv`) plays one working day minute by minute on a simulated clock (`SimulationEngine`). Everything time-based reads the clock of its place in `sim_state`, never NOW() (CONTRIBUTING §4, "Time"). Only the UIU building plays the simulated day; every other place's clock is the real time (CR-007, `docs/CR-007-two-clocks.md`). During a run, grid carbon and sunshine also come from the scenario (SCRUM-89). Real devices came later as an option: sensor readings over HTTPS or MQTT and an MQTT plug driver (SCRUM-93, SCRUM-99, SCRUM-100; `docs/real-devices.md`).
 - **Consequences.** Every rule fires at a known minute. The savings replay runs the same day twice, without and with rules, in a throwaway copy (§4). Tests and CI need no hardware. The costs: the results describe a scenario day, not measured use, and the scenario's carbon and sunshine values are illustrative until their sources are checked (§10, SCRUM-72). Mixing the two clocks caused a real bug (manual overrides used `NOW()`); it was fixed with a regression test (§4, `docs/testing/bug-log.md`).
-- **Source.** `README.md`, §1.3 and §4 of this report, `CONTRIBUTING.md` §4.
+- **Source.** `docs/api.md`, §1.3 and §4 of this report, `CONTRIBUTING.md` §4.
 
 #### ADR-4: A state machine for every device change
 

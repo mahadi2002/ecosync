@@ -21,9 +21,9 @@ Try it now: open ecosync.mahadihasantanmay.com on your phone. The lobby Eco Boar
 | Line | Source |
 |---|---|
 | Lights and AC off in empty rooms (after 30 minutes; the AC beside the server rack stays on) | Rules 3 and 11, `docs/final-report.md` §2.4 |
-| EV charger paused, ACs raised from 24 to 26 °C at high carbon (evening peak 17:00 to 20:00 in the weekday scenario) | Rules 1 and 2, `docs/final-report.md` §2.4; `README.md` "Scenario files" |
+| EV charger paused, ACs raised from 24 to 26 °C at high carbon (evening peak 17:00 to 20:00 in the weekday scenario) | Rules 1 and 2, `docs/final-report.md` §2.4; `docs/api.md` "Scenario files" |
 | Never touches safety equipment like the server rack | NFR-03, ADR-4 in `docs/final-report.md`; the Server Rack is `safety_critical = 1` in `database/seed.sql` |
-| Shows what a rule would save before it is on | What-if planner, `README.md` "What-if API (SCRUM-83)" and "Planner page (SCRUM-84)" |
+| Shows what a rule would save before it is on | What-if planner, `docs/api.md` "What-if API (SCRUM-83)" and "Planner page (SCRUM-84)" |
 | 43 kWh, 21 percent, 26 kg CO2 | 43.21 kWh (21.1%), 25.73 kg on the UIU weekday: `docs/final-report.md` §6; `site/demo-data/extras.json`; `site/src/index.html` ("43.21 kWh ... energy saved (21%)") |
 | Grid burns gas, oil and coal | `docs/final-report.md` §1.1 |
 | Try it at ecosync.mahadihasantanmay.com | The live app on cPanel hosting (`docs/final-report.md` §7, ADR-6). The Eco Board needs no account; a new account waits for approval. Its clock is simulated and plays a recorded scenario day |
