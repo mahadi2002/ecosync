@@ -17,6 +17,7 @@ Read this once before your first ticket. Every Jira ticket links here for the ru
 5. **Open the PR** against `main` (section 6). Move the ticket to **In Review** and paste the PR link in a ticket comment.
 6. **Answer review comments** within 24 hours. Push new commits; do not force-push once review has started.
 7. **Mahadi merges.** The ticket moves to **Done** only when the PR is merged and every acceptance criterion is ticked.
+8. **Release:** nothing goes to the live server, not even a one-line fix, before a full backup of the running site is made and proven by restoring it ([docs/deploy-cpanel.md](docs/deploy-cpanel.md#the-full-backup)). The backup never goes into git, a PR or a chat.
 
 Non-code tickets (testing, research, documents) follow the same flow. Their "PR" is either a PR that adds the file under `docs/` or `tests/`, or the finished document linked in the ticket. See section 8.
 
