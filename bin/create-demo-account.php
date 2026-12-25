@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 // Sets up the public demo account (CR-001, SCRUM-102): creates the DEMO_EMAIL user as an
-// Admin/Operator if missing, and records the devices as they are now for the nightly reset.
+// User if missing, and records the devices as they are now for the nightly reset.
 // Run once on the server after seeding, and again whenever the floor's starting state changes.
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);

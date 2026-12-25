@@ -146,7 +146,6 @@ final class ZoneRepository
         }
     }
 
-    /** Without a site id the zone keeps its site and unit. */
     /** Runs $work while no other request can change this room (S-9). @param callable(): void $work */
     public function whileLocked(int $id, callable $work): void
     {
