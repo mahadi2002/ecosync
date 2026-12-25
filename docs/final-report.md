@@ -893,8 +893,11 @@ Copied unchanged from `docs/research-figures.md`, where every link was opened on
 
 ## Appendix
 
-- **User manual** ([`docs/user-manual.md`](user-manual.md), SCRUM-61): a step-by-step guide for the Super Admin, Admins, Users
-  and visitors, with 36 screenshots in [`docs/user-manual/`](user-manual/), taken on 19 December 2026. Sections added on
+- **User manual.** The current one is the illustrated PDF,
+  [`EcoSync-User-Manual.pdf`](user-manual/EcoSync-User-Manual.pdf) (26 December 2026, 54 pages, 69 pictures). The first one is a
+  text manual ([`user-manual.md`](archive/user-manual-2026-12-19/user-manual.md), SCRUM-61), now in the archive: a step-by-step
+  guide for the Super Admin, Admins, Users and visitors, with 36 screenshots taken on 19 December 2026 (35 are kept in
+  [its picture folder](archive/user-manual-2026-12-19/user-manual/); no page used the other one). Sections added to it on
   20 December 2026: 4.4 device schedules, 4.7 after-hours alerts, 4.8 rooftop solar and 4.10 the yearly summary.
   **TO FILL:** the 9 screenshots for those sections (`37-schedule-form.png` to `45-yearly.png`), new copies of
   `06-wizard-type.png`, `09-wizard-appliances.png` and `10-wizard-summary.png` (taken before SCRUM-120 and SCRUM-124),
