@@ -804,6 +804,8 @@ TXT;
             $html = (string) preg_replace('~\s*<a id="problems-link">[^<]*</a>~', '', $html);
             // CR-005 and CR-006: the demo has no plan page and no accounts to recover either.
             $html = (string) preg_replace('~\s*<p class="switch"><a id="forgot">[^<]*</a></p>~', '', $html);
+            // The user manual (a PDF of the app itself) is not part of the demo.
+            $html = (string) preg_replace('~ or read the <a href="user-manual\.pdf[^"]*">[^<]*</a>~', '', $html);
             $html = (string) preg_replace('~\s*<a class="profile-link">[^<]*</a>~', '', $html);
             $html = (string) preg_replace('~\s*<a class="button secondary" id="place-link">[^<]*</a>~', '', $html);
             $html = (string) preg_replace('~\s*<div class="sample-box" id="building-box">.*?</div>~s', '', $html);
