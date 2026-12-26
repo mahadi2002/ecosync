@@ -1,5 +1,7 @@
 // Builds EcoSync-User-Manual.pdf from pictures-v2/manual.html.
 // Usage: node docs/user-manual/build-pdf.mjs   (needs Playwright with Chromium, like docs/presentation/build-pdf.mjs)
+// With --public it writes public/user-manual.pdf, the copy on the website: the same, without the last chapter
+// (Appendices: the UIU building operator, Admin and Super Admin).
 // It prints twice: the first print tells on which page each chapter starts, the second has those numbers in the contents.
 import { createRequire } from 'node:module';
 import { execFileSync, execSync } from 'node:child_process';
@@ -14,11 +16,20 @@ try {
 }
 
 const here = dirname(fileURLToPath(import.meta.url));
-const pdf = join(here, 'EcoSync-User-Manual.pdf');
+const forSite = process.argv.includes('--public');
+const pdf = forSite ? join(here, '../../public/user-manual.pdf') : join(here, 'EcoSync-User-Manual.pdf');
 const browser = await chromium.launch();
 const page = await browser.newPage();
 await page.goto(pathToFileURL(join(here, 'pictures-v2/manual.html')).href, { waitUntil: 'load' });
 await page.evaluate(() => document.fonts.ready);
+if (forSite) {
+  await page.evaluate(() => {
+    const appendices = document.getElementById('c20');
+    while (appendices.nextSibling) appendices.nextSibling.remove();
+    appendices.remove();
+    document.querySelector('.toc a[href="#c20"]').remove();
+  });
+}
 const missing = await page.evaluate(() => [...document.images].filter((i) => !i.naturalWidth).map((i) => i.src));
 if (missing.length) throw new Error(`Missing pictures: ${missing}`);
 
