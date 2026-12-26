@@ -219,6 +219,14 @@ final class PlacePlanRepository
         return $id === false ? null : (int) $id;
     }
 
+    /** The number of a floor, which its rooms carry too. */
+    public function floorOrder(int $floorId): int
+    {
+        $stmt = $this->pdo->prepare('SELECT sort_order FROM floors WHERE id = ?');
+        $stmt->execute([$floorId]);
+        return (int) $stmt->fetchColumn();
+    }
+
     public function unitId(int $floorId, string $name): ?int
     {
         $stmt = $this->pdo->prepare('SELECT id FROM units WHERE floor_id = ? AND name = ?');

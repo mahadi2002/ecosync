@@ -164,7 +164,7 @@ final class PlacePlanService
                     $rooms[] = [mb_substr($floor['label'], 0, 90) . ' corridor', 'COMMON', RoomKits::corridor()];
                 }
                 $floorId = $this->plans->floorId($id, $floor['label']);
-                $order = $floor['order'] ?? $sites->nextSortOrder($id);
+                $order = $floor['order'] ?? ($floorId === null ? $sites->nextSortOrder($id) : $this->plans->floorOrder($floorId));
                 if ($floorId === null) {
                     $floorId = $this->plans->addFloor($id, $floor['label'], $order);
                     $added['floors']++;

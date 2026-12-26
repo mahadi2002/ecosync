@@ -14,11 +14,8 @@ use App\Models\User;
 use App\Repositories\DeviceRepository;
 
 /**
- * Devices. SCRUM-112: devices follow the rules of their zone's site, as rooms do (ZoneService).
- * In the default site (UIU campus) any admin adds and edits devices and only the Super Admin deletes
- * them, as before. In any other site the site's creator and the Super Admin add, edit and delete them.
- * SCRUM-125: only the Super Admin moves a device into or out of the default site; a move between two
- * other sites needs the right to manage both.
+ * Devices follow the rules of their room's place (CR-002): only its owner adds, edits and deletes them, and a
+ * move to another place needs the owner of both.
  */
 final class DeviceService
 {
@@ -54,7 +51,7 @@ final class DeviceService
     /**
      * SCRUM-111: appliance_key picks an entry of the appliance catalogue, which fills in the name,
      * category and typical watts that the request leaves out. An entry that is not safe to switch
-     * off (a fridge, a medical device) makes the device safety-critical unless the Super Admin
+     * off (a fridge, a medical device) makes the device safety-critical unless the owner
      * says otherwise. Watts come from rated_watt (the label), or from amps as 220 x A.
      * A new device starts OFF, except a safety-critical one, which starts ON: a fridge added in the
      * set-up wizard is running already, and no rule may switch it off, so OFF would never be true.

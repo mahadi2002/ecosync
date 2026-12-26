@@ -105,7 +105,9 @@
   }
 
   async function show(siteId) {
-    current = await Api.get(`api/after-hours.php?site_id=${siteId}`);
+    const answer = await Api.get(`api/after-hours.php?site_id=${siteId}`);
+    if ($('after-hours-site').value !== String(siteId)) return; // another place was chosen meanwhile
+    current = answer;
     const locked = !current.can_manage;
     $('work-start').value = current.work_start;
     $('work-end').value = current.work_end;

@@ -67,7 +67,8 @@ final class EnergyFlowRepository
 
     /**
      * The watts of a place's devices that are on now: each one's latest reading of the day, else its rated watts,
-     * as the clock would write them for the next minute (SimulationRepository::logMinuteReadings). In live mode a device
+     * as the clock wrote them for this minute (SimulationRepository::logMinuteReadings; on the real clock watts that the
+     * owner has just corrected count from its next minute). In live mode a device
      * whose meter has not reported since $silentSince counts nothing; null in the simulated day.
      */
     public function loadNow(int $siteId, string $dayStart, string $now, ?string $silentSince = null): float

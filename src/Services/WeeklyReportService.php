@@ -22,6 +22,7 @@ use DateTimeZone;
  */
 final class WeeklyReportService
 {
+    /** Always listed, also with none; every other kind is listed when there was one. */
     public const ALERT_TYPES = ['OVER_RATED', 'LONG_RUNTIME', 'EMPTY_ZONE', 'AFTER_HOURS', 'SAFETY_BLOCKED', 'API_DOWN'];
     private const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -157,6 +158,7 @@ final class WeeklyReportService
         foreach (self::ALERT_TYPES as $type) {
             $byType[$type] = $counts[$type] ?? 0;
         }
+        $byType += $counts;
 
         $byDevice = [];
         $floors = [];
