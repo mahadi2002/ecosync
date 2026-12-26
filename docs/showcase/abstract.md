@@ -15,7 +15,7 @@ University classrooms often leave air conditioners, lights and projectors runnin
 
 | Number | Source |
 |---|---|
-| 12 rules (5 saving, 5 comfort, 2 solar and grid) | `docs/final-report.md` §2.4; `README.md` "The rules and their order" |
+| 12 rules (5 saving, 5 comfort, 2 solar and grid) | `docs/final-report.md` §2.4; `docs/api.md` "The rules and their order" |
 | 5 zones, 13 devices | `database/seed.sql`; `docs/final-report.md` §9.1 |
 | 204.33, 140.72, 43.21 kWh, 21.1%, 25.73 kg, BDT 615.65 | `docs/final-report.md` §6; `site/demo-data/extras.json` (`baseline_kwh` 204.332, `automated_kwh` 140.724, `saved_kwh` 43.208, `co2_saved_kg` 25.725, `bdt_saved` 615.65); `site/src/index.html` shows the same rounded values |
 | Exam week 8.0%, holiday 0 | `docs/final-report.md` §6, "Other kinds of day" |

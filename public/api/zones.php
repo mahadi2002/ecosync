@@ -11,8 +11,8 @@ use App\Http\Response;
 use App\Services\DemoAccountService;
 use App\Services\ZoneService;
 
-// SCRUM-110: POST and PUT also take unit_id (then floor is optional); zones of a site other than
-// the default one are managed by the site's creator and the Super Admin (ZoneService).
+// SCRUM-110: POST and PUT also take unit_id (then floor is optional). Only the owner of the place manages its
+// rooms (CR-002, ZoneService).
 // PATCH ?id=N {"action": "new_qr"} gives the room a new QR code; the old one stops working (SEC-02, owner only).
 Guard::method('GET', 'POST', 'PUT', 'PATCH', 'DELETE');
 $user = Guard::requireUserAccount(Guard::requireLogin());
@@ -53,7 +53,6 @@ if ($method === 'PATCH') {
 }
 
 if ($method === 'DELETE') {
-    // Default site: Super Admin only, as before. Another site: also its creator (SCRUM-110).
     $service->delete($id, $user);
     Response::ok(['deleted' => true, 'id' => $id]);
 }

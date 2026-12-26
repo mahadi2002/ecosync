@@ -5,7 +5,7 @@ declare(strict_types=1);
 //   GET               every zone with its hot and cold thresholds (its own or the defaults), whether
 //                     comfort is on, its latest temperature, CO2 and PM2.5, and can_manage
 //   PUT ?zone_id=N    {hot_c, cold_c, enabled}: the zone's own thresholds
-// PUT: the Super Admin and the user who created the zone's site; CSRF; never the demo account.
+// PUT: the owner of the room's place (CR-002); CSRF; never the demo account.
 require __DIR__ . '/../../src/bootstrap.php';
 
 use App\Database;

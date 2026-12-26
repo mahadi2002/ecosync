@@ -5,7 +5,7 @@ declare(strict_types=1);
 // day playing when no dashboard is open. Run it from cron every minute:
 //   * * * * * php /home/<you>/ecosync-app/bin/sim-tick.php > /dev/null 2>> /home/<you>/ecosync-app/sim-tick-errors.log
 // (only errors are kept; run it by hand to see the one-line summary it prints)
-// While the Super Admin has pressed Play, it moves the clock by the real time since the last tick
+// While the UIU account has pressed Play, it moves the clock by the real time since the last tick
 // (at most two minutes) and runs the schedules, comfort and the rules once, as a dashboard tick does.
 // Paused or day over: UIU's day waits. Every other place follows the real time, so its clock moves in any case.
 // Open dashboards keep ticking too; time is counted once.
@@ -49,7 +49,13 @@ if ($self !== false && !flock($self, LOCK_EX | LOCK_NB)) {
 }
 
 // Two clocks (CR-007): UIU's simulated day, then the real time of every other place. If one fails the other still ticks.
-$pdo = Database::connection();
+try {
+    $pdo = Database::connection();
+} catch (Throwable $e) {
+    fwrite(STDERR, date('c') . ' the database cannot be reached: ' . $e->getMessage() . "\n");
+    $check(false); // this mail is the only fast sign that the whole site is down
+    exit(1);
+}
 $states = [];
 foreach (['simulation' => PlaceClock::uiu(false), 'real clock' => PlaceClock::real()] as $name => $clock) {
     try {

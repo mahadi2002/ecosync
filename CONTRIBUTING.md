@@ -17,6 +17,7 @@ Read this once before your first ticket. Every Jira ticket links here for the ru
 5. **Open the PR** against `main` (section 6). Move the ticket to **In Review** and paste the PR link in a ticket comment.
 6. **Answer review comments** within 24 hours. Push new commits; do not force-push once review has started.
 7. **Mahadi merges.** The ticket moves to **Done** only when the PR is merged and every acceptance criterion is ticked.
+8. **Release:** nothing goes to the live server, not even a one-line fix, before a full backup of the running site is made and proven by restoring it ([docs/deploy-cpanel.md](docs/deploy-cpanel.md#the-full-backup)). The backup never goes into git, a PR or a chat.
 
 Non-code tickets (testing, research, documents) follow the same flow. Their "PR" is either a PR that adds the file under `docs/` or `tests/`, or the finished document linked in the ticket. See section 8.
 
@@ -50,7 +51,7 @@ The structure is layered. Keep each piece in its layer:
 
 More rules:
 
-- **Roles:** `SUPER_ADMIN` and `ADMIN` (shown as Admin/Operator). Check the role in the API with `Guard`, not only by hiding a button.
+- **Roles:** `SUPER_ADMIN`, `ADMIN` and `USER` (CR-002; see "Roles" in the README). The first two manage accounts and never see a place; the owner of the UIU campus runs its clock and rules. Check the role in the API with `Guard`, not only by hiding a button.
 - **Safety:** a device with `safety_critical = 1` is never switched off by a rule. Every state change goes through `DeviceStateMachine`.
 - **Time:** the app runs on Asia/Dhaka. "Now" in a place is the time of its clock in `sim_state` (`ClockRepository`): the simulated day in the UIU building, the real time everywhere else (CR-007).
 - **Schema changes:** a new numbered, re-runnable file in `database/migrations/` (copy the style of `003_sprint3_tables.sql`), the same change in `database/schema.sql`, and seed rows in `database/seed.sql`. Mention it in the PR description.
@@ -78,7 +79,7 @@ Also, depending on what you changed:
 | The demo flow | `node tests/rehearsal/dry-run.mjs http://127.0.0.1:8090/` (see `docs/demo-script.md`) |
 | Schema | A fresh database from `schema.sql` + `seed.sql`, then run your migration twice on an old one: no error the second time |
 
-CI runs the same tests on PHP 8.1 and 8.2 for every PR to `main`, except one that changes only documents or pictures. A red CI means the PR is not reviewed yet.
+CI runs the same tests on PHP 8.1, 8.2 and 8.5 for every PR to `main`, except one that changes only documents or pictures. A red CI means the PR is not reviewed yet.
 
 ## 6. Pull requests
 
@@ -104,7 +105,7 @@ A ticket is **Done** when:
 - [ ] Every acceptance criterion is met, with proof (a test, a screenshot or a document).
 - [ ] New or changed behaviour has tests; `vendor/bin/phpunit` passes locally and in CI.
 - [ ] Pages work at 390 px and 1280 px with no console errors.
-- [ ] Docs that describe the change are updated in the same PR (README section, `docs/demo-script.md`, `docs/final-report.md` numbers).
+- [ ] Docs that describe the change are updated in the same PR (`README.md` or `docs/api.md`, `docs/demo-script.md`, `docs/final-report.md` numbers).
 - [ ] The PR is merged into `main`, and the ticket has a comment with the PR link.
 
 ## 8. Non-code tickets (testing, research, documents)
@@ -112,7 +113,7 @@ A ticket is **Done** when:
 - **Where files go:**
   - test evidence → `docs/testing/` (e.g. `docs/testing/manual-test-cases.md`, `docs/testing/screenshots/`)
   - research → `docs/research-figures.md`
-  - the user manual → `docs/user-manual.md` with images in `docs/user-manual/`
+  - the user manual → `docs/user-manual/` (its `README.md` says which file to edit and how to build the PDF)
   - presentation → `docs/presentation/`
 - **Screenshots:** PNG, named `page-device-what.png` (e.g. `zones-android-table-overflow.png`). Full window, with the address bar visible.
 - **Sources:** every number has a link and the date you read it.

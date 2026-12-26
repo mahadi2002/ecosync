@@ -164,6 +164,22 @@ final class ComfortRunnerTest extends DatabaseTestCase
         self::assertSame(['source' => 'COMFORT', 'reason' => 'no recent temperature reading for Room 301'], $this->lastLog());
     }
 
+    public function testComfortStillOwnsItsAcAfterARuleChangedTheSetpointButNotAfterAPersonDid(): void
+    {
+        foreach (['RULE' => 'OFF', 'MANUAL' => 'ON'] as $source => $expected) {
+            $this->setUp();
+            $this->occupied(1, 1, '09:00:00');
+            $this->temperature(1, 33.0, '10:00:00');
+            $this->runner()->run($this->at('10:01:00'));
+            self::assertSame('ON', $this->state('AC-301'));
+            $this->pdo()->prepare("INSERT INTO device_state_log (device_id, from_state, to_state, source, sim_time) VALUES (?, 'ON', 'ON', ?, ?)")
+                ->execute([$this->idOf('AC-301'), $source, self::DAY . ' 10:02:00']);
+            $this->temperature(1, 24.0, '10:03:00');
+            $this->runner()->run($this->at('10:04:00'));
+            self::assertSame($expected, $this->state('AC-301'), "$source changed the setpoint, then the room cooled down");
+        }
+    }
+
     public function testAnAcComfortSwitchedOnStaysOnWhileItCoolsARunningRack(): void
     {
         $lab = (int) $this->pdo()->query("SELECT id FROM zones WHERE name = 'Lab 4'")->fetchColumn();

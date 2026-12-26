@@ -91,8 +91,7 @@ class DashboardRepository
 
     /**
      * Every device, by zone and name. now_watts is what it draws while it is ON: its latest reading of the
-     * simulated day, else its rated watts, the rule of the clock and of the energy flow
-     * (SimulationRepository::logMinuteReadings, EnergyFlowRepository::loadNow).
+     * day, else its rated watts, as in the energy flow (EnergyFlowRepository::loadNow).
      *
      * @return list<array<string, mixed>>
      */

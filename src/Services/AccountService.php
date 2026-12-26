@@ -7,7 +7,6 @@ use App\Database;
 use App\Exceptions\ConflictException;
 use App\Exceptions\ForbiddenException;
 use App\Exceptions\ValidationException;
-use App\Http\TextInput;
 use App\Mail\Mailer;
 use App\Mail\PhpMailer;
 use App\Models\User;

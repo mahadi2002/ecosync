@@ -11,6 +11,9 @@
 .phpunit.cache/
 coverage/
 /build/
+# full backups of the live site: passwords and personal data (docs/deploy-cpanel.md, "The full backup")
+ecosync-live-*
+ecosync-backups/
 # OS / editor
 .DS_Store
 Thumbs.db
