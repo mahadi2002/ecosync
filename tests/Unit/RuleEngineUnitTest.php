@@ -178,6 +178,26 @@ final class RuleEngineUnitTest extends TestCase
         self::assertSame([[1, 'PAUSED']], array_map(static fn (array $d): array => [$d['device_id'], $d['to']], $decisions), 'the charger only, not the light');
     }
 
+    public function testSurplusSolarRestartsARulePausedChargerAndSaysWhy(): void
+    {
+        // CR-003: the place's own sun runs its charger again; a charger a person paused stays paused.
+        $this->rules->rules = [self::rule(1, 'SOLAR_SURPLUS', 'RUN_ON_SURPLUS_SOLAR', 9)];
+        $this->rules->deviceRows = [self::device(1, 'EV_CHARGER', 'PAUSED', 1), self::device(2, 'EV_CHARGER', 'PAUSED', 1)];
+        $this->rules->lastSource = [1 => 'RULE', 2 => 'MANUAL'];
+        $engine = new RuleEngine(
+            $this->rules, $this->states, $this->dashboard, null, new DeviceStateMachine(static function (string $m): void {}), null, null,
+            energy: static fn (string $now): array => [
+                1 => ['zones' => [1], 'surplus_covers_chargers' => true, 'peak_over_limit' => false],
+            ],
+        );
+
+        $decisions = $engine->run($this->at());
+
+        self::assertSame([[1, 'ON']], array_map(static fn (array $d): array => [$d['device_id'], $d['to']], $decisions), 'only the charger a rule paused');
+        self::assertSame([[1, 'PAUSED', 'ON']], array_map(static fn (array $w): array => [$w[0], $w[1], $w[2]], $this->states->writes));
+        self::assertSame(['the solar panels gave enough to run the EV chargers'], $this->states->reasons);
+    }
+
     public function testWithoutAnEnergyViewTheSolarAndPeakRulesNeverHold(): void
     {
         $this->rules->rules = [self::rule(1, 'PEAK_OVER_LIMIT', 'PAUSE_EV_AT_PEAK', 2), self::rule(2, 'SOLAR_SURPLUS', 'RUN_ON_SURPLUS_SOLAR', 9)];
@@ -644,6 +664,14 @@ final class FakeRules extends RuleEngineRepository
     {
         return 'RULE';
     }
+
+    /** @var array<int, string> device id => who changed its state last; missing means nobody */
+    public array $lastSource = [];
+
+    public function lastChangeSource(int $deviceId): ?string
+    {
+        return $this->lastSource[$deviceId] ?? null;
+    }
 }
 
 /** Records each write; $results is consumed first, then every write succeeds. */
@@ -689,6 +717,8 @@ final class FakeStates extends DeviceStateRepository
     public array $writes = [];
     /** @var list<bool> */
     public array $results = [];
+    /** @var list<?string> the reason sent with each write, in the same order as $writes */
+    public array $reasons = [];
 
     public function __construct()
     {
@@ -708,6 +738,7 @@ final class FakeStates extends DeviceStateRepository
         ?string $reason = null, // SCRUM-123: only comfort rules send one
     ): bool {
         $this->writes[] = [$deviceId, $from, $to, $source, $userId, $overrideMinutes, $mayStopSafetyCritical, $ruleId, $simTime];
+        $this->reasons[] = $reason;
         return $this->results === [] ? true : array_shift($this->results);
     }
 }
