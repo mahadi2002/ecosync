@@ -4,7 +4,8 @@
 //   1. Account panel, Reports: after an answer is sent the reply box is empty, also after Refresh and a reload,
 //      and text that was not sent yet survives Refresh;
 //   2. Rooms, Sensors and solar: every press of "Save solar" says what happened, beside the button;
-//   3. the bell: pressing a notification opens its full text in a window, and Escape gives the bell the focus back.
+//   3. the bell: pressing a notification opens its full text in a window, and Escape gives the bell the focus back;
+//   4. the Account panel counts days by the date (28 December 2026).
 // Each run adds one account, one place, one report and one announcement; re-import schema.sql and seed.sql to clean up.
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
@@ -129,6 +130,11 @@ await page.locator('#bell-list button', { hasText: 'Your report was answered' })
 check((await page.locator('dialog.notice-dialog').innerText()).includes('We are looking at it'), 'an answered report opens with its answer');
 await page.getByRole('link', { name: 'Open my reports' }).click();
 await page.waitForURL(/problems/);
+
+// 4. The Account panel counts days by the date: a report of yesterday afternoon is not "today" the next morning.
+await boss.clock.setFixedTime(new Date('2026-12-28T13:54:00'));
+const said4 = await boss.evaluate(() => ['2026-12-28 00:05:00', '2026-12-27 13:57:41', '2026-12-27 00:05:00', '2026-12-26 23:59:00'].map(ago));
+check(said4.join(', ') === 'today, 1 day ago, 1 day ago, 2 days ago', `days are counted by the date (${said4.join(', ')})`);
 
 await browser.close();
 if (problems.length) { console.error(`\n${problems.length} problem(s):\n- ${problems.join('\n- ')}`); process.exit(1); }
