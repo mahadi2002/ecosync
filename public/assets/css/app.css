@@ -209,7 +209,7 @@ textarea { display: block; min-height: 7.5rem; resize: vertical; }
 .story-dot span { position: relative; display: block; width: 8px; height: 8px; overflow: hidden; border-radius: 999px; background: var(--text-3); opacity: .55; transition: width .3s var(--ease-out, ease-out); }
 .story-dot:hover span { opacity: 1; }
 .story-dot[aria-current] span { width: 40px; opacity: 1; background: var(--border-strong); }
-.story-dot[aria-current] span::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--primary); transform-origin: 0 50%; animation: story-clock 8s linear both; }
+.story-dot[aria-current] span::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--primary); transform-origin: 0 50%; animation: story-clock 5s linear both; }
 .story-dots:has(:focus-visible) .story-dot span::after { animation-play-state: paused; }
 @keyframes story-clock { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .auth .story-dot[aria-current] span::after { animation: none !important; } }

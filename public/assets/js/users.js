@@ -157,8 +157,10 @@ function daysSince(stamp) {
 }
 
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+// By the date, not by 24 hours: yesterday afternoon is not "today" this morning.
 function ago(stamp) {
-  const days = Math.floor(daysSince(stamp));
+  const midnight = (date) => new Date(date).setHours(0, 0, 0, 0);
+  const days = Math.round((midnight(Date.now()) - midnight(stamp.replace(' ', 'T'))) / 86400000);
   return days <= 0 ? 'today' : `${count(days, 'day')} ago`;
 }
 

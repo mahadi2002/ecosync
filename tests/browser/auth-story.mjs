@@ -42,12 +42,13 @@ await Promise.all([
     const top = (await page.locator('#login').boundingBox()).y;
     const stage = await page.locator('.story-stage').boundingBox();
     await page.waitForFunction((old) => document.querySelector('.story.is-on .auth-headline').textContent !== old, first);
-    check(true, 'the text changes by itself');
+    const seconds = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.story-dot[aria-current] span'), '::after').animationDuration));
+    check(seconds === 5, `the text changes by itself, every ${seconds} seconds`);
     check((await page.locator('.story-stage').boundingBox()).height === stage.height && (await page.locator('#login').boundingBox()).y === top, 'nothing moves when it changes');
     check(await page.locator('.as-note text').textContent() !== 'Watching every room', 'the note in the scene follows the text');
     await page.hover('.story-stage');
     const held = await headline(page);
-    await page.waitForTimeout(9500);
+    await page.waitForTimeout(6500);
     check(await headline(page) !== held, 'it goes on while the pointer rests on the text');
   })(),
   (async () => {
@@ -58,18 +59,18 @@ await Promise.all([
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/st${i}.png` });
     }
     const picked = await headline(page);
-    await page.waitForTimeout(9000);
+    await page.waitForTimeout(6500);
     check(await headline(page) !== picked, 'after a dot is pressed, the text goes on by itself');
     await page.keyboard.press('Shift+Tab');
     const reading = await headline(page);
-    await page.waitForTimeout(9000);
+    await page.waitForTimeout(6500);
     check(await headline(page) === reading, 'it waits while the keyboard is on the dots');
     check(await page.locator('.story:not(.is-on)').first().isHidden(), 'the other messages are hidden from everybody, also screen readers');
   })(),
   (async () => {
     const page = await open(FULL, { reducedMotion: 'reduce' });
     const first = await headline(page);
-    await page.waitForTimeout(9500);
+    await page.waitForTimeout(6500);
     check(await headline(page) === first, 'with less motion asked for, nothing changes by itself');
     await page.locator('.story-dot').nth(2).click();
     check(await headline(page) !== first, '... but the dots still work');
