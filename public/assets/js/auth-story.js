@@ -94,9 +94,6 @@
     show(0);
   }
 
-  // Not Api.get: it would start a session, and the first Sign in must not race with a second one.
-  fetch('api/public/ecoboard.php', { credentials: 'omit' })
-    .then((response) => (response.ok ? response.json() : null))
-    .then((body) => body?.data ?? null, () => null)
-    .then((board) => start(stories(board)));
+  // Reading starts no session (Api asks for one only before it sends), so it cannot race with the first Sign in.
+  Api.get('api/public/ecoboard.php').catch(() => null).then((board) => start(stories(board)));
 })();

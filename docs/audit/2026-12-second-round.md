@@ -26,9 +26,9 @@ The judges scored commit d381ffa. The judges and testers are simulated review ro
 
 |  | High | Medium | Low | Total |
 |---|---|---|---|---|
-| Fixed | 2 | 34 | 48 | 84 |
+| Fixed | 2 | 35 | 48 | 85 |
 | Partly fixed | 0 | 1 | 0 | 1 |
-| Open | 0 | 3 | 0 | 3 |
+| Open | 0 | 2 | 0 | 2 |
 | Kept | 0 | 1 | 8 | 9 |
 | **All** | 2 | 39 | 56 | 97 |
 
@@ -115,7 +115,7 @@ Critical: none, on the branch or live.
 |---|---|---|---|---|---|---|---|---|
 | REPO-4 | No nightly database backup on the live host | deploy/ | Add | M | S | LATER | Fixed, ed67482: `bin/backup-database.php` runs every night at 03:30 on the live host; first run 25 December, 12:30, 35 tables | Copy and restore of 32 tables and 615,064 rows, equal checksums; DatabaseBackupTest |
 | REPO-6 | PHP 8.1 and MariaDB 10.6 are both out of support (MariaDB since 6 July 2026) | the host | Fix | M | M | LATER | Partly fixed, fbc36ec: the code runs on PHP 8.1 to 8.6. The host still runs 8.1 and offers up to 8.4, which was not tested itself. It is changed after the show | Unit tests on 8.1, 8.2, 8.5 and 8.6; 828 database tests on 8.5 (the two of EcoBoardApiTest skip on Windows) |
-| REPO-13 | GitHub cannot run the checks (billing limit), so PRs were merged on local results | GitHub Actions | Fix | M | S | DEMO | Open: the owner's billing page | gh pr checks |
+| REPO-13 | GitHub cannot run the checks (billing limit), so PRs were merged on local results | GitHub Actions | Fix | M | S | DEMO | Fixed on 27 December: the checks run again | gh pr checks |
 | REPO-9 | Old commits carry tool names | git history | Keep | L | M | LATER | Fixed on 27 December: the owner rewrote the history | git log |
 | REPO-12 | Errors are logged but nobody is told | src/bootstrap.php | Add | L | S | LATER | Fixed, 7b72120: the clock job looks every ten minutes and mails the managers once a day per problem. It cannot see a server that is down | ServerCheckTest |
 

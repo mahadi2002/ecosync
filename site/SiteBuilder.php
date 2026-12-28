@@ -107,6 +107,10 @@ final class SiteBuilder
             "return './'; // index.php picks the page" => "return 'dashboard.html'; // demo: the dashboard (index.php is not in the demo)",
             "await Api.post('api/auth/demo.php');\n    window.location.assign('./');" => "await Api.post('api/auth/demo.php');\n    window.location.assign('dashboard.html');",
         ],
+        'auth-story.js' => [
+            // The recording has no Eco Board answer: the messages with figures are left out.
+            "Api.get('api/public/ecoboard.php').catch(() => null)" => 'Promise.resolve(null)',
+        ],
     ];
     /**
      * Empty-state words of the app pages, reworded for the replayed day (SCRUM-105): element id => text.

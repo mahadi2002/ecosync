@@ -48,8 +48,8 @@ final class AuthPagesTest extends TestCase
             self::assertMatchesRegularExpression('~<div class="story is-on">\s*<p class="auth-eyebrow">~', self::page($file), $file);
         }
         $js = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/js/auth-story.js');
-        self::assertStringContainsString("fetch('api/public/ecoboard.php', { credentials: 'omit' })", $js);
-        self::assertDoesNotMatchRegularExpression('~\bApi\.(get|post|session)\((?!:)~', (string) preg_replace('~//.*~', '', $js));
+        preg_match_all('~\bApi\.\w+\([^)]*\)~', $js, $calls);
+        self::assertSame(["Api.get('api/public/ecoboard.php')"], $calls[0]); // the endpoint defines ECOSYNC_NO_SESSION
         self::assertStringContainsString('prefers-reduced-motion: reduce', $js);
     }
 
