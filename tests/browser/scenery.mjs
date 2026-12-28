@@ -21,7 +21,8 @@ const browser = await chromium.launch();
 async function signIn(email, options = {}) {
   const page = await (await browser.newContext({ viewport: { width: 1590, height: 725 }, ...options })).newPage();
   page.setDefaultTimeout(12000);
-  page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+  // A page left before its view transition ended says so; that is the test's own speed.
+  page.on('pageerror', (e) => { if (!/ViewTransition|Transition was/.test(e.message)) problems.push(`page error: ${e.message}`); });
   await page.goto(`${BASE}login.html`);
   await page.fill('#email', email);
   await page.fill('#password', PASS);

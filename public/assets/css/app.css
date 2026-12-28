@@ -1680,7 +1680,7 @@ h2, h3, h4 { word-spacing: .05em; }
   .sc-left svg { left: calc((var(--side) - min(240px, calc(var(--side) - 28px))) / 2 - 4px); }
   .sc-right svg { right: calc((var(--side) - min(240px, calc(var(--side) - 28px))) / 2 - 4px); }
 }
-.scenery :is(.sc-line, .sc-wire, .sc-rays, .sc-arc, .sc-light, .sc-walker path) { fill: none; stroke: var(--sc); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.scenery :is(.sc-line, .sc-wire, .sc-rays, .sc-arc, .sc-walker path) { fill: none; stroke: var(--sc); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .scenery :is(.sc-body, .sc-cloud) { fill: var(--sc-fill); stroke: var(--sc); stroke-width: 2; stroke-linejoin: round; }
 .scenery :is(.sc-cap, .sc-door, .sc-panel, .sc-walker circle) { fill: var(--sc); }
 .sc-sun-core, .sc-lamp { fill: var(--primary); }
@@ -1691,18 +1691,16 @@ h2, h3, h4 { word-spacing: .05em; }
 .sc-star { fill: #FDE68A; animation: as-blink 4s ease-in-out infinite; } .sc-star.s2 { animation-delay: -1.3s; } .sc-star.s3 { animation-delay: -2.6s; }
 [data-theme="dark"] .sc-moon { display: inline; }
 [data-theme="dark"] .sc-sun, [data-theme="dark"] .sc-light { display: none; }
-.scenery .sc-light { stroke: var(--primary); stroke-width: 3; stroke-dasharray: 4 14; animation: sc-light 1.6s linear infinite; }
 .sc-level { fill: var(--save); opacity: .75; transform-box: fill-box; transform-origin: 50% 100%; animation: as-charge 7s ease-in-out infinite alternate; }
-.sc-flow { fill: none; stroke: var(--primary-hover); stroke-width: 6; stroke-linecap: round; stroke-dasharray: .1 20; animation: sc-flow 1.6s linear infinite; }
+.sc-run { fill: var(--primary-hover); opacity: .3; animation: sc-run 1.5s linear infinite; }
+.sc-run.r0 { animation-delay: -1.5s; } .sc-run.r1 { animation-delay: -1s; } .sc-run.r2 { animation-delay: -.5s; }
 .sc-lamp { animation: as-blink 6s ease-in-out infinite; }
 .sc-sensor { fill: var(--save); }
 .sc-arc { animation: sc-arc 2.4s ease-out infinite; } .sc-arc.a2 { animation-delay: .25s; } .sc-arc.a3 { animation-delay: .5s; }
-.sc-fan { transform-box: fill-box; transform-origin: center; animation: as-spin 3s linear infinite; }
 .sc-walker { animation: sc-walk 14s linear infinite; }
 .sc-cloud { animation: sc-drift 16s ease-in-out infinite alternate; }
 @keyframes sc-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes sc-light { to { stroke-dashoffset: -18; } }
-@keyframes sc-flow { to { stroke-dashoffset: -20.1; } }
+@keyframes sc-run { 0%, 66%, 100% { opacity: .2; } 25% { opacity: 1; } }
 @keyframes sc-arc { 0%, 60%, 100% { opacity: .25; } 20% { opacity: 1; } }
 @keyframes sc-walk { 0% { transform: translateX(0); opacity: 0; } 8%, 88% { opacity: 1; } 100% { transform: translateX(44px); opacity: 0; } }
 @keyframes sc-drift { from { transform: translateX(-10px); } to { transform: translateX(14px); } }
