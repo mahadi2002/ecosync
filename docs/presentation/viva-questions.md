@@ -125,7 +125,7 @@ Every line ran in at least one test. It does not prove the tests check the right
 of inputs was tried. That is why the tests assert outcomes, and why we also run manual cases and a user trial.
 
 **19. What is checked on every pull request?**
-PHPUnit (1,541 tests, 9,192 assertions, 10 skipped; CI run 51137950193 on be6e808, 23 Dec) on PHP 8.1 and 8.2 against MariaDB, PHPStan level 6, and a coverage gate that fails below 85%
+PHPUnit (1,541 tests, 9,192 assertions, 10 skipped; CI run 51137950193, 23 Dec) on PHP 8.1 and 8.2 against MariaDB, PHPStan level 6, and a coverage gate that fails below 85%
 (90.73% in that run). The showcase site is also built and smoke-tested. The live app on cPanel hosting is deployed
 by hand: a zip built from a commit is uploaded after CI passes and the owner agrees (`docs/deploy-cpanel.md`).
 

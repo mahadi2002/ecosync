@@ -1,6 +1,6 @@
 # Change request CR-003: solar first, the grid only when it is needed
 
-Date: 2026-12-22 · Status: **proposed by Mahadi; built and deployed live on 22 December 2026** (branch `feat/solar-grid-bems`, commits up to c55d2f9, PR #121, not yet merged into `main`). Migration 019 was applied to the live database after a backup.
+Date: 2026-12-22 · Status: **proposed by Mahadi; built and deployed live on 22 December 2026** (branch `feat/solar-grid-bems`, commits up to 7f36ffc, PR #121, not yet merged into `main`). Migration 019 was applied to the live database after a backup.
 Affects: the simulation clock (`SimulationEngine`), the rule engine (two new rules), the database
 (migration 019), the dashboard (Energy flow card), the landing page, the user manual and the final report.
 

@@ -48,7 +48,7 @@ await Promise.all([
     await page.hover('.story-stage');
     const held = await headline(page);
     await page.waitForTimeout(9500);
-    check(await headline(page) === held, 'it waits while the pointer is on the text');
+    check(await headline(page) !== held, 'it goes on while the pointer rests on the text');
   })(),
   (async () => {
     const page = await open(FULL);
@@ -57,11 +57,13 @@ await Promise.all([
       await page.waitForTimeout(700);
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/st${i}.png` });
     }
-    await page.mouse.move(1000, 300);
-    await page.locator('#email').focus();
     const picked = await headline(page);
-    await page.waitForTimeout(9500);
-    check(await headline(page) === picked, 'a picked message stays');
+    await page.waitForTimeout(9000);
+    check(await headline(page) !== picked, 'after a dot is pressed, the text goes on by itself');
+    await page.keyboard.press('Shift+Tab');
+    const reading = await headline(page);
+    await page.waitForTimeout(9000);
+    check(await headline(page) === reading, 'it waits while the keyboard is on the dots');
     check(await page.locator('.story:not(.is-on)').first().isHidden(), 'the other messages are hidden from everybody, also screen readers');
   })(),
   (async () => {

@@ -2,8 +2,10 @@
 
 This was `AUDIT.md` in the root folder until 26 December 2026. The short, current page is [AUDIT.md](../../AUDIT.md). File paths below start at the root folder.
 
-Base: `main` at f4c2ec2. The fixes of 24 December went live that evening (0c345c0, PR #141). On 25 December 27 of the 31 items left open were taken up as well: 23 were fixed, 4 partly; three of those four were finished the same afternoon (SEC-11, J3-3, REPO-4). Their status names the commit. **Live on 25 December: 05426dd (PR #144) at 12:20, 6ca6640 (PR #146: two clocks, sign-up answer) at about 13:45, 5d3b977 (PR #147: Start at) at about 14:25, and fc9c4e1 (PR #150: caretaker check-in and the team's live test) at about 22:45.**
-The first round (103 items, 23 and 24 December) is in git history at f4c2ec2. Its open items are below under their old IDs.
+**Commit numbers.** The history of the repository was rewritten on 27 December 2026 to remove tool names from commit messages; no file changed by it. The numbers in the documents are the new ones. Backup files made before keep the old number in their name: f167e4f is now 08e9651, f174406 is now 526dba6. GitHub's own pages of older check runs show the old numbers too.
+
+Base: `main` at cdbf183. The fixes of 24 December went live that evening (d5f3ca5, PR #141). On 25 December 27 of the 31 items left open were taken up as well: 23 were fixed, 4 partly; three of those four were finished the same afternoon (SEC-11, J3-3, REPO-4). Their status names the commit. **Live on 25 December: 3f70e65 (PR #144) at 12:20, 720a91d (PR #146: two clocks, sign-up answer) at about 13:45, d73db71 (PR #147: Start at) at about 14:25, and 1db6f45 (PR #150: caretaker check-in and the team's live test) at about 22:45.**
+The first round (103 items, 23 and 24 December) is in git history at cdbf183. Its open items are below under their old IDs.
 
 **Severity:** H = a figure or a main flow is wrong at the show. M = visible quality, security or upkeep cost. L = tidy-up. **Effort:** S = under an hour, M = a few hours, L = a day or more. **When:** DEMO = before 26 December, LATER = can wait.
 
@@ -11,7 +13,7 @@ The first round (103 items, 23 and 24 December) is in git history at f4c2ec2. It
 
 **Since 28 December, about 11:25, the live version is 606200d (PR #160), after 1cbdaee (PRs #157 and #158) at about 10:47; see section 7 of the final report. What follows was written on 26 December.**
 
-**Verdict: READY. The live version (f167e4f, PR #154, 26 December about 01:37) is ready for the show.** The UIU day was reset (00:00:00, paused, at 60x) when checked at 01:37. This release fixes the findings of `docs/testing/walkthrough-2026-12-25.md` (B-5 was withdrawn afterwards); the database backup from before is `mahadih5_ecosync-before-f167e4f.sql.gz`, and the version before (f174406) also works with the new column. The release before it (f174406) adds several times a day for schedules and working hours, and one appliance box in the wizard; the tests are in section 7 of the final report. The way back is the version fc9c4e1; the database backup from before is `mahadih5_ecosync-before-f174406.sql.gz`, and the old version also works with the new columns.
+**Verdict: READY. The live version (08e9651, PR #154, 26 December about 01:37) is ready for the show.** The UIU day was reset (00:00:00, paused, at 60x) when checked at 01:37. This release fixes the findings of `docs/testing/walkthrough-2026-12-25.md` (B-5 was withdrawn afterwards); the database backup from before is `mahadih5_ecosync-before-f167e4f.sql.gz`, and the version before (526dba6) also works with the new column. The release before it (526dba6) adds several times a day for schedules and working hours, and one appliance box in the wizard; the tests are in section 7 of the final report. The way back is the version 1db6f45; the database backup from before is `mahadih5_ecosync-before-f174406.sql.gz`, and the old version also works with the new columns.
 
 | Judge | First round | This round |
 |---|---|---|
@@ -21,7 +23,7 @@ The first round (103 items, 23 and 24 December) is in git history at f4c2ec2. It
 | HCI and visual design expert | 6.5 | 7.4 |
 | **Mean** | **6.6** | **7.0** |
 
-The judges scored commit d381ffa. The judges and testers are simulated review roles that worked from a written brief: no real professor, industry expert or outside person scored the app. "The lead" is the role that checked their work. Their most serious finding, the dashboard that contradicted the report (CALC-3), and nine smaller ones were fixed after that; nobody scored the app again.
+The judges scored commit 4c39b8c. The judges and testers are simulated review roles that worked from a written brief: no real professor, industry expert or outside person scored the app. "The lead" is the role that checked their work. Their most serious finding, the dashboard that contradicted the report (CALC-3), and nine smaller ones were fixed after that; nobody scored the app again.
 
 
 |  | High | Medium | Low | Total |
@@ -79,7 +81,7 @@ Critical: none, on the branch or live.
 | 9 | Sign in as a normal User, open Reports | Three picture cards |
 | 10 | Sign in as Super Admin, open Accounts | One row per account, the chosen tab is yellow |
 
-**Go back if sign-in or the dashboard fails:** upload `build/ecosync.mahadihasantanmay.com-5d3b977.zip` (the version before the evening release; with it, every visitor with a room's code can check in again), `…-6ca6640.zip` (also without Start at) or `…-05426dd.zip` (also without the two clocks) the same way and restore the same three files. The migrations can stay: the older code works with them. Before going forward again from 05426dd, run `UPDATE sim_state SET started_at = NULL WHERE id = 2;`.
+**Go back if sign-in or the dashboard fails:** upload `build/ecosync.mahadihasantanmay.com-5d3b977.zip` (the version before the evening release; with it, every visitor with a room's code can check in again), `…-6ca6640.zip` (also without Start at) or `…-05426dd.zip` (also without the two clocks) the same way and restore the same three files. The migrations can stay: the older code works with them. Before going forward again from 3f70e65, run `UPDATE sim_state SET started_at = NULL WHERE id = 2;`.
 
 **Only the owner can do**
 - Put real, confirmed email addresses on the Super Admin and UIU accounts.
@@ -92,19 +94,19 @@ Critical: none, on the branch or live.
 
 | Lead | What was found | Result |
 |---|---|---|
-| 1 | Car charging held back was counted as energy saved: 20.40 of the 63.61 kWh. The charger resumes at 20:00, but the car leaves at 21:00 with less charge | Fixed, 5786f38 |
+| 1 | Car charging held back was counted as energy saved: 20.40 of the 63.61 kWh. The charger resumes at 20:00, but the car leaves at 21:00 with less charge | Fixed, 149292b |
 | 2 | The baseline leaves every device on all day. Against people who switch things off themselves the rules save far less | Fixed, 1712297 |
-| 3 | Saved money uses a flat BDT 8 per kWh, while the energy flow and the net bill price the evening at BDT 12 | Fixed, 69ca3aa: one price list for every page, by the hour |
+| 3 | Saved money uses a flat BDT 8 per kWh, while the energy flow and the net bill price the evening at BDT 12 | Fixed, 29a4ce4: one price list for every page, by the hour |
 | 4 | The board looked dead at 14:42: the clock was paused at 00:00 after a Reset. It is not stuck and needs no job; the UIU account must press Play | Open: a step for the owner, section 2 |
-| 5 | "Last reading 17 Dec 12:00" was the date inside the bundled offline sample, not a reading. There is no Electricity Maps key | Fixed, 275e27e |
-| 6 | Campus counts stood beside one pilot floor's saving | Fixed, ae78073 |
-| 7 | While counting up, wrong values looked real (AQI 98 beside "Unhealthy") | Fixed, 2a8df5f |
-| 8 | Empty body and a green dot while connecting; the footer changed its text | Fixed, 2a8df5f |
-| 9 | The sign-in card first showed as a thin bar and needed JavaScript to appear | Fixed, 2a8df5f |
+| 5 | "Last reading 17 Dec 12:00" was the date inside the bundled offline sample, not a reading. There is no Electricity Maps key | Fixed, 0fde8de |
+| 6 | Campus counts stood beside one pilot floor's saving | Fixed, 9b48c92 |
+| 7 | While counting up, wrong values looked real (AQI 98 beside "Unhealthy") | Fixed, 570ca3b |
+| 8 | Empty body and a green dot while connecting; the footer changed its text | Fixed, 570ca3b |
+| 9 | The sign-in card first showed as a thin bar and needed JavaScript to appear | Fixed, 570ca3b |
 | 10 | Sections below the first screen wait for scrolling | Kept: print shows all 23 blocks, no-JavaScript and reduced motion show everything |
 | 11 | The hero card starts as a large blank area | No fault in the final version |
-| 12 | On a phone the menu links vanished with nothing in their place | Fixed, 2a8df5f |
-| 13 | "Create account" and "Create an account" were both used | Fixed, 2a8df5f |
+| 12 | On a phone the menu links vanished with nothing in their place | Fixed, 570ca3b |
+| 13 | "Create account" and "Create an account" were both used | Fixed, 570ca3b |
 | 14 | Empty space above and below the sign-in form | Kept: the owner asked for one card size in both modes |
 
 ## 4. Findings
@@ -113,19 +115,19 @@ Critical: none, on the branch or live.
 
 | ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| REPO-4 | No nightly database backup on the live host | deploy/ | Add | M | S | LATER | Fixed, ed67482: `bin/backup-database.php` runs every night at 03:30 on the live host; first run 25 December, 12:30, 35 tables | Copy and restore of 32 tables and 615,064 rows, equal checksums; DatabaseBackupTest |
-| REPO-6 | PHP 8.1 and MariaDB 10.6 are both out of support (MariaDB since 6 July 2026) | the host | Fix | M | M | LATER | Partly fixed, fbc36ec: the code runs on PHP 8.1 to 8.6. The host still runs 8.1 and offers up to 8.4, which was not tested itself. It is changed after the show | Unit tests on 8.1, 8.2, 8.5 and 8.6; 828 database tests on 8.5 (the two of EcoBoardApiTest skip on Windows) |
+| REPO-4 | No nightly database backup on the live host | deploy/ | Add | M | S | LATER | Fixed, 897a4f8: `bin/backup-database.php` runs every night at 03:30 on the live host; first run 25 December, 12:30, 35 tables | Copy and restore of 32 tables and 615,064 rows, equal checksums; DatabaseBackupTest |
+| REPO-6 | PHP 8.1 and MariaDB 10.6 are both out of support (MariaDB since 6 July 2026) | the host | Fix | M | M | LATER | Partly fixed, ac932d7: the code runs on PHP 8.1 to 8.6. The host still runs 8.1 and offers up to 8.4, which was not tested itself. It is changed after the show | Unit tests on 8.1, 8.2, 8.5 and 8.6; 828 database tests on 8.5 (the two of EcoBoardApiTest skip on Windows) |
 | REPO-13 | GitHub cannot run the checks (billing limit), so PRs were merged on local results | GitHub Actions | Fix | M | S | DEMO | Fixed on 27 December: the checks run again | gh pr checks |
 | REPO-9 | Old commits carry tool names | git history | Keep | L | M | LATER | Fixed on 27 December: the owner rewrote the history | git log |
-| REPO-12 | Errors are logged but nobody is told | src/bootstrap.php | Add | L | S | LATER | Fixed, 7b72120: the clock job looks every ten minutes and mails the managers once a day per problem. It cannot see a server that is down | ServerCheckTest |
+| REPO-12 | Errors are logged but nobody is told | src/bootstrap.php | Add | L | S | LATER | Fixed, 2e43e15: the clock job looks every ten minutes and mails the managers once a day per problem. It cannot see a server that is down | ServerCheckTest |
 
 ### Code
 
 | ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| J3-2 | Three gaps on the plug path: the sample access list lets no plug read commands, the bridge does not reconnect to the database, and a silent meter's last watts are copied on _(uncertain, read only)_ | deploy/mosquitto/ecosync.acl, bin/mqtt-bridge.php, SimulationRepository.php | Fix | M | M | LATER | Fixed, d504379 and c8d17cb: plugs may read their own commands, the bridge comes back after a database break, a silent meter counts nothing | MosquittoAclTest, MqttInboxTest, MeterReadingsTest; no real broker was used |
-| J3-3 | Up to 1.89 million readings a day for 1,311 devices, and one clock row for every place | SimulationRepository.php | Fix | M | L | LATER | Fixed, d19beac and 94b9f34: finished minutes are removed and the hourly sums stay. UIU keeps its simulated clock and every other place follows the real time, so UIU's Reset no longer reaches them (`docs/CR-007-two-clocks.md`). Live since 6ca6640, with `040_two_clocks.sql`. An estimated minute stays for two days and a meter's for eight, because the host has 1 GB (0feab79) | ReadingsGrowthTest, TwoClocksTest, TwoClocksApiTest, Migration040Test |
-| TEST-2 | Two browser tests and the automatic run of the demo script no longer matched the app | tests/browser/, tests/rehearsal/ | Fix | M | S | DEMO | Fixed, 7b43557, a23cab7 | All three pass; the demo run took 206 s |
+| J3-2 | Three gaps on the plug path: the sample access list lets no plug read commands, the bridge does not reconnect to the database, and a silent meter's last watts are copied on _(uncertain, read only)_ | deploy/mosquitto/ecosync.acl, bin/mqtt-bridge.php, SimulationRepository.php | Fix | M | M | LATER | Fixed, 79317f4 and e90fa8c: plugs may read their own commands, the bridge comes back after a database break, a silent meter counts nothing | MosquittoAclTest, MqttInboxTest, MeterReadingsTest; no real broker was used |
+| J3-3 | Up to 1.89 million readings a day for 1,311 devices, and one clock row for every place | SimulationRepository.php | Fix | M | L | LATER | Fixed, 65347a7 and 906addf: finished minutes are removed and the hourly sums stay. UIU keeps its simulated clock and every other place follows the real time, so UIU's Reset no longer reaches them (`docs/CR-007-two-clocks.md`). Live since 720a91d, with `040_two_clocks.sql`. An estimated minute stays for two days and a meter's for eight, because the host has 1 GB (642cfcf) | ReadingsGrowthTest, TwoClocksTest, TwoClocksApiTest, Migration040Test |
+| TEST-2 | Two browser tests and the automatic run of the demo script no longer matched the app | tests/browser/, tests/rehearsal/ | Fix | M | S | DEMO | Fixed, 4cb4d29, 33ee774 | All three pass; the demo run took 206 s |
 | TEST-1 | The live-mode test replayed the whole day, so it failed late in the day | tests/Integration/SimulationControlLiveApiTest.php | Fix | L | S | LATER | Fixed, 8295992 | 0 answer at 18:00 before; passes after |
 
 ### Functional
@@ -133,109 +135,109 @@ Critical: none, on the branch or live.
 | ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
 | LEAD-4 | The board looked dead at 14:42: the clock was paused at 00:00 after a Reset. It is not stuck and needs no job; the UIU account must press Play | live /ecoboard.html | Keep | M | S | DEMO | Open: a step for the owner, section 2 | api/public/ecoboard.php; clock state read on live |
-| LEAD-5 | "Last reading 17 Dec 12:00" was the date inside the bundled offline sample, not a reading. There is no Electricity Maps key | src/Services/EcoBoardService.php carbonBlock; scenarios/fallback-external.json | Fix | M | S | DEMO | Fixed, 275e27e | EcoBoardOutsideTest. Rules use the simulated day's own carbon figures |
-| UF-01 | Picking "One room" and going back deleted every other room and its appliances | setup.html; setup.js | Fix | M | S | DEMO | Fixed, d9ba871 | tests/browser/setup-choices.mjs, fails on the old version |
-| UF-02 | Passing through "Office floor" removed floors | setup.html; setup.js | Fix | M | S | DEMO | Fixed, d9ba871 | tests/browser/setup-choices.mjs, fails on the old version |
+| LEAD-5 | "Last reading 17 Dec 12:00" was the date inside the bundled offline sample, not a reading. There is no Electricity Maps key | src/Services/EcoBoardService.php carbonBlock; scenarios/fallback-external.json | Fix | M | S | DEMO | Fixed, 0fde8de | EcoBoardOutsideTest. Rules use the simulated day's own carbon figures |
+| UF-01 | Picking "One room" and going back deleted every other room and its appliances | setup.html; setup.js | Fix | M | S | DEMO | Fixed, 88d71c1 | tests/browser/setup-choices.mjs, fails on the old version |
+| UF-02 | Passing through "Office floor" removed floors | setup.html; setup.js | Fix | M | S | DEMO | Fixed, 88d71c1 | tests/browser/setup-choices.mjs, fails on the old version |
 | AU2-1 | Rule 8 switches an AC on again after a person switched it off | src/Simulation/RuleEngine.php:288 | Keep | M | S | LATER | Kept: intended once the 60 minutes are over; the manual now says so | testRule8WaitsWhileAPersonsOffStillHolds |
-| AU2-8 | Reset kept QR check-ins, so a second rehearsal differed from the first | SimulationRepository.php clearDay() | Fix | M | S | DEMO | Fixed, d9ba871 | AfterHoursFollowupsTest |
-| S-1 | Any manager can deactivate the UIU account, which runs the clock | users.html; AuthService.php:263 | Fix | M | S | DEMO | Fixed, 442bc2d: the server refuses to deactivate or delete the account that runs the clock | AccountSecurityApiTest |
-| J3-1 | A real sensor shows "measured" with 0 kWh, because the building runs a simulated day | sensor-keys.js:122 | Fix | M | M | LATER | Fixed, c8d17cb: a real meter counts on the real clock, shown apart from the simulated day | MeterReadingsTest |
-| DEMO-1 | The recorded demo on the showcase site still held the old day: 219.5 kWh, the charger drawing 7 kW in an empty bay, and the old saving | site/demo-data/, demo-api.js | Redo | M | M | LATER | Fixed, cbebdc6 | Recorded again: 107.5 kWh for the day. The load matches the recording at all 61 minutes |
-| UF-03 | A search with no match still saved the old appliance without saying so | setup.html step 4 | Fix | L | S | LATER | Fixed, d9ba871 | The list now says which one stays chosen |
-| UF-04 | A name of only spaces left an empty cell | setup.html step 5 | Fix | L | S | LATER | Fixed, d9ba871 | Catalogue name is shown |
-| AU2-3 | "Approve all" stopped at the first account another manager had handled | users.js | Fix | L | S | LATER | Fixed, d9ba871 | Continues and refreshes the list |
-| AU2-4 | Two managers answering one report: the second answer replaces the first | ProblemReportService.php update() | Fix | L | M | LATER | Fixed, 43c9133: the second answer is refused and names who answered | ProblemReportServiceTest |
-| AU2-5 | Reset links the mail server refused still used up the 3 per hour (also S-5) | AccountService.php | Fix | L | S | LATER | Fixed, d9ba871 | AccountServiceTest |
-| S-9 | Two tabs editing one room: the last save wins | api/zones.php | Fix | L | M | LATER | Fixed, 59ab6e4: the second save is refused, lists what changed and keeps what was typed | OpenedWithApiTest |
-| UF-07 | On a slow line the wizard jumped back from step 2 to step 1 when its lists arrived | setup.js, last block | Fix | L | S | DEMO | Fixed, 7b43557 | tests/browser/setup-choices.mjs, lists delayed by 1.5 s |
+| AU2-8 | Reset kept QR check-ins, so a second rehearsal differed from the first | SimulationRepository.php clearDay() | Fix | M | S | DEMO | Fixed, 88d71c1 | AfterHoursFollowupsTest |
+| S-1 | Any manager can deactivate the UIU account, which runs the clock | users.html; AuthService.php:263 | Fix | M | S | DEMO | Fixed, 0e8b15e: the server refuses to deactivate or delete the account that runs the clock | AccountSecurityApiTest |
+| J3-1 | A real sensor shows "measured" with 0 kWh, because the building runs a simulated day | sensor-keys.js:122 | Fix | M | M | LATER | Fixed, e90fa8c: a real meter counts on the real clock, shown apart from the simulated day | MeterReadingsTest |
+| DEMO-1 | The recorded demo on the showcase site still held the old day: 219.5 kWh, the charger drawing 7 kW in an empty bay, and the old saving | site/demo-data/, demo-api.js | Redo | M | M | LATER | Fixed, 2669862 | Recorded again: 107.5 kWh for the day. The load matches the recording at all 61 minutes |
+| UF-03 | A search with no match still saved the old appliance without saying so | setup.html step 4 | Fix | L | S | LATER | Fixed, 88d71c1 | The list now says which one stays chosen |
+| UF-04 | A name of only spaces left an empty cell | setup.html step 5 | Fix | L | S | LATER | Fixed, 88d71c1 | Catalogue name is shown |
+| AU2-3 | "Approve all" stopped at the first account another manager had handled | users.js | Fix | L | S | LATER | Fixed, 88d71c1 | Continues and refreshes the list |
+| AU2-4 | Two managers answering one report: the second answer replaces the first | ProblemReportService.php update() | Fix | L | M | LATER | Fixed, e6969a7: the second answer is refused and names who answered | ProblemReportServiceTest |
+| AU2-5 | Reset links the mail server refused still used up the 3 per hour (also S-5) | AccountService.php | Fix | L | S | LATER | Fixed, 88d71c1 | AccountServiceTest |
+| S-9 | Two tabs editing one room: the last save wins | api/zones.php | Fix | L | M | LATER | Fixed, 9bd7e4e: the second save is refused, lists what changed and keeps what was typed | OpenedWithApiTest |
+| UF-07 | On a slow line the wizard jumped back from step 2 to step 1 when its lists arrived | setup.js, last block | Fix | L | S | DEMO | Fixed, 4cb4d29 | tests/browser/setup-choices.mjs, lists delayed by 1.5 s |
 
 ### Calculations
 
 | ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| LEAD-1 | Car charging held back was counted as energy saved: 20.40 of the 63.61 kWh. The charger resumes at 20:00, but the car leaves at 21:00 with less charge | src/Services/SavingsCalculator.php; reports, planner, Eco Board, landing page | Fix | H | M | DEMO | Fixed, 5786f38 | Independent script pw/recalc.py: car gets 13.6 of 34.0 kWh. New figures 43.21 kWh, 25.73 kg, BDT 345.67. SavingsMathTest, SavingsCalculatorTest |
-| CALC-3 | The dashboard contradicted the savings report. The charger counted 7 kW from midnight in an empty bay: 159.96 kWh "used today" by 14:31, more than the whole day in the report | scenarios/*.csv; SimulationRepository.php:210 | Fix | H | S | DEMO | Fixed, c011b57 | ScenarioLoaderTest fails on the old files, passes now. 57.06 kWh at 14:31. The saving did not move |
+| LEAD-1 | Car charging held back was counted as energy saved: 20.40 of the 63.61 kWh. The charger resumes at 20:00, but the car leaves at 21:00 with less charge | src/Services/SavingsCalculator.php; reports, planner, Eco Board, landing page | Fix | H | M | DEMO | Fixed, 149292b | Independent script pw/recalc.py: car gets 13.6 of 34.0 kWh. New figures 43.21 kWh, 25.73 kg, BDT 345.67. SavingsMathTest, SavingsCalculatorTest |
+| CALC-3 | The dashboard contradicted the savings report. The charger counted 7 kW from midnight in an empty bay: 159.96 kWh "used today" by 14:31, more than the whole day in the report | scenarios/*.csv; SimulationRepository.php:210 | Fix | H | S | DEMO | Fixed, f6107d5 | ScenarioLoaderTest fails on the old files, passes now. 57.06 kWh at 14:31. The saving did not move |
 | LEAD-2 | The baseline leaves every device on all day. Against people who switch things off themselves the rules save far less | docs/final-report.md section 6; docs/presentation/viva-questions.md | Add | M | S | DEMO | Fixed, 1712297 | A "tidy people" day uses 150.70 kWh; the rules still save 7.73 kWh (5.1%). Both baselines are now published |
 | CALC-1 | A holiday saves 0 and an exam week 18.31 kWh (8.0%). The old exam-week figure was 38.71 kWh (16.9%) | docs/final-report.md Table 15 | Fix | M | S | DEMO | Fixed, 1712297 | Three days replayed by the app and by the script, same result |
-| CALC-4 | "Active load" used label watts, while the energy flow on the same page used readings | DashboardRepository::devices, EcoBoardService | Fix | M | S | DEMO | Fixed, c011b57 | EcoBoardServiceTest failed first (12.61), passes now (5.61). Figure, curve and split agree |
-| CALC-5 | No comparison with a plain timer. One with perfect closing times would save 37.30 kWh, 86% of the result | docs/final-report.md section 6; slide 7; viva questions | Add | M | S | DEMO | Fixed, d1929b8 | Judge 2's script, run again by the lead |
-| J3-4 | BDT 8 per kWh is below today's rates: 9.05 (education) and 15.36 (commercial) _(press report, uncertain)_ | database/seed.sql:64 | Fix | M | S | LATER | Fixed, 69ca3aa: the regulator's prices of June 2026 per kind of place; a home keeps a stated average of BDT 8 | BERC retail order of 3 June 2026, page 2, read by the lead |
-| LEAD-3 | Saved money uses a flat BDT 8 per kWh, while the energy flow and the net bill price the evening at BDT 12 | src/Services/SavingsCalculator.php; src/Energy/EnergyFlow.php:201 | Keep | L | M | LATER | Fixed, 69ca3aa: one price list for every page, by the hour | PricesTest, SavingsCalculatorTest: BDT 615.65, kWh and CO2 unchanged |
-| CALC-6 | With only the charger rule ticked, the planner said "-0.00 kWh" | SavingsCalculator::savedAndHeldBack | Fix | L | S | DEMO | Fixed, 80faff7 | SavingsMathTest failed first, passes now |
+| CALC-4 | "Active load" used label watts, while the energy flow on the same page used readings | DashboardRepository::devices, EcoBoardService | Fix | M | S | DEMO | Fixed, f6107d5 | EcoBoardServiceTest failed first (12.61), passes now (5.61). Figure, curve and split agree |
+| CALC-5 | No comparison with a plain timer. One with perfect closing times would save 37.30 kWh, 86% of the result | docs/final-report.md section 6; slide 7; viva questions | Add | M | S | DEMO | Fixed, 31ac29f | Judge 2's script, run again by the lead |
+| J3-4 | BDT 8 per kWh is below today's rates: 9.05 (education) and 15.36 (commercial) _(press report, uncertain)_ | database/seed.sql:64 | Fix | M | S | LATER | Fixed, 29a4ce4: the regulator's prices of June 2026 per kind of place; a home keeps a stated average of BDT 8 | BERC retail order of 3 June 2026, page 2, read by the lead |
+| LEAD-3 | Saved money uses a flat BDT 8 per kWh, while the energy flow and the net bill price the evening at BDT 12 | src/Services/SavingsCalculator.php; src/Energy/EnergyFlow.php:201 | Keep | L | M | LATER | Fixed, 29a4ce4: one price list for every page, by the hour | PricesTest, SavingsCalculatorTest: BDT 615.65, kWh and CO2 unchanged |
+| CALC-6 | With only the charger rule ticked, the planner said "-0.00 kWh" | SavingsCalculator::savedAndHeldBack | Fix | L | S | DEMO | Fixed, 9111e22 | SavingsMathTest failed first, passes now |
 | CALC-7 | Right after Reset, before the first minute, the board shows 12.61 kW: no reading exists yet, so label watts count | DashboardRepository::devices | Keep | L | S | DEMO | Kept: right after one step. Press Play before showing the board | Seen at 00:00 |
 
 ### Security
 
 | ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| AUS-01 | A09:2025. An Admin can take another Admin's name and act under it | AccountService.php changeName() | Fix | M | S | LATER | Fixed, 9d56c44: every name change is in the trail, and the name of another active manager is refused | AccountSecurityApiTest |
-| UF-05 | A password of ten spaces was accepted | AuthService::validPassword | Fix | L | S | LATER | Fixed, d9ba871 | AccountServiceTest |
-| AU2-2 | A User made an Admin kept the long User session (also AUS-03) | src/Http/Session.php | Fix | L | S | LATER | Fixed, d9ba871 | SessionLifetimeTest |
-| S-3 | A09:2025. The trail does not keep the text or audience of a removed message | AnnouncementService.php | Add | L | M | LATER | Fixed, c515337 | AccountSecurityApiTest |
-| S-4 | A09:2025. After a deletion the trail kept only a name | UserRepository.php | Fix | L | S | LATER | Fixed, b77050e: the trail keeps a masked email, and the privacy page says so | AccountSecurityApiTest |
-| AUS-02 | A07:2025. A session works again after the account was switched off and on | Session.php, Guard.php | Fix | L | S | LATER | Fixed, 6874de4: a session counter per account | AccountSecurityApiTest |
-| AUS-04 | A01:2025. A door code still worked for a closed account or a room set aside | OccupancyRepository.php | Fix | L | S | LATER | Fixed, d9ba871 | OccupancyRepositoryTest |
-| AUS-05 | A06:2025. Every guest view of the start page left a session file for 7 days | public/index.php | Fix | L | S | LATER | Fixed, f7f2e29 | GuestSessionTest |
-| AUS-06 | A05:2025. A User could put a foreign link in the mail to managers (also S-7) | ManagerMail.php | Fix | L | S | LATER | Fixed, d9ba871 | ManagerToolsApiTest |
-| SEC-10 | A01:2025. 403 against 404 shows which ids exist | SiteService.php | Keep | L | S | LATER | Fixed, 09c2214: other people's things answer 404 | SitesApiTest and 15 more classes |
-| SEC-11 | A07:2025. Sign-up says that an email is taken | signup.php | Keep | L | M | LATER | Fixed, 001d2f5 and 8df03a4: sign-up gives one answer after a fixed time, and signing in with that password afterwards gives the same "waiting for approval" for a week. Live since 6ca6640, with `039_signup_echoes.sql` | AccountSecurityApiTest |
-| SEC-12 | A07:2025. No second factor for managers | sign-in | Add | L | M | LATER | Fixed, 57a1a31: an optional code from an authenticator app for managers, off by default | SignInCodeApiTest, TotpTest; a reviewer found no way round it |
-| X4 | A07:2025. No sign-in limit per account across many addresses | LoginThrottle.php | Fix | L | M | LATER | Fixed, 202ebfa and 546b401: a limit per account that never applies to places its owner signed in from | LoginThrottleTest |
-| SEC-02 | A01:2025. A guest with a door code can mark a room empty, and the rules then switch its lights off | api/occupancy.php | Keep | L | M | LATER | Fixed, 2e7681f: a guest can end only their own check-in | CheckInRolesApiTest |
+| AUS-01 | A09:2025. An Admin can take another Admin's name and act under it | AccountService.php changeName() | Fix | M | S | LATER | Fixed, 6a8205d: every name change is in the trail, and the name of another active manager is refused | AccountSecurityApiTest |
+| UF-05 | A password of ten spaces was accepted | AuthService::validPassword | Fix | L | S | LATER | Fixed, 88d71c1 | AccountServiceTest |
+| AU2-2 | A User made an Admin kept the long User session (also AUS-03) | src/Http/Session.php | Fix | L | S | LATER | Fixed, 88d71c1 | SessionLifetimeTest |
+| S-3 | A09:2025. The trail does not keep the text or audience of a removed message | AnnouncementService.php | Add | L | M | LATER | Fixed, 29bacf0 | AccountSecurityApiTest |
+| S-4 | A09:2025. After a deletion the trail kept only a name | UserRepository.php | Fix | L | S | LATER | Fixed, 0e098fb: the trail keeps a masked email, and the privacy page says so | AccountSecurityApiTest |
+| AUS-02 | A07:2025. A session works again after the account was switched off and on | Session.php, Guard.php | Fix | L | S | LATER | Fixed, 71b1b53: a session counter per account | AccountSecurityApiTest |
+| AUS-04 | A01:2025. A door code still worked for a closed account or a room set aside | OccupancyRepository.php | Fix | L | S | LATER | Fixed, 88d71c1 | OccupancyRepositoryTest |
+| AUS-05 | A06:2025. Every guest view of the start page left a session file for 7 days | public/index.php | Fix | L | S | LATER | Fixed, f7e077c | GuestSessionTest |
+| AUS-06 | A05:2025. A User could put a foreign link in the mail to managers (also S-7) | ManagerMail.php | Fix | L | S | LATER | Fixed, 88d71c1 | ManagerToolsApiTest |
+| SEC-10 | A01:2025. 403 against 404 shows which ids exist | SiteService.php | Keep | L | S | LATER | Fixed, 6839833: other people's things answer 404 | SitesApiTest and 15 more classes |
+| SEC-11 | A07:2025. Sign-up says that an email is taken | signup.php | Keep | L | M | LATER | Fixed, badec23 and 5710744: sign-up gives one answer after a fixed time, and signing in with that password afterwards gives the same "waiting for approval" for a week. Live since 720a91d, with `039_signup_echoes.sql` | AccountSecurityApiTest |
+| SEC-12 | A07:2025. No second factor for managers | sign-in | Add | L | M | LATER | Fixed, 6d3ca7f: an optional code from an authenticator app for managers, off by default | SignInCodeApiTest, TotpTest; a reviewer found no way round it |
+| X4 | A07:2025. No sign-in limit per account across many addresses | LoginThrottle.php | Fix | L | M | LATER | Fixed, 331ece8 and 197dc52: a limit per account that never applies to places its owner signed in from | LoginThrottleTest |
+| SEC-02 | A01:2025. A guest with a door code can mark a room empty, and the rules then switch its lights off | api/occupancy.php | Keep | L | M | LATER | Fixed, 95d1e60: a guest can end only their own check-in | CheckInRolesApiTest |
 
 ### Visual design
 
 | ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| H-1 | The name on a floor card vanished under the mouse | zones.html, all roles, both themes | Fix | M | S | DEMO | Fixed, 0753e31 | HoverContrastTest; pw/hov.mjs over every button in both themes |
-| UF-06 | The phone dashboard scrolled sideways when the weather was old (also AD-02, AD-03) | dashboard.html, 375, both themes | Fix | M | S | DEMO | Fixed, d9ba871 | Overflow 22 px before, 0 after |
-| AD-04 | A User's Reports page was one sentence | reports.html, User | Redo | M | S | DEMO | Fixed, ae78073 | before/ and after/reports-user-* |
-| AD-20 | The dashboard had six equal white cards and no leading figure | dashboard.html | Redo | M | S | DEMO | Fixed, ae78073 | before/ and after/dashboard-op-* |
-| LEAD-13 | "Create account" and "Create an account" were both used | all public pages | Fix | L | S | DEMO | Fixed, 2a8df5f | One wording. The yellow button (landing) and black button (app), and the board opening dark, are deliberate |
+| H-1 | The name on a floor card vanished under the mouse | zones.html, all roles, both themes | Fix | M | S | DEMO | Fixed, cde5087 | HoverContrastTest; pw/hov.mjs over every button in both themes |
+| UF-06 | The phone dashboard scrolled sideways when the weather was old (also AD-02, AD-03) | dashboard.html, 375, both themes | Fix | M | S | DEMO | Fixed, 88d71c1 | Overflow 22 px before, 0 after |
+| AD-04 | A User's Reports page was one sentence | reports.html, User | Redo | M | S | DEMO | Fixed, 9b48c92 | before/ and after/reports-user-* |
+| AD-20 | The dashboard had six equal white cards and no leading figure | dashboard.html | Redo | M | S | DEMO | Fixed, 9b48c92 | before/ and after/dashboard-op-* |
+| LEAD-13 | "Create account" and "Create an account" were both used | all public pages | Fix | L | S | DEMO | Fixed, 570ca3b | One wording. The yellow button (landing) and black button (app), and the board opening dark, are deliberate |
 | LEAD-14 | Empty space above and below the sign-in form | login.html | Keep | L | S | LATER | Kept: the owner asked for one card size in both modes | Request of 23 December |
-| AU2-6 | The report filter lost its label on a phone | users.html, 375 | Fix | L | S | LATER | Fixed, d9ba871 | Screenshot |
-| AD-01 | The set-up cards were out of line and had no pictures | setup.html step 1 | Redo | L | S | DEMO | Fixed, ae78073 | before/ and after/setup-op-* |
-| AD-05 | Headings and figures lost their word gaps | all pages | Fix | L | S | DEMO | Fixed, ae78073 | Screenshots |
-| AD-06 | "Floor 3" broke in two and 21 red outlines pulled the eye (also AD-14) | zones.html, UIU | Fix | L | S | DEMO | Fixed, ae78073 | after/zones-op-* |
-| AD-07 | The planner's rule list was all bold | planner.html | Fix | L | S | DEMO | Fixed, ae78073 | after/planner-op-* |
-| AD-09 | Small alignments: page bar, account page, plan tag, sign-in message (also AD-10, 11, 15, 18) | app pages | Fix | L | S | DEMO | Fixed, ae78073 | after/ |
-| AD-12 | A long name was cut although the bar was empty; the chosen tab looked different on the account panel | users.html | Fix | L | S | LATER | Fixed, d381ffa | after/users-superadmin-1280-dark.png |
-| AD-13 | Green meant computers on the Eco Board and savings everywhere else | ecoboard.css | Fix | L | S | DEMO | Fixed, ae78073 | after/ecoboard-guest-* |
+| AU2-6 | The report filter lost its label on a phone | users.html, 375 | Fix | L | S | LATER | Fixed, 88d71c1 | Screenshot |
+| AD-01 | The set-up cards were out of line and had no pictures | setup.html step 1 | Redo | L | S | DEMO | Fixed, 9b48c92 | before/ and after/setup-op-* |
+| AD-05 | Headings and figures lost their word gaps | all pages | Fix | L | S | DEMO | Fixed, 9b48c92 | Screenshots |
+| AD-06 | "Floor 3" broke in two and 21 red outlines pulled the eye (also AD-14) | zones.html, UIU | Fix | L | S | DEMO | Fixed, 9b48c92 | after/zones-op-* |
+| AD-07 | The planner's rule list was all bold | planner.html | Fix | L | S | DEMO | Fixed, 9b48c92 | after/planner-op-* |
+| AD-09 | Small alignments: page bar, account page, plan tag, sign-in message (also AD-10, 11, 15, 18) | app pages | Fix | L | S | DEMO | Fixed, 9b48c92 | after/ |
+| AD-12 | A long name was cut although the bar was empty; the chosen tab looked different on the account panel | users.html | Fix | L | S | LATER | Fixed, 4c39b8c | after/users-superadmin-1280-dark.png |
+| AD-13 | Green meant computers on the Eco Board and savings everywhere else | ecoboard.css | Fix | L | S | DEMO | Fixed, 9b48c92 | after/ecoboard-guest-* |
 | AD-16 | Each page change moves twice | app.css | Keep | L | S | LATER | Kept: the owner wants lively pages; reduced motion switches it off | Read |
-| AD-19 | Chart labels were in Arial | reports, planner | Fix | L | S | DEMO | Fixed, d381ffa | after/ |
-| AD-21 | On the Eco Board the air word and the tile titles were too small to read across a lobby | ecoboard.html, 1920 | Fix | L | S | DEMO | Fixed, d381ffa | Lobby test, au-design-lobby-25pct.png |
+| AD-19 | Chart labels were in Arial | reports, planner | Fix | L | S | DEMO | Fixed, 4c39b8c | after/ |
+| AD-21 | On the Eco Board the air word and the tile titles were too small to read across a lobby | ecoboard.html, 1920 | Fix | L | S | DEMO | Fixed, 4c39b8c | Lobby test, au-design-lobby-25pct.png |
 
 ### UX
 
 | ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| LEAD-7 | While counting up, wrong values looked real (AQI 98 beside "Unhealthy") | public/assets/js/motion.js countTo | Fix | M | S | DEMO | Fixed, 2a8df5f | First value appears at once; later changes still move |
-| LEAD-8 | Empty body and a green dot while connecting; the footer changed its text | ecoboard.html | Fix | M | S | DEMO | Fixed, 2a8df5f | "Loading the latest figures", grey dot, one footer text |
-| LEAD-9 | The sign-in card first showed as a thin bar and needed JavaScript to appear | login.html, signup.html | Fix | M | S | DEMO | Fixed, 2a8df5f | AuthPagesTest; a message shows when JavaScript is off |
-| LEAD-12 | On a phone the menu links vanished with nothing in their place | home.html, up to 900 px | Fix | M | S | DEMO | Fixed, 2a8df5f | Menu button with 5 links, closes with Escape; no overflow at 360 and 390 |
-| S-8 | No email says that an account was approved (also UX-04) | api/users.php | Add | M | M | LATER | Fixed, 597d2ae: one email when an account is approved or rejected | AccountSecurityApiTest; real delivery not tried |
-| UX-01 | The switch for automation in a person's own place was behind "Change plan or add floors" | zones.html | Fix | M | S | DEMO | Fixed, d9ba871 | The button now says "Plan, floors and energy rules" |
+| LEAD-7 | While counting up, wrong values looked real (AQI 98 beside "Unhealthy") | public/assets/js/motion.js countTo | Fix | M | S | DEMO | Fixed, 570ca3b | First value appears at once; later changes still move |
+| LEAD-8 | Empty body and a green dot while connecting; the footer changed its text | ecoboard.html | Fix | M | S | DEMO | Fixed, 570ca3b | "Loading the latest figures", grey dot, one footer text |
+| LEAD-9 | The sign-in card first showed as a thin bar and needed JavaScript to appear | login.html, signup.html | Fix | M | S | DEMO | Fixed, 570ca3b | AuthPagesTest; a message shows when JavaScript is off |
+| LEAD-12 | On a phone the menu links vanished with nothing in their place | home.html, up to 900 px | Fix | M | S | DEMO | Fixed, 570ca3b | Menu button with 5 links, closes with Escape; no overflow at 360 and 390 |
+| S-8 | No email says that an account was approved (also UX-04) | api/users.php | Add | M | M | LATER | Fixed, d8a3ab2: one email when an account is approved or rejected | AccountSecurityApiTest; real delivery not tried |
+| UX-01 | The switch for automation in a person's own place was behind "Change plan or add floors" | zones.html | Fix | M | S | DEMO | Fixed, 88d71c1 | The button now says "Plan, floors and energy rules" |
 | D-12 | The phone dashboard of a large building is very long | dashboard.html, UIU, 375 | Fix | M | M | LATER | Fixed, 2008007: floors start closed on a phone. 23,138 px became 2,842 | tests/browser/dashboard-phone.mjs |
-| J4-1 | While loading, the dashboard said "No activity yet", and a User saw links to Rules and Planner for a moment | dashboard.html, api.js | Fix | M | S | DEMO | Fixed, 460566b | Judge 4; checked in the browser |
-| J4-2 | "Best rooms today" stood under "Rooms in use", so an empty room looked in use | ecoboard.html | Fix | M | S | DEMO | Fixed, 460566b | after/ and docs/presentation/img/ecoboard.png |
-| J4-4 | Rooms holds eight jobs in one page of 4,402 px | zones.html, UIU | Redo | M | M | LATER | Fixed, c8e4444: four tabs with their own address | RoomsTabsTest; axe on every tab |
+| J4-1 | While loading, the dashboard said "No activity yet", and a User saw links to Rules and Planner for a moment | dashboard.html, api.js | Fix | M | S | DEMO | Fixed, 394568b | Judge 4; checked in the browser |
+| J4-2 | "Best rooms today" stood under "Rooms in use", so an empty room looked in use | ecoboard.html | Fix | M | S | DEMO | Fixed, 394568b | after/ and docs/presentation/img/ecoboard.png |
+| J4-4 | Rooms holds eight jobs in one page of 4,402 px | zones.html, UIU | Redo | M | M | LATER | Fixed, 305a928: four tabs with their own address | RoomsTabsTest; axe on every tab |
 | LEAD-10 | Sections below the first screen wait for scrolling | home.html | Keep | L | S | LATER | Kept: print shows all 23 blocks, no-JavaScript and reduced motion show everything | pw/leads.mjs |
 | LEAD-11 | The hero card starts as a large blank area | home.html, 1280 | Keep | L | S | DEMO | No fault in the final version | Filmed at 200 kB/s: the card and its four rows are there after 1.6 s; the rows then replay once |
-| S-2 | The trail showed 10 actions, not the 20 promised | users.html | Fix | L | S | LATER | Fixed, d9ba871 | 20 shown |
-| S-6 | Pressing Enter twice deactivated an account | users.js confirmThen | Fix | L | S | LATER | Fixed, d9ba871 | The dialog starts on Cancel |
-| UX-02 | A manual switch cannot be handed back to the rules early | dashboard.js:119 | Add | L | M | LATER | Fixed, 61bb5ec: "Give back to the rules" beside the badge | HandBackApiTest |
-| UX-03 | A rule's on/off wire had no hint | rules.html, UIU | Fix | L | S | DEMO | Fixed, d9ba871 | Hint line added |
-| AD-08 | After a failure the dashboard badge still says "loading" | dashboard.js | Fix | L | S | LATER | Fixed, 31cbb50: "could not be loaded" with "Try again" | tests/browser/dashboard-phone.mjs |
-| AD-17 | The run button's fill ended long before the work | reports.html | Fix | L | S | LATER | Fixed, ae78073 | 20 s instead of 6 s |
-| J4-5 | The planner shows its result 1,016 px below the button | planner.html | Fix | L | S | LATER | Fixed, c74ea7f: the result stands beside the choices, 20 px under the button | PlannerLayoutTest |
+| S-2 | The trail showed 10 actions, not the 20 promised | users.html | Fix | L | S | LATER | Fixed, 88d71c1 | 20 shown |
+| S-6 | Pressing Enter twice deactivated an account | users.js confirmThen | Fix | L | S | LATER | Fixed, 88d71c1 | The dialog starts on Cancel |
+| UX-02 | A manual switch cannot be handed back to the rules early | dashboard.js:119 | Add | L | M | LATER | Fixed, 31e4719: "Give back to the rules" beside the badge | HandBackApiTest |
+| UX-03 | A rule's on/off wire had no hint | rules.html, UIU | Fix | L | S | DEMO | Fixed, 88d71c1 | Hint line added |
+| AD-08 | After a failure the dashboard badge still says "loading" | dashboard.js | Fix | L | S | LATER | Fixed, 912a313: "could not be loaded" with "Try again" | tests/browser/dashboard-phone.mjs |
+| AD-17 | The run button's fill ended long before the work | reports.html | Fix | L | S | LATER | Fixed, 9b48c92 | 20 s instead of 6 s |
+| J4-5 | The planner shows its result 1,016 px below the button | planner.html | Fix | L | S | LATER | Fixed, 90bb8a2: the result stands beside the choices, 20 px under the button | PlannerLayoutTest |
 
 ### A11y
 
 | ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| UX-05 | A wrong password was not marked beside its field | account.html | Fix | L | S | LATER | Fixed, d9ba871 | pw/acce.mjs: aria-invalid and focus |
+| UX-05 | A wrong password was not marked beside its field | account.html | Fix | L | S | LATER | Fixed, 88d71c1 | pw/acce.mjs: aria-invalid and focus |
 | A11Y-1 | No axe problem on any page tested, both themes | all roles | Keep | L | S | DEMO | Good | 28 scans on the final pages, 0 problems; the testers' own runs also found none. Judge 4 saw 2 contrast hits on Reports while it was still fading in _(uncertain)_ |
-| J4-3 | An empty rule name was not marked and got no focus | rules.js | Fix | L | S | LATER | Fixed, 460566b | aria-invalid true, focus on the field |
+| J4-3 | An empty rule name was not marked and got no focus | rules.js | Fix | L | S | LATER | Fixed, 394568b | aria-invalid true, focus on the field |
 
 ### Perf
 
@@ -254,12 +256,12 @@ Critical: none, on the branch or live.
 
 | ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| CALC-2 | Slide 7 said "21% less" beside 204.33 to 140.72 kWh, which is 31% | docs/presentation/slides.html:180, project-show.html:131 | Fix | M | S | DEMO | Fixed, d381ffa | Slide rendered after the change |
-| LEAD-6 | Campus counts stood beside one pilot floor's saving | ecoboard.html, 1920 | Fix | M | S | DEMO | Fixed, ae78073 | Tile title and note now say "pilot floor, not the whole campus" |
-| DOC-2 | Two load figures in the demo script counted the charger without a car: 11.85 and 14.11 kW | docs/demo-script.md | Fix | M | S | DEMO | Fixed, a23cab7 | 3.26 and 6.92 kW, now checked by the demo run |
-| AU2-7 | An Admin's account page spoke of places and rooms they do not have | account.html, Admin | Fix | L | S | LATER | Fixed, d9ba871 | Text by role |
+| CALC-2 | Slide 7 said "21% less" beside 204.33 to 140.72 kWh, which is 31% | docs/presentation/slides.html:180, project-show.html:131 | Fix | M | S | DEMO | Fixed, 4c39b8c | Slide rendered after the change |
+| LEAD-6 | Campus counts stood beside one pilot floor's saving | ecoboard.html, 1920 | Fix | M | S | DEMO | Fixed, 9b48c92 | Tile title and note now say "pilot floor, not the whole campus" |
+| DOC-2 | Two load figures in the demo script counted the charger without a car: 11.85 and 14.11 kW | docs/demo-script.md | Fix | M | S | DEMO | Fixed, 33ee774 | 3.26 and 6.92 kW, now checked by the demo run |
+| AU2-7 | An Admin's account page spoke of places and rooms they do not have | account.html, Admin | Fix | L | S | LATER | Fixed, 88d71c1 | Text by role |
 | PRIV-1 | The privacy page left out the door code, the team's email and log, and the cookie's age | privacy.html | Fix | L | S | DEMO | Fixed, 8295992 | Text compared with the code |
-| DOC-1 | Eight outdated lines: old totals in the demo script, wrong roles in the README, Selenium 4 of 4, "measured" and "real smart plugs" on slides | docs/, README.md, slides | Fix | L | S | DEMO | Fixed, d1929b8 | Judges 1 and 2 |
+| DOC-1 | Eight outdated lines: old totals in the demo script, wrong roles in the README, Selenium 4 of 4, "measured" and "real smart plugs" on slides | docs/, README.md, slides | Fix | L | S | DEMO | Fixed, 31ac29f | Judges 1 and 2 |
 
 **Privacy page against the code:** right after PRIV-1. A person can delete their own account and data.
 
@@ -337,7 +339,7 @@ Other screens, scored before only (their pages changed little): Create account 7
 
 ## 7. Before and after
 
-| Check | Base f4c2ec2 | 24 December, evening | 25 December |
+| Check | Base cdbf183 | 24 December, evening | 25 December |
 |---|---|---|---|
 | Unit tests | 2 fail, only on Windows | 720 tests, the same 2 fail | 736 tests, the same 2 fail (`EstimateJsTest`, `MosquittoPublisherTest`); also run on PHP 8.1 and 8.5 |
 | Database and API tests | 1,456 of 1,460 passed with the unit tests, 2 skipped, 2 failed (only on Windows) | 767 tests, 1 slow, 2 skipped | 828 tests: 2 skipped on Windows (`EcoBoardApiTest`). `GuestSessionTest` failed in the parallel run, because it counts files that the other runs were writing, and passed twice alone |
@@ -368,14 +370,14 @@ Other screens, scored before only (their pages changed little): Create account 7
 
 | Found or asked | Done | Commit |
 |---|---|---|
-| A saved schedule did not start when the device had been switched by hand less than an hour before | Saving a schedule ends that hold and says what happens next | 67643c6 |
-| In a mosque, only the imam, muezzin or khadem should update a room | An optional caretaker code per place; "Everyone has left" also switches off the lights, fans and ACs | 66f367b |
-| "Set up a place" was hard to find; the small building looked like a control; the room type confused people; the activity list said "Before Reset" in places with a real clock | Button on top of the dashboard; the drawing is named a preview and its floors can be clicked; the type is read from the room's name; real dates and times | 019a822 |
-| Adding appliances was confusing | One box that suggests while typing, one open form, one line per finished appliance | 2de7f92, 9221132 |
-| Week and month were plain text boxes in some browsers; the report tabs moved between pages; a list with one choice; "Your email can receive mail" looked like a setting | Lists to pick from; tabs stay still; the list shows with two kinds or more; clearer words | c7ef17d |
-| The Reports page of an ordinary user was nearly empty | The month so far and the five devices that used the most | e5ff2f8 |
-| Empty space beside floors with one or two rooms | They use the full width | 6ab97cd |
-| Plain white everywhere | A soft yellow-to-green background on the signed-in pages; print stays white | 0d1cb2e |
+| A saved schedule did not start when the device had been switched by hand less than an hour before | Saving a schedule ends that hold and says what happens next | 58aeb1c |
+| In a mosque, only the imam, muezzin or khadem should update a room | An optional caretaker code per place; "Everyone has left" also switches off the lights, fans and ACs | 3ad1b2a |
+| "Set up a place" was hard to find; the small building looked like a control; the room type confused people; the activity list said "Before Reset" in places with a real clock | Button on top of the dashboard; the drawing is named a preview and its floors can be clicked; the type is read from the room's name; real dates and times | 968ab86 |
+| Adding appliances was confusing | One box that suggests while typing, one open form, one line per finished appliance | 2b86f47, 9221132 |
+| Week and month were plain text boxes in some browsers; the report tabs moved between pages; a list with one choice; "Your email can receive mail" looked like a setting | Lists to pick from; tabs stay still; the list shows with two kinds or more; clearer words | 320125f |
+| The Reports page of an ordinary user was nearly empty | The month so far and the five devices that used the most | f25798e |
+| Empty space beside floors with one or two rooms | They use the full width | 3074b1a |
+| Plain white everywhere | A soft yellow-to-green background on the signed-in pages; print stays white | 2b5dcf0 |
 
 | Check | Result |
 |---|---|
