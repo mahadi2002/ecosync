@@ -1,6 +1,6 @@
 # Security and live-mode checks (SCRUM-103)
 
-Run on 19 December 2026 on a fresh install of `main` at commit `f2dc242`: a new database loaded from `schema.sql`
+Run on 19 December 2026 on a fresh install of `main` at commit `d8a6d15`: a new database loaded from `schema.sql`
 and `seed.sql`, `.env` with `APP_MODE=live` and `DEMO_EMAIL=demo@ecosync.local`, the demo account made with
 `php bin/create-demo-account.php`, and the app served on the laptop with `php -S 127.0.0.1:8095 -t public`
 (PHP 8.3.6, MariaDB). There is no live server (Jira comment, 19 Dec), so this pass covers the app in live mode on the

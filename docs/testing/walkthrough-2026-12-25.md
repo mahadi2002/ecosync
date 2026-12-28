@@ -2,7 +2,7 @@
 
 One new account was created on the live site and used like a first-time user would. It started with one room and grew to a building, then set up the other kinds of place. The UIU building, the Admin and the Super Admin were tested only on a local copy, so nothing prepared for the show was touched.
 
-- **Versions:** fc9c4e1 from 23:05 on 25 December, and f174406 from 00:32 on 26 December. The two changes in f174406 were tested on the live site too.
+- **Versions:** 1db6f45 from 23:05 on 25 December, and 526dba6 from 00:32 on 26 December. The two changes in 526dba6 were tested on the live site too.
 - **Not tested:** Safari and Firefox, a printed page, a real smart plug or sensor. Sensor readings were sent by hand with the account's own key.
 - **Pictures** named here are in `docs/user-manual/pictures-v2/`.
 
@@ -12,7 +12,7 @@ One new account was created on the live site and used like a first-time user wou
 
 **What does not.** No feature is broken and no data was lost. Five findings are of medium severity, all about something the page does not say or shows wrongly.
 
-**The findings are fixed** (B-5 was withdrawn) in commit 8c92fc6 of 26 December (section 2 says how). The list below describes the version before it.
+**The findings are fixed** (B-5 was withdrawn) in commit 0b69f1c of 26 December (section 2 says how). The list below describes the version before it.
 
 **What could go wrong at the show**
 
@@ -40,7 +40,7 @@ The audit ([second round](../audit/2026-12-second-round.md)) was checked first: 
 | B-11 | Home | Monthly and yearly report | Enter solar panels at 23:46 | Solar from that moment on | The reports show 5.90 kWh for the whole day, the Energy flow card 0.00 | Low | none | The solar estimate counts the whole day | Start at the time when the size was saved |
 | B-12 | Society | Wizard, rooms | Add a unit of the type Common area | Rooms such as pump room, stairs, gate | Bedroom, Bathroom and so on | Low | `c-society` | Room buttons do not depend on the unit's type | Own buttons for common areas |
 
-**Status, 26 December.** Eleven are fixed in commit 8c92fc6; B-5 was a mistake of this test and is withdrawn. `tests/Integration/WalkthroughFindingsTest.php` and `tests/browser/walkthrough-findings.mjs` check them.
+**Status, 26 December.** Eleven are fixed in commit 0b69f1c; B-5 was a mistake of this test and is withdrawn. `tests/Integration/WalkthroughFindingsTest.php` and `tests/browser/walkthrough-findings.mjs` check them.
 
 | ID | What the app does now |
 |---|---|

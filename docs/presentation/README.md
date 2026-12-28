@@ -12,7 +12,7 @@
 | `viva-questions.md` | 28 likely viva questions with short answers (SCRUM-88) |
 
 The design is Mono Yellow, the same fonts and colours as the app (the ticket's "green theme" predates SCRUM-95).
-Every number about EcoSync matches `docs/final-report.md` on 19 December 2026, except the test, coverage, rule, pull request, hosting and trial figures, which were updated on 22 and 23 December 2026 (tests and coverage from CI run 51137950193 on be6e808); the two published grid figures on slide 2 come from `docs/research-figures.md` (medium-confidence rows).
+Every number about EcoSync matches `docs/final-report.md` on 19 December 2026, except the test, coverage, rule, pull request, hosting and trial figures, which were updated on 22 and 23 December 2026 (tests and coverage from CI run 51137950193 on PR #129); the two published grid figures on slide 2 come from `docs/research-figures.md` (medium-confidence rows).
 
 ## Who presents what
 

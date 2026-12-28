@@ -20,7 +20,7 @@ University classrooms often leave air conditioners, lights and projectors runnin
 | 204.33, 140.72, 43.21 kWh, 21.1%, 25.73 kg, BDT 615.65 | `docs/final-report.md` §6; `site/demo-data/extras.json` (`baseline_kwh` 204.332, `automated_kwh` 140.724, `saved_kwh` 43.208, `co2_saved_kg` 25.725, `bdt_saved` 615.65); `site/src/index.html` shows the same rounded values |
 | Exam week 8.0%, holiday 0 | `docs/final-report.md` §6, "Other kinds of day" |
 | ACs in empty rooms are most of the saving (33.82 of 43.21 kWh); EV charging held back 20.40 kWh, apart | `docs/final-report.md` §6, saving per rule |
-| 1,456 tests, rule engine and state machine at 100% lines | GitHub Actions CI run 50969941080 on c55d2f9, 22 December 2026: "Tests: 1456, Assertions: 8557, Skipped: 10"; `App\Simulation\RuleEngine` 169/169 lines, `App\Services\DeviceStateMachine` 31/31 lines |
+| 1,456 tests, rule engine and state machine at 100% lines | GitHub Actions CI run 50969941080 on 7f36ffc, 22 December 2026: "Tests: 1456, Assertions: 8557, Skipped: 10"; `App\Simulation\RuleEngine` 169/169 lines, `App\Services\DeviceStateMachine` 31/31 lines |
 | Hosted online | `docs/final-report.md` §7, ADR-6 |
 | SUS 74.0, five students | `docs/final-report.md` §5.7 |
 
