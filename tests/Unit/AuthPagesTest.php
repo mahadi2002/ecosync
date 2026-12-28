@@ -40,6 +40,19 @@ final class AuthPagesTest extends TestCase
         self::assertStringContainsString('class="as-strip"', self::page('login.html'));
     }
 
+    /** The changing text may not start a second session beside the sign-in, and its first message needs no script. */
+    public function testTheChangingTextStartsWithoutAScriptAndWithoutASession(): void
+    {
+        foreach (['login.html', 'signup.html'] as $file) {
+            self::assertStringContainsString('assets/js/auth-story.js', self::page($file), $file);
+            self::assertMatchesRegularExpression('~<div class="story is-on">\s*<p class="auth-eyebrow">~', self::page($file), $file);
+        }
+        $js = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/js/auth-story.js');
+        self::assertStringContainsString("fetch('api/public/ecoboard.php', { credentials: 'omit' })", $js);
+        self::assertDoesNotMatchRegularExpression('~\bApi\.(get|post|session)\((?!:)~', (string) preg_replace('~//.*~', '', $js));
+        self::assertStringContainsString('prefers-reduced-motion: reduce', $js);
+    }
+
     public function testEachPageOpensInItsOwnMode(): void
     {
         self::assertStringContainsString('<body class="auth" data-mode="signin">', self::page('login.html'));
