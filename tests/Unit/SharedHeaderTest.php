@@ -88,4 +88,15 @@ final class SharedHeaderTest extends TestCase
             $this->assertStringContainsString("\$('refresh').addEventListener('click'", $code, "$js.js handles Refresh");
         }
     }
+
+    /** The picture in the empty sides belongs to every signed-in page, and to no other. */
+    public function testEverySignedInPageHasTheSidePictures(): void
+    {
+        $pages = glob(dirname(__DIR__, 2) . '/public/*.html') ?: [];
+        self::assertNotEmpty($pages);
+        foreach ($pages as $file) {
+            $html = (string) file_get_contents($file);
+            self::assertSame(str_contains($html, 'class="here-bar"'), str_contains($html, 'assets/js/scenery.js'), basename($file));
+        }
+    }
 }
