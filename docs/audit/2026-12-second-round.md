@@ -9,7 +9,7 @@ The first round (103 items, 23 and 24 December) is in git history at f4c2ec2. It
 
 ## 1. Summary
 
-**Since 28 December, about 10:47, the live version is 1cbdaee (PRs #157 and #158); see section 7 of the final report. What follows was written on 26 December.**
+**Since 28 December, about 11:25, the live version is 606200d (PR #160), after 1cbdaee (PRs #157 and #158) at about 10:47; see section 7 of the final report. What follows was written on 26 December.**
 
 **Verdict: READY. The live version (f167e4f, PR #154, 26 December about 01:37) is ready for the show.** The UIU day was reset (00:00:00, paused, at 60x) when checked at 01:37. This release fixes the findings of `docs/testing/walkthrough-2026-12-25.md` (B-5 was withdrawn afterwards); the database backup from before is `mahadih5_ecosync-before-f167e4f.sql.gz`, and the version before (f174406) also works with the new column. The release before it (f174406) adds several times a day for schedules and working hours, and one appliance box in the wizard; the tests are in section 7 of the final report. The way back is the version fc9c4e1; the database backup from before is `mahadih5_ecosync-before-f174406.sql.gz`, and the old version also works with the new columns.
 

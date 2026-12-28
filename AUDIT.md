@@ -5,7 +5,7 @@ accessibility and speed. This page holds the verdict and what is still open. Eve
 releases, the way back, the scores and the test results are in the full history:
 [docs/audit/2026-12-second-round.md](docs/audit/2026-12-second-round.md).
 
-**Verdict: READY.** The live version is `1cbdaee` (PRs #157 and #158, 28 December 2026, about 10:47). No critical problem was
+**Verdict: READY.** The live version is `606200d` (PR #160, 28 December 2026, about 11:25). No critical problem was
 found, on the branch or live.
 
 | Second round | High | Medium | Low | Total |
