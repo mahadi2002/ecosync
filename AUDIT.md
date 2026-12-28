@@ -5,14 +5,14 @@ accessibility and speed. This page holds the verdict and what is still open. Eve
 releases, the way back, the scores and the test results are in the full history:
 [docs/audit/2026-12-second-round.md](docs/audit/2026-12-second-round.md).
 
-**Verdict: READY.** The live version is `f167e4f` (PR #154, 26 December 2026, about 01:37). No critical problem was
+**Verdict: READY.** The live version is `1cbdaee` (PRs #157 and #158, 28 December 2026, about 10:47). No critical problem was
 found, on the branch or live.
 
 | Second round | High | Medium | Low | Total |
 |---|---|---|---|---|
-| Fixed | 2 | 34 | 47 | 83 |
+| Fixed | 2 | 34 | 48 | 84 |
 | Partly fixed | 0 | 1 | 0 | 1 |
-| Open | 0 | 3 | 1 | 4 |
+| Open | 0 | 3 | 0 | 3 |
 | Kept | 0 | 1 | 8 | 9 |
 | **All** | 2 | 39 | 56 | 97 |
 
@@ -24,7 +24,6 @@ found, on the branch or live.
 | REPO-13 | Medium | Open | GitHub cannot run the checks (billing limit), so pull requests were merged on local results | Fix the limit on GitHub's billing page |
 | PERF-2 | Medium | Open | The speed of the pages on a normal computer or phone is not known: the test browser on the laptop adds a pause of its own | Measure the live site with PageSpeed Insights |
 | REPO-6 | Medium | Partly fixed | PHP 8.1 and MariaDB 10.6 are both out of support. The code runs on PHP 8.1 to 8.6; the host still runs 8.1 and offers up to 8.4 | After the show, change the version as in [docs/deploy-cpanel.md](docs/deploy-cpanel.md#a-newer-php-and-mariadb), and ask the host about MariaDB |
-| REPO-9 | Low | Open | Old commits carry tool names | The owner's decision; the history is not rewritten |
 
 ## Only the owner can do
 
