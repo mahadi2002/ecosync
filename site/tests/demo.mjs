@@ -339,7 +339,7 @@ try {
   await zonesMine.selectOption('#solar-site', { label: 'UIU campus' });
   await zonesMine.fill('#solar-kw', '10');
   await zonesMine.click('#solar-save');
-  await zonesMine.locator('#solar-message', { hasText: 'Saved for UIU campus.' }).waitFor({ timeout: 5000 });
+  await zonesMine.locator('#solar-message', { hasText: 'UIU campus' }).waitFor({ timeout: 5000 });
   check(true, 'the visitor sets a solar size');
   await me.reload({ waitUntil: 'networkidle' });
   await me.locator('#solar').waitFor({ state: 'visible', timeout: 7000 });

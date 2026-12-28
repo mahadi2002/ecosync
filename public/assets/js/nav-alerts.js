@@ -15,7 +15,7 @@
 // The notices sit in a dock at the bottom of the window, over the page: they come after the page is drawn, and
 // at its top they pushed everything down.
 // The bell in the header counts both and lists them: the EcoSync team's announcements, answered reports, then
-// the newest unread alerts.
+// the newest unread alerts. Pressing one opens it in full in a window; the page behind it stays.
 // The Super Admin and Admins have no alerts; their bell lists the open problem reports and the accounts waiting for
 // approval, on the account panel and My account, and asks again every 20 seconds.
 const NavAlerts = (() => {
@@ -64,19 +64,85 @@ const NavAlerts = (() => {
     return li;
   }
 
+  // A notification that opens in a window with everything it says, instead of leaving the page.
+  function noticeItem(title, text, open) {
+    const li = node('li');
+    const press = node('button', 'bell-item');
+    press.type = 'button';
+    press.setAttribute('aria-haspopup', 'dialog');
+    press.append(node('strong', '', title), node('span', '', text));
+    press.addEventListener('click', open);
+    li.append(press);
+    return li;
+  }
+
+  // more: { href, text } of the page where the user can act on it.
+  function openNotice(title, about, body, more) {
+    const bell = document.getElementById('bell');
+    document.getElementById('bell-list').hidden = true;
+    bell.setAttribute('aria-expanded', 'false');
+    const dialog = node('dialog', 'schedule-dialog notice-dialog');
+    dialog.setAttribute('aria-labelledby', 'notice-title');
+    const box = node('div', 'card-form');
+    const heading = node('h2', '', title);
+    heading.id = 'notice-title';
+    const actions = node('div', 'row-actions');
+    if (more) {
+      const link = node('a', 'button', more.text);
+      link.href = more.href;
+      link.addEventListener('click', () => dialog.close()); // the link may lead to a part of this same page
+      actions.append(link);
+    }
+    const close = node('button', 'secondary', 'Close');
+    close.type = 'button';
+    close.addEventListener('click', () => dialog.close());
+    actions.append(close);
+    box.append(heading, ...(about ? [node('p', 'muted', about)] : []), ...body, actions);
+    dialog.append(box);
+    dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); }); // beside the window
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      bell.focus();
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+    return dialog;
+  }
+
+  const NOTICE_ALERTS = 20;
+
+  // Every unread alert of the group, not only its newest one.
+  async function openAlerts(group) {
+    const list = node('ul', 'event-list');
+    list.append(node('li', '', group.message));
+    const about = [[group.room, group.site].filter(Boolean).join(', '), group.unread > 1 ? `${group.unread} unread alerts` : null, group.sim_time ? Format.dateTime(group.sim_time) : null].filter(Boolean).join(' · ');
+    openNotice(kind(group.type), about, [list], { href: 'alerts.html', text: 'Open Alerts' });
+    if (group.unread < 2) return;
+    const query = new URLSearchParams({ view: 'group', type: group.type, unread: '1', limit: String(NOTICE_ALERTS) });
+    if (group.zone_id !== null) query.set('zone_id', String(group.zone_id));
+    const alerts = await Api.get(`api/alerts.php?${query}`).catch(() => []); // offline: the newest one stays
+    if (alerts.length === 0) return;
+    list.replaceChildren(...alerts.map((a) => node('li', '', a.sim_time ? `${Format.dateTime(a.sim_time)}: ${a.message}` : a.message)));
+    if (group.unread > alerts.length) list.append(node('li', 'muted', `and ${group.unread - alerts.length} older ones`));
+  }
+
+  function openReport(report) {
+    const body = [node('p', 'report-message', report.message)];
+    if (report.reply) body.push(node('p', 'muted', `Reply from ${report.replied_by ?? 'the EcoSync team'}`), node('p', 'report-message', report.reply));
+    openNotice(report.subject, report.status === 'RESOLVED' ? 'Your report, resolved' : 'Your report', body, { href: 'problems.html', text: 'Open my reports' });
+  }
+
   function teamItems() {
-    const items = team.reports.map((r) => bellItem('users.html#reports', `Report from ${r.user_name}`, r.subject));
+    const items = team.reports.map((r) => noticeItem(`Report from ${r.user_name}`, r.subject,
+      () => openNotice(r.subject, `${r.user_name}, ${Format.dateTime(r.created_at)}`, [node('p', 'report-message', r.message)], { href: 'users.html#reports', text: 'Answer it' })));
     if (team.pending > 0) {
       items.unshift(bellItem('users.html#approvals', 'Waiting for approval', team.pending === 1 ? '1 new account' : `${team.pending} new accounts`));
     }
     return [...newsItems(), ...items];
   }
 
-  const newsItems = () => announcements.map((a) => {
-    const li = node('li', 'bell-item');
-    li.append(node('strong', '', 'From the EcoSync team'), node('span', '', a.message));
-    return li;
-  });
+  const newsItems = () => announcements.map((a) => noticeItem('From the EcoSync team', a.message,
+    () => openNotice('From the EcoSync team', Format.dateTime(a.created_at), [node('p', 'report-message', a.message)])));
 
   function renderBellList() {
     if (team !== null) {
@@ -86,9 +152,9 @@ const NavAlerts = (() => {
       return;
     }
     const items = newsItems();
-    items.push(...reports.map((r) => bellItem('problems.html', r.reply ? 'Your report was answered' : 'Your report was updated', r.subject)));
+    items.push(...reports.map((r) => noticeItem(r.reply ? 'Your report was answered' : 'Your report was updated', r.subject, () => openReport(r))));
     if (waiting.length > 0) items.push(bellItem('alerts.html', 'Turn off or keep on?', waitingText()));
-    groups.slice(0, BELL_ALERTS).forEach((g) => items.push(bellItem('alerts.html', g.sim_time ? `Alert, ${Format.dateTime(g.sim_time)}` : 'Alert', title(g))));
+    groups.slice(0, BELL_ALERTS).forEach((g) => items.push(noticeItem(g.sim_time ? `Alert, ${Format.dateTime(g.sim_time)}` : 'Alert', title(g), () => openAlerts(g))));
     const list = node('ul');
     list.append(...items);
     const parts = [node('h2', '', 'Notifications'), items.length ? list : node('p', 'muted', 'Nothing new.')];

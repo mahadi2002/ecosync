@@ -20,9 +20,10 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261226001">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261228001">
   <script src="assets/js/api.js?v=20261236" defer></script>
   <script src="assets/js/login.js?v=20261225020" defer></script>
+  <script src="assets/js/auth-story.js?v=20261228001" defer></script>
   <script src="assets/js/signup.js?v=20261225020" defer></script>
 </head>
 <body class="auth" data-mode="signup">
@@ -34,7 +35,8 @@
   </button>
   <!-- CR-004: what EcoSync manages, around the card and never under it: the sun (top corner) and a strip along
        the bottom with rooftop solar charging a battery on the campus, an EV charger, and the grid feeding
-       offices and homes, whose rooms light up and go dark as they are used. Decorative; the same block on
+       offices and homes, whose rooms light up and go dark as they are used. People walk, the shuttle passes and
+       the lift runs; body[data-story] lights up the part the text beside the card is about. Decorative; the same block on
        login.html and signup.html (tests/Unit/AuthPagesTest.php). -->
   <div class="auth-scene" aria-hidden="true" data-motion-loop>
     <svg class="as-sky" viewBox="0 0 200 200" focusable="false">
@@ -53,6 +55,7 @@
         <path class="as-panel" d="M262 66l10-22h56l-10 22zM336 66l10-22h56l-10 22zM410 66l10-22h40l-6 22z"/>
         <rect class="as-win d0" x="268" y="92" width="34" height="26" rx="3"/><rect class="as-win d3" x="316" y="92" width="34" height="26" rx="3"/><rect class="as-win d6" x="364" y="92" width="34" height="26" rx="3"/><rect class="as-win d2" x="412" y="92" width="34" height="26" rx="3"/><rect class="as-win d5" x="268" y="138" width="34" height="26" rx="3"/><rect class="as-win d1" x="316" y="138" width="34" height="26" rx="3"/><rect class="as-win d4" x="364" y="138" width="34" height="26" rx="3"/><rect class="as-win d0" x="412" y="138" width="34" height="26" rx="3"/><rect class="as-win d3" x="268" y="184" width="34" height="26" rx="3"/><rect class="as-win d6" x="316" y="184" width="34" height="26" rx="3"/><rect class="as-win d2" x="364" y="184" width="34" height="26" rx="3"/><rect class="as-win d5" x="412" y="184" width="34" height="26" rx="3"/><rect class="as-win d1" x="268" y="230" width="34" height="26" rx="3"/><rect class="as-win d4" x="316" y="230" width="34" height="26" rx="3"/><rect class="as-win d0" x="364" y="230" width="34" height="26" rx="3"/><rect class="as-win d3" x="412" y="230" width="34" height="26" rx="3"/>
       </g>
+      <g class="as-lift"><rect x="352" y="96" width="10" height="20" rx="2"/></g>
       <path class="as-wire" d="M262 56V30H200V270H104"/>
       <g class="as-pulses as-run-left"><circle cx="250" cy="270" r="5"/><circle class="p2" cx="250" cy="270" r="5"/><circle class="p3" cx="250" cy="270" r="5"/></g>
       <g class="as-ev">
@@ -66,6 +69,7 @@
         <rect class="as-body" x="1000" y="50" width="112" height="240" rx="6"/>
         <rect class="as-win d1" x="1014" y="66" width="22" height="22" rx="3"/><rect class="as-win d4" x="1048" y="66" width="22" height="22" rx="3"/><rect class="as-win d0" x="1082" y="66" width="22" height="22" rx="3"/><rect class="as-win d3" x="1014" y="102" width="22" height="22" rx="3"/><rect class="as-win d6" x="1048" y="102" width="22" height="22" rx="3"/><rect class="as-win d2" x="1082" y="102" width="22" height="22" rx="3"/><rect class="as-win d5" x="1014" y="138" width="22" height="22" rx="3"/><rect class="as-win d1" x="1048" y="138" width="22" height="22" rx="3"/><rect class="as-win d4" x="1082" y="138" width="22" height="22" rx="3"/><rect class="as-win d0" x="1014" y="174" width="22" height="22" rx="3"/><rect class="as-win d3" x="1048" y="174" width="22" height="22" rx="3"/><rect class="as-win d6" x="1082" y="174" width="22" height="22" rx="3"/><rect class="as-win d2" x="1014" y="210" width="22" height="22" rx="3"/><rect class="as-win d5" x="1048" y="210" width="22" height="22" rx="3"/><rect class="as-win d1" x="1082" y="210" width="22" height="22" rx="3"/><rect class="as-win d4" x="1014" y="246" width="22" height="22" rx="3"/><rect class="as-win d0" x="1048" y="246" width="22" height="22" rx="3"/><rect class="as-win d3" x="1082" y="246" width="22" height="22" rx="3"/>
       </g>
+      <g class="as-fans"><path class="as-line" d="M1018 50v-8M1094 50v-8"/><g class="as-fan"><circle cx="1018" cy="30" r="12"/><path d="M1018 20v20M1008 30h20"/></g><g class="as-fan"><circle cx="1094" cy="30" r="12"/><path d="M1094 20v20M1084 30h20"/></g></g>
       <g class="as-homes">
         <path class="as-body" d="M1140 290V216l42-34 42 34v74zM1236 290V216l42-34 42 34v74z"/>
         <rect class="as-win d2" x="1170" y="230" width="24" height="22" rx="3"/>
@@ -74,19 +78,36 @@
       <path class="as-line" d="M1350 290l22-250 22 250M1356 210h32M1362 130h20M1340 60h64M1346 96h52M1360 290l26-80M1384 290l-26-80"/>
       <path class="as-wire" d="M1340 60H1112M1346 96H1278V182"/>
       <g class="as-pulses as-run-grid"><circle cx="1340" cy="60" r="5"/><circle class="p2" cx="1340" cy="60" r="5"/><circle class="p3" cx="1340" cy="60" r="5"/></g>
+      <path class="as-line" d="M560 290V176h22M930 290V176h22"/>
+      <circle class="as-lamp" cx="586" cy="180" r="7"/><circle class="as-lamp" cx="956" cy="180" r="7"/>
+      <path class="as-flow" d="M674 230c30 0 34 22 58 22"/>
+      <path class="as-flow f2" d="M1346 96H1278V182"/>
+      <g class="as-walker"><circle cx="478" cy="250" r="7"/><path d="M478 258v16M478 274l-6 14M478 274l6 14"/></g>
+      <g class="as-walker w2"><circle cx="984" cy="250" r="7"/><path d="M984 258v16M984 274l-6 14M984 274l6 14"/></g>
+      <g class="as-bus">
+        <path class="as-body" d="M0 284v-46c0-7 5-12 12-12h112c9 0 16 5 19 13l7 21v24z"/>
+        <path class="as-bus-win" d="M14 236h24v18H14zM46 236h24v18H46zM78 236h24v18H78zM110 236h14c5 0 8 2 10 7l4 11h-28z"/>
+        <circle class="as-wheel" cx="34" cy="284" r="11"/><circle class="as-wheel" cx="118" cy="284" r="11"/>
+      </g>
+      <g class="as-note"><rect x="552" y="70" width="376" height="54" rx="27"/><circle cx="584" cy="97" r="7"/><text x="604" y="106">Watching every room</text></g>
     </svg>
   </div>
 
   <div class="auth-layout">
     <section class="auth-intro" aria-label="About EcoSync">
-      <p class="auth-eyebrow">Building energy management</p>
-      <p class="auth-headline">See every room's power. Use less, and use it cleaner.</p>
-      <p class="auth-lead">EcoSync watches each room's appliances, the grid's carbon and your solar, and acts for you.</p>
-      <ul class="auth-points">
-        <li>Rules switch off what empty rooms do not need</li>
-        <li>Solar first, then the battery, then the grid</li>
-        <li>The saving shown in kWh, CO2 and taka</li>
-      </ul>
+      <!-- The first of the changing messages; auth-story.js adds the others with live figures. -->
+      <div class="story-stage">
+        <div class="story is-on">
+          <p class="auth-eyebrow">Building energy management</p>
+          <p class="auth-headline">See every room's power. Use less, and use it cleaner.</p>
+          <p class="auth-lead">EcoSync watches each room's appliances, the grid's carbon and your solar, and acts for you.</p>
+          <ul class="auth-points">
+            <li>Rules switch off what empty rooms do not need</li>
+            <li>Solar first, then the battery, then the grid</li>
+            <li>The saving shown in kWh, CO2 and taka</li>
+          </ul>
+        </div>
+      </div>
     </section>
   <main id="main" class="auth-card" tabindex="-1">
     <!-- The same card on login.html and signup.html (CR-004): only the starting mode differs.

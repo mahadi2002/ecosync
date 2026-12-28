@@ -11,7 +11,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261226001">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261228001">
   <script src="assets/js/api.js?v=20261236" defer></script>
   <script src="assets/js/format.js?v=20261225031" defer></script>
   <script src="assets/js/menu.js" defer></script>
@@ -22,7 +22,7 @@
   <script src="assets/js/room-tabs.js?v=20261225020" defer></script>
   <script src="assets/js/zones.js?v=20261226002" defer></script>
   <script src="assets/js/qr-codes.js" defer></script>
-  <script src="assets/js/solar-settings.js?v=20261226002" defer></script>
+  <script src="assets/js/solar-settings.js?v=20261228001" defer></script>
   <script src="assets/js/sensor-keys.js?v=20261225031" defer></script>
   <script src="assets/js/schedules.js?v=20261226001" defer></script>
   <script src="assets/js/schedule-list.js?v=20261225020" defer></script>
@@ -356,8 +356,7 @@
           <select id="solar-site"></select>
         </label>
       </div>
-      <p class="muted">The size of a place's solar panels lets EcoSync estimate what they give from the sunlight. An inverter that sends its own readings replaces the estimate. The dashboard's Solar panel and the monthly and yearly reports show the results.</p>
-      <p class="message" id="solar-message" role="status" hidden></p>
+      <p class="muted">The size of a place's solar panels lets EcoSync estimate what they give from the sunlight. An inverter that sends its own readings replaces the estimate. The Dashboard's Energy flow and the monthly and yearly reports show the results.</p>
       <form class="card-form" id="solar-form" novalidate>
         <div class="form-grid">
           <div>
@@ -373,6 +372,12 @@
         </div>
         <p class="hint" id="solar-reading"></p>
         <div class="actions"><button type="submit" id="solar-save">Save solar</button></div>
+        <p class="message" id="solar-message" role="status" hidden></p>
+        <details class="help">
+          <summary>How an inverter sends its readings</summary>
+          <p>Use the key of any device or room of this place (Connect a sensor, above). Saving the size here needs no key.</p>
+          <pre class="key-example" id="solar-example" tabindex="0" role="region" aria-label="Example of a solar reading"></pre>
+        </details>
       </form>
     </section>
 

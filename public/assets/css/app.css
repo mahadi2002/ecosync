@@ -198,10 +198,24 @@ textarea { display: block; min-height: 7.5rem; resize: vertical; }
 .auth-charge.full::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 22%; background: linear-gradient(90deg, transparent, #fff, transparent); opacity: .9; animation: charge-run 1.8s linear infinite; }
 @keyframes charge-run { from { transform: translateX(-100%); } to { transform: translateX(480%); } }
 .auth-intro { max-width: 480px; text-align: center; }
-.auth-intro > * { animation: rise-in var(--dur-enter, .52s) var(--ease-out, ease-out) both; }
-.auth-intro > :nth-child(2) { animation-delay: 60ms; } .auth-intro > :nth-child(3) { animation-delay: 120ms; } .auth-intro > :nth-child(4) { animation-delay: 180ms; }
+/* The messages lie on top of each other, so the tallest one sets the height and nothing jumps when they change. */
+.story-stage { display: grid; align-items: center; }
+.story { grid-area: 1 / 1; visibility: hidden; opacity: 0; transition: opacity .25s, visibility .25s; }
+.story.is-on { visibility: visible; opacity: 1; transition-delay: .2s; }
+.story.is-on > * { animation: rise-in var(--dur-enter, .52s) var(--ease-out, ease-out) .2s both; }
+.story.is-on > :nth-child(2) { animation-delay: .26s; } .story.is-on > :nth-child(3) { animation-delay: .32s; } .story.is-on > :nth-child(4) { animation-delay: .38s; }
+.story-dots { display: flex; justify-content: center; margin-top: var(--g); animation: rise-in .4s var(--ease-out, ease-out) both; }
+.auth .story-dots .story-dot, .auth .story-dots .story-dot:hover { width: auto; min-width: 24px; min-height: 24px; margin: 0; padding: 8px; border: 0; background: none; box-shadow: none; }
+.story-dot span { position: relative; display: block; width: 8px; height: 8px; overflow: hidden; border-radius: 999px; background: var(--text-3); opacity: .55; transition: width .3s var(--ease-out, ease-out); }
+.story-dot:hover span { opacity: 1; }
+.story-dot[aria-current] span { width: 40px; opacity: 1; background: var(--border-strong); }
+.story-dot[aria-current] span::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--primary); transform-origin: 0 50%; animation: story-clock 8s linear both; }
+.auth-intro:is(:hover, :focus-within) .story-dot span::after { animation-play-state: paused; }
+.story-dots.is-stopped .story-dot span::after { animation: none; }
+@keyframes story-clock { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .auth .story-dot[aria-current] span::after { animation: none !important; } }
 .auth-eyebrow { margin: 0 0 8px; color: var(--text-3); font-size: .875rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.auth-headline { margin: 0; color: var(--text); font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-size: clamp(1.375rem, min(2.6vw, 5vh), 2.5rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.02em; }
+.auth-headline { margin: 0; color: var(--text); font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-size: clamp(1.375rem, min(2.6vw, 5vh), 2.5rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; }
 .auth-lead { margin: var(--g) 0 0; color: var(--text-2); line-height: 1.6; }
 .auth-points { display: grid; gap: 8px; margin: calc(var(--g) * 1.25) 0 0; padding: 0; list-style: none; color: var(--text-2); }
 .auth-points li { display: flex; align-items: baseline; gap: 12px; }
@@ -209,6 +223,7 @@ textarea { display: block; min-height: 7.5rem; resize: vertical; }
 @media (min-width: 1024px) {
   .auth-layout { grid-template-columns: minmax(0, 480px) minmax(0, 420px); justify-content: center; align-items: center; column-gap: 88px; }
   .auth-intro { justify-self: start; text-align: left; }
+  .story-dots { justify-content: flex-start; margin-left: -8px; }
   .auth > header { position: absolute; top: 0; left: 20px; }
   .auth { grid-template-rows: minmax(0, 1fr); padding-top: var(--g); }
 }
@@ -229,7 +244,7 @@ textarea { display: block; min-height: 7.5rem; resize: vertical; }
   .auth-panels input { padding-block: 6px; }
   .auth-panels form button[type="submit"] { margin-top: var(--g); padding-block: 7px; }
 }
-@media (max-width: 1023px) and (max-height: 700px) { .auth-headline { display: none; } }
+@media (max-width: 1023px) and (max-height: 700px) { .auth-headline, .story-dots { display: none; } }
 /* Anchored to the page, not the screen: on a tall page the strip sits below the card, never under it. */
 .auth-scene { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .auth-scene::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(var(--border-strong) 1px, transparent 1.6px); background-size: 28px 28px; opacity: .5;
@@ -261,6 +276,32 @@ textarea { display: block; min-height: 7.5rem; resize: vertical; }
 @keyframes as-blink { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 @keyframes as-run-left { 0% { transform: translateX(0); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { transform: translateX(-146px); opacity: 0; } }
 @keyframes as-run-grid { 0% { transform: translateX(0); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { transform: translateX(-228px); opacity: 0; } }
+/* Life in the scene: power runs along the cables, people walk, the shuttle passes, the lift and the roof fans run. */
+.as-flow { fill: none; stroke: var(--primary); stroke-width: 7; stroke-linecap: round; stroke-dasharray: .1 26; animation: as-flow 1.4s linear infinite; }
+.as-flow.f2 { animation-duration: 1.8s; }
+.as-lift { fill: var(--primary); animation: as-lift 14s ease-in-out infinite; }
+.as-fan circle, .as-fan path { fill: none; stroke: var(--border-strong); stroke-width: 2; }
+.as-fan { transform-box: fill-box; transform-origin: center; animation: as-spin 3s linear infinite; }
+.as-lamp { fill: var(--primary); animation: as-blink 6s ease-in-out infinite; }
+.as-walker { fill: var(--text-3); animation: as-walk 16s linear infinite; }
+.as-walker path { fill: none; stroke: var(--text-3); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.as-walker.w2 { animation-name: as-walk-back; animation-duration: 13s; animation-delay: -5s; }
+.as-bus { transform: translateX(-200px); animation: as-drive 24s linear infinite; }
+.as-bus-win { fill: var(--primary); opacity: .75; }
+.as-note rect { fill: var(--surface); stroke: var(--border-strong); stroke-width: 2; }
+.as-note circle { fill: var(--save); animation: as-blink 2.4s ease-in-out infinite; }
+.as-note text { fill: var(--text); font: 600 25px "Inter", sans-serif; }
+@media (max-width: 1023px), (max-height: 700px) { .as-note { display: none; } } /* too small to read there */
+/* The part of the scene that the text is about. */
+.as-body, .as-panel, .as-wire { transition: stroke .5s, opacity .5s; }
+[data-story="rooms"] .as-campus .as-body, [data-story="solar"] .as-battery .as-body, [data-story="rules"] .as-homes .as-body, [data-story="rules"] .as-ev .as-body, [data-story="grid"] .as-tower .as-body { stroke: var(--primary); }
+[data-story="solar"] .as-panel { opacity: .7; }
+[data-story="solar"] .as-wire, [data-story="grid"] .as-wire { opacity: 1; }
+@keyframes as-flow { to { stroke-dashoffset: -26.1; } }
+@keyframes as-lift { 0%, 12% { transform: translateY(150px); } 30%, 45% { transform: translateY(0); } 60%, 72% { transform: translateY(92px); } 90%, 100% { transform: translateY(150px); } }
+@keyframes as-walk { 0% { transform: translateX(0); opacity: 0; } 6%, 90% { opacity: 1; } 100% { transform: translateX(140px); opacity: 0; } }
+@keyframes as-walk-back { 0% { transform: translateX(0); opacity: 0; } 6%, 90% { opacity: 1; } 100% { transform: translateX(-86px); opacity: 0; } }
+@keyframes as-drive { 0%, 8% { transform: translateX(-200px); } 62%, 100% { transform: translateX(1500px); } }
 .pw-field { position: relative; }
 .pw-field input { padding-right: 76px; }
 .auth form .pw-toggle { position: absolute; top: 50%; right: 6px; width: auto; min-height: 32px; margin: 0; padding: 4px 12px; transform: translateY(-50%); border: 0; border-radius: 999px; background: transparent; color: var(--text-2); font-size: .875rem; font-weight: 600; box-shadow: none; }
@@ -301,8 +342,12 @@ button.icon-btn:hover { background: var(--surface-2); border-color: var(--text-2
 .bell-list ul { display: grid; gap: 2px; margin: 0 -6px; padding: 0; list-style: none; }
 .bell-item { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
 .bell-item:hover { background: var(--surface-2); }
+button.bell-item, button.bell-item:hover { width: 100%; min-height: 0; border: 0; box-shadow: none; font: inherit; line-height: inherit; text-align: left; justify-items: start; color: var(--text); }
+button.bell-item { background: transparent; }
+button.bell-item:hover { background: var(--surface-2); }
+.bell-item span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
 .bell-item span { color: var(--text-2); font-size: .875rem; }
-.bell-all { display: inline-block; margin-top: 8px; padding: 6px 4px; font-weight: 600; }
+.bell-all { position: sticky; bottom: -14px; display: block; margin: 8px -14px -14px; padding: 12px 18px; border-top: 1px solid var(--border); background: var(--surface); font-weight: 600; }
 
 /* A User's monthly budget (monthly.html) and the account panel's filters (users.html) */
 .budget-bar { height: 12px; margin: 10px 0 14px; overflow: hidden; border-radius: 999px; background: var(--surface-2); }
@@ -1488,6 +1533,10 @@ button.kpi:hover { border-color: var(--border-strong); background: var(--surface
 .details-head h2 { margin: 0; overflow-wrap: anywhere; }
 .details-tags { margin: 6px 0 0; }
 .details-dialog { width: min(560px, calc(100vw - 32px)) !important; }
+.notice-dialog h2 { margin: 0; overflow-wrap: anywhere; }
+.notice-dialog .event-list { max-height: 45vh; overflow-y: auto; margin-top: 12px; }
+.notice-dialog .report-message { max-height: 45vh; overflow-y: auto; }
+.notice-dialog .row-actions { margin-top: 18px; }
 .details-dialog h3 { margin: 20px 0 0; }
 .details-dialog .event-list { max-height: 200px; overflow-y: auto; margin-top: 6px; }
 .account-layout { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: start; gap: 16px; }

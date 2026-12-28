@@ -9,6 +9,8 @@ The first round (103 items, 23 and 24 December) is in git history at f4c2ec2. It
 
 ## 1. Summary
 
+**Since 28 December, about 10:47, the live version is 1cbdaee (PRs #157 and #158); see section 7 of the final report. What follows was written on 26 December.**
+
 **Verdict: READY. The live version (f167e4f, PR #154, 26 December about 01:37) is ready for the show.** The UIU day was reset (00:00:00, paused, at 60x) when checked at 01:37. This release fixes the findings of `docs/testing/walkthrough-2026-12-25.md` (B-5 was withdrawn afterwards); the database backup from before is `mahadih5_ecosync-before-f167e4f.sql.gz`, and the version before (f174406) also works with the new column. The release before it (f174406) adds several times a day for schedules and working hours, and one appliance box in the wizard; the tests are in section 7 of the final report. The way back is the version fc9c4e1; the database backup from before is `mahadih5_ecosync-before-f174406.sql.gz`, and the old version also works with the new columns.
 
 | Judge | First round | This round |
@@ -24,9 +26,9 @@ The judges scored commit d381ffa. The judges and testers are simulated review ro
 
 |  | High | Medium | Low | Total |
 |---|---|---|---|---|
-| Fixed | 2 | 34 | 47 | 83 |
+| Fixed | 2 | 35 | 48 | 85 |
 | Partly fixed | 0 | 1 | 0 | 1 |
-| Open | 0 | 3 | 1 | 4 |
+| Open | 0 | 2 | 0 | 2 |
 | Kept | 0 | 1 | 8 | 9 |
 | **All** | 2 | 39 | 56 | 97 |
 
@@ -113,8 +115,8 @@ Critical: none, on the branch or live.
 |---|---|---|---|---|---|---|---|---|
 | REPO-4 | No nightly database backup on the live host | deploy/ | Add | M | S | LATER | Fixed, ed67482: `bin/backup-database.php` runs every night at 03:30 on the live host; first run 25 December, 12:30, 35 tables | Copy and restore of 32 tables and 615,064 rows, equal checksums; DatabaseBackupTest |
 | REPO-6 | PHP 8.1 and MariaDB 10.6 are both out of support (MariaDB since 6 July 2026) | the host | Fix | M | M | LATER | Partly fixed, fbc36ec: the code runs on PHP 8.1 to 8.6. The host still runs 8.1 and offers up to 8.4, which was not tested itself. It is changed after the show | Unit tests on 8.1, 8.2, 8.5 and 8.6; 828 database tests on 8.5 (the two of EcoBoardApiTest skip on Windows) |
-| REPO-13 | GitHub cannot run the checks (billing limit), so PRs were merged on local results | GitHub Actions | Fix | M | S | DEMO | Open: the owner's billing page | gh pr checks |
-| REPO-9 | Old commits carry tool names | git history | Keep | L | M | LATER | Open: the owner's decision, history is not rewritten | git log |
+| REPO-13 | GitHub cannot run the checks (billing limit), so PRs were merged on local results | GitHub Actions | Fix | M | S | DEMO | Fixed on 27 December: the checks run again | gh pr checks |
+| REPO-9 | Old commits carry tool names | git history | Keep | L | M | LATER | Fixed on 27 December: the owner rewrote the history | git log |
 | REPO-12 | Errors are logged but nobody is told | src/bootstrap.php | Add | L | S | LATER | Fixed, 7b72120: the clock job looks every ten minutes and mails the managers once a day per problem. It cannot see a server that is down | ServerCheckTest |
 
 ### Code
