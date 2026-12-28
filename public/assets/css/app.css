@@ -301,8 +301,12 @@ button.icon-btn:hover { background: var(--surface-2); border-color: var(--text-2
 .bell-list ul { display: grid; gap: 2px; margin: 0 -6px; padding: 0; list-style: none; }
 .bell-item { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
 .bell-item:hover { background: var(--surface-2); }
+button.bell-item, button.bell-item:hover { width: 100%; min-height: 0; border: 0; box-shadow: none; font: inherit; line-height: inherit; text-align: left; justify-items: start; color: var(--text); }
+button.bell-item { background: transparent; }
+button.bell-item:hover { background: var(--surface-2); }
+.bell-item span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
 .bell-item span { color: var(--text-2); font-size: .875rem; }
-.bell-all { display: inline-block; margin-top: 8px; padding: 6px 4px; font-weight: 600; }
+.bell-all { position: sticky; bottom: -14px; display: block; margin: 8px -14px -14px; padding: 12px 18px; border-top: 1px solid var(--border); background: var(--surface); font-weight: 600; }
 
 /* A User's monthly budget (monthly.html) and the account panel's filters (users.html) */
 .budget-bar { height: 12px; margin: 10px 0 14px; overflow: hidden; border-radius: 999px; background: var(--surface-2); }
@@ -1488,6 +1492,10 @@ button.kpi:hover { border-color: var(--border-strong); background: var(--surface
 .details-head h2 { margin: 0; overflow-wrap: anywhere; }
 .details-tags { margin: 6px 0 0; }
 .details-dialog { width: min(560px, calc(100vw - 32px)) !important; }
+.notice-dialog h2 { margin: 0; overflow-wrap: anywhere; }
+.notice-dialog .event-list { max-height: 45vh; overflow-y: auto; margin-top: 12px; }
+.notice-dialog .report-message { max-height: 45vh; overflow-y: auto; }
+.notice-dialog .row-actions { margin-top: 18px; }
 .details-dialog h3 { margin: 20px 0 0; }
 .details-dialog .event-list { max-height: 200px; overflow-y: auto; margin-top: 6px; }
 .account-layout { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: start; gap: 16px; }

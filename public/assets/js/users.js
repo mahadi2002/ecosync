@@ -401,23 +401,23 @@ function reportItem(report) {
   item.append(head, meta, message);
   if (report.reply) item.append(el('p', 'muted', `Reply from ${report.replied_by ?? 'a manager'}: ${report.reply}`));
 
-  const label = el('label', '', 'Reply to the user (optional)');
+  // The box starts empty: the answer that was sent stands above it. Only text that was not sent yet comes back.
+  const label = el('label', '', report.reply ? 'New reply (replaces the one above)' : 'Reply to the user (optional)');
   const reply = el('textarea');
   reply.id = `reply-${report.id}`;
   label.htmlFor = reply.id;
   reply.maxLength = 2000;
   reply.rows = 2;
-  reply.defaultValue = report.reply ?? '';
   if (drafts.has(report.id)) reply.value = drafts.get(report.id);
   reply.addEventListener('input', () => {
-    if (reply.value === reply.defaultValue) drafts.delete(report.id);
+    if (reply.value === '') drafts.delete(report.id);
     else drafts.set(report.id, reply.value);
   });
   const box = el('div', 'row-actions');
   const next = report.status === 'OPEN' ? 'RESOLVED' : 'OPEN';
   const body = () => {
     const out = { status: next };
-    if (reply.value.trim() !== '' && reply.value.trim() !== (report.reply ?? '')) out.reply = reply.value;
+    if (reply.value.trim() !== '') out.reply = reply.value;
     return out;
   };
   // seen_reply: if another manager answered meanwhile, the server refuses instead of replacing that answer.
