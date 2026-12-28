@@ -136,7 +136,11 @@
 @media (hover: hover) and (pointer: fine) {
   /* lift with `translate`, so it never fights the reveal's `transform` */
   .home .card, .step, .ds-step { transition: translate var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-hover), opacity var(--dur-enter) var(--ease-out), transform var(--dur-enter) var(--ease-out); transition-delay: 0s, 0s, calc(var(--i, 0) * var(--stagger)), calc(var(--i, 0) * var(--stagger)); }
-  .home .card:hover, .step:hover, .ds-step:hover { translate: 0 -3px; border-color: var(--border-strong); }
+  .home .card:hover, .ds-step:hover { translate: 0 -3px; border-color: var(--border-strong); }
+  /* A line joins the four steps, so they stay where they are; the number lights up instead. */
+  .step:hover { border-color: var(--line); }
+  .step .num { transition: background-color var(--dur-hover) var(--ease-hover), color var(--dur-hover) var(--ease-hover); }
+  .step:hover .num { background: var(--primary); color: #18181B; }
 }
 
 /* How it decides: the four steps sit on one line; a pulse runs along it every 8 s, and each step's number
@@ -149,14 +153,15 @@
 .step:nth-child(2) .num::after { animation-delay: 2.4s; } .step:nth-child(3) .num::after { animation-delay: 4.8s; } .step:nth-child(4) .num::after { animation-delay: 7.2s; }
 @keyframes num-glow { 0% { opacity: .55; } 14%, 100% { opacity: 0; } }
 .step p { margin: 0; color: var(--text-2); }
-/* The rail runs through the number badges: from the first badge's centre (22 + 17 px) to the last one's. */
-.loop-rail { position: absolute; z-index: 2; top: 39px; left: 39px; right: calc(25% - 51px); /* the badge centres (the list margin collapses into the wrapper) */ height: 6px; margin-top: -3px; overflow: hidden; pointer-events: none; }
-.loop-rail::before { content: ""; position: absolute; left: 0; right: 0; top: 2px; height: 2px; background: repeating-linear-gradient(90deg, var(--border-strong) 0 6px, transparent 6px 10px); }
+/* The rail runs from the first badge's centre (22 + 17 px) to the last one's, with a gap at each badge: the line can
+   never cross a number, whatever layer a card is on (a card that moves or fades gets a layer of its own). */
+.loop-rail { position: absolute; z-index: 2; top: 39px; left: 39px; right: calc(25% - 51px); /* the badge centres (the list margin collapses into the wrapper) */ height: 14px; margin-top: -7px; overflow: hidden; pointer-events: none;
+  --gap: 21px; --rail: linear-gradient(90deg, transparent var(--gap), #000 var(--gap) calc(100% / 3 - var(--gap)), transparent calc(100% / 3 - var(--gap)) calc(100% / 3 + var(--gap)), #000 calc(100% / 3 + var(--gap)) calc(200% / 3 - var(--gap)), transparent calc(200% / 3 - var(--gap)) calc(200% / 3 + var(--gap)), #000 calc(200% / 3 + var(--gap)) calc(100% - var(--gap)), transparent calc(100% - var(--gap)));
+  -webkit-mask-image: var(--rail); mask-image: var(--rail); }
+.loop-rail::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: repeating-linear-gradient(90deg, var(--border-strong) 0 6px, transparent 6px 10px); }
 .loop-run { position: absolute; inset: 0; animation: loop-run 8s linear infinite; }
-.loop-dot { position: absolute; left: -3px; top: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 30%, transparent); }
+.loop-dot { position: absolute; left: -3px; top: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 30%, transparent); }
 @keyframes loop-run { 0% { transform: translateX(0); opacity: 1; } 90% { transform: translateX(100%); opacity: 1; } 96%, 100% { transform: translateX(100%); opacity: 0; } }
-/* the rail sits over the cards' badge row; above it the badges hide the dashes they cover */
-.loop .num { z-index: 3; }
 
 /* Results */
 .bars { display: grid; gap: 12px; margin: 26px 0; }
