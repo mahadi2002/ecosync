@@ -2,9 +2,9 @@
 //   - The first message is in the HTML, so the page is complete without this script.
 //   - The figures come from the public Eco Board data (no session). A message whose figures are missing is left out,
 //     so nothing here is ever an invented or old number.
-//   - The bar of the current dot is the clock: when it is full, the next message comes. It waits while the pointer or the
-//     keyboard is on the text and while the tab is hidden, stops for good when somebody picks a message, and never
-//     starts for people who asked for less motion (WCAG 2.2.2).
+//   - The bar of the current dot is the clock: when it is full, the next message comes, always by itself. A dot jumps to
+//     its message and the clock goes on from there. It waits only while the keyboard is on the dots or the tab is hidden,
+//     and never starts for people whose device asks for less motion.
 //   - The scene at the bottom lights up the part that the message is about (body[data-story], app.css).
 (() => {
   const intro = document.querySelector('.auth-intro');
@@ -81,10 +81,7 @@
       dot.type = 'button';
       dot.setAttribute('aria-label', `Message ${i + 1} of ${all.length}: ${box.querySelector('.auth-headline').textContent}`);
       dot.append(node('span', ''));
-      dot.addEventListener('click', () => {
-        dots.classList.add('is-stopped');
-        show(i);
-      });
+      dot.addEventListener('click', () => show(i));
       dots.append(dot);
     });
     dots.addEventListener('animationend', (event) => {
