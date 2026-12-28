@@ -1656,6 +1656,7 @@ h2, h3, h4 { word-spacing: .05em; }
 
 /* A warm background on the signed-in pages, instead of plain white; sign-in, home page and Eco Board keep their own. */
 @media screen {
+  :root:not([data-theme="dark"]):has(.here-bar), [data-theme="light"]:has(.here-bar) { --text-3: #5A5A63; } /* the light grey keeps 4.5:1 on the picture (scenery.js) */
   html:has(.here-bar) { min-height: 100%; } /* the background is as tall as <html>: on a short page the colour stopped halfway */
   body:has(.here-bar) { background: linear-gradient(180deg, #FEF0B8 0, #FFF8DF 520px, #EEF7F0 100%) no-repeat #EEF7F0; }
   body:has(.here-bar) .here-bar { background: #FFF6D6; }
@@ -1665,42 +1666,65 @@ h2, h3, h4 { word-spacing: .05em; }
   [data-theme="dark"] body:has(.here-bar) .zone-head { background: #1B1910; }
 }
 
-/* The picture in the empty sides of the signed-in pages (scenery.js): only where a side is wide enough for it. */
+/* The picture behind the signed-in pages (scenery.js), as wide as the display. What lies behind the content is so faint
+   that every text on it keeps its contrast; the clear colours are only in the empty sides (.sc-near). */
 .scenery { display: none; }
-@media screen and (min-width: 1400px) {
-  body { --page-w: 1120px; }
-  body:has(.page-wide) { --page-w: 1280px; }
-  .scenery { --sc: rgb(133 77 14 / .42); --sc-fill: rgb(255 255 255 / .6); --side: calc((100vw - var(--page-w)) / 2);
-    display: block; position: fixed; z-index: -1; inset: 124px 0 0; overflow: hidden; pointer-events: none; animation: sc-in .8s ease-out both; }
-  [data-theme="dark"] .scenery { --sc: rgb(253 224 71 / .3); --sc-fill: rgb(250 204 21 / .05); }
-  /* Each half ends where the page's cards begin (its 24px padding), so the cable seems to run on behind them. */
-  .sc-left, .sc-right { position: absolute; top: 0; bottom: 0; width: calc(var(--side) + 24px); overflow: hidden; }
-  .sc-left { left: 0; } .sc-right { right: 0; }
-  .scenery svg { position: absolute; bottom: 0; width: min(240px, calc(var(--side) - 28px)); height: 100%; overflow: visible; }
-  .sc-left svg { left: calc((var(--side) - min(240px, calc(var(--side) - 28px))) / 2 - 4px); }
-  .sc-right svg { right: calc((var(--side) - min(240px, calc(var(--side) - 28px))) / 2 - 4px); }
+@media screen {
+  .scenery { --sc: rgb(133 77 14 / .46); --sc-fill: rgb(255 255 255 / .72); --far: rgb(133 77 14 / .055); --far-line: rgb(133 77 14 / .16); --far-lit: rgb(234 179 8 / .3);
+    display: block; position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; animation: sc-in .8s ease-out both; }
+  [data-theme="dark"] .scenery { --sc: rgb(253 224 71 / .32); --sc-fill: rgb(250 204 21 / .06); --far: rgb(253 224 71 / .035); --far-line: rgb(253 224 71 / .12); --far-lit: rgb(250 204 21 / .2); }
 }
-.scenery :is(.sc-line, .sc-wire, .sc-rays, .sc-arc, .sc-walker path) { fill: none; stroke: var(--sc); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.scenery :is(.sc-body, .sc-cloud) { fill: var(--sc-fill); stroke: var(--sc); stroke-width: 2; stroke-linejoin: round; }
-.scenery :is(.sc-cap, .sc-door, .sc-panel, .sc-walker circle) { fill: var(--sc); }
+.scenery svg { display: block; }
+/* Far: behind the content. */
+.sc-hill { fill: var(--far); } .sc-hill.h2 { fill: rgb(39 112 74 / .06); }
+[data-theme="dark"] .sc-hill.h2 { fill: rgb(123 211 160 / .035); }
+.sc-town { fill: var(--far); }
+.sc-far-win { fill: var(--far-lit); animation: sc-town 14s ease-in-out infinite; } .sc-far-win.w1 { animation-delay: -5s; } .sc-far-win.w2 { animation-delay: -10s; }
+.sc-road { fill: none; stroke: var(--far-line); stroke-width: 2; }
+.sc-tower { fill: none; stroke: var(--far-line); stroke-width: 1.5; stroke-linejoin: round; }
+.scenery .sc-grid .sc-wire { stroke: var(--far-line); }
+.sc-grid .sc-run { fill: var(--far-lit); }
+.sc-far-cloud .sc-cloud { fill: var(--far); stroke: none; animation: sc-sail 60s ease-in-out infinite alternate; }
+.sc-stars { display: none; fill: rgb(253 230 138 / .4); }
+[data-theme="dark"] .sc-stars { display: inline; }
+.sc-bus { opacity: .3; transform: translateX(-90px); animation: sc-drive 48s linear infinite; }
+.sc-bus-body { fill: var(--sc-fill); stroke: var(--sc); stroke-width: 1.5; stroke-linejoin: round; }
+.sc-bus-win { fill: var(--primary); opacity: .7; } .sc-wheel { fill: var(--sc); }
+/* Near: the empty sides. */
+.scenery :is(.sc-line, .sc-wire, .sc-rays, .sc-arc, .sc-trunk, .sc-walker path) { fill: none; stroke: var(--sc); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.scenery .sc-line.sc-soft { stroke-width: 1; opacity: .45; }
+.scenery :is(.sc-body, .sc-near .sc-cloud) { fill: var(--sc-fill); stroke: var(--sc); stroke-width: 2; stroke-linejoin: round; }
+.scenery .sc-annex { opacity: .6; }
+.scenery :is(.sc-cap, .sc-door, .sc-knob, .sc-walker circle) { fill: var(--sc); }
+.scenery .sc-panel-face { fill: rgb(39 112 74 / .2); stroke: var(--sc); stroke-width: 2; stroke-linejoin: round; }
+.scenery .sc-leaves { fill: rgb(39 112 74 / .24); }
+[data-theme="dark"] .scenery :is(.sc-panel-face, .sc-leaves) { fill: rgb(123 211 160 / .16); }
+.sc-halo { fill: url(#sc-glow); }
+.sc-glow-in { stop-color: var(--primary); stop-opacity: .34; } .sc-glow-out { stop-color: var(--primary); stop-opacity: 0; }
+[data-theme="dark"] .sc-glow-in { stop-opacity: .16; }
 .sc-sun-core, .sc-lamp { fill: var(--primary); }
 .sc-sun-core { transform-box: fill-box; transform-origin: center; animation: as-glow 5s ease-in-out infinite alternate; }
 .scenery .sc-rays { stroke: var(--primary); stroke-width: 4; }
 .sc-moon { display: none; }
-.sc-moon-core { fill: #FDE68A; opacity: .75; }
-.sc-star { fill: #FDE68A; animation: as-blink 4s ease-in-out infinite; } .sc-star.s2 { animation-delay: -1.3s; } .sc-star.s3 { animation-delay: -2.6s; }
+.sc-moon-core { fill: #FDE68A; opacity: .8; }
 [data-theme="dark"] .sc-moon { display: inline; }
 [data-theme="dark"] .sc-sun, [data-theme="dark"] .sc-light { display: none; }
 .sc-level { fill: var(--save); opacity: .75; transform-box: fill-box; transform-origin: 50% 100%; animation: as-charge 7s ease-in-out infinite alternate; }
+.sc-bolt { fill: var(--primary); }
 .sc-run { fill: var(--primary-hover); opacity: .3; animation: sc-run 1.5s linear infinite; }
 .sc-run.r0 { animation-delay: -1.5s; } .sc-run.r1 { animation-delay: -1s; } .sc-run.r2 { animation-delay: -.5s; }
 .sc-lamp { animation: as-blink 6s ease-in-out infinite; }
 .sc-sensor { fill: var(--save); }
 .sc-arc { animation: sc-arc 2.4s ease-out infinite; } .sc-arc.a2 { animation-delay: .25s; } .sc-arc.a3 { animation-delay: .5s; }
 .sc-walker { animation: sc-walk 14s linear infinite; }
-.sc-cloud { animation: sc-drift 16s ease-in-out infinite alternate; }
+.sc-near .sc-cloud { animation: sc-drift 16s ease-in-out infinite alternate; }
+/* On a phone or a small window the far part stands still. */
+.scenery:not(.is-near) * { animation: none !important; }
 @keyframes sc-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sc-run { 0%, 66%, 100% { opacity: .2; } 25% { opacity: 1; } }
 @keyframes sc-arc { 0%, 60%, 100% { opacity: .25; } 20% { opacity: 1; } }
-@keyframes sc-walk { 0% { transform: translateX(0); opacity: 0; } 8%, 88% { opacity: 1; } 100% { transform: translateX(44px); opacity: 0; } }
+@keyframes sc-town { 0%, 30%, 100% { opacity: 1; } 50%, 80% { opacity: .25; } }
+@keyframes sc-walk { 0% { transform: translateX(0); opacity: 0; } 8%, 88% { opacity: 1; } 100% { transform: translateX(60px); opacity: 0; } }
 @keyframes sc-drift { from { transform: translateX(-10px); } to { transform: translateX(14px); } }
+@keyframes sc-sail { from { transform: translateX(-90px); } to { transform: translateX(90px); } }
+@keyframes sc-drive { to { transform: translateX(var(--road, 2000px)); } }

@@ -30,13 +30,17 @@ async function signIn(email, options = {}) {
   await page.waitForURL(/dashboard|users/);
   return page;
 }
-// The pictures end where the content begins, take no clicks, and the page does not scroll sideways.
+// The near drawings stay in the empty sides, the far ones cover the whole width, and nothing takes clicks or scrolls the page.
 const look = (page) => page.evaluate(() => {
   const main = document.querySelector('main').getBoundingClientRect();
-  const [left, right] = ['.sc-left', '.sc-right'].map((s) => document.querySelector(s)?.getBoundingClientRect());
-  const shown = !!left && left.width > 0;
-  return { shown, clear: !shown || (left.right <= main.left + 25 && right.left >= main.right - 25), sideways: document.documentElement.scrollWidth - innerWidth,
-    hidden: document.querySelector('.scenery')?.getAttribute('aria-hidden') === 'true',
+  const layer = document.querySelector('.scenery');
+  const [left, right, road] = ['.sc-source', '.sc-building', '.sc-road'].map((s) => document.querySelector(s)?.getBoundingClientRect());
+  const wide = document.documentElement.clientWidth;
+  return { shown: !!layer && getComputedStyle(layer).display !== 'none', near: !!left,
+    clear: !left || ([...document.querySelectorAll('.sc-source > :not(.sc-sun, .sc-moon, .sc-run)')].every((e) => e.getBoundingClientRect().right <= main.left + 25) && right.left >= main.right - 45),
+    full: !!road && road.width >= wide - 1 && layer.getBoundingClientRect().height >= innerHeight - 1,
+    line: document.querySelector('.sc-grid .sc-wire')?.getBoundingClientRect().width ?? 0, sideways: document.documentElement.scrollWidth - innerWidth,
+    hidden: layer?.getAttribute('aria-hidden') === 'true' && getComputedStyle(layer).pointerEvents === 'none',
     filled: document.documentElement.getBoundingClientRect().height >= innerHeight };
 });
 
@@ -47,15 +51,18 @@ await Promise.all([
       await page.goto(`${BASE}${file}.html`);
       await page.locator('.scenery').waitFor({ state: 'attached' });
       const o = await look(page);
-      check(o.shown && o.clear && o.hidden && o.filled && o.sideways <= 0, `${file}: pictures on both sides, clear of the content`);
+      check(o.shown && o.near && o.clear && o.full && o.hidden && o.filled && o.sideways <= 0, `${file}: the picture fills the display, the near part is clear of the content`);
     }
     for (const [width, height] of [[1920, 950], [1440, 800], [1400, 700]]) {
       await page.setViewportSize({ width, height });
+      await page.waitForTimeout(500);
       const o = await look(page);
-      check(o.shown && o.clear && o.sideways <= 0, `${width}x${height}: clear of the content`);
+      check(o.near && o.clear && o.full && o.line > width * 0.7 && o.sideways <= 0, `${width}x${height}: drawn again for the new size, the power line crosses the screen`);
     }
     await page.setViewportSize({ width: 1366, height: 700 });
-    check(!(await look(page)).shown, '1366 px: no room, no picture');
+    await page.waitForTimeout(500);
+    const small = await look(page);
+    check(small.full && !small.near && small.line >= 1366, '1366 px: only the far part, from edge to edge');
     await page.setViewportSize({ width: 1590, height: 725 });
     await page.emulateMedia({ media: 'print' });
     check(!(await look(page)).shown, 'not printed');
@@ -65,13 +72,14 @@ await Promise.all([
     await page.goto(`${BASE}users.html`);
     await page.locator('.scenery').waitFor({ state: 'attached' });
     const o = await look(page);
-    check(o.shown && o.clear && o.sideways <= 0, 'users (wider page): clear of the content');
+    check(o.near && o.clear && o.full && o.sideways <= 0, 'users (wider page): clear of the content');
     check(await page.locator('.sc-moon').isVisible() && !(await page.locator('.sc-sun').isVisible()), 'the dark theme has a moon instead of the sun');
   })(),
   (async () => {
     const page = await signIn('uiu@ecosync.local', { viewport: { width: 390, height: 844 } });
-    await page.waitForTimeout(1500);
-    check(await page.locator('.scenery').count() === 0, 'a phone does not even build it');
+    await page.locator('.scenery').waitFor({ state: 'attached' });
+    const phone = await look(page);
+    check(phone.full && !phone.near && phone.sideways <= 0 && await page.evaluate(() => document.querySelector('.scenery svg').getAnimations({ subtree: true }).length) === 0, 'a phone shows the far part, standing still');
     const calm = await signIn('uiu@ecosync.local', { reducedMotion: 'reduce' });
     await calm.locator('.scenery').waitFor({ state: 'attached' });
     check(await calm.evaluate(() => document.querySelector('.scenery').getAnimations({ subtree: true }).length) === 0, 'with less motion asked for, the picture stands still');
