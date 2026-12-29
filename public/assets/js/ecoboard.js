@@ -5,6 +5,9 @@
 // Every figure shows its source and time; a source with no fresh value says so instead of a number.
 (() => {
   const REFRESH_MS = 15000;
+  // The server answers first and asks Open-Meteo after that, so the first visitor after a quiet time gets no air and
+  // weather, or old ones. The board then asks again after these waits (ms) instead of leaving the tiles empty for 15 s.
+  const ASK_AGAIN_MS = [2000, 3000, 5000];
   const $ = (id) => document.getElementById(id);
   const SVG = 'http://www.w3.org/2000/svg';
   const motion = () => typeof EcoMotion !== 'undefined';
@@ -22,6 +25,7 @@
   const GROUP_CLASS = { always_on: 'g-always', ev: 'g-ev', cooling: 'g-cool', lighting: 'g-light', it: 'g-it', other: 'g-other' };
   let lastGood = null;
   let firstRender = true;
+  let askedAgain = 0;
 
   function count(id, value, fmt) {
     const el = $(id);
@@ -33,6 +37,9 @@
     if (motion()) EcoMotion.countTo(el, value, fmt);
     else el.textContent = fmt(value);
   }
+
+  const isFresh = (source) => source?.status === 'LIVE';
+  const onItsWay = (source) => !isFresh(source) && askedAgain < ASK_AGAIN_MS.length;
 
   // ---------- Power ----------
   function renderPower(d) {
@@ -138,11 +145,12 @@
     const indoor = d.indoor_pm2_5;
     $('indoor-row').hidden = indoor === null || indoor === undefined;
     if (!$('indoor-row').hidden) $('pm25-in').textContent = `${fixed(0)(indoor)} µg/m³`;
-    $('air-advice').textContent = has ? ADVICE[air.category.key] ?? '' : 'No outdoor air reading right now.';
+    $('air-advice').textContent = has ? ADVICE[air.category.key] ?? ''
+      : onItsWay(air) ? 'Getting the latest outdoor air reading.' : 'No outdoor air reading right now.';
     renderAirToday(Array.isArray(air.hourly) ? air.hourly : []);
     $('air-meta').textContent = air.fetched_at
-      ? `Open-Meteo Air Quality (CAMS model) · updated ${hhmm(air.fetched_at)}${air.observed_at ? ` · reading for ${air.observed_at.slice(11, 16)}` : ''}${air.status === 'STALE' ? ' · refresh failing' : ''}`
-      : 'Open-Meteo Air Quality · not available';
+      ? `Open-Meteo Air Quality (CAMS model) · updated ${hhmm(air.fetched_at)}${air.observed_at ? ` · reading for ${air.observed_at.slice(11, 16)}` : ''}${onItsWay(air) ? ' · getting a new one' : air.status === 'STALE' ? ' · refresh failing' : ''}`
+      : `Open-Meteo Air Quality · ${onItsWay(air) ? 'getting a reading' : 'not available'}`;
   }
 
   // Today's hourly AQI as 24 thin bars in their category colours; the current hour is outlined. Rebuilt only
@@ -188,7 +196,7 @@
     const has = w.solar_w_m2 !== null && w.solar_w_m2 !== undefined;
     $('sun-sub').textContent = has
       ? `${w.temperature_c === null ? '-' : fixed(1)(w.temperature_c)} °C · ${w.cloud_cover_pct === null ? '-' : fixed(0)(w.cloud_cover_pct)}% cloud`
-      : 'No weather reading right now.';
+      : onItsWay(w) ? 'Getting the latest weather.' : 'No weather reading right now.';
     count('solar', has ? w.solar_w_m2 : null, fixed(0));
     $('solar').closest('.tile').classList.toggle('is-off', !has);
 
@@ -209,7 +217,8 @@
     }
     const nowHour = dhakaHour();
     bars.querySelectorAll('.sb').forEach((b) => b.classList.toggle('now', b.dataset.hour === nowHour));
-    $('sun-meta').textContent = w.fetched_at && has ? `Open-Meteo forecast · updated ${hhmm(w.fetched_at)}` : 'Open-Meteo · not available';
+    $('sun-meta').textContent = w.fetched_at && has ? `Open-Meteo forecast · updated ${hhmm(w.fetched_at)}`
+      : `Open-Meteo · ${onItsWay(w) ? 'getting a reading' : 'not available'}`;
   }
 
   // ---------- Carbon ----------
@@ -317,9 +326,18 @@
     }
   }
 
-  async function refresh() {
+  // Air and weather not there yet, or old: ask again soon, a few times. A source that stays away is left to the 15 s refresh.
+  function askAgain(d) {
+    if (isFresh(d.air) && isFresh(d.weather)) askedAgain = 0;
+    else if (askedAgain < ASK_AGAIN_MS.length) {
+      setTimeout(() => refresh('reload'), ASK_AGAIN_MS[askedAgain]); // past the browser's 15 s copy of the last answer
+      askedAgain += 1;
+    }
+  }
+
+  async function refresh(cache = 'default') {
     try {
-      const response = await fetch('api/public/ecoboard.php', { headers: { Accept: 'application/json' } });
+      const response = await fetch('api/public/ecoboard.php', { cache, headers: { Accept: 'application/json' } });
       const result = await response.json();
       if (!result.ok) throw new Error(result.error);
       render(result.data);
@@ -327,6 +345,7 @@
       setStatus(true, result.data);
       $('error').hidden = true;
       document.body.classList.remove('loading');
+      askAgain(result.data);
     } catch {
       // Keep the last figures on screen and say they may be old.
       setStatus(false, null);
@@ -338,5 +357,5 @@
   }
 
   refresh();
-  setInterval(refresh, REFRESH_MS);
+  setInterval(() => refresh(), REFRESH_MS);
 })();
