@@ -96,6 +96,27 @@ jobs:
           node site/tests/smoke.mjs http://127.0.0.1:8098/ site/dist
           node site/tests/demo.mjs http://127.0.0.1:8098/
 
+      - name: First visit in a browser (start page header, Eco Board without air and weather)
+        run: |
+          set -euo pipefail
+          php -S 127.0.0.1:8099 -t public > "$RUNNER_TEMP/php-public.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 20); do
+            curl -fsS -o /dev/null http://127.0.0.1:8099/home.html && break
+            sleep 0.5
+          done
+          node tests/browser/first-visit.mjs http://127.0.0.1:8099/ "$RUNNER_TEMP/first-visit"
+
+      - name: Upload the pictures of the first visit
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: first-visit-pictures
+          path: ${{ runner.temp }}/first-visit
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Upload site
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
