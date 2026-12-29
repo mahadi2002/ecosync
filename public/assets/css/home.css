@@ -275,8 +275,10 @@
   .cards.three, .cards.four, .loop, .stats { grid-template-columns: minmax(0, 1fr); }
   .bar-row { grid-template-columns: 70px minmax(0, 1fr) 92px; gap: 10px; }
 }
+@media (max-width: 620px) {
+  .home-hide-narrow { display: none; } /* with it the row needs about 580 px and pushes Menu off the screen; the hero and Menu have the same link */
+}
 @media (max-width: 420px) {
-  .home-hide-narrow { display: none; }
   .home-head { gap: 10px; padding-left: 14px; padding-right: 14px; }
   .home-actions { gap: 8px; }
   .home-actions .button { padding: 9px 14px; }
