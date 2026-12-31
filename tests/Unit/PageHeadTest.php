@@ -9,7 +9,20 @@ use PHPUnit\Framework\TestCase;
 /** CALC-14 and D-25: every page describes itself, signed-in pages stay out of search results, and each has a skip link. */
 final class PageHeadTest extends TestCase
 {
-    private const PUBLIC_PAGES = ['ecoboard.html', 'home.html', 'login.html', 'privacy.html', 'signup.html'];
+    private const PUBLIC_PAGES = ['bill-split.html', 'ecoboard.html', 'home.html', 'login.html', 'privacy.html', 'signup.html'];
+
+    public function testThePagesAreInEnglish(): void
+    {
+        foreach ([...self::files('*.html'), ...self::files('assets/js/*.js')] as $file) {
+            self::assertDoesNotMatchRegularExpression('/\p{Bengali}/u', (string) file_get_contents($file), basename($file));
+        }
+    }
+
+    /** @return list<string> */
+    private static function files(string $pattern): array
+    {
+        return glob(dirname(__DIR__, 2) . '/public/' . $pattern) ?: [];
+    }
 
     /** @return array<string, string> page file => HTML */
     private static function pages(): array

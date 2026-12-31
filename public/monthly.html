@@ -19,6 +19,7 @@
   <script src="assets/js/nav-alerts.js" defer></script>
   <script src="assets/js/scenery.js?v=20261228003" defer></script>
   <script src="assets/js/report-parts.js?v=20261225020" defer></script>
+  <script src="assets/js/home-bill.js?v=1" defer></script>
   <script src="assets/js/monthly.js?v=20261226002" defer></script>
 </head>
 <body>
@@ -97,6 +98,12 @@
         <button type="button" class="secondary" id="budget-remove" hidden>Remove</button>
       </form>
       <p class="hint">Only you see this. The Super Admin and Admins cannot.</p>
+    </section>
+
+    <section class="panel no-print" id="home-bill" aria-labelledby="home-bill-title" hidden>
+      <h2 id="home-bill-title">Home bill by price step</h2>
+      <p class="muted">The official price steps for homes (class LT-A) with VAT, without demand charge and meter rent. An estimate, not the distributor's bill. The report below uses one average price per kWh, so its cost differs.</p>
+      <div id="home-bill-list"></div>
     </section>
 
     <article class="report-sheet has-net net-column" id="report" aria-label="Monthly energy report" aria-busy="true">

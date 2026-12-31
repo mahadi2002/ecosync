@@ -235,6 +235,7 @@ Tables and columns that the later migrations added (`database/schema.sql` has th
 | `043_solar_since.sql` | Walkthrough | `solar_since` on `sites`: the reports estimate a place's solar from the moment its size was entered |
 | `044_power_cut.sql` | Project show | `power_cut_since` on `sites`, `in_power_cut` on `devices`, `grid_down` and `unserved_w` on `site_energy_minutes`: the power-cut drill |
 | `045_charge_jobs.sql` | Project show | `charge_jobs`: one row per "so many kWh by this time" request for an EV charger |
+| `046_tariff_slabs.sql` | Project show | `tariff_slabs`: the official monthly price steps of homes, for the home bill and the fair bill split |
 | `049_own_rules.sql` | Project show | `site_id`, `zone_id`, target and times on `rules`, and the table `suggested_rules`: every place has its own rules, and the Admins keep the suggestions |
 
 ![Use case](diagrams/use-case.png)
