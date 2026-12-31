@@ -50,31 +50,32 @@
 
 /* ---------- Illustration system (hero and solar scenes) ---------- */
 .art { --panel: #2B3A52; --panel-cell: rgba(255, 255, 255, .28); display: block; width: 100%; height: auto; }
-[data-theme="dark"] .art { --panel: #3A4C68; }
-.art .a-ground { fill: var(--surface-2); }
-.art .a-skyline rect { fill: var(--surface-2); }
+.art { --fig: #6B6B74; --fig-fill: #FFFFFF; --fig-soft: #E4E4E7; --fig-far: #EDEDF0; }
+[data-theme="dark"] .art { --panel: #4A6189; --fig: #B4B4BD; --fig-fill: #1F1F23; --fig-soft: #3F3F46; --fig-far: #26262B; }
+.art .a-ground { fill: var(--fig-far); }
+.art .a-skyline rect { fill: var(--fig-far); }
 .art .a-halo { fill: var(--solar-fill); opacity: .16; }
 .art .a-disc { fill: var(--solar-fill); }
-.art .a-ln { fill: none; stroke: var(--text-3); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-.art .a-dt { fill: none; stroke: var(--text-3); stroke-width: 1.1; stroke-linecap: round; opacity: .7; }
-.art .a-wire { fill: none; stroke: var(--text-3); stroke-width: 1.5; stroke-linecap: round; }
+.art .a-ln { fill: none; stroke: var(--fig); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.art .a-dt { fill: none; stroke: var(--fig); stroke-width: 1.1; stroke-linecap: round; opacity: .7; }
+.art .a-wire { fill: none; stroke: var(--fig); stroke-width: 1.5; stroke-linecap: round; }
 .art .a-wire-2 { opacity: .5; }
-.art .a-body { fill: var(--surface); stroke: var(--text-3); stroke-width: 1.75; }
-.art .a-panels path { fill: var(--panel); stroke: var(--text-3); stroke-width: 1; stroke-linejoin: round; }
+.art .a-body { fill: var(--fig-fill); stroke: var(--fig); stroke-width: 1.75; }
+.art .a-panels path { fill: var(--panel); stroke: var(--fig); stroke-width: 1; stroke-linejoin: round; }
 .art .a-cells { stroke: var(--panel-cell); stroke-width: 1; }
-.art .a-win rect { fill: var(--surface-3); stroke: var(--text-3); stroke-width: 1; }
+.art .a-win rect { fill: var(--fig-soft); stroke: var(--fig); stroke-width: 1; }
 .art .a-lit rect, .art .ds-lit rect { fill: var(--primary); }
-.art .a-door { fill: var(--surface-2); stroke: var(--text-3); stroke-width: 1.5; stroke-linejoin: round; }
+.art .a-door { fill: var(--fig-fill); stroke: var(--fig); stroke-width: 1.5; stroke-linejoin: round; }
 .art .a-tree circle { fill: var(--save-soft); stroke: var(--save); stroke-width: 1.5; }
 .art .a-trunk { stroke: var(--save); stroke-width: 2; stroke-linecap: round; }
-.art .a-shadow { fill: var(--surface-3); }
-.art .a-car { fill: var(--surface-2); stroke: var(--text-3); stroke-width: 1.5; stroke-linejoin: round; }
-.art .a-glass { fill: var(--surface-3); }
-.art .a-wheel { fill: var(--text-3); }
-.art .a-hub { fill: var(--surface); }
-.art .a-charger { fill: var(--surface); stroke: var(--text-3); stroke-width: 1.5; }
-.art .a-screen { fill: var(--surface-3); }
-.art .a-cable { fill: none; stroke: var(--text-3); stroke-width: 2; stroke-linecap: round; }
+.art .a-shadow { fill: var(--fig-soft); }
+.art .a-car { fill: var(--fig-fill); stroke: var(--fig); stroke-width: 1.5; stroke-linejoin: round; }
+.art .a-glass { fill: var(--fig-soft); }
+.art .a-wheel { fill: var(--fig); }
+.art .a-hub { fill: var(--fig-fill); }
+.art .a-charger { fill: var(--fig-fill); stroke: var(--fig); stroke-width: 1.5; }
+.art .a-screen { fill: var(--fig-soft); }
+.art .a-cable { fill: none; stroke: var(--fig); stroke-width: 2; stroke-linecap: round; }
 .art .a-cable-on { stroke: var(--primary); stroke-width: 2.5; }
 .art .a-led-go { fill: var(--save); }
 .art .a-led-wait { fill: var(--mid); opacity: 0; }
@@ -194,12 +195,14 @@
 .day-scene { margin: 0; padding: 14px; border: 1px solid var(--border); border-radius: 24px; background: var(--surface); box-shadow: var(--shadow); }
 .ds-art { aspect-ratio: 560 / 320; }
 .ds-sky-day { fill: var(--primary-soft); opacity: 0; animation: sky-day 16s var(--ease-in-out) infinite; }
-.ds-sky-night { fill: var(--surface-3); opacity: 0; animation: sky-night 16s var(--ease-in-out) infinite; }
-@keyframes sky-day { 0% { opacity: calc(var(--sky) * .4); } 25%, 45% { opacity: var(--sky); } 70%, 100% { opacity: 0; } }
+.ds-sky-night { fill: #C9D2E6; opacity: 0; animation: sky-night 16s var(--ease-in-out) infinite; }
+@keyframes sky-day { 0% { opacity: calc(var(--sky) * .4); } 25%, 45% { opacity: var(--sky); } 62% { opacity: calc(var(--sky) * .5); } 74%, 100% { opacity: 0; } }
 .ds-art { --sky: .75; }
-[data-theme="dark"] .ds-art { --sky: .32; }
+[data-theme="dark"] .ds-art { --sky: 1; }
+[data-theme="dark"] .ds-sky-day { fill: #4A3F0E; }
+[data-theme="dark"] .ds-sky-night { fill: #1B2036; }
 @keyframes sky-night { 0%, 62% { opacity: 0; } 78%, 96% { opacity: .65; } 100% { opacity: 0; } }
-.ds-path { fill: none; stroke: var(--border-strong); stroke-width: 1.25; stroke-dasharray: 2 6; stroke-linecap: round; }
+.ds-path { fill: none; stroke: var(--fig); stroke-width: 1.25; stroke-dasharray: 2 6; stroke-linecap: round; }
 /* The sun rides its arc (a rotation about the arc's centre), sets in the evening; the moon comes out at night. */
 .ds-arc { transform-box: view-box; transform-origin: 280px 290px; animation: sun-arc 16s linear infinite; }
 @keyframes sun-arc {
@@ -214,7 +217,7 @@
 .ds-ph { fill: var(--text); font: 600 14px "Inter", system-ui, sans-serif; opacity: 0; }
 .ds-ph.ph-a { animation: ph-a 16s linear infinite; } .ds-ph.ph-b { animation: ph-b 16s linear infinite; }
 .ds-ph.ph-c { animation: ph-c 16s linear infinite; } .ds-ph.ph-d { animation: ph-d 16s linear infinite; }
-.ds-wire { fill: none; stroke: var(--border-strong); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ds-wire { fill: none; stroke: var(--fig); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ds-wire-on { fill: none; stroke-width: 2.5; stroke-linecap: round; opacity: 0; }
 .w-sun, .w-charge, .w-discharge { stroke: var(--primary); }
 .w-export { stroke: var(--save); }

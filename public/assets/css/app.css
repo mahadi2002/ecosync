@@ -250,12 +250,14 @@ textarea { display: block; min-height: 7.5rem; resize: vertical; }
   -webkit-mask-image: linear-gradient(to bottom, #000, transparent 45%, transparent 70%, #000); mask-image: linear-gradient(to bottom, #000, transparent 45%, transparent 70%, #000); }
 .as-sky { position: absolute; top: 14px; right: 84px; width: clamp(84px, 9vw, 140px); height: auto; }
 .as-strip { position: absolute; right: 0; bottom: 0; left: 0; width: 100%; height: var(--strip-h); }
-.as-line { fill: none; stroke: var(--border-strong); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.as-body { fill: var(--surface); stroke: var(--border-strong); stroke-width: 2; stroke-linejoin: round; }
-.as-cap { fill: var(--border-strong); }
-.as-panel { fill: var(--grid); opacity: .22; stroke: var(--grid); stroke-width: 1.5; stroke-linejoin: round; }
+.auth-scene { --fig: #85858F; --fig-soft: #B4B4BD; }
+[data-theme="dark"] .auth-scene { --fig: #8E8E98; --fig-soft: #5F5F69; }
+.as-line { fill: none; stroke: var(--fig); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.as-body { fill: var(--surface); stroke: var(--fig); stroke-width: 2; stroke-linejoin: round; }
+.as-cap { fill: var(--fig); }
+.as-panel { fill: #3A4C68; opacity: .85; stroke: var(--fig); stroke-width: 1.5; stroke-linejoin: round; }
 .as-wire { fill: none; stroke: var(--grid-fill); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
-.as-wheel { fill: var(--surface); stroke: var(--border-strong); stroke-width: 2; }
+.as-wheel { fill: var(--surface); stroke: var(--fig); stroke-width: 2; }
 .as-sun-core { fill: var(--solar-fill); opacity: .9; transform-box: fill-box; transform-origin: center; animation: as-glow 5s ease-in-out infinite alternate; }
 .as-rays line { stroke: var(--solar-fill); stroke-width: 3; stroke-linecap: round; }
 .as-rays { transform-box: fill-box; transform-origin: center; animation: as-spin 60s linear infinite; }
@@ -279,7 +281,7 @@ textarea { display: block; min-height: 7.5rem; resize: vertical; }
 .as-flow { fill: none; stroke: var(--primary); stroke-width: 7; stroke-linecap: round; stroke-dasharray: .1 26; animation: as-flow 1.4s linear infinite; }
 .as-flow.f2 { animation-duration: 1.8s; }
 .as-lift { fill: var(--primary); animation: as-lift 14s ease-in-out infinite; }
-.as-fan circle, .as-fan path { fill: none; stroke: var(--border-strong); stroke-width: 2; }
+.as-fan circle, .as-fan path { fill: none; stroke: var(--fig); stroke-width: 2; }
 .as-fan { transform-box: fill-box; transform-origin: center; animation: as-spin 3s linear infinite; }
 .as-lamp { fill: var(--primary); animation: as-blink 6s ease-in-out infinite; }
 .as-walker { fill: var(--text-3); animation: as-walk 16s linear infinite; }
@@ -294,7 +296,7 @@ textarea { display: block; min-height: 7.5rem; resize: vertical; }
 /* The part of the scene that the text is about. */
 .as-body, .as-panel, .as-wire { transition: stroke .5s, opacity .5s; }
 [data-story="rooms"] .as-campus .as-body, [data-story="solar"] .as-battery .as-body, [data-story="rules"] .as-homes .as-body, [data-story="rules"] .as-ev .as-body, [data-story="grid"] .as-tower .as-body { stroke: var(--primary); }
-[data-story="solar"] .as-panel { opacity: .7; }
+[data-story="solar"] .as-panel { opacity: 1; }
 [data-story="solar"] .as-wire, [data-story="grid"] .as-wire { opacity: 1; }
 @keyframes as-flow { to { stroke-dashoffset: -26.1; } }
 @keyframes as-lift { 0%, 12% { transform: translateY(150px); } 30%, 45% { transform: translateY(0); } 60%, 72% { transform: translateY(92px); } 90%, 100% { transform: translateY(150px); } }
@@ -325,10 +327,14 @@ textarea { display: block; min-height: 7.5rem; resize: vertical; }
 button.icon-btn:hover { background: var(--surface-2); border-color: var(--text-2); color: var(--text); }
 .icon-btn svg { stroke: currentColor; }
 .i-stroke { fill: none; stroke: currentColor; }
-.theme-toggle .i-sun { display: none; }
-.theme-toggle .i-moon { display: block; }
-[data-theme="dark"] .theme-toggle .i-sun { display: block; }
-[data-theme="dark"] .theme-toggle .i-moon { display: none; }
+/* The button shows the choice (System, Light or Dark); theme.js opens the menu under it. */
+.theme-toggle svg { display: none; }
+[data-theme-choice="system"] .theme-toggle .i-system, [data-theme-choice="light"] .theme-toggle .i-sun, [data-theme-choice="dark"] .theme-toggle .i-moon { display: block; }
+.theme-menu { position: fixed; z-index: 60; display: grid; gap: 2px; min-width: 150px; padding: 6px; border: 1px solid var(--border-strong); border-radius: 16px; background: var(--surface); box-shadow: 0 12px 40px rgba(0, 0, 0, .18); }
+.theme-menu button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 11px; background: none; color: var(--text); font-weight: 600; text-align: left; }
+.theme-menu button:hover { background: var(--surface-2); color: var(--text); }
+.theme-menu button[aria-checked="true"] { background: var(--primary); color: var(--on-primary); }
+.theme-menu svg { flex: none; }
 .theme-corner { position: fixed; top: 16px; right: 16px; z-index: 5; }
 
 /* The notification bell and its list, under the right end of the header */
@@ -1670,14 +1676,14 @@ h2, h3, h4 { word-spacing: .05em; }
    that every text on it keeps its contrast; the clear colours are only in the empty sides (.sc-near). */
 .scenery { display: none; }
 @media screen {
-  .scenery { --sc: rgb(133 77 14 / .46); --sc-fill: rgb(255 255 255 / .72); --far: rgb(133 77 14 / .055); --far-line: rgb(133 77 14 / .16); --far-lit: rgb(234 179 8 / .3);
+  .scenery { --sc: rgb(133 77 14 / .6); --sc-fill: rgb(255 255 255 / .72); --far: rgb(133 77 14 / .055); --far-line: rgb(133 77 14 / .16); --far-lit: rgb(234 179 8 / .3);
     display: block; position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; animation: sc-in .8s ease-out both; }
-  [data-theme="dark"] .scenery { --sc: rgb(253 224 71 / .32); --sc-fill: rgb(250 204 21 / .06); --far: rgb(253 224 71 / .035); --far-line: rgb(253 224 71 / .12); --far-lit: rgb(250 204 21 / .2); }
+  [data-theme="dark"] .scenery { --sc: rgb(253 230 138 / .62); --sc-fill: #1E1B0F; --far: rgb(253 224 71 / .06); --far-line: rgb(253 224 71 / .14); --far-lit: rgb(250 204 21 / .2); }
 }
 .scenery svg { display: block; }
 /* Far: behind the content. */
 .sc-hill { fill: var(--far); } .sc-hill.h2 { fill: rgb(39 112 74 / .06); }
-[data-theme="dark"] .sc-hill.h2 { fill: rgb(123 211 160 / .035); }
+[data-theme="dark"] .sc-hill.h2 { fill: rgb(123 211 160 / .06); }
 .sc-town { fill: var(--far); }
 .sc-far-win { fill: var(--far-lit); animation: sc-town 14s ease-in-out infinite; } .sc-far-win.w1 { animation-delay: -5s; } .sc-far-win.w2 { animation-delay: -10s; }
 .sc-road { fill: none; stroke: var(--far-line); stroke-width: 2; }
@@ -1698,7 +1704,7 @@ h2, h3, h4 { word-spacing: .05em; }
 .scenery :is(.sc-cap, .sc-door, .sc-knob, .sc-walker circle) { fill: var(--sc); }
 .scenery .sc-panel-face { fill: rgb(39 112 74 / .2); stroke: var(--sc); stroke-width: 2; stroke-linejoin: round; }
 .scenery .sc-leaves { fill: rgb(39 112 74 / .24); }
-[data-theme="dark"] .scenery :is(.sc-panel-face, .sc-leaves) { fill: rgb(123 211 160 / .16); }
+[data-theme="dark"] .scenery :is(.sc-panel-face, .sc-leaves) { fill: rgb(123 211 160 / .34); }
 .sc-halo { fill: url(#sc-glow); }
 .sc-glow-in { stop-color: var(--primary); stop-opacity: .34; } .sc-glow-out { stop-color: var(--primary); stop-opacity: 0; }
 [data-theme="dark"] .sc-glow-in { stop-opacity: .16; }
