@@ -104,6 +104,10 @@ FROM (
     UNION ALL SELECT 'AC back on when a zone fills', 'ZONE_OCCUPIED', 'AC_ON_RETURN', 11, 0
 ) AS r;
 
+-- The Admins' suggestions for every other place start with the same rules.
+INSERT INTO suggested_rules (name, condition_key, action_key, priority, grace_minutes)
+SELECT name, condition_key, action_key, priority, grace_minutes FROM rules ORDER BY priority, id;
+
 -- UIU weekday comes first so it keeps id 1. Exam week and holiday: SCRUM-82, picked with
 -- POST /api/simulation/control.php {"action":"reset","scenario_id":N}.
 INSERT INTO scenarios (name, csv_path) VALUES

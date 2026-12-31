@@ -704,6 +704,7 @@ final class RuleEngineTest extends DatabaseTestCase
         foreach (['In' => 1, 'Out' => 0] as $place => $on) {
             $pdo->exec("INSERT INTO sites (name, type, auto_rules) VALUES ('Test $place', 'HOME', $on)");
             $site = (int) $pdo->lastInsertId();
+            $pdo->exec("INSERT INTO rules (site_id, name, condition_key, action_key, priority, grace_minutes, enabled) SELECT $site, name, condition_key, action_key, priority, grace_minutes, 1 FROM suggested_rules");
             foreach (['checked', 'unknown'] as $room) {
                 $pdo->exec("INSERT INTO zones (site_id, name, floor, type, qr_token) VALUES ($site, 'Test $room', '0', 'HOME_ROOM', MD5(RAND()))");
                 $zone = (int) $pdo->lastInsertId();

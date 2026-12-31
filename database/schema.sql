@@ -413,14 +413,40 @@ CREATE TABLE rules (
     created_by    INT UNSIGNED NULL DEFAULT NULL,
     created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    site_id INT UNSIGNED NULL DEFAULT NULL COMMENT 'the place whose rule it is; NULL = the UIU building',
+    suggested_id INT UNSIGNED NULL DEFAULT NULL COMMENT 'the suggestion it was added from',
+    zone_id INT UNSIGNED NULL DEFAULT NULL COMMENT 'only in this room; NULL = every room of the place',
+    target_category VARCHAR(20) NULL DEFAULT NULL COMMENT 'TURN_OFF and TURN_ON: which kind of device',
+    target_device_id INT UNSIGNED NULL DEFAULT NULL COMMENT 'TURN_OFF and TURN_ON: only this device',
+    from_time TIME NULL DEFAULT NULL COMMENT 'only from this time of day',
+    to_time TIME NULL DEFAULT NULL COMMENT 'until this time; before from_time = the next morning',
     PRIMARY KEY (id),
-    UNIQUE KEY uq_rules_name (name),
+    UNIQUE KEY uq_rules_site_name (site_id, name),
     KEY idx_rules_enabled_priority (enabled, priority),
+    KEY idx_rules_zone (zone_id),
+    KEY idx_rules_device (target_device_id),
+    CONSTRAINT fk_rules_site FOREIGN KEY (site_id) REFERENCES sites (id) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_rules_zone FOREIGN KEY (zone_id) REFERENCES zones (id) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_rules_device FOREIGN KEY (target_device_id) REFERENCES devices (id) ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT fk_rules_created_by FOREIGN KEY (created_by) REFERENCES users (id)
         ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT chk_rules_priority CHECK (priority BETWEEN 1 AND 100),
     CONSTRAINT chk_rules_grace CHECK (grace_minutes <= 1440),
     CONSTRAINT chk_rules_enabled CHECK (enabled IN (0, 1))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- The rules the Admins offer to every user, who adds the ones they want (they become rows in `rules`).
+CREATE TABLE suggested_rules (
+    id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name          VARCHAR(100) NOT NULL,
+    condition_key VARCHAR(40) NOT NULL,
+    action_key    VARCHAR(40) NOT NULL,
+    priority      SMALLINT UNSIGNED NOT NULL,
+    grace_minutes SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    offered       TINYINT(1) NOT NULL DEFAULT 1 COMMENT '0: kept, but no longer shown to users',
+    updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_suggested_rules_name (name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------

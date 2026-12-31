@@ -282,6 +282,7 @@ final class TwoClocksTest extends DatabaseTestCase
         $this->minutes(40);
         self::assertSame('ON', $this->value("SELECT state FROM devices WHERE id = $this->lamp"), 'the owner has not switched the rules on');
         $pdo->exec("UPDATE sites SET auto_rules = 1 WHERE id = $this->home");
+        $pdo->exec("INSERT INTO rules (site_id, name, condition_key, action_key, priority, grace_minutes, enabled) SELECT $this->home, name, condition_key, action_key, priority, grace_minutes, 1 FROM suggested_rules");
         $this->minutes(1);
         self::assertSame('OFF', $this->value("SELECT state FROM devices WHERE id = $this->lamp"));
     }

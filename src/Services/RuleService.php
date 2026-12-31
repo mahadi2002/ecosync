@@ -12,8 +12,8 @@ use App\Models\User;
 use App\Repositories\RuleRepository;
 
 /**
- * FR-11: rules management. CR-002: the rules are the UIU Space's, so only the building operator, its owner, changes
- * them. They also run in the places whose owner switched them on (sites.auto_rules).
+ * FR-11: the UIU building's rules. CR-002: only the building operator, its owner, changes them.
+ * Every other place has its own rules (PlaceRuleService).
  */
 final class RuleService
 {
@@ -23,6 +23,10 @@ final class RuleService
     public const ACTION_KEYS = ['PAUSE_EV_CHARGERS', 'RAISE_AC_SETPOINT_2C', 'LIGHTS_OFF', 'START_DEFERRED_LOADS', 'LIGHTS_ON_OCCUPIED',
         'RESUME_EV_CHARGERS', 'RESTORE_AC_SETPOINT', 'AC_ON_OCCUPIED', 'RUN_ON_SURPLUS_SOLAR', 'PAUSE_EV_AT_PEAK',
         'AC_OFF_EMPTY', 'AC_ON_RETURN'];
+
+    /** These act on the rooms where the condition holds, so they need a condition about rooms. */
+    private const ROOM_ACTIONS = ['LIGHTS_OFF', 'LIGHTS_ON_OCCUPIED', 'AC_ON_OCCUPIED', 'AC_OFF_EMPTY', 'AC_ON_RETURN', 'RUN_ON_SURPLUS_SOLAR', 'PAUSE_EV_AT_PEAK'];
+    private const ROOM_CONDITIONS = ['ZONE_EMPTY', 'ZONE_OCCUPIED', 'ZONE_OCCUPIED_AND_HOT', 'SOLAR_SURPLUS', 'PEAK_OVER_LIMIT'];
 
     private RuleRepository $rules;
 
@@ -44,7 +48,7 @@ final class RuleService
     public function create(array $input, User $actor): array
     {
         $this->requireOperator($actor);
-        $v = $this->validate($input, null);
+        $v = self::validate($input);
         if ($this->rules->findByName($v['name']) !== null) {
             throw new ConflictException("A rule named \"{$v['name']}\" already exists.");
         }
@@ -63,7 +67,7 @@ final class RuleService
     {
         $this->requireOperator($actor);
         $existing = $this->rules->findById($id) ?? throw new NotFoundException('Rule not found.');
-        $v = $this->validate($input + $existing, $existing);
+        $v = self::validate($input + $existing);
         $same = $this->rules->findByName($v['name']);
         if ($same !== null && $same['id'] !== $id) {
             throw new ConflictException("A rule named \"{$v['name']}\" already exists.");
@@ -94,10 +98,11 @@ final class RuleService
 
     /**
      * @param array<string, mixed> $input
-     * @param array<string, mixed>|null $existing
+     * @param list<string> $conditions the condition keys allowed here
+     * @param list<string> $actions
      * @return array{name: string, condition_key: string, action_key: string, priority: int, grace_minutes: int, enabled: bool}
      */
-    private function validate(array $input, ?array $existing): array
+    public static function validate(array $input, array $conditions = self::CONDITION_KEYS, array $actions = self::ACTION_KEYS): array
     {
         $name = trim(TextInput::get($input, 'name'));
         if ($name === '') {
@@ -107,15 +112,15 @@ final class RuleService
             throw new ValidationException('Rule name must be 100 characters or fewer.');
         }
         $condition = TextInput::get($input, 'condition_key');
-        if (!in_array($condition, self::CONDITION_KEYS, true)) {
-            throw new ValidationException('Unknown condition. Allowed: ' . implode(', ', self::CONDITION_KEYS) . '.');
+        if (!in_array($condition, $conditions, true)) {
+            throw new ValidationException('Unknown condition. Allowed: ' . implode(', ', $conditions) . '.');
         }
         $action = TextInput::get($input, 'action_key');
-        if (!in_array($action, self::ACTION_KEYS, true)) {
-            throw new ValidationException('Unknown action. Allowed: ' . implode(', ', self::ACTION_KEYS) . '.');
+        if (!in_array($action, $actions, true)) {
+            throw new ValidationException('Unknown action. Allowed: ' . implode(', ', $actions) . '.');
         }
-        $priority = $this->intInRange($input['priority'] ?? null, 1, 100, 'Priority must be a whole number from 1 to 100.');
-        $grace = $this->intInRange($input['grace_minutes'] ?? 0, 0, 1440, 'Grace minutes must be a whole number from 0 to 1440.');
+        $priority = self::intInRange($input['priority'] ?? null, 1, 100, 'Priority must be a whole number from 1 to 100.');
+        $grace = self::intInRange($input['grace_minutes'] ?? 0, 0, 1440, 'Grace minutes must be a whole number from 0 to 1440.');
         $enabled = $input['enabled'] ?? true;
         if (!is_bool($enabled) && $enabled !== 0 && $enabled !== 1) {
             throw new ValidationException('Enabled must be true or false.');
@@ -127,7 +132,15 @@ final class RuleService
         ];
     }
 
-    private function intInRange(mixed $value, int $min, int $max, string $message): int
+    /** Refuses an action that would never do anything with this condition. For the rules people make themselves. */
+    public static function assertWorks(string $condition, string $action): void
+    {
+        if (in_array($action, self::ROOM_ACTIONS, true) && !in_array($condition, self::ROOM_CONDITIONS, true)) {
+            throw new ValidationException('This action needs a condition about a room, such as "a room is empty".');
+        }
+    }
+
+    private static function intInRange(mixed $value, int $min, int $max, string $message): int
     {
         if (is_string($value) && preg_match('/^\d+$/', $value) === 1) {
             $value = (int) $value;

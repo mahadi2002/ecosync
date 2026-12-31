@@ -11,14 +11,16 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261231001">
-  <script src="assets/js/api.js?v=20261236" defer></script>
+  <link rel="stylesheet" href="assets/css/app.css?v=20261231002">
+  <script src="assets/js/api.js?v=20261237" defer></script>
   <script src="assets/js/format.js?v=20261225031" defer></script>
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
   <script src="assets/js/scenery.js?v=20261228003" defer></script>
   <script src="assets/js/fields.js?v=20261236" defer></script>
-  <script src="assets/js/users.js?v=20261228004" defer></script>
+  <script src="assets/js/rule-words.js?v=2" defer></script>
+  <script src="assets/js/users.js?v=20261231" defer></script>
+  <script src="assets/js/suggested-rules.js?v=1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -99,6 +101,7 @@
       <button type="button" role="tab" id="tab-reports" aria-controls="reports" aria-selected="false" tabindex="-1">Reports <span class="badge count" id="reports-count" hidden></span></button>
       <button type="button" role="tab" id="tab-accounts" aria-controls="accounts" aria-selected="false" tabindex="-1">Accounts</button>
       <button type="button" role="tab" id="tab-messages" aria-controls="messages" aria-selected="false" tabindex="-1">Messages</button>
+      <button type="button" role="tab" id="tab-suggested" aria-controls="suggested" aria-selected="false" tabindex="-1">Suggested rules</button>
     </div>
 
     <section class="tab-panel" role="tabpanel" id="overview" aria-labelledby="tab-overview">
@@ -188,6 +191,28 @@
       <h3>Showing now</h3>
       <p class="muted" id="news-empty" hidden>No message is showing now.</p>
       <div id="news-list"></div>
+    </section>
+
+    <section class="tab-panel" role="tabpanel" id="suggested" aria-labelledby="tab-suggested" hidden>
+      <div class="panel-head">
+        <h2 id="suggested-title" tabindex="-1">Suggested rules</h2>
+        <button type="button" id="sug-add">Add a suggestion</button>
+      </div>
+      <p class="muted">Every user sees these on their Rules page and adds the ones they want. A change here does not change a rule that somebody already added.</p>
+      <form class="card-form" id="sug-form" hidden novalidate>
+        <h3 id="sug-form-title">Add a suggestion</h3>
+        <div class="form-grid">
+          <div><label for="sug-condition">When</label><select id="sug-condition"></select></div>
+          <div id="sug-grace-row"><label for="sug-grace">For at least, in minutes</label><input id="sug-grace" type="number" min="0" max="1440" step="1"></div>
+          <div><label for="sug-action">Then</label><select id="sug-action"></select></div>
+          <div><label for="sug-priority">Priority, 1 runs first</label><input id="sug-priority" type="number" min="1" max="100" step="1"></div>
+          <div class="wide"><label for="sug-name">Name</label><input id="sug-name" maxlength="100" required></div>
+        </div>
+        <p class="rule-preview" id="sug-preview" aria-live="polite"></p>
+        <div class="actions"><button type="submit" id="sug-save">Save</button><button class="secondary" type="button" id="sug-cancel">Cancel</button></div>
+      </form>
+      <p class="muted" id="sug-empty" hidden>Nothing is suggested yet.</p>
+      <ul class="rule-list" id="sug-list"></ul>
     </section>
   </main>
 </body>

@@ -20,6 +20,11 @@ class RuleEngineRepository
     /** The rooms whose devices the rules act on: a condition on zones z. */
     private readonly string $places;
 
+    /** Whose rules run: a condition on rules r. The UIU building's always do. */
+    private readonly string $owners;
+
+    private const RULE_COLUMNS = 'r.id, r.name, r.condition_key, r.action_key, r.priority, r.grace_minutes, r.site_id, r.zone_id, r.target_category, r.target_device_id, r.from_time, r.to_time';
+
     /**
      * @param list<int>|null $onlyRuleIds SCRUM-83 what-if: exactly these rules, enabled or not;
      *                                    null means every enabled rule (the normal case)
@@ -41,6 +46,7 @@ class RuleEngineRepository
             $allPlaces => "($uiu OR z.site_id IN (SELECT id FROM sites WHERE auto_rules = 1 AND parked_for IS NULL))",
             default => $uiu,
         };
+        $this->owners = $allPlaces ? '(r.site_id IS NULL OR r.site_id IN (SELECT id FROM sites WHERE auto_rules = 1 AND parked_for IS NULL))' : 'r.site_id IS NULL';
         $this->places = $clock === null ? $places : "($places AND " . $clock->places('z.site_id') . ')';
     }
 
@@ -48,22 +54,20 @@ class RuleEngineRepository
      * Enabled rules, first to be applied first (priority 1 beats priority 2).
      * With $onlyRuleIds: those rules instead, whether enabled or not, in the same order.
      *
-     * @return list<array{id: int, name: string, condition_key: string, action_key: string, priority: int, grace_minutes: int}>
+     * @return list<array{id: int, name: string, condition_key: string, action_key: string, priority: int, grace_minutes: int, site_id: ?int, zone_id: ?int, target_category: ?string, target_device_id: ?int, from_time: ?string, to_time: ?string}>
      */
     public function enabledRules(): array
     {
         if ($this->onlyRuleIds === null) {
             $rows = $this->pdo->query(
-                'SELECT id, name, condition_key, action_key, priority, grace_minutes
-                 FROM rules WHERE enabled = 1 ORDER BY priority, id'
+                'SELECT ' . self::RULE_COLUMNS . " FROM rules r WHERE r.enabled = 1 AND {$this->owners} ORDER BY r.priority, r.id"
             )->fetchAll();
         } elseif ($this->onlyRuleIds === []) {
             $rows = [];
         } else {
             $stmt = $this->pdo->prepare(
-                'SELECT id, name, condition_key, action_key, priority, grace_minutes
-                 FROM rules WHERE id IN (' . implode(',', array_fill(0, count($this->onlyRuleIds), '?')) . ')
-                 ORDER BY priority, id'
+                'SELECT ' . self::RULE_COLUMNS . " FROM rules r WHERE {$this->owners} AND r.id IN (" . implode(',', array_fill(0, count($this->onlyRuleIds), '?')) . ')
+                 ORDER BY r.priority, r.id'
             );
             $stmt->execute($this->onlyRuleIds);
             $rows = $stmt->fetchAll();
@@ -75,6 +79,12 @@ class RuleEngineRepository
             'action_key' => (string) $r['action_key'],
             'priority' => (int) $r['priority'],
             'grace_minutes' => (int) $r['grace_minutes'],
+            'site_id' => $r['site_id'] === null ? null : (int) $r['site_id'],
+            'zone_id' => $r['zone_id'] === null ? null : (int) $r['zone_id'],
+            'target_category' => $r['target_category'] === null ? null : (string) $r['target_category'],
+            'target_device_id' => $r['target_device_id'] === null ? null : (int) $r['target_device_id'],
+            'from_time' => $r['from_time'] === null ? null : substr((string) $r['from_time'], 0, 5),
+            'to_time' => $r['to_time'] === null ? null : substr((string) $r['to_time'], 0, 5),
         ], $rows);
     }
 
@@ -83,7 +93,8 @@ class RuleEngineRepository
      * run by the UIU account, so they always act on the UIU Space (the default site). Another Space is left alone
      * unless its own owner switched the rules on for it (audit J-2, sites.auto_rules).
      *
-     * Only the categories a rule can act on (RuleEngine::intents): PAUSED and THROTTLED are EV charger states.
+     * In the UIU building only the categories its rules act on (RuleEngine::intents): PAUSED and THROTTLED are EV charger
+     * states. An owner's own rule may switch any kind of device, so another place gives them all.
      *
      * @return list<array<string, mixed>>
      */
@@ -91,11 +102,12 @@ class RuleEngineRepository
     {
         return $this->pdo->query(
             'SELECT d.id, d.zone_id, z.name AS zone, d.name, d.category, d.setpoint_c, d.safety_critical, d.state, d.override_until,
+                    IF(st.id = ' . SiteRepository::DEFAULT_SITE_SQL . ', NULL, st.id) AS rule_site,
                     (COALESCE(st.solar_kw, 0) > 0 OR st.id = ' . SiteRepository::DEFAULT_SITE_SQL . ") AS own_solar,
                     " . self::COOLS_EQUIPMENT_SQL . " AS cools_equipment
              FROM devices d JOIN zones z ON z.id = d.zone_id JOIN sites st ON st.id = z.site_id
              WHERE {$this->places}
-               AND d.category IN ('LIGHTING', 'HVAC', 'EV_CHARGER')
+               AND (d.category IN ('LIGHTING', 'HVAC', 'EV_CHARGER') OR z.site_id <> " . SiteRepository::DEFAULT_SITE_SQL . ")
              ORDER BY d.id"
         )->fetchAll();
     }

@@ -1654,7 +1654,7 @@ h2, h3, h4 { word-spacing: .05em; }
 /* One look for a chosen tab, here and on the reports. */
 .tabs [role="tab"][aria-selected="true"], .tabs [role="tab"][aria-selected="true"]:hover { background: var(--primary); color: var(--on-primary); box-shadow: none; }
 .topbar.team-nav #who { max-width: 240px; }
-.not-operator .nav :is(a[href="rules.html"], a[href="planner.html"]) { display: none; }
+.not-operator .nav a[href="planner.html"] { display: none; }
 /* The saving is green here too, as on the start page and the Eco Board. */
 .kpis:has(#kpi-kwh) .kpi { background: var(--save-soft); border-color: transparent; }
 /* On a phone the drawing stays above the figure, not behind it. */
@@ -1734,3 +1734,10 @@ h2, h3, h4 { word-spacing: .05em; }
 @keyframes sc-drift { from { transform: translateX(-10px); } to { transform: translateX(14px); } }
 @keyframes sc-sail { from { transform: translateX(-90px); } to { transform: translateX(90px); } }
 @keyframes sc-drive { to { transform: translateX(var(--road, 2000px)); } }
+
+/* A user's own rules (own-rules.js) */
+.rule-list.paused .rule-card { opacity: .6; }
+.rule-card.suggested .rule-head .badge { flex: none; }
+.own-times { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.own-times input { width: auto; }
+.rule-buttons { margin-top: 16px; }

@@ -89,7 +89,7 @@ final class PlacePlanService
     }
 
     /**
-     * Lets the energy rules run in a place, or stops them there (audit J-2). They always run in the UIU building.
+     * Lets a place's rules run, or stops them all there (audit J-2). The UIU building's always run.
      *
      * @param array<string, mixed> $input {site_id, auto_rules}
      * @return array<string, mixed> the place after the change
@@ -104,6 +104,9 @@ final class PlacePlanService
         $place = $this->owned($input, $user);
         if ($place['is_default']) {
             throw new ConflictException('The energy rules always run in this building. Switch single rules on or off on the Rules page.');
+        }
+        if ($on) {
+            PlaceRuleService::create($this->pdo)->addSuggestionsIfNone($place['id'], $user); // else nothing would run
         }
         $this->plans->setAutoRules($place['id'], $on);
         return $this->describe($this->place($place['id'], $user));
