@@ -16,11 +16,13 @@ SET @sql := IF((SELECT COUNT(*) FROM information_schema.COLUMNS
         ADD COLUMN target_device_id INT UNSIGNED NULL DEFAULT NULL COMMENT ''TURN_OFF and TURN_ON: only this device'',
         ADD COLUMN from_time TIME NULL DEFAULT NULL COMMENT ''only from this time of day'',
         ADD COLUMN to_time TIME NULL DEFAULT NULL COMMENT ''until this time; before from_time = the next morning'',
+        ADD COLUMN name_scope INT UNSIGNED AS (COALESCE(site_id, 0)) VIRTUAL COMMENT ''one name per place, the UIU building included'',
         DROP INDEX uq_rules_name,
-        ADD UNIQUE KEY uq_rules_site_name (site_id, name),
+        ADD UNIQUE KEY uq_rules_scope_name (name_scope, name),
+        ADD KEY idx_rules_site (site_id),
         ADD KEY idx_rules_zone (zone_id),
         ADD KEY idx_rules_device (target_device_id),
-        ADD CONSTRAINT fk_rules_site FOREIGN KEY (site_id) REFERENCES sites (id) ON DELETE CASCADE ON UPDATE CASCADE,
+        ADD CONSTRAINT fk_rules_site FOREIGN KEY (site_id) REFERENCES sites (id) ON DELETE CASCADE,
         ADD CONSTRAINT fk_rules_zone FOREIGN KEY (zone_id) REFERENCES zones (id) ON DELETE CASCADE ON UPDATE CASCADE,
         ADD CONSTRAINT fk_rules_device FOREIGN KEY (target_device_id) REFERENCES devices (id) ON DELETE CASCADE ON UPDATE CASCADE');
 PREPARE s FROM @sql;

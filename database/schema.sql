@@ -32,6 +32,7 @@ DROP TABLE IF EXISTS energy_readings;
 DROP TABLE IF EXISTS meter_readings;
 DROP TABLE IF EXISTS alerts;
 DROP TABLE IF EXISTS rules;
+DROP TABLE IF EXISTS suggested_rules;
 DROP TABLE IF EXISTS device_state_log;
 DROP TABLE IF EXISTS devices;
 DROP TABLE IF EXISTS zones;
@@ -420,12 +421,14 @@ CREATE TABLE rules (
     target_device_id INT UNSIGNED NULL DEFAULT NULL COMMENT 'TURN_OFF and TURN_ON: only this device',
     from_time TIME NULL DEFAULT NULL COMMENT 'only from this time of day',
     to_time TIME NULL DEFAULT NULL COMMENT 'until this time; before from_time = the next morning',
+    name_scope INT UNSIGNED AS (COALESCE(site_id, 0)) VIRTUAL COMMENT 'one name per place, the UIU building included',
     PRIMARY KEY (id),
-    UNIQUE KEY uq_rules_site_name (site_id, name),
+    UNIQUE KEY uq_rules_scope_name (name_scope, name),
+    KEY idx_rules_site (site_id),
     KEY idx_rules_enabled_priority (enabled, priority),
     KEY idx_rules_zone (zone_id),
     KEY idx_rules_device (target_device_id),
-    CONSTRAINT fk_rules_site FOREIGN KEY (site_id) REFERENCES sites (id) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_rules_site FOREIGN KEY (site_id) REFERENCES sites (id) ON DELETE CASCADE,
     CONSTRAINT fk_rules_zone FOREIGN KEY (zone_id) REFERENCES zones (id) ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT fk_rules_device FOREIGN KEY (target_device_id) REFERENCES devices (id) ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT fk_rules_created_by FOREIGN KEY (created_by) REFERENCES users (id)

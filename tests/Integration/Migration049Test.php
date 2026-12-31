@@ -22,7 +22,7 @@ final class Migration049Test extends DatabaseTestCase
         $this->pdo()->exec('DELETE FROM sites WHERE id > 1');
         $this->pdo()->exec('DROP TABLE suggested_rules');
         $this->pdo()->exec('ALTER TABLE rules DROP FOREIGN KEY fk_rules_site, DROP FOREIGN KEY fk_rules_zone, DROP FOREIGN KEY fk_rules_device');
-        $this->pdo()->exec('ALTER TABLE rules DROP INDEX uq_rules_site_name, DROP COLUMN site_id, DROP COLUMN suggested_id, DROP COLUMN zone_id, DROP COLUMN target_category, DROP COLUMN target_device_id, DROP COLUMN from_time, DROP COLUMN to_time, ADD UNIQUE KEY uq_rules_name (name)');
+        $this->pdo()->exec('ALTER TABLE rules DROP INDEX uq_rules_scope_name, DROP INDEX idx_rules_site, DROP COLUMN name_scope, DROP COLUMN site_id, DROP COLUMN suggested_id, DROP COLUMN zone_id, DROP COLUMN target_category, DROP COLUMN target_device_id, DROP COLUMN from_time, DROP COLUMN to_time, ADD UNIQUE KEY uq_rules_name (name)');
         $this->pdo()->exec("UPDATE rules SET enabled = 0 WHERE id = 1");
         $this->pdo()->exec("INSERT INTO sites (name, type, auto_rules) VALUES ('With rules', 'HOME', 1), ('Without', 'HOME', 0)");
         $with = (int) $this->pdo()->lastInsertId();
