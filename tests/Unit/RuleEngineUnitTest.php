@@ -198,6 +198,19 @@ final class RuleEngineUnitTest extends TestCase
         self::assertSame(['the solar panels gave enough to run the EV chargers'], $this->states->reasons);
     }
 
+    public function testAChargerThatMustBeReadyIsNotPaused(): void
+    {
+        $this->rules->rules = [self::rule(1, 'CARBON_HIGH', 'PAUSE_EV_CHARGERS', 1)];
+        $this->rules->deviceRows = [self::device(1, 'EV_CHARGER', 'ON', 1), self::device(2, 'EV_CHARGER', 'ON', 1)];
+        $this->carbon(700);
+        $engine = new RuleEngine(
+            $this->rules, $this->states, $this->dashboard, null, new DeviceStateMachine(static function (string $m): void {}),
+            mustCharge: static fn (string $now): array => [1],
+        );
+
+        self::assertSame([2], array_column($engine->run($this->at()), 'device_id'));
+    }
+
     public function testWithoutAnEnergyViewTheSolarAndPeakRulesNeverHold(): void
     {
         $this->rules->rules = [self::rule(1, 'PEAK_OVER_LIMIT', 'PAUSE_EV_AT_PEAK', 2), self::rule(2, 'SOLAR_SURPLUS', 'RUN_ON_SURPLUS_SOLAR', 9)];

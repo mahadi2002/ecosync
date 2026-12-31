@@ -26,6 +26,7 @@ use DateTimeImmutable;
  *  3. A device with override_until later than the simulated time is left alone.
  *  4. A device a schedule keeps ON at this moment ($keptOn, SCRUM-121) is never switched OFF by a
  *     rule. Other actions still apply to it: an EV charger is still paused at high carbon.
+ *  5. A charger that must charge now to be ready by its time ($mustCharge, App\Charging) is never paused.
  * Every change goes through DeviceStateMachine and is logged as source RULE with rule_id
  * and sim_time. A condition with grace_minutes must have held that long (the empty-zone
  * time comes from occupancy_log at the simulated time).
@@ -87,6 +88,7 @@ final class RuleEngine implements RuleRunner
      *        (Y-m-d H:i:s): no rule switches them OFF then (SCRUM-121)
      * @param (Closure(string): array<int, array{zones: list<int>, surplus_covers_chargers: bool, peak_over_limit: bool}>)|null $energy
      *        each place's solar surplus and peak state at a simulated time (CR-003)
+     * @param (Closure(string): list<int>)|null $mustCharge charger ids that must charge now to be ready by their time: no rule pauses them
      */
     public function __construct(
         private readonly RuleEngineRepository $rules,
@@ -97,6 +99,7 @@ final class RuleEngine implements RuleRunner
         private readonly ?Closure $scenarioLevels = null,
         private readonly ?Closure $keptOn = null,
         private readonly ?Closure $energy = null,
+        private readonly ?Closure $mustCharge = null,
     ) {
         $this->machine = $machine ?? new DeviceStateMachine();
     }
@@ -117,6 +120,7 @@ final class RuleEngine implements RuleRunner
 
         $owned = ['state' => [], 'setpoint' => []];
         $keptOn = $this->keptOn === null ? [] : array_fill_keys(($this->keptOn)($now), true);
+        $mustCharge = $this->mustCharge === null ? [] : array_fill_keys(($this->mustCharge)($now), true);
         $decisions = [];
         foreach ($rules as $rule) {
             if (!self::isTime($rule['from_time'] ?? null, $rule['to_time'] ?? null, substr($now, 11, 5))) {
@@ -140,8 +144,8 @@ final class RuleEngine implements RuleRunner
                 if (isset($owned[$what][$id])) {
                     continue; // a rule with a better priority number already decided this device
                 }
-                if ($to === 'OFF' && isset($keptOn[$id])) {
-                    continue; // its schedule keeps it on now
+                if (($to === 'OFF' && isset($keptOn[$id])) || ($to === 'PAUSED' && isset($mustCharge[$id]))) {
+                    continue; // its schedule keeps it on now, or the car would not be ready in time
                 }
                 $owned[$what][$id] = true;
                 if ($to === 'HOLD') {

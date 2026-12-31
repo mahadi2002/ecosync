@@ -1,0 +1,19 @@
+/* The "Car ready by" panel on the dashboard (ready-by.js). */
+.ready-by-list { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
+.ready-by-list:empty { display: none; }
+.ready-by-list li { padding: 12px 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-2); }
+.ready-by-list .budget-bar { margin: 10px 0; background: var(--surface-3); }
+.ready-by-head, .ready-by-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+.ready-by-foot p { flex: 1 1 16rem; margin: 0; }
+.ready-by-amount { font-variant-numeric: tabular-nums; font-weight: 600; }
+.ready-by-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; margin-top: 14px; }
+.ready-by-form[hidden], .ready-by-form label[hidden] { display: none; }
+.ready-by-form label { display: grid; gap: 4px; margin: 0; }
+.ready-by-form input, .ready-by-form select { height: 48px; }
+.ready-by-form input { width: 9rem; }
+.ready-by-form select { width: auto; max-width: 100%; }
+@media (max-width: 640px) {
+  .ready-by-form { display: grid; grid-template-columns: 1fr 1fr; }
+  .ready-by-form #ready-by-pick, .ready-by-form button { grid-column: 1 / -1; }
+  .ready-by-form input, .ready-by-form select { width: 100%; }
+}

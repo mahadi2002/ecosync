@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Simulation;
 
 use App\AppMode;
+use App\Charging\ReadyByRunner;
 use App\Devices\DeviceDrivers;
 use App\Energy\EnergyRecorder;
 use App\Energy\Prices;
@@ -49,6 +50,7 @@ final class SimulationEngineFactory
         $energy = self::energy($pdo, $clock);
         $schedules = self::schedules($pdo, $clock);
         $comfort = self::comfort($pdo, static fn (string $now): array => $schedules->keptOnAt($now), $clock); // comfort leaves a device a schedule keeps on alone
+        $charging = ReadyByRunner::create($pdo, $clock);
         $rules = self::rules(
             $pdo,
             static function (int $deviceId, string $ruleName, DateTimeImmutable $simTime) use ($alerts): void {
@@ -60,11 +62,12 @@ final class SimulationEngineFactory
             energy: static fn (string $now): array => $energy->siteStates($now), // CR-003: the solar-surplus and peak rules
             allPlaces: true,
             clock: $clock,
+            mustCharge: $charging->mustCharge(...),
         );
         return new SimulationEngine(
             new SimulationRepository($pdo, $clock),
             new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'),
-            new SchedulesThenRules($schedules, $rules, $comfort, static fn (string $now): array => PowerCutService::create($pdo, $clock)->keepShedding($now)),
+            new SchedulesThenRules($schedules, $rules, $comfort, static fn (string $now): array => PowerCutService::create($pdo, $clock)->keepShedding($now), $charging),
             $time,
             alerts: $alerts,
             live: $live || $clock->isReal(),
@@ -81,6 +84,7 @@ final class SimulationEngineFactory
      * @param list<int>|null $onlyRuleIds SCRUM-83 what-if: run exactly these rules
      * @param (\Closure(string): list<int>)|null $keptOn devices a schedule keeps ON: no rule switches them OFF (SCRUM-121)
      * @param (\Closure(string): array<int, array{zones: list<int>, surplus_covers_chargers: bool, peak_over_limit: bool}>)|null $energy CR-003
+     * @param (\Closure(string): list<int>)|null $mustCharge chargers no rule may pause now (App\Charging)
      * @param bool $allPlaces also act on the places whose owner switched the rules on (audit J-2); only the live tick does
      */
     public static function rules(
@@ -92,6 +96,7 @@ final class SimulationEngineFactory
         ?\Closure $energy = null,
         bool $allPlaces = false,
         ?PlaceClock $clock = null,
+        ?\Closure $mustCharge = null,
     ): RuleEngine {
         $levels = self::levels($pdo, $clock);
         return new RuleEngine(
@@ -102,6 +107,7 @@ final class SimulationEngineFactory
             scenarioLevels: static fn (string $simTime): array => $levels->at($simTime),
             keptOn: $keptOn,
             energy: $energy,
+            mustCharge: $mustCharge,
         );
     }
 
