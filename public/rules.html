@@ -6,21 +6,22 @@
   <script src="assets/js/theme.js?v=20261237"></script>
   <script src="assets/js/motion.js?v=20261232"></script>
   <title>Rules - EcoSync</title>
-  <meta name="description" content="The energy-saving rules of the building on EcoSync, in the order they run.">
+  <meta name="description" content="The energy-saving rules of your place on EcoSync: add suggested rules or make your own.">
   <meta name="robots" content="noindex">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261231001">
-  <script src="assets/js/api.js?v=20261236" defer></script>
+  <link rel="stylesheet" href="assets/css/app.css?v=20261231002">
+  <script src="assets/js/api.js?v=20261237" defer></script>
   <script src="assets/js/format.js?v=20261225031" defer></script>
   <script src="assets/js/menu.js" defer></script>
   <script src="assets/js/nav-alerts.js" defer></script>
   <script src="assets/js/scenery.js?v=20261228003" defer></script>
   <script src="assets/js/fields.js?v=20261236" defer></script>
-  <script src="assets/js/rule-words.js" defer></script>
+  <script src="assets/js/rule-words.js?v=2" defer></script>
   <script src="assets/js/device-art.js" defer></script>
-  <script src="assets/js/rules.js?v=20261236" defer></script>
+  <script src="assets/js/own-rules.js?v=1" defer></script>
+  <script src="assets/js/rules.js?v=20261238" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -73,7 +74,7 @@
     <h1>Rules</h1>
     <p class="message" id="message" role="status" aria-live="polite" hidden></p>
 
-    <section class="panel" aria-labelledby="rules-title">
+    <section class="panel" id="uiu-rules" aria-labelledby="rules-title">
       <div class="panel-head">
         <h2 id="rules-title">Energy-saving rules</h2>
         <button type="button" id="rule-add" hidden>Add rule</button>
@@ -118,6 +119,52 @@
 
       <ol class="rule-list" id="rule-rows" aria-label="Rules in priority order"></ol>
     </section>
+
+    <div id="own" hidden>
+      <section class="panel" aria-labelledby="own-title">
+        <div class="panel-head">
+          <h2 id="own-title" tabindex="-1">Your rules</h2>
+          <button type="button" id="own-add">Make your own rule</button>
+        </div>
+        <p id="own-none" hidden>You have no place yet. <a href="setup.html">Set up your place</a>, then add rules to it.</p>
+        <div id="own-body" hidden>
+          <p class="hint">A rule watches your place and switches devices for you. What you switch by hand always comes first.</p>
+          <div id="own-place-row" hidden><label for="own-place">Place</label> <select id="own-place"></select></div>
+          <p id="own-run-row"><label class="check"><input type="checkbox" id="own-run"> Let these rules run</label></p>
+          <p class="hint" id="own-paused" hidden>All rules are paused in this place. Nothing is switched until you tick the box.</p>
+
+          <form class="card-form" id="own-form" hidden novalidate>
+            <h3 id="own-form-title">Make your own rule</h3>
+            <div class="form-grid">
+              <div><label for="own-condition">When</label><select id="own-condition"></select></div>
+              <div id="own-grace-row"><label for="own-grace">For at least, in minutes</label><input id="own-grace" type="number" min="1" max="1440" step="1"></div>
+              <div><label for="own-action">Then</label><select id="own-action"></select></div>
+              <div id="own-target-row"><label for="own-target">Which devices</label><select id="own-target"></select></div>
+              <div id="own-room-row"><label for="own-room">Where</label><select id="own-room"></select></div>
+              <div><label for="own-priority">If two rules disagree</label><select id="own-priority"></select></div>
+              <div class="wide">
+                <label class="check"><input type="checkbox" id="own-timed"> Only at certain times</label>
+                <div class="own-times" id="own-times" hidden><label for="own-from">From</label><input type="time" id="own-from"><label for="own-to">until</label><input type="time" id="own-to"></div>
+              </div>
+              <div class="wide"><label for="own-name">Name (you can leave it empty)</label><input id="own-name" maxlength="100"></div>
+            </div>
+            <p class="rule-preview" id="own-preview" aria-live="polite"></p>
+            <div class="actions">
+              <button type="submit" id="own-save">Save rule</button>
+              <button class="secondary" type="button" id="own-cancel">Cancel</button>
+            </div>
+          </form>
+
+          <p id="own-empty" hidden>No rules yet. Add a suggested one below, or make your own.</p>
+          <ol class="rule-list" id="own-list" aria-label="Your rules, in the order they run"></ol>
+        </div>
+      </section>
+      <section class="panel" id="suggested-panel" aria-labelledby="suggested-title" hidden>
+        <div class="panel-head"><h2 id="suggested-title" tabindex="-1">Suggested for you</h2></div>
+        <p class="hint">Rules the EcoSync team recommends. Press Add on the ones you want. You can change or remove them later.</p>
+        <ul class="rule-list" id="suggested-list"></ul>
+      </section>
+    </div>
   </main>
 </body>
 </html>

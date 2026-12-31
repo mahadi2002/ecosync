@@ -43,7 +43,7 @@ the `mysql` imports.
      C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\017_site_type_other.sql
      ```
      In phpMyAdmin: select `ecosync`, **Import**, one file at a time in that order. Since this
-     list was written 015, 016 and 018 to 044 were added (there is no 036): import every file of `database/migrations/`,
+     list was written 015, 016 and 018 to 044 and 049 were added (there is no 036, and no 045 to 048): import every file of `database/migrations/`,
      all in number order ([upgrading.md](upgrading.md)).
 5. **`.env`.** `C:\xampp\htdocs\ecosync\.env` exists (copy of `.env.example`) with
    `DB_NAME=ecosync`, `DB_USER=root`, `DB_PASS=` (empty on a default XAMPP) and `APP_DEBUG=0`.

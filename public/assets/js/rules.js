@@ -1,6 +1,6 @@
 'use strict';
 
-// Rules page (FR-11). Super Admin can create, edit, enable/disable; Admin/Operator reads only.
+// Rules page (FR-11). The UIU building's account changes its rules here; everybody else gets their own places' (own-rules.js).
 // The server checks the role again on every write.
 // SCRUM-79: every rule reads as one sentence ("When ... for at least ... then ..."), in the list
 // and while it is being built, so nobody needs to know the condition and action codes.
@@ -14,6 +14,8 @@ let editingId = null;
 const isSuperAdmin = () => me.role === 'SUPER_ADMIN';
 // CR-002: the building operator (the owner of the UIU Space) changes rules; other Users read them.
 const isOperator = () => me.operator === true;
+// The online demo says nothing about an operator: its visitors read the UIU building's rules.
+const hasOwnRules = () => me.operator === false;
 
 function showMessage(text, isError) {
   $('message').textContent = text;
@@ -200,7 +202,7 @@ $('rule-form').addEventListener('submit', async (event) => {
   }
 });
 
-$('refresh').addEventListener('click', () => load().catch((error) => showMessage(error.message, true)));
+$('refresh').addEventListener('click', () => (hasOwnRules() ? OwnRules.load() : load()).catch((error) => showMessage(error.message, true)));
 
 $('logout').addEventListener('click', async () => {
   try {
@@ -216,7 +218,12 @@ $('logout').addEventListener('click', async () => {
   $('who').textContent = me.full_name;
   $('role').textContent = ROLE_NAMES[me.role];
   $('users-link').hidden = !isSuperAdmin();
+  if (hasOwnRules()) {
+    $('uiu-rules').hidden = true;
+    await OwnRules.start();
+    return;
+  }
   fillSelect($('rule-condition'), CONDITIONS);
-  fillSelect($('rule-action'), ACTIONS);
+  fillSelect($('rule-action'), Object.fromEntries(Object.entries(ACTIONS).filter(([key]) => key !== 'TURN_OFF' && key !== 'TURN_ON'))); // own places only
   await load();
 })().catch((error) => showMessage(error.message, true));

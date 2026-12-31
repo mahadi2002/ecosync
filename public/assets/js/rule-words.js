@@ -25,6 +25,8 @@ const ACTIONS = {
   PAUSE_EV_AT_PEAK: 'pause the EV chargers until the peak is over',
   AC_OFF_EMPTY: 'switch the room\'s ACs off, unless they cool a running server',
   AC_ON_RETURN: 'switch back on the ACs a rule switched off',
+  TURN_OFF: 'switch off',
+  TURN_ON: 'switch on',
 };
 
 const ruleWords = (labels, key) => labels[key] ?? 'an unknown setting (contact the developers)';

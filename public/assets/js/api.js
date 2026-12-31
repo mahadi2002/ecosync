@@ -109,17 +109,17 @@ const Api = (() => {
     return data;
   }
 
-  // CR-002: the rules and the what-if planner are the UIU building's, so only its operator gets their links.
+  // CR-002: the what-if planner is the UIU building's, so only its operator gets its link.
   function hideOperatorPages() {
     const hide = () => {
-      document.querySelectorAll('.nav a[href="rules.html"], .nav a[href="planner.html"]').forEach((a) => { a.hidden = true; });
+      document.querySelectorAll('.nav a[href="planner.html"]').forEach((a) => { a.hidden = true; });
       document.querySelector('.topbar')?.classList.add('short-nav'); // room to show whose account it is (app.css)
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hide);
     else hide();
     // D-28, D-29: opened by its address, such a page says whose it is. Its own script goes on behind the notice.
     const main = document.querySelector('main');
-    if (!/(^|\/)(rules|planner)(\.html)?$/.test(window.location.pathname) || !main || main.hidden) return;
+    if (!/(^|\/)planner(\.html)?$/.test(window.location.pathname) || !main || main.hidden) return;
     const notice = document.createElement('main');
     notice.className = 'page';
     notice.id = 'main';
@@ -127,7 +127,7 @@ const Api = (() => {
     const title = document.createElement('h1');
     title.textContent = 'This page belongs to the UIU building';
     const text = document.createElement('p');
-    text.textContent = 'The rules and the planner run on the UIU building, so only its account can use them. Your own places have schedules, after-hours switch-off and comfort settings on the Rooms page.';
+    text.textContent = 'The planner works on the UIU building, so only its account can use it. Your own places have rules on the Rules page, and schedules, after-hours switch-off and comfort settings on the Rooms page.';
     const back = document.createElement('a');
     back.className = 'button';
     back.href = 'dashboard.html';

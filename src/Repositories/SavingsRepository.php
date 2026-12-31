@@ -19,7 +19,7 @@ class SavingsRepository
     private bool $privateCopy = false;
 
     /** The ids of the rules that pause EV charging: what they hold back is not a saving. */
-    public const PAUSE_RULES_SQL = "(SELECT GROUP_CONCAT(id) FROM rules WHERE action_key IN ('PAUSE_EV_CHARGERS', 'PAUSE_EV_AT_PEAK'))";
+    public const PAUSE_RULES_SQL = "(SELECT GROUP_CONCAT(id) FROM rules WHERE site_id IS NULL AND action_key IN ('PAUSE_EV_CHARGERS', 'PAUSE_EV_AT_PEAK'))";
 
     public function __construct(private readonly PDO $pdo)
     {

@@ -51,6 +51,7 @@ final class Migration012Test extends DatabaseTestCase
         $pdo->exec('ALTER TABLE zones DROP COLUMN site_id');
         $pdo->exec('DROP TABLE IF EXISTS site_solar_readings'); // SCRUM-124, added after 012: refers to sites
         $pdo->exec('DROP TABLE IF EXISTS site_energy_minutes'); // CR-003, added after 012: refers to sites
+        $pdo->exec('ALTER TABLE rules DROP FOREIGN KEY fk_rules_site'); // 049, added after 012: refers to sites
         $pdo->exec('DROP TABLE units');
         $pdo->exec('DROP TABLE floors');
         $pdo->exec('DROP TABLE sites');

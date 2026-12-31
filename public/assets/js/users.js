@@ -34,7 +34,7 @@ const EVENT_WORDS = {
 const AUDIENCE_NAMES = { EVERYONE: 'everyone', USERS: 'users', ADMINS: 'admins' };
 const ALONE_EVENTS = ['ANNOUNCE', 'ANNOUNCE_REMOVE', 'SELF_CLOSE', 'SELF_DELETE', 'RENAME', 'CODE_ON', 'CODE_OFF'];
 // The one status action that fits each status in the accounts list.
-const ACTIONS = {
+const STATUS_ACTIONS = {
   PENDING: { action: 'approve', label: 'Approve', done: 'approved' },
   ACTIVE: { action: 'deactivate', label: 'Deactivate', done: 'deactivated' },
   INACTIVE: { action: 'reactivate', label: 'Reactivate', done: 'reactivated' },
@@ -310,7 +310,7 @@ async function showDetails(user) {
 
 const statusButton = (user) => {
   if (user.operator && user.status === 'ACTIVE') return el('span', 'no-action'); // it runs the building and its clock; the server refuses it too
-  const { action, label, done } = ACTIONS[user.status];
+  const { action, label, done } = STATUS_ACTIONS[user.status];
   return action === 'deactivate' ? deactivateButton(user)
     : actionButton(label, '', `${label} ${user.full_name}`, patchUser(user, action), `${user.full_name} was ${done}.`);
 };
@@ -500,7 +500,7 @@ $('approve-all').addEventListener('click', () => {
     }, 'The waiting accounts were approved. One that somebody handled before you kept that decision.'));
 });
 
-const TABS = ['overview', 'approvals', 'reports', 'accounts', 'messages'];
+const TABS = ['overview', 'approvals', 'reports', 'accounts', 'messages', 'suggested'];
 const OLD_LINKS = { 'pending-title': 'approvals', 'reports-title': 'reports', 'accounts-title': 'accounts', 'admins-title': 'accounts', 'news-title': 'messages', 'events-title': 'overview' };
 const openTabs = () => TABS.filter((name) => !$(`tab-${name}`).hidden);
 

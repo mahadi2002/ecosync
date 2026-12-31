@@ -48,8 +48,10 @@ use DateTimeImmutable;
  * same room at once, and the grace minutes stand between them, so an AC does not flap. The ACs of a room with a
  * running server rack (a large safety-critical IT device) stay on: the rack needs them.
  *
- * Places: the UIU building, and in the live tick also the places whose owner switched the rules on
- * (RuleEngineRepository, $allPlaces). The solar and peak conditions of CR-003 use each place's own flow, and high
+ * Own rules: every other place has its own list (rules.site_id), which acts on that place only, and in the live tick only
+ * while its owner lets the rules run (RuleEngineRepository, $allPlaces). Such a rule may keep to one room, to a time of day,
+ * and with TURN_OFF and TURN_ON to one kind of device or one device. TURN_ON never undoes what a person switched off.
+ * The solar and peak conditions of CR-003 use each place's own flow, and high
  * solar starts delayed loads only in a place that has solar panels.
  *
  * Solar and grid (CR-003), per place, from the energy flow of the minute just recorded ($energy):
@@ -117,6 +119,9 @@ final class RuleEngine implements RuleRunner
         $keptOn = $this->keptOn === null ? [] : array_fill_keys(($this->keptOn)($now), true);
         $decisions = [];
         foreach ($rules as $rule) {
+            if (!self::isTime($rule['from_time'] ?? null, $rule['to_time'] ?? null, substr($now, 11, 5))) {
+                continue;
+            }
             $zones = $this->condition($rule, $context);
             if ($zones === null) {
                 continue;
@@ -124,7 +129,8 @@ final class RuleEngine implements RuleRunner
             // CR-003: a charger running on the place's own surplus solar is not on the grid's carbon.
             $onSolar = $rule['action_key'] === 'PAUSE_EV_CHARGERS' ? array_flip($this->energyZones($context, 'surplus_covers_chargers')) : [];
             $what = in_array($rule['action_key'], self::SETPOINT_ACTIONS, true) ? 'setpoint' : 'state';
-            foreach ($this->intents($rule['action_key'], $deviceRows, $zones) as [$id, $to]) {
+            $rows = array_values(array_filter($deviceRows, static fn (array $d): bool => self::isFor($rule, $d, $zones)));
+            foreach ($this->intents($rule['action_key'], $rows, $zones) as [$id, $to]) {
                 if (isset($onSolar[(int) $byId[$id]['zone_id']])) {
                     continue;
                 }
@@ -152,6 +158,36 @@ final class RuleEngine implements RuleRunner
     }
 
     /**
+     * Whether the rule may act on the device at all: it is in the rule's place, room and kind.
+     *
+     * @param array<string, mixed> $rule
+     * @param array<string, mixed> $device
+     * @param list<int>|true $zones the rooms where the condition holds
+     */
+    private static function isFor(array $rule, array $device, array|bool $zones): bool
+    {
+        $site = $rule['site_id'] ?? null;
+        if ($site !== (isset($device['rule_site']) ? (int) $device['rule_site'] : null)) {
+            return false;
+        }
+        return $site === null || (
+            ($rule['zone_id'] === null || $rule['zone_id'] === (int) $device['zone_id'])
+            && ($rule['target_category'] === null || $rule['target_category'] === $device['category'])
+            && ($rule['target_device_id'] === null || $rule['target_device_id'] === (int) $device['id'])
+            && ($zones === true || in_array((int) $device['zone_id'], (array) $zones, true))
+        );
+    }
+
+    /** Whether $time (HH:MM) is from $from until $to; $to before $from is the next morning. No times: always. */
+    public static function isTime(?string $from, ?string $to, string $time): bool
+    {
+        if ($from === null || $to === null) {
+            return true;
+        }
+        return $from < $to ? $time >= $from && $time < $to : $time >= $from || $time < $to;
+    }
+
+    /**
      * Whether the rule's condition holds now. Null: it does not. Otherwise the zones it holds
      * for (null entry list means "everywhere" for the global conditions).
      *
@@ -162,6 +198,8 @@ final class RuleEngine implements RuleRunner
     private function condition(array $rule, array &$context): array|bool|null
     {
         switch ($rule['condition_key']) {
+            case 'ALWAYS': // at the rule's times (isTime)
+                return true;
             case 'CARBON_HIGH':
                 return $this->levels($context)['carbon'] === 'HIGH' ? true : null;
             case 'SOLAR_HIGH':
@@ -300,6 +338,13 @@ final class RuleEngine implements RuleRunner
                 // CR-003: only chargers a rule paused run on surplus solar; a person's pause stands.
                 'RUN_ON_SURPLUS_SOLAR' => $isCharger && $here && ($d['state'] === 'ON'
                     || ($isDelayed && $this->rules->lastChangeSource($id) === 'RULE')) ? 'ON' : null,
+                // An owner's own rule: a charger is paused rather than switched off, and the AC of a running server stays on
+                'TURN_OFF' => match (true) {
+                    $isCharger => $d['state'] === 'ON' ? 'PAUSED' : 'HOLD',
+                    $isAc && (int) ($d['cools_equipment'] ?? 0) === 1 => 'HOLD',
+                    default => 'OFF',
+                },
+                'TURN_ON' => $d['state'] === 'ON' || $this->rules->lastChangeSource($id) !== 'MANUAL' ? 'ON' : null,
                 'PAUSE_EV_AT_PEAK' => $isCharger && $here ? ($d['state'] === 'OFF' ? 'HOLD' : 'PAUSED') : null,
                 default => null,
             };
@@ -326,7 +371,7 @@ final class RuleEngine implements RuleRunner
 
         $why = $rule['action_key'] === 'AC_OFF_EMPTY' && $to === 'ON'
             ? 'a server is running in ' . ($device['zone'] ?? 'the room')
-            : self::why($rule['condition_key'], $device, $context);
+            : ($rule['condition_key'] === 'ALWAYS' ? "it was between {$rule['from_time']} and {$rule['to_time']}" : self::why($rule['condition_key'], $device, $context));
         if ($to === 'SETPOINT_RESTORE') {
             if ((bool) $device['safety_critical']
                 || ($device['override_until'] !== null && (string) $device['override_until'] > $now)) {

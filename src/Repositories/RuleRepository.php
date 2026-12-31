@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\SpaceScope;
 use PDO;
 
+/** The UIU building's rules (site_id NULL). Every other place's are in PlaceRuleRepository. */
 final class RuleRepository
 {
     private const COLUMNS = 'id, name, condition_key, action_key, priority, grace_minutes, enabled, created_by, created_at, updated_at';
@@ -28,7 +29,7 @@ final class RuleRepository
     /** @return list<array<string, mixed>> */
     public function findAll(): array
     {
-        $rows = $this->pdo->query('SELECT ' . self::COLUMNS . ' FROM rules ORDER BY priority ASC, id ASC')
+        $rows = $this->pdo->query('SELECT ' . self::COLUMNS . ' FROM rules WHERE site_id IS NULL ORDER BY priority ASC, id ASC')
             ->fetchAll(PDO::FETCH_ASSOC);
 
         return array_map([$this, 'cast'], $rows);
@@ -37,7 +38,7 @@ final class RuleRepository
     /** @return array<string, mixed>|null */
     public function findById(int $id): ?array
     {
-        $stmt = $this->pdo->prepare('SELECT ' . self::COLUMNS . ' FROM rules WHERE id = ?');
+        $stmt = $this->pdo->prepare('SELECT ' . self::COLUMNS . ' FROM rules WHERE site_id IS NULL AND id = ?');
         $stmt->execute([$id]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -47,7 +48,7 @@ final class RuleRepository
     /** @return array<string, mixed>|null */
     public function findByName(string $name): ?array
     {
-        $stmt = $this->pdo->prepare('SELECT ' . self::COLUMNS . ' FROM rules WHERE name = ?');
+        $stmt = $this->pdo->prepare('SELECT ' . self::COLUMNS . ' FROM rules WHERE site_id IS NULL AND name = ?');
         $stmt->execute([$name]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
