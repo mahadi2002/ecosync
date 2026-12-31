@@ -22,7 +22,13 @@ final class PhpMailer implements Mailer
     public static function fromEnv(): self
     {
         $host = (string) parse_url(self::appUrl(), PHP_URL_HOST);
-        return new self(Env::get('MAIL_FROM') ?: "noreply@$host", Env::get('MAIL_LOG'));
+        return new self(Env::get('MAIL_FROM') ?: "noreply@$host", self::logPath(Env::get('MAIL_LOG')));
+    }
+
+    /** A plain name lands in the repo folder. PHP works in the folder of the API file, so it used to land under public/, open to everybody. */
+    public static function logPath(string $path): string
+    {
+        return $path === '' || preg_match('~^(/|\\\\|[A-Za-z]:)~', $path) === 1 ? $path : dirname(__DIR__, 2) . '/' . $path;
     }
 
     /** Where links in emails point. From configuration, never from the request's Host header, which anyone can forge. */
