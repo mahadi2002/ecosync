@@ -16,7 +16,7 @@ SET @sql := IF((SELECT COUNT(*) FROM information_schema.COLUMNS
         ADD COLUMN target_device_id INT UNSIGNED NULL DEFAULT NULL COMMENT ''TURN_OFF and TURN_ON: only this device'',
         ADD COLUMN from_time TIME NULL DEFAULT NULL COMMENT ''only from this time of day'',
         ADD COLUMN to_time TIME NULL DEFAULT NULL COMMENT ''until this time; before from_time = the next morning'',
-        ADD COLUMN name_scope INT UNSIGNED AS (COALESCE(site_id, 0)) VIRTUAL COMMENT ''one name per place, the UIU building included'',
+        ADD COLUMN name_scope INT UNSIGNED NOT NULL DEFAULT 0 COMMENT ''site_id, or 0 for the UIU building: one name per place'',
         DROP INDEX uq_rules_name,
         ADD UNIQUE KEY uq_rules_scope_name (name_scope, name),
         ADD KEY idx_rules_site (site_id),
@@ -48,8 +48,8 @@ SET @first := (SELECT COUNT(*) = 0 FROM suggested_rules);
 INSERT INTO suggested_rules (name, condition_key, action_key, priority, grace_minutes)
 SELECT name, condition_key, action_key, priority, grace_minutes FROM rules WHERE site_id IS NULL AND @first = 1 ORDER BY priority, id;
 
-INSERT INTO rules (site_id, suggested_id, name, condition_key, action_key, priority, grace_minutes, enabled, created_by)
-SELECT s.id, g.id, r.name, r.condition_key, r.action_key, r.priority, r.grace_minutes, 1, s.created_by
+INSERT INTO rules (site_id, name_scope, suggested_id, name, condition_key, action_key, priority, grace_minutes, enabled, created_by)
+SELECT s.id, s.id, g.id, r.name, r.condition_key, r.action_key, r.priority, r.grace_minutes, 1, s.created_by
 FROM sites s
 JOIN rules r ON r.site_id IS NULL AND r.enabled = 1
 LEFT JOIN suggested_rules g ON g.name = r.name

@@ -421,7 +421,7 @@ CREATE TABLE rules (
     target_device_id INT UNSIGNED NULL DEFAULT NULL COMMENT 'TURN_OFF and TURN_ON: only this device',
     from_time TIME NULL DEFAULT NULL COMMENT 'only from this time of day',
     to_time TIME NULL DEFAULT NULL COMMENT 'until this time; before from_time = the next morning',
-    name_scope INT UNSIGNED AS (COALESCE(site_id, 0)) VIRTUAL COMMENT 'one name per place, the UIU building included',
+    name_scope INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'site_id, or 0 for the UIU building: one name per place',
     PRIMARY KEY (id),
     UNIQUE KEY uq_rules_scope_name (name_scope, name),
     KEY idx_rules_site (site_id),

@@ -14,6 +14,8 @@ let editingId = null;
 const isSuperAdmin = () => me.role === 'SUPER_ADMIN';
 // CR-002: the building operator (the owner of the UIU Space) changes rules; other Users read them.
 const isOperator = () => me.operator === true;
+// The online demo says nothing about an operator: its visitors read the UIU building's rules.
+const hasOwnRules = () => me.operator === false;
 
 function showMessage(text, isError) {
   $('message').textContent = text;
@@ -200,7 +202,7 @@ $('rule-form').addEventListener('submit', async (event) => {
   }
 });
 
-$('refresh').addEventListener('click', () => (isOperator() ? load() : OwnRules.load()).catch((error) => showMessage(error.message, true)));
+$('refresh').addEventListener('click', () => (hasOwnRules() ? OwnRules.load() : load()).catch((error) => showMessage(error.message, true)));
 
 $('logout').addEventListener('click', async () => {
   try {
@@ -216,7 +218,7 @@ $('logout').addEventListener('click', async () => {
   $('who').textContent = me.full_name;
   $('role').textContent = ROLE_NAMES[me.role];
   $('users-link').hidden = !isSuperAdmin();
-  if (!isOperator()) {
+  if (hasOwnRules()) {
     $('uiu-rules').hidden = true;
     await OwnRules.start();
     return;

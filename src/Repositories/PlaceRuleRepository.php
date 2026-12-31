@@ -60,9 +60,9 @@ final class PlaceRuleRepository
     public function add(int $siteId, int $userId, ?int $suggestedId, array $v): int
     {
         $this->pdo->prepare(
-            'INSERT INTO rules (name, condition_key, action_key, priority, grace_minutes, enabled, zone_id, target_category, target_device_id, from_time, to_time, site_id, suggested_id, created_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        )->execute([...self::values($v), $siteId, $suggestedId, $userId]);
+            'INSERT INTO rules (name, condition_key, action_key, priority, grace_minutes, enabled, zone_id, target_category, target_device_id, from_time, to_time, site_id, name_scope, suggested_id, created_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([...self::values($v), $siteId, $siteId, $suggestedId, $userId]);
         return (int) $this->pdo->lastInsertId();
     }
 
