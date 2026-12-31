@@ -6,6 +6,7 @@ namespace App\Services;
 use App\Simulation\PlaceClock;
 use App\AppMode;
 use App\Energy\EnergyFlow;
+use App\Energy\PowerCut;
 use App\Energy\Prices;
 use App\Models\User;
 use App\Repositories\EnergyFlowRepository;
@@ -75,6 +76,7 @@ final class EnergyFlowService
                 'battery_kwh' => $site['battery_kwh'],
                 'exports' => $site['exports'],
                 'peak_limit_kw' => $site['peak_limit_kw'],
+                'power_cut_since' => PowerCut::isDown($site['power_cut_since'], $now) ? $site['power_cut_since'] : null,
                 'now' => $last === null ? null : self::now($last, $site['battery_kwh']),
                 'totals' => $totals,
                 'money' => EnergyFlow::money($totals, $this->prices, $site['id']),
@@ -101,14 +103,15 @@ final class EnergyFlowService
      * power of the devices that are on now with the last minute's sun and battery. The day's totals do not change.
      *
      * @param array<string, mixed> $last
-     * @param array{id: int, battery_kwh: float, exports: bool} $site
+     * @param array{id: int, battery_kwh: float, exports: bool, power_cut_since: ?string} $site
      * @return array<string, mixed>
      */
     private function withDevicesNow(array $last, array $site, string $day, string $now, string $peakStart): array
     {
-        $flow = EnergyFlow::minute(
+        $loadW = $this->flows->loadNow($site['id'], "$day 00:00:00", $now, AppMode::isLive() ? date('Y-m-d H:i:s', time() - AppMode::SENSOR_SILENT_MINUTES * 60) : null);
+        $flow = PowerCut::isDown($site['power_cut_since'], $now) ? PowerCut::minute((float) $last['solar_w'], $loadW, (float) $last['soc_wh'], $site['battery_kwh'] * 1000) : EnergyFlow::minute(
             (float) $last['solar_w'],
-            $this->flows->loadNow($site['id'], "$day 00:00:00", $now, AppMode::isLive() ? date('Y-m-d H:i:s', time() - AppMode::SENSOR_SILENT_MINUTES * 60) : null),
+            $loadW,
             (float) $last['soc_wh'],
             $site['battery_kwh'] * 1000,
             (bool) $last['peak'],
@@ -139,6 +142,7 @@ final class EnergyFlowService
             'curtailed_kw' => $kw('curtailed_w'),
             'battery_kwh' => round((float) $m['soc_wh'] / 1000, 2),
             'battery_share' => $batteryKwh > 0 ? round((float) $m['soc_wh'] / ($batteryKwh * 1000), 3) : null,
+            'unserved_kw' => round((float) ($m['unserved_w'] ?? 0) / 1000, 2),
             'peak' => (bool) $m['peak'],
         ];
     }

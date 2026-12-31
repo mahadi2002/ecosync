@@ -24,7 +24,9 @@
   <script src="assets/js/device-art.js" defer></script>
   <script src="assets/js/dashboard.js?v=20261225031" defer></script>
   <script src="assets/js/solar.js" defer></script>
-  <script src="assets/js/energy-flow.js?v=20261225020" defer></script>
+  <link rel="stylesheet" href="assets/css/power-cut.css?v=1">
+  <script src="assets/js/power-cut.js?v=1" defer></script>
+  <script src="assets/js/energy-flow.js?v=20261231" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -159,6 +161,13 @@
       </div>
       <p class="muted energy-sub" id="energy-sub"></p>
       <p class="energy-battery" id="energy-battery" hidden></p>
+      <div class="power-cut" id="power-cut" role="group" aria-label="Power cut drill" hidden>
+        <p class="power-cut-line" id="power-cut-line"></p>
+        <button type="button" class="secondary" id="power-cut-button">Start a power cut</button>
+        <dl class="power-cut-times" id="power-cut-times"></dl>
+        <details id="power-cut-details"><summary id="power-cut-summary"></summary><div class="power-cut-groups"><div><h3 id="power-cut-on-title"></h3><ul id="power-cut-on"></ul></div><div><h3 id="power-cut-off-title"></h3><ul id="power-cut-off"></ul></div></div></details>
+        <p class="message error" id="power-cut-message" role="alert" hidden></p>
+      </div>
       <div class="energy-body">
         <figure class="energy-map" data-motion-loop>
           <svg viewBox="0 0 520 270" role="img" aria-labelledby="energy-map-desc">

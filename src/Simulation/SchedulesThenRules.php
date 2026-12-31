@@ -5,6 +5,7 @@ namespace App\Simulation;
 
 use App\Comfort\ComfortRunner;
 use App\Schedules\ScheduleRunner;
+use Closure;
 use DateTimeImmutable;
 
 /**
@@ -17,10 +18,12 @@ use DateTimeImmutable;
  */
 final class SchedulesThenRules implements RuleRunner
 {
+    /** @param (Closure(string): list<array<string, mixed>>)|null $powerCut last: sheds again what came on while a place has no grid */
     public function __construct(
         private readonly ScheduleRunner $schedules,
         private readonly RuleRunner $rules,
         private readonly ?ComfortRunner $comfort = null,
+        private readonly ?Closure $powerCut = null,
     ) {
     }
 
@@ -36,6 +39,7 @@ final class SchedulesThenRules implements RuleRunner
             $this->schedules->run($simTime),
             $this->comfort?->run($simTime) ?? [],
             $this->rules->run($simTime),
+            $this->powerCut === null ? [] : ($this->powerCut)($simTime->format('Y-m-d H:i:s')),
         );
     }
 }

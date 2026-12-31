@@ -67,6 +67,10 @@
   function batterySays(site, data) {
     const n = site.now;
     const { start, end } = data.peak;
+    if (site.power_cut_since) {
+      if (n.unserved_kw > ON_KW) return `The grid is down and ${kw(n.unserved_kw)} of the load has no power.`;
+      return `The grid is down since ${site.power_cut_since.slice(11, 16)}. ${n.battery_discharge_kw > ON_KW ? `The battery is giving ${kw(n.battery_discharge_kw)}.` : 'The sun runs the place.'}`;
+    }
     const solar = n.battery_charge_kw - n.battery_from_grid_kw;
     if (n.battery_discharge_kw > ON_KW) return `The battery is giving ${kw(n.battery_discharge_kw)}, so the place buys less at the peak price.`;
     if (n.battery_from_grid_kw > ON_KW) {
@@ -98,6 +102,7 @@
       + `${site.battery_kwh > 0 ? `, ${size(site.battery_kwh)} kWh battery` : ''}`
       + `${site.exports ? ', sells surplus to the grid' : ''}. Solar first, then the battery, then the grid.${data.running ? '' : ' The clock is paused.'}`;
     $('energy').querySelector('.energy-map').classList.toggle('still', !data.running);
+    $('energy').classList.toggle('no-grid', site.power_cut_since !== null);
     const scale = Math.max(site.solar_kw, site.peak_limit_kw ?? 0, n.load_kw, 1);
     const limit = site.peak_limit_kw;
     const over = n.peak && limit !== null && n.import_kw > limit;
@@ -126,7 +131,7 @@
     }
     $('ev-solar').textContent = kw(n.solar_kw);
     $('ev-home').textContent = kw(n.load_kw);
-    $('ev-grid').textContent = n.import_kw > ON_KW ? `${kw(n.import_kw)} in` : 'idle';
+    $('ev-grid').textContent = site.power_cut_since ? 'power cut' : n.import_kw > ON_KW ? `${kw(n.import_kw)} in` : 'idle';
     $('ev-export').textContent = !site.exports ? 'export off' : n.export_kw > ON_KW ? `${kw(n.export_kw)} sold` : '';
     $('ev-batt').textContent = site.battery_kwh > 0
       ? `${pct(n.battery_share)}${n.battery_charge_kw > ON_KW ? ' charging' : n.battery_discharge_kw > ON_KW ? ' covering' : ''}`
@@ -175,6 +180,7 @@
     if (updated) new MutationObserver(() => load(false)).observe(updated, { childList: true, characterData: true, subtree: true });
     const refresh = $('refresh');
     if (refresh) refresh.addEventListener('click', () => load(true));
+    document.addEventListener('ecosync:power-cut', () => load(true));
     load(true);
   });
 })();

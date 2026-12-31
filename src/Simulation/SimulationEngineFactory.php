@@ -25,6 +25,7 @@ use App\Schedules\ScheduleRunner;
 use App\Schedules\ScheduleWindow;
 use App\Schedules\SunTimes;
 use App\Services\AlertService;
+use App\Services\PowerCutService;
 use DateTimeImmutable;
 use PDO;
 
@@ -63,7 +64,7 @@ final class SimulationEngineFactory
         return new SimulationEngine(
             new SimulationRepository($pdo, $clock),
             new ScenarioLoader(dirname(__DIR__, 2) . '/scenarios'),
-            new SchedulesThenRules($schedules, $rules, $comfort),
+            new SchedulesThenRules($schedules, $rules, $comfort, static fn (string $now): array => PowerCutService::create($pdo, $clock)->keepShedding($now)),
             $time,
             alerts: $alerts,
             live: $live || $clock->isReal(),

@@ -203,17 +203,18 @@ class SimulationRepository
 
     /**
      * Records the reading only while the device is ON: a device the rules or a
-     * person switched off draws nothing. Only devices of the default site (SCRUM-110).
-     * True if a row was written.
+     * person switched off draws nothing. A reading of 0 W is kept in any state: the car has left the charger, so a
+     * charger that a rule resumes later must not go on with the watts of the car that is gone.
+     * Only devices of the default site (SCRUM-110). True if a row was written.
      */
     public function logReadingIfOn(string $deviceName, float $watts, string $simTime): bool
     {
         $stmt = $this->pdo->prepare(
             "INSERT INTO energy_readings (device_id, watts, sim_time)
              SELECT d.id, ?, ? FROM devices d JOIN zones z ON z.id = d.zone_id
-             WHERE d.name = ? AND d.state = 'ON' AND z.site_id = " . self::SITE
+             WHERE d.name = ? AND (d.state = 'ON' OR ? = 0) AND z.site_id = " . self::SITE
         );
-        $stmt->execute([$watts, $simTime, $deviceName]);
+        $stmt->execute([$watts, $simTime, $deviceName, $watts]);
         return $stmt->rowCount() === 1;
     }
 

@@ -21,12 +21,12 @@ final class EnergyFlowRepository
     /**
      * Every place with its energy settings.
      *
-     * @return list<array{id: int, name: string, created_by: ?int, solar_kw: float, battery_kwh: float, exports: bool, peak_limit_kw: ?float, is_default: bool}>
+     * @return list<array{id: int, name: string, created_by: ?int, solar_kw: float, battery_kwh: float, exports: bool, peak_limit_kw: ?float, power_cut_since: ?string, is_default: bool}>
      */
     public function sites(): array
     {
         $rows = $this->pdo->query(
-            'SELECT id, name, created_by, solar_kw, battery_kwh, exports_to_grid, peak_grid_limit_kw, id = ' . SiteRepository::DEFAULT_SITE_SQL . ' AS is_default
+            'SELECT id, name, created_by, solar_kw, battery_kwh, exports_to_grid, peak_grid_limit_kw, power_cut_since, id = ' . SiteRepository::DEFAULT_SITE_SQL . ' AS is_default
              FROM sites WHERE parked_for IS NULL AND ' . ($this->clock?->places('id') ?? '1 = 1') . ' ORDER BY id'
         )->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static fn (array $r): array => [
@@ -37,6 +37,7 @@ final class EnergyFlowRepository
             'battery_kwh' => $r['battery_kwh'] === null ? 0.0 : (float) $r['battery_kwh'],
             'exports' => (bool) $r['exports_to_grid'],
             'peak_limit_kw' => $r['peak_grid_limit_kw'] === null ? null : (float) $r['peak_grid_limit_kw'],
+            'power_cut_since' => $r['power_cut_since'] === null ? null : (string) $r['power_cut_since'],
             'is_default' => (bool) $r['is_default'],
         ], $rows);
     }
@@ -100,11 +101,12 @@ final class EnergyFlowRepository
         foreach (array_chunk($rows, 200) as $chunk) {
             $stmt = $this->pdo->prepare(
                 'INSERT INTO site_energy_minutes
-                    (site_id, minute_at, solar_w, load_w, solar_used_w, charge_w, discharge_w, export_w, curtailed_w, import_w, soc_wh, peak)
-                 VALUES ' . implode(', ', array_fill(0, count($chunk), '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')) . '
+                    (site_id, minute_at, solar_w, load_w, solar_used_w, charge_w, discharge_w, export_w, curtailed_w, import_w, soc_wh, peak, grid_down, unserved_w)
+                 VALUES ' . implode(', ', array_fill(0, count($chunk), '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')) . '
                  ON DUPLICATE KEY UPDATE solar_w = VALUES(solar_w), load_w = VALUES(load_w), solar_used_w = VALUES(solar_used_w),
                     charge_w = VALUES(charge_w), discharge_w = VALUES(discharge_w), export_w = VALUES(export_w),
-                    curtailed_w = VALUES(curtailed_w), import_w = VALUES(import_w), soc_wh = VALUES(soc_wh), peak = VALUES(peak)'
+                    curtailed_w = VALUES(curtailed_w), import_w = VALUES(import_w), soc_wh = VALUES(soc_wh), peak = VALUES(peak),
+                    grid_down = VALUES(grid_down), unserved_w = VALUES(unserved_w)'
             );
             // Every value bound with its type: native prepares turn a stray bool into '' (a strict-mode error).
             $i = 1;
@@ -116,6 +118,8 @@ final class EnergyFlowRepository
                     $stmt->bindValue($i++, number_format((float) $f[$key], 1, '.', ''));
                 }
                 $stmt->bindValue($i++, $r['peak'] === true ? 1 : 0, PDO::PARAM_INT);
+                $stmt->bindValue($i++, isset($f['unserved_w']) ? 1 : 0, PDO::PARAM_INT); // only PowerCut::minute() has it
+                $stmt->bindValue($i++, number_format((float) ($f['unserved_w'] ?? 0), 1, '.', ''));
             }
             $stmt->execute();
         }
@@ -134,7 +138,7 @@ final class EnergyFlowRepository
     public function minutes(int $siteId, string $from, string $to): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT minute_at, solar_w, load_w, solar_used_w, charge_w, discharge_w, export_w, curtailed_w, import_w, soc_wh, peak
+            'SELECT minute_at, solar_w, load_w, solar_used_w, charge_w, discharge_w, export_w, curtailed_w, import_w, soc_wh, peak, grid_down, unserved_w
              FROM site_energy_minutes WHERE site_id = ? AND minute_at BETWEEN ? AND ? ORDER BY minute_at'
         );
         $stmt->execute([$siteId, $from, $to]);

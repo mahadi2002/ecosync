@@ -26,3 +26,6 @@ site/dist/
 
 # Lighthouse and axe-core for tests/a11y, installed with npm i --no-save
 tests/a11y/node_modules/
+
+# emails of a local copy (MAIL_LOG)
+*.log

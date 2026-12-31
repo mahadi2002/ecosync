@@ -18,8 +18,36 @@ class DeviceStateRepository
     /** Leaves those rows out where the log answers "who changed this device last?": nothing about it changed. */
     public const A_CHANGE_SQL = "(reason IS NULL OR reason <> '" . self::HANDED_BACK . "')";
 
+    /** @var list<array{int, string}>|null the changes together() will tell the listener about; null outside it */
+    private ?array $waiting = null;
+
     public function __construct(private readonly PDO $pdo, private readonly ?StateChangeListener $afterChange = null)
     {
+    }
+
+    /**
+     * Runs many changes as one transaction: all of them or none, and hundreds of devices take one commit, not hundreds.
+     * The listener hears about them after that commit.
+     *
+     * @param \Closure(): void $changes
+     */
+    public function together(\Closure $changes): void
+    {
+        $this->pdo->beginTransaction();
+        $this->waiting = [];
+        try {
+            $changes();
+            $this->pdo->commit();
+            $done = $this->waiting;
+        } catch (Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        } finally {
+            $this->waiting = null;
+        }
+        foreach ($done as [$deviceId, $state]) {
+            $this->afterChange?->stateChanged($deviceId, $state);
+        }
     }
 
     /**
@@ -127,7 +155,10 @@ class DeviceStateRepository
         ?string $reason = null,
     ): bool {
         $placeTime = $simTime === null || $overrideMinutes !== null ? (new ClockRepository($this->pdo))->ofDevice($deviceId) : null;
-        $this->pdo->beginTransaction();
+        $alone = $this->waiting === null;
+        if ($alone) {
+            $this->pdo->beginTransaction();
+        }
         try {
             $update = $this->pdo->prepare(
                 'UPDATE devices
@@ -140,19 +171,29 @@ class DeviceStateRepository
                 (int) ($simTime !== null && in_array($source, ['RULE', 'COMFORT'], true)), $simTime,
             ]);
             if ($update->rowCount() !== 1) {
-                $this->pdo->rollBack();
+                if ($alone) {
+                    $this->pdo->rollBack();
+                }
                 return false;
             }
             $this->pdo->prepare(
                 'INSERT INTO device_state_log (device_id, from_state, to_state, source, user_id, rule_id, sim_time, reason)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
             )->execute([$deviceId, $from, $to, $source, $userId, $ruleId, $simTime ?? $placeTime, $reason]);
-            $this->pdo->commit();
+            if ($alone) {
+                $this->pdo->commit();
+            }
         } catch (Throwable $e) {
-            $this->pdo->rollBack();
+            if ($alone) {
+                $this->pdo->rollBack();
+            }
             throw $e;
         }
-        $this->afterChange?->stateChanged($deviceId, $to);
+        if ($this->waiting !== null) {
+            $this->waiting[] = [$deviceId, $to];
+        } else {
+            $this->afterChange?->stateChanged($deviceId, $to);
+        }
         return true;
     }
 
