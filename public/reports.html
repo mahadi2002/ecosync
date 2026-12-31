@@ -11,7 +11,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261231002">
+  <link rel="stylesheet" href="assets/css/app.css?v=20270101001">
   <script src="assets/vendor/chartjs/chart.umd.js" defer></script>
   <script src="assets/js/api.js?v=20261237" defer></script>
   <script src="assets/js/format.js?v=20261225031" defer></script>
@@ -23,6 +23,7 @@
   <script src="assets/vendor/qrcode/qrcode.js" defer></script>
   <script src="assets/js/qr-draw.js?v=1" defer></script>
   <script src="assets/js/report-proof.js?v=1" defer></script>
+  <script src="assets/js/saved-estimate.js?v=1" defer></script>
   <script src="assets/js/reports.js?v=20261225020" defer></script>
 </head>
 <body>
@@ -100,6 +101,12 @@
       <h2 class="section-title">What used the most</h2>
       <ol class="top-devices" id="own-devices"></ol>
       <p id="own-none">No energy is recorded this month yet. It fills in minute by minute while your devices are on. <a href="dashboard.html">Open the dashboard</a> to switch one on.</p>
+    </section>
+
+    <section class="panel no-print saved" id="saved" aria-labelledby="saved-title" hidden>
+      <h2 id="saved-title">Saved by EcoSync this month, an estimate</h2>
+      <p class="muted">Counted when EcoSync switches off something a person had switched on: the watts of the device until it is on again, for one hour at most. Nobody knows how long it would have stayed on, so the real saving can be higher or lower. Car chargers and fridges are left out, because they make up for the time later.</p>
+      <div id="saved-list"></div>
     </section>
 
     <div class="empty-state" id="empty" hidden><p>No savings comparison yet. It replays the simulated day with the rules off and on, and shows what each rule saved. The building operator runs it from this page.</p></div>
