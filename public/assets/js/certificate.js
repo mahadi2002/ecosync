@@ -5,10 +5,10 @@
   const $ = (id) => document.getElementById(id);
   const FIGURES = [
     ['place', 'Place', ''], ['day', 'Day', ''], ['basis', 'Based on', ''],
-    ['without_rules_kwh', 'Used without the rules', ' kWh'], ['with_rules_kwh', 'Used with the rules', ' kWh'],
-    ['saved_kwh', 'Saved', ' kWh', 'without_rules_kwh'], ['held_back_kwh', 'Car charging held back, not counted', ' kWh'],
-    ['co2_saved_kg', 'CO2 avoided', ' kg'], ['bdt_saved', 'Money saved', ' BDT'], ['price', 'Price', ''],
-    ['saved_with_careful_people_kwh', 'Saved if people already switch off after the last use of a room', ' kWh', 'careful_people_without_rules_kwh'], ['run_at', 'Calculated', ''],
+    ['without_rules_kwh', 'Used without the rules', '\u00a0kWh'], ['with_rules_kwh', 'Used with the rules', '\u00a0kWh'],
+    ['saved_kwh', 'Saved', '\u00a0kWh', 'without_rules_kwh'], ['held_back_kwh', 'Car charging held back, not counted', '\u00a0kWh'],
+    ['co2_saved_kg', 'CO2 avoided', '\u00a0kg'], ['bdt_saved', 'Money saved', '\u00a0BDT'], ['price', 'Price', ''],
+    ['saved_with_careful_people_kwh', 'Saved if people already switch off after the last use of a room', '\u00a0kWh', 'careful_people_without_rules_kwh'], ['run_at', 'Calculated', ''],
   ];
   let certificate = null;
 

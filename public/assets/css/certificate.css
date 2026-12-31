@@ -8,7 +8,8 @@
 .cert-figures dt { color: var(--text-2); }
 .cert-figures dd { margin: 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 .cheat-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
-.cheat-row button { margin: 0; width: auto; }
+.auth .cheat-row button { margin: 0; width: auto; }
+@media (max-width: 380px) { .cheat-row { grid-template-columns: 1fr; } .auth .cheat-row button { width: 100%; } }
 .honest-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: baseline; margin-top: 12px; }
 .honest-row p { margin: 0; }
 .honest-row .budget-bar { grid-column: 1 / -1; margin: 0; }

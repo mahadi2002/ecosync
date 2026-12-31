@@ -52,6 +52,7 @@ for (const [width, scheme] of [[1280, 'dark'], [375, 'light'], [320, 'dark']]) {
   check((await stamp()).startsWith('Genuine'), `${width} px ${scheme}: genuine, without an account`);
   await p.waitForTimeout(1200); // the page fades in
   if (process.argv[3]) await p.screenshot({ path: join(process.argv[3], `cert-${width}-${scheme}.png`), fullPage: true });
+  check(await p.$eval('#cheat-kwh', (i) => i.clientWidth >= 100), `${width} px ${scheme}: the number is readable`);
   const right = await p.inputValue('#cheat-kwh');
   await p.fill('#cheat-kwh', '63.208');
   await p.click('#cheat button');
