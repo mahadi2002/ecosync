@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Simulation;
 
+use App\Charging\ReadyByRunner;
 use App\Comfort\ComfortRunner;
 use App\Schedules\ScheduleRunner;
 use Closure;
@@ -24,6 +25,7 @@ final class SchedulesThenRules implements RuleRunner
         private readonly RuleRunner $rules,
         private readonly ?ComfortRunner $comfort = null,
         private readonly ?Closure $powerCut = null,
+        private readonly ?ReadyByRunner $charging = null,
     ) {
     }
 
@@ -38,6 +40,7 @@ final class SchedulesThenRules implements RuleRunner
         return array_merge(
             $this->schedules->run($simTime),
             $this->comfort?->run($simTime) ?? [],
+            $this->charging?->run($simTime) ?? [], // before the rules: they may still pause a charger that has time
             $this->rules->run($simTime),
             $this->powerCut === null ? [] : ($this->powerCut)($simTime->format('Y-m-d H:i:s')),
         );

@@ -1639,6 +1639,8 @@ const Api = (() => {
         return markRead(data, body ?? {});
       case 'GET api/activity.php':
         return activity(data, query);
+      case 'GET api/charge-jobs.php':
+        return { chargers: [] }; // the recorded day has no charging requests: the dashboard shows no panel
       case 'GET api/rules.php':
         return structuredClone(data.extras.rules);
       case 'GET api/savings.php':

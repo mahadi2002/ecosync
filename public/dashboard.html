@@ -26,6 +26,8 @@
   <script src="assets/js/solar.js" defer></script>
   <link rel="stylesheet" href="assets/css/power-cut.css?v=1">
   <script src="assets/js/power-cut.js?v=1" defer></script>
+  <link rel="stylesheet" href="assets/css/ready-by.css?v=1">
+  <script src="assets/js/ready-by.js?v=1" defer></script>
   <script src="assets/js/energy-flow.js?v=20261231" defer></script>
 </head>
 <body>
@@ -210,6 +212,19 @@
         </figure>
         <dl class="energy-stats" id="energy-stats"></dl>
       </div>
+    </section>
+
+    <section class="panel" id="ready-by" aria-labelledby="ready-by-title" hidden>
+      <div class="panel-head"><h2 id="ready-by-title">Car ready by</h2></div>
+      <p class="muted">Say how much charge the car needs and when it leaves. EcoSync waits for cleaner hours, but starts in time.</p>
+      <ul class="ready-by-list" id="ready-by-list"></ul>
+      <form class="ready-by-form" id="ready-by-form" hidden>
+        <label id="ready-by-pick">Charger <select id="ready-by-charger"></select></label>
+        <label>Charge in kWh <input type="number" id="ready-by-kwh" min="0.5" max="200" step="0.5" value="20" required></label>
+        <label>Ready by <input type="time" id="ready-by-time" value="21:00" required></label>
+        <button type="submit">Set</button>
+      </form>
+      <p class="message error" id="ready-by-message" role="alert" hidden></p>
     </section>
 
     <section class="panel" id="solar" aria-labelledby="solar-title" hidden>

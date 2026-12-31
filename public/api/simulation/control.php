@@ -9,6 +9,7 @@ declare(strict_types=1);
 require __DIR__ . '/../../../src/bootstrap.php';
 
 use App\AppMode;
+use App\Charging\ReadyByRunner;
 use App\Database;
 use App\Exceptions\ValidationException;
 use App\Http\Guard;
@@ -44,6 +45,7 @@ $body = Request::json();
 $scenarioId = $body['scenario_id'] ?? null;
 if (($body['action'] ?? null) === 'reset') {
     PowerCutService::create($pdo, PlaceClock::uiu())->endForReset();
+    ReadyByRunner::create($pdo, PlaceClock::uiu())->endForReset((new ClockRepository($pdo))->time(PlaceClock::uiu()) ?? date('Y-m-d H:i:s'));
 }
 
 Response::ok(match ($body['action'] ?? null) {
