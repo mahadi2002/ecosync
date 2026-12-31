@@ -1645,6 +1645,8 @@ const Api = (() => {
         throw fail(409, 'The online demo issues no certificates.');
       case 'GET api/home-bill.php':
         return { homes: [] }; // the recorded place is a university building, not a home
+      case 'GET api/estimated-savings.php':
+        return { cap_minutes: 60, totals: { kwh: 0, bdt: 0, co2_kg: 0, switch_offs: 0 }, places: [] }; // the recorded building has its comparison
       case 'GET api/rules.php':
         return structuredClone(data.extras.rules);
       case 'GET api/savings.php':

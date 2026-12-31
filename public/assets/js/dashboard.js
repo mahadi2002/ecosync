@@ -21,6 +21,8 @@ const CATEGORY_NAMES = {
 
 
 let hasSavings = true; // CR-002: only the building operator's Space has a savings run
+let estimate = null; // the other places: what the switch-offs saved this month, estimated
+let estimateAt = 0;
 
 let loadFailed = false; // the message on screen says that the last load failed: the next good one takes it away
 
@@ -110,15 +112,40 @@ function renderKpis({ grid_carbon: carbon, weather, active_load: load, today_car
   $('kpi-today-sub').textContent = `${Format.kwh(today.kwh)} used today${other ? ` in the UIU building. Your other places, real time: ${Format.kwh(other.kwh)}` : ''}`;
 
   // The empty text lives in the page (data-empty), so a copy of the page can word it for its own setting.
-  $('kpi-saved').textContent = saved.kg === null ? (hasSavings ? 'Not yet' : 'Not measured') : `${Format.number(saved.kg, 2)} kg CO2`;
+  if (!hasSavings) {
+    renderEstimate();
+    return;
+  }
+  $('kpi-saved').textContent = saved.kg === null ? 'Not yet' : `${Format.number(saved.kg, 2)} kg CO2`;
   $('kpi-saved').classList.toggle('state', saved.kg === null); // a word, not a number: calmer size
   if (saved.kg === null) {
-    $('kpi-saved-sub').textContent = hasSavings ? $('kpi-saved-sub').dataset.empty : 'Measured for the UIU building only';
+    $('kpi-saved-sub').textContent = $('kpi-saved-sub').dataset.empty;
   } else {
     // SCRUM-133: the trial could not find which rule saved the most, so the figure links to that table.
     const link = el('a', '', 'Saving per rule');
     link.href = 'reports.html#by-rule';
     $('kpi-saved-sub').replaceChildren(link);
+  }
+}
+
+// Every place but UIU has no comparison: its card shows the estimate from the switch-offs of this month.
+function renderEstimate() {
+  if (!estimate) return;
+  const { kwh, bdt, co2_kg: kg } = estimate;
+  $('kpi-saved').textContent = `${Format.number(kwh, 2)} kWh`;
+  const link = el('a', '', 'How it is counted');
+  link.href = 'reports.html#saved';
+  $('kpi-saved-sub').replaceChildren(kwh > 0 ? `About BDT ${Format.number(bdt, 2)} and ${Format.number(kg, 2)} kg CO2. ` : 'Nothing yet this month. ', link);
+}
+
+async function loadEstimate() {
+  if (hasSavings || Date.now() - estimateAt < 300000) return; // every five minutes is enough
+  estimateAt = Date.now();
+  try {
+    estimate = (await Api.get('api/estimated-savings.php')).totals;
+    renderEstimate();
+  } catch {
+    if (!estimate) $('kpi-saved-sub').textContent = 'Could not be loaded';
   }
 }
 
@@ -523,6 +550,7 @@ async function refresh() {
   renderStatus(data.api_status, data.kpis.grid_carbon);
   renderBanner(data.banner, data.api_status, data.kpis.grid_carbon);
   renderKpis(data.kpis, data.api_status);
+  loadEstimate(); // not awaited: the rooms do not wait for it
   renderBestWindow(data.best_window ?? null);
   renderZones(data.zones);
   simOccupancy = Object.fromEntries(data.zones.map((zone) => [zone.name, zone.occupied]));
@@ -570,6 +598,7 @@ $('logout').addEventListener('click', async () => {
   const me = await Api.me();
   $('who').textContent = me.full_name;
   hasSavings = me.operator !== false;
+  if (!hasSavings) $('kpi-saved-title').textContent = 'Saved this month, an estimate';
   $('role').textContent = ROLE_NAMES[me.role];
   $('users-link').hidden = me.role !== 'SUPER_ADMIN';
   // SCRUM-112: add another place later. Stays hidden where the set-up API is not there.

@@ -557,6 +557,9 @@ label.rule-wire { width: 78px; height: 44px; --live: var(--save); }
 
 /* Zones and devices page (SCRUM-16) */
 .panel { margin-top: 28px; }
+.panel.saved { padding: 20px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); scroll-margin-top: 72px; }
+.panel.saved > h2 { margin-top: 0; }
+@media (max-width: 360px) { .panel.saved { padding: 16px 12px; } .panel.saved :is(th, td) { padding-inline: 6px; } }
 .panel-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .panel-head h2 { margin: 0; margin-right: auto; font-size: 1.125rem; }
 label.inline { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; }
