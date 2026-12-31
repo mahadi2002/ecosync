@@ -1,0 +1,26 @@
+/* The power-cut drill in the Energy flow card (power-cut.js). */
+.power-cut { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 16px; margin: 12px 0; padding: 12px 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-2); }
+.power-cut[hidden] { display: none; }
+.power-cut-line { margin: 0; font-weight: 600; }
+.power-cut details, .power-cut .message, .power-cut-times { grid-column: 1 / -1; margin: 0; }
+.power-cut-times { display: grid; grid-template-columns: max-content 1fr; align-items: center; gap: 8px 16px; }
+.power-cut-times dt { color: var(--text-2); }
+.power-cut-times dd { display: grid; grid-template-columns: 1fr minmax(8.5em, auto); align-items: center; gap: 2px 14px; margin: 0; }
+.power-cut-times small { grid-column: 1 / -1; color: var(--text-2); font-size: .875rem; }
+.power-cut-times strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.power-cut-bar { height: 14px; border-radius: 7px; background: var(--surface-3); overflow: hidden; }
+.power-cut-bar::before { content: ""; display: block; height: 100%; border-radius: 7px; background: var(--grid-fill); transform: scaleX(var(--share)); transform-origin: left; transition: transform .6s var(--ease-out); }
+.power-cut-bar.kept::before { background: var(--save); }
+.power-cut li + li { margin-top: 4px; }
+.power-cut .link-button { min-height: 24px; margin-left: 8px; padding: 0; border: 0; background: none; color: var(--text); font-size: .875rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.power-cut summary { cursor: pointer; color: var(--text-2); }
+.power-cut-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px 24px; margin-top: 10px; }
+.power-cut-groups h3 { margin: 0; font-size: 1rem; }
+.power-cut ul { margin: 6px 0 0; padding-left: 0; list-style: none; }
+.power-cut.down { border-color: var(--high); background: var(--high-soft); }
+.no-grid .grid-node { opacity: .35; }
+.no-grid #ev-grid { fill: var(--high); font-weight: 700; }
+@media (max-width: 640px) {
+  .power-cut, .power-cut-times { grid-template-columns: 1fr; }
+  .power-cut-times dt { margin-bottom: -6px; }
+}

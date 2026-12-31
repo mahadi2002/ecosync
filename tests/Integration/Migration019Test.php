@@ -41,6 +41,7 @@ final class Migration019Test extends DatabaseTestCase
 
     public function testUpgradesAnOlderDatabaseRunsTwiceAndAgreesWithSchemaAndSeed(): void
     {
+        $this->pdo()->exec('ALTER TABLE site_energy_minutes DROP COLUMN grid_down, DROP COLUMN unserved_w'); // later: migration 044
         $fromSeed = $this->shape();
         self::assertCount(12, $fromSeed['table']);
         self::assertSame(['solar_kw' => '30.00', 'battery_kwh' => '15.00', 'peak_grid_limit_kw' => '6.00', 'exports_to_grid' => '1'], array_map('strval', $fromSeed['pilot']));

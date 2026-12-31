@@ -80,8 +80,11 @@ final class EnergyRecorder
                     }
                 }
                 $peak = EnergyFlow::isPeak($time, $peakStart, $peakEnd);
-                $flow = EnergyFlow::minute($solarW, $loads[$site['id']][$minute] ?? 0.0, $soc, $capacityWh, $peak, $site['exports'],
-                    $topUp && !$peak ? EnergyFlow::topUpW($soc, $capacityWh, EnergyFlow::minutesUntil($time, $peakStart)) : 0.0);
+                $loadW = $loads[$site['id']][$minute] ?? 0.0;
+                $flow = PowerCut::isDown($site['power_cut_since'], "$day $time:00")
+                    ? PowerCut::minute($solarW, $loadW, $soc, $capacityWh)
+                    : EnergyFlow::minute($solarW, $loadW, $soc, $capacityWh, $peak, $site['exports'],
+                        $topUp && !$peak ? EnergyFlow::topUpW($soc, $capacityWh, EnergyFlow::minutesUntil($time, $peakStart)) : 0.0);
                 $soc = $flow['soc_wh'];
                 $out[] = ['site_id' => $site['id'], 'minute_at' => "$day $time:00", 'flow' => $flow, 'peak' => $peak];
             }

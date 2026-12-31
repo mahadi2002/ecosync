@@ -15,9 +15,11 @@ use App\Http\Guard;
 use App\Http\Request;
 use App\Http\Response;
 use App\Repositories\ClockRepository;
+use App\Services\PowerCutService;
 use App\Services\SpaceScope;
 use App\Simulation\SimulationEngine;
 use App\Simulation\Clocks;
+use App\Simulation\PlaceClock;
 use App\Simulation\SimulationEngineFactory;
 
 Guard::method('GET', 'POST');
@@ -40,6 +42,9 @@ Guard::requireCsrf();
 $engine = SimulationEngineFactory::create($pdo);
 $body = Request::json();
 $scenarioId = $body['scenario_id'] ?? null;
+if (($body['action'] ?? null) === 'reset') {
+    PowerCutService::create($pdo, PlaceClock::uiu())->endForReset();
+}
 
 Response::ok(match ($body['action'] ?? null) {
     'play' => $engine->play(),

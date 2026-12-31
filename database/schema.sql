@@ -153,6 +153,7 @@ CREATE TABLE sites (
     parked_for INT UNSIGNED NULL DEFAULT NULL COMMENT 'CR-005: rooms set aside from this site; NULL = a place in use',
     auto_rules TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'the owner lets the energy rules run here; the UIU building always has them',
     caretaker_code VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin NULL DEFAULT NULL COMMENT 'hash of the code of the caretakers, who alone update the rooms by QR code; NULL = everybody may',
+    power_cut_since DATETIME NULL DEFAULT NULL COMMENT 'time of the place at which its grid went down; NULL = the grid is up',
     PRIMARY KEY (id),
     KEY idx_sites_created_by (created_by),
     UNIQUE KEY uk_sites_parked_for (parked_for),
@@ -199,6 +200,8 @@ CREATE TABLE site_energy_minutes (
     import_w     DECIMAL(9,1) NOT NULL COMMENT 'bought from the grid',
     soc_wh       DECIMAL(10,1) NOT NULL COMMENT 'battery charge after the minute',
     peak         TINYINT(1) NOT NULL DEFAULT 0,
+    grid_down TINYINT(1) NOT NULL DEFAULT 0,
+    unserved_w DECIMAL(9,1) NOT NULL DEFAULT 0 COMMENT 'load that neither sun nor battery could supply while the grid was down',
     PRIMARY KEY (site_id, minute_at),
     KEY idx_energy_minutes_time (minute_at),
     CONSTRAINT fk_energy_minutes_site FOREIGN KEY (site_id) REFERENCES sites (id)
@@ -294,6 +297,7 @@ CREATE TABLE devices (
     active_hours    DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     energy_kwh      DECIMAL(12,3) NOT NULL DEFAULT 0.000,
     created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    in_power_cut ENUM('KEEP', 'SHED') NULL DEFAULT NULL COMMENT 'without grid: keep or shed it; NULL = the default of its category',
     PRIMARY KEY (id),
     KEY idx_devices_zone (zone_id),
     CONSTRAINT fk_devices_zone FOREIGN KEY (zone_id) REFERENCES zones (id)

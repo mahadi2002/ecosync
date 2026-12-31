@@ -48,7 +48,7 @@ final class EnergyFlow
         $loadW = max(0.0, $loadW);
         $capacityWh = max(0.0, $capacityWh);
         $reserveWh = $capacityWh * self::RESERVE_SHARE;
-        $socWh = min(max($socWh, $capacityWh > 0 ? $reserveWh : 0.0), $capacityWh);
+        $socWh = min(max($socWh, 0.0), $capacityWh); // after a power cut it may be below the reserve: it is charged again, never topped up for free
         $maxPowerW = $capacityWh * self::C_RATE; // W per Wh of size, per hour
 
         $direct = min($solarW, $loadW);
