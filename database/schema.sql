@@ -9,6 +9,7 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS savings_certificates;
 DROP TABLE IF EXISTS charge_jobs;
 DROP TABLE IF EXISTS tariff_slabs;
 DROP TABLE IF EXISTS announcements;
@@ -591,6 +592,7 @@ CREATE TABLE savings_runs (
     bdt_saved     DECIMAL(10,2) NOT NULL,
     by_rule       TEXT NULL DEFAULT NULL COMMENT 'JSON: saving per rule (SCRUM-78); NULL for older runs',
     price_note    VARCHAR(255) NULL DEFAULT NULL COMMENT 'the price the saving was counted at; NULL = an older run, BDT 8 all day',
+    careful       TEXT NULL DEFAULT NULL COMMENT 'JSON: the same day with people who switch off themselves (CarefulPeople); NULL for older runs',
     created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY idx_savings_scenario (scenario_id, created_at),
@@ -809,4 +811,20 @@ CREATE TABLE tariff_slabs (
     bdt_per_kwh DECIMAL(8,4) NOT NULL,
     source      VARCHAR(255) NOT NULL,
     PRIMARY KEY (class_code, lifeline, upto_kwh)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Signed certificates of savings runs (migration 048).
+CREATE TABLE savings_certificates (
+    code           CHAR(12) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'in the QR code and the link',
+    savings_run_id INT UNSIGNED NOT NULL,
+    payload        TEXT NOT NULL COMMENT 'the signed text, byte for byte: never JSON type, which may reorder it',
+    signature      CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'HMAC-SHA256 with var/app.key',
+    issued_by      INT UNSIGNED NULL DEFAULT NULL,
+    issued_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (code),
+    UNIQUE KEY uk_certificates_run (savings_run_id),
+    CONSTRAINT fk_certificates_run FOREIGN KEY (savings_run_id) REFERENCES savings_runs (id)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_certificates_user FOREIGN KEY (issued_by) REFERENCES users (id)
+        ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -9,6 +9,7 @@ use App\Exceptions\ValidationException;
 use App\Repositories\SavingsRepository;
 use App\Repositories\SettingsRepository;
 use App\Repositories\SimulationRepository;
+use App\Simulation\CarefulPeople;
 use App\Simulation\EnergyIntegrator;
 use App\Simulation\NoRules;
 use App\Simulation\RuleRunner;
@@ -129,6 +130,7 @@ final class SavingsCalculator
                 $result['bdt_saved'],
                 $byRule,
                 $replays['price_note'],
+                $replays['careful'],
             );
             $stored = $this->savings->findRun($id);
             $pauses = $this->savings->chargingPauseRuleIds();
@@ -141,6 +143,7 @@ final class SavingsCalculator
                 ...$result,
                 ...$parts,
                 'by_rule' => self::markHeldBack($byRule, $pauses),
+                'careful' => $replays['careful'],
                 'carbon_factor_kg_per_kwh' => $factor,
                 'carbon_by_time' => $replays['carbon_by_time'],
                 'price_note' => $replays['price_note'],
@@ -392,6 +395,7 @@ final class SavingsCalculator
             ...self::savedInRow($row),
             // null for runs stored before SCRUM-78: the page says the split is not available
             'by_rule' => self::markHeldBack(isset($row['by_rule']) ? json_decode((string) $row['by_rule'], true) : null, self::pauseRules($row)),
+            'careful' => isset($row['careful']) ? json_decode((string) $row['careful'], true) : null, // null: a run from before migration 047
             'price_note' => $row['price_note'] ?? self::OLD_PRICE,
             'created_at' => $row['created_at'],
         ];
@@ -516,7 +520,8 @@ final class SavingsCalculator
      *
      * @param array<string, mixed> $state the engine state before the run
      * @param float $factor kg CO2 per kWh where the scenario sets no grid carbon
-     * @return array{baseline_kwh: array<int, float>, automated_kwh: array<int, float>,
+     * @return array{careful: array{without_rules_kwh: float, with_rules_kwh: float, saved_kwh: float, held_back_kwh: float}|null,
+     *               baseline_kwh: array<int, float>, automated_kwh: array<int, float>,
      *               baseline_kg: array<int, float>, automated_kg: array<int, float>,
      *               baseline_bdt: array<int, float>, automated_bdt: array<int, float>, price_note: string, carbon_by_time: bool}
      *         per device id, automation off and on; carbon_by_time is false when the scenario sets no grid carbon
@@ -542,10 +547,12 @@ final class SavingsCalculator
             [$automatedKwh, , $automatedKg, $automatedBdt] = $this->replay(
                 $this->automatedEngine, $this->automatedRunner, $dayStart, $dayEnd, $carbonFrom, $factor, $priceFrom, $readings
             );
+            $careful = $this->careful($readings);
         } finally {
             $this->savings->endPrivateCopy();
         }
         return [
+            'careful' => $careful,
             'baseline_kwh' => $baselineKwh,
             'automated_kwh' => $automatedKwh,
             'baseline_kg' => $baselineKg,
@@ -554,6 +561,35 @@ final class SavingsCalculator
             'automated_bdt' => $automatedBdt,
             'price_note' => $this->prices->note(array_values(array_unique(array_intersect_key($siteOf, $baselineKwh)))),
             'carbon_by_time' => $carbonFrom !== [],
+        ];
+    }
+
+    /**
+     * The same two days with people who switch the lights, ACs and projector of a room off after its last use
+     * (CarefulPeople): what the rules still save then. The first comparison is the best case for the rules, this one a strict one.
+     *
+     * @param list<array{device_id: int, second: int, watts: float}> $readings
+     * @return array{without_rules_kwh: float, with_rules_kwh: float, saved_kwh: float, held_back_kwh: float}|null null without a scenario file
+     */
+    private function careful(array $readings): ?array
+    {
+        $file = $this->simulation->scenarioAndTime()['csv_path'] ?? null;
+        if ($file === null) {
+            return null;
+        }
+        $devices = $this->savings->devicesWithRoom();
+        $offAt = CarefulPeople::offAt($this->loader->load($file), $devices);
+        $without = EnergyIntegrator::kwhByDevice($readings, CarefulPeople::apply([], $offAt));
+        $with = EnergyIntegrator::kwhByDevice($readings, CarefulPeople::apply($this->automatedRunner->changes(), $offAt));
+        $held = 0.0; // a paused charger saves nothing here either
+        foreach ($devices as $d) {
+            $held += $d['category'] === 'EV_CHARGER' ? ($without[$d['id']] ?? 0.0) - ($with[$d['id']] ?? 0.0) : 0.0;
+        }
+        return [
+            'without_rules_kwh' => round(array_sum($without), 3),
+            'with_rules_kwh' => round(array_sum($with), 3),
+            'saved_kwh' => round(array_sum($without) - array_sum($with) - $held, 3) + 0.0,
+            'held_back_kwh' => round($held, 3) + 0.0,
         ];
     }
 

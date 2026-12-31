@@ -19,6 +19,10 @@
   <script src="assets/js/nav-alerts.js" defer></script>
   <script src="assets/js/scenery.js?v=20261228003" defer></script>
   <script src="assets/js/report-parts.js?v=20261225020" defer></script>
+  <link rel="stylesheet" href="assets/css/certificate.css?v=1">
+  <script src="assets/vendor/qrcode/qrcode.js" defer></script>
+  <script src="assets/js/qr-draw.js?v=1" defer></script>
+  <script src="assets/js/report-proof.js?v=1" defer></script>
   <script src="assets/js/reports.js?v=20261225020" defer></script>
 </head>
 <body>
@@ -120,6 +124,18 @@
       </section>
       <p class="muted" id="baseline-note"><span id="run-coverage"></span> The baseline is the same simulated day with every counted device left on. A model, not a meter.</p>
       <p class="muted" id="held-back" hidden></p>
+      <section class="panel honest" id="honest" aria-labelledby="honest-title" hidden>
+        <h2 id="honest-title">Compared with what?</h2>
+        <div id="honest-rows"></div>
+        <p class="muted">The first is the best case for these rules, the second a strict one. A real floor lies somewhere between, depending on its people.</p>
+      </section>
+      <section class="panel certificate" id="certificate" aria-labelledby="certificate-title" hidden>
+        <h2 id="certificate-title">Certificate of this run</h2>
+        <p>A signed copy of these figures. Anybody can scan it and check that no number was changed.</p>
+        <button type="button" id="certificate-issue">Show the certificate</button>
+        <div id="certificate-shown" hidden><div id="certificate-qr"></div><p>Open certificate <a id="certificate-link" target="_blank" rel="noopener"></a></p></div>
+        <p class="message error" id="certificate-message" role="alert" hidden></p>
+      </section>
 
       <h2 class="section-title" id="by-rule">Saved by rule (latest run)</h2>
       <p class="message" id="split-empty" hidden></p>

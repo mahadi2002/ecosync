@@ -1641,6 +1641,8 @@ const Api = (() => {
         return activity(data, query);
       case 'GET api/charge-jobs.php':
         return { chargers: [] }; // the recorded day has no charging requests: the dashboard shows no panel
+      case 'POST api/savings/certificate.php':
+        throw fail(409, 'The online demo issues no certificates.');
       case 'GET api/home-bill.php':
         return { homes: [] }; // the recorded place is a university building, not a home
       case 'GET api/rules.php':

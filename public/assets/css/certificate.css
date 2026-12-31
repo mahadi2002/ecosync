@@ -1,0 +1,16 @@
+/* certificate.html, and the proof panels of the savings report. */
+.auth.certificate-page main { max-width: 520px; }
+.stamp { margin: 16px 0; padding: 14px 16px; border: 2px solid var(--border); border-radius: 16px; font-size: 1.125rem; font-weight: 800; text-align: center; }
+.stamp.genuine { border-color: var(--low); background: var(--low-soft); color: var(--low); }
+.stamp.changed { border-color: var(--high); background: var(--high-soft); color: var(--high); }
+.cert-figures { margin: 0 0 20px; }
+.cert-figures div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.cert-figures dt { color: var(--text-2); }
+.cert-figures dd { margin: 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.cheat-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.auth .cheat-row button { margin: 0; width: auto; }
+@media (max-width: 380px) { .cheat-row { grid-template-columns: 1fr; } .auth .cheat-row button { width: 100%; } }
+.honest-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: baseline; margin-top: 12px; }
+.honest-row p { margin: 0; }
+.honest-row .budget-bar { grid-column: 1 / -1; margin: 0; }
+#certificate-qr svg { width: 220px; max-width: 100%; height: auto; border-radius: 12px; }

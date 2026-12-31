@@ -54,6 +54,16 @@ class SavingsRepository
         return array_map(intval(...), $this->pdo->query('SELECT d.id, z.site_id FROM devices d JOIN zones z ON z.id = d.zone_id')->fetchAll(PDO::FETCH_KEY_PAIR));
     }
 
+    /** @return list<array{id: int, name: string, category: string, safety_critical: bool, room: string}> the UIU building's devices with their room */
+    public function devicesWithRoom(): array
+    {
+        return array_map(static fn (array $r): array => [
+            'id' => (int) $r['id'], 'name' => (string) $r['name'], 'category' => (string) $r['category'],
+            'safety_critical' => (int) $r['safety_critical'] === 1, 'room' => (string) $r['room'],
+        ], $this->pdo->query('SELECT d.id, d.name, d.category, d.safety_critical, z.name AS room FROM devices d JOIN zones z ON z.id = d.zone_id
+            WHERE z.site_id = ' . SiteRepository::DEFAULT_SITE_SQL . ' ORDER BY d.id')->fetchAll(PDO::FETCH_ASSOC));
+    }
+
     /**
      * Gives this connection its own copy of the tables a replay writes to (CALC-6, A-7). Each copy is a temporary
      * table with the real table's name, so every query on this connection reads and writes the copy, while every
@@ -118,14 +128,18 @@ class SavingsRepository
         ], $stmt->fetchAll());
     }
 
-    /** @param array<string, mixed>|null $byRule the split per rule (SCRUM-78), stored as JSON */
-    public function insertRun(int $scenarioId, float $baselineKwh, float $automatedKwh, float $co2SavedKg, float $bdtSaved, ?array $byRule = null, ?string $priceNote = null): int
+    /**
+     * @param array<string, mixed>|null $byRule the split per rule (SCRUM-78), stored as JSON
+     * @param array<string, float>|null $careful SavingsCalculator::careful(), stored as JSON
+     */
+    public function insertRun(int $scenarioId, float $baselineKwh, float $automatedKwh, float $co2SavedKg, float $bdtSaved, ?array $byRule = null, ?string $priceNote = null, ?array $careful = null): int
     {
         $this->pdo->prepare(
-            'INSERT INTO savings_runs (scenario_id, baseline_kwh, automated_kwh, co2_saved_kg, bdt_saved, by_rule, price_note) VALUES (?, ?, ?, ?, ?, ?, ?)'
+            'INSERT INTO savings_runs (scenario_id, baseline_kwh, automated_kwh, co2_saved_kg, bdt_saved, by_rule, price_note, careful) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
         )->execute([$scenarioId, $baselineKwh, $automatedKwh, $co2SavedKg, $bdtSaved,
             $byRule === null ? null : json_encode($byRule, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION),
-            $priceNote === null ? null : mb_substr($priceNote, 0, 255)]);
+            $priceNote === null ? null : mb_substr($priceNote, 0, 255),
+            $careful === null ? null : json_encode($careful, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION)]);
         return (int) $this->pdo->lastInsertId();
     }
 
@@ -140,7 +154,7 @@ class SavingsRepository
     {
         $stmt = $this->pdo->prepare(
             'SELECT r.id, r.scenario_id, c.name AS scenario_name, r.baseline_kwh, r.automated_kwh,
-                    r.co2_saved_kg, r.bdt_saved, r.by_rule, r.price_note, r.created_at, ' . self::PAUSE_RULES_SQL . ' AS pause_rules
+                    r.co2_saved_kg, r.bdt_saved, r.by_rule, r.price_note, r.careful, r.created_at, ' . self::PAUSE_RULES_SQL . ' AS pause_rules
              FROM savings_runs r JOIN scenarios c ON c.id = r.scenario_id WHERE r.id = ?'
         );
         $stmt->execute([$id]);
@@ -152,7 +166,7 @@ class SavingsRepository
     {
         $stmt = $this->pdo->prepare(
             'SELECT r.id, r.scenario_id, c.name AS scenario_name, r.baseline_kwh, r.automated_kwh,
-                    r.co2_saved_kg, r.bdt_saved, r.by_rule, r.price_note, r.created_at, ' . self::PAUSE_RULES_SQL . ' AS pause_rules
+                    r.co2_saved_kg, r.bdt_saved, r.by_rule, r.price_note, r.careful, r.created_at, ' . self::PAUSE_RULES_SQL . ' AS pause_rules
              FROM savings_runs r JOIN scenarios c ON c.id = r.scenario_id
              ORDER BY r.created_at DESC, r.id DESC LIMIT ?'
         );
