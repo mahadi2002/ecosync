@@ -1678,7 +1678,7 @@ h2, h3, h4 { word-spacing: .05em; }
 @media screen {
   .scenery { --sc: rgb(133 77 14 / .6); --sc-fill: rgb(255 255 255 / .72); --far: rgb(133 77 14 / .055); --far-line: rgb(133 77 14 / .16); --far-lit: rgb(234 179 8 / .3);
     display: block; position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; animation: sc-in .8s ease-out both; }
-  [data-theme="dark"] .scenery { --sc: rgb(253 230 138 / .62); --sc-fill: #1E1B0F; --far: rgb(253 224 71 / .06); --far-line: rgb(253 224 71 / .17); --far-lit: rgb(250 204 21 / .2); }
+  [data-theme="dark"] .scenery { --sc: rgb(253 230 138 / .62); --sc-fill: #1E1B0F; --far: rgb(253 224 71 / .06); --far-line: rgb(253 224 71 / .14); --far-lit: rgb(250 204 21 / .2); }
 }
 .scenery svg { display: block; }
 /* Far: behind the content. */
