@@ -10,6 +10,7 @@ SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS charge_jobs;
+DROP TABLE IF EXISTS tariff_slabs;
 DROP TABLE IF EXISTS announcements;
 DROP TABLE IF EXISTS signup_echoes;
 DROP TABLE IF EXISTS login_addresses;
@@ -798,4 +799,14 @@ CREATE TABLE charge_jobs (
     CONSTRAINT fk_charge_jobs_user FOREIGN KEY (created_by) REFERENCES users (id)
         ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT chk_charge_jobs CHECK (target_kwh > 0 AND ready_at > started_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- The monthly price steps of homes (migration 046).
+CREATE TABLE tariff_slabs (
+    class_code  VARCHAR(20) NOT NULL COMMENT 'customer class in the BERC order, as tariffs.class_code',
+    lifeline    TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 = the price of every kWh of a month that stays within upto_kwh',
+    upto_kwh    DECIMAL(9,2) NOT NULL COMMENT 'the slab ends here; 9999999 = no end',
+    bdt_per_kwh DECIMAL(8,4) NOT NULL,
+    source      VARCHAR(255) NOT NULL,
+    PRIMARY KEY (class_code, lifeline, upto_kwh)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

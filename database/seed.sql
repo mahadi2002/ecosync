@@ -84,6 +84,20 @@ INSERT INTO tariffs (place_type, class_code, class_name, flat_bdt, off_peak_bdt,
 ('OFFICE_FLOOR',    'LT-E', 'Commercial and office',          15.36, 13.82, 18.43, '2026-06-01', 'BERC order 2026/22', 'Up to 80 kW. Above it is MT-2: 13.93 flat, 12.54 and 17.41'),
 ('OTHER',           'LT-E', 'Commercial and office',          15.36, 13.82, 18.43, '2026-06-01', 'BERC order 2026/22', 'Shops and services up to 80 kW');
 
+-- The monthly price steps of homes (migration 046), and what the bill adds to the energy charge.
+INSERT INTO tariff_slabs (class_code, lifeline, upto_kwh, bdt_per_kwh, source) VALUES
+('LT-A', 1, 50, 4.63, 'BERC order 2026/22, changed 4 June 2026'),
+('LT-A', 0, 75, 5.26, 'BERC order 2026/22, changed 4 June 2026'),
+('LT-A', 0, 200, 8.50, 'BERC order 2026/22, changed 4 June 2026'),
+('LT-A', 0, 300, 9.10, 'BERC order 2026/22, changed 4 June 2026'),
+('LT-A', 0, 400, 9.62, 'BERC order 2026/22, changed 4 June 2026'),
+('LT-A', 0, 600, 15.01, 'BERC order 2026/22, changed 4 June 2026'),
+('LT-A', 0, 9999999, 17.35, 'BERC order 2026/22, changed 4 June 2026');
+
+INSERT INTO settings (setting_key, setting_value, description) VALUES
+('home_demand_bdt_per_kw', '42', 'Home bill: demand charge per kW of sanctioned load and month'),
+('vat_percent',            '5',  'Home bill: VAT on the energy and demand charge');
+
 -- The rules of FR-10, plus rule 5 (SCRUM-77), comfort rules 6 to 8 (SCRUM-90) and the solar and grid rules 9 and 10 (CR-003) and the AC rules for empty rooms. created_by is the Super Admin from this seed.
 INSERT INTO rules (name, condition_key, action_key, priority, grace_minutes, enabled, created_by)
 SELECT r.name, r.condition_key, r.action_key, r.priority, r.grace_minutes, 1,

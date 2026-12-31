@@ -1,0 +1,23 @@
+/* Public page bill-split.html. */
+.auth.bill-split main { max-width: 560px; }
+.bill-split fieldset { margin: 20px 0 0; padding: 0; border: 0; min-width: 0; }
+.bill-split legend { margin-bottom: 8px; padding: 0; font-weight: 600; }
+.bill-split h2 { margin: 28px 0 0; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.bill-split form button.small { width: auto; margin-top: 4px; }
+.split-room { display: grid; grid-template-columns: minmax(0, 1fr) 6rem auto; align-items: center; gap: 8px; margin-bottom: 8px; }
+.bill-split .split-room button { width: 44px; min-height: 44px; margin: 0; padding: 0; font-size: 1.25rem; line-height: 1; }
+.split-extra { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.split-steps { display: flex; height: 34px; margin: 12px 0 8px; overflow: hidden; border-radius: 10px; }
+.split-steps span { display: grid; place-items: center; min-width: 0; flex-basis: 0; overflow: hidden; color: #1b1b1f; font-size: .8125rem; font-weight: 700; white-space: nowrap; }
+.split-steps .s0 { background: #d8f0dc; } .split-steps .s1 { background: #f8edb0; } .split-steps .s2 { background: #fbdc75; }
+.split-steps .s3 { background: #fcc84a; } .split-steps .s4 { background: #f79a5a; } .split-steps .s5 { background: #ee7564; }
+.split-list { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0 0 8px; padding: 0; list-style: none; color: var(--text-2); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.split-share { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.split-share > div { min-width: 0; overflow-wrap: anywhere; }
+.split-share strong { flex: none; font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+.split-share small { display: block; color: var(--text-2); font-size: .875rem; }
+@media (max-width: 480px) {
+  .auth.bill-split main { padding: 24px 18px; }
+  .split-room { grid-template-columns: minmax(0, 1fr) 4.75rem auto; gap: 6px; }
+}
+.bill-split #copy { margin-top: 16px; }
