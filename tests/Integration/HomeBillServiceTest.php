@@ -28,6 +28,14 @@ final class HomeBillServiceTest extends DatabaseTestCase
         $this->refused(ValidationException::class, fn () => $service->split('5,x', '0', '0'));
         $this->refused(ValidationException::class, fn () => $service->split(implode(',', array_fill(0, 21, '1')), '0', '0'));
 
+        mt_srand(11);
+        for ($i = 0; $i < 60; $i++) {
+            $kwh = implode(',', array_map(static fn (): string => (string) (mt_rand(0, 4000) / 10), range(1, mt_rand(1, 6))));
+            $some = $service->split($kwh, '0.5', '1.5');
+            self::assertEqualsWithDelta($some['total_bdt'], array_sum(array_column($some['rooms'], 'fair_bdt')), 0.0001, $kwh);
+            self::assertEqualsWithDelta($some['total_bdt'], array_sum(array_column($some['rooms'], 'by_kwh_bdt')), 0.0001, $kwh);
+        }
+
         $pdo = $this->pdo();
         $pdo->prepare("INSERT INTO sites (name, type, created_by) VALUES ('Mess', 'FLAT', ?)")->execute([$this->uiu->id]);
         $site = (int) $pdo->lastInsertId();

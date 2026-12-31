@@ -48,13 +48,16 @@ final class SlabBillTest extends TestCase
 
     public function testPaisaAddUp(): void
     {
-        self::assertSame([33.34, 33.33, 33.33], SlabBill::toPaisa([100 / 3, 100 / 3, 100 / 3]));
+        self::assertSame([33.34, 33.33, 33.33], SlabBill::toPaisa([100 / 3, 100 / 3, 100 / 3], 100.0));
+        self::assertSame([10.01, 10.0], SlabBill::toPaisa([10.0025, 10.0025], 20.01), 'half a paisa goes up when the shown total does');
+        self::assertSame([10.0, 10.0], SlabBill::toPaisa([10.0025, 10.0025], 20.0), 'and stays down when it does not');
         mt_srand(7);
         for ($i = 0; $i < 200; $i++) {
             $kwh = array_map(static fn (): float => mt_rand(0, 4000) / 10, range(1, mt_rand(1, 9)));
             $shares = self::bill()->shares($kwh);
             self::assertEqualsWithDelta(self::bill()->energy(array_sum($kwh)), array_sum($shares), 0.0001);
-            self::assertEqualsWithDelta(round(array_sum($shares), 2), array_sum(SlabBill::toPaisa($shares)), 0.0001);
+            $total = round(array_sum($shares), 2);
+            self::assertEqualsWithDelta($total, array_sum(SlabBill::toPaisa($shares, $total)), 0.0001);
         }
     }
 

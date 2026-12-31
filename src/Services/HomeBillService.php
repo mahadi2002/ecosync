@@ -119,7 +119,8 @@ final class HomeBillService
         $with = array_map(static fn (float $kwh): float => $kwh + $common / $n, $rooms); // shared use: the same for everybody
         $fair = array_map(static fn (float $bdt): float => ($bdt + $demand / $n) * $vat, $bill->shares($with));
         $plain = array_map(static fn (float $kwh): float => (($total > 0 ? $energy * $kwh / $total : 0.0) + $demand / $n) * $vat, $with);
-        [$fair, $plain] = [SlabBill::toPaisa($fair), SlabBill::toPaisa($plain)];
+        $all = round(($energy + $demand) * $vat, 2);
+        [$fair, $plain] = [SlabBill::toPaisa($fair, $all), SlabBill::toPaisa($plain, $all)];
         return [
             'kwh' => round($total, 2),
             'common_kwh' => round($common, 2),
@@ -127,7 +128,7 @@ final class HomeBillService
             'energy_bdt' => round($energy, 2),
             'demand_bdt' => round($demand, 2),
             'vat_bdt' => round(($energy + $demand) * ($vat - 1), 2),
-            'total_bdt' => round(($energy + $demand) * $vat, 2),
+            'total_bdt' => $all,
             'rooms' => array_map(static fn (float $kwh, float $f, float $p): array => ['kwh' => round($kwh, 2), 'fair_bdt' => $f, 'by_kwh_bdt' => $p], $rooms, $fair, $plain),
         ];
     }

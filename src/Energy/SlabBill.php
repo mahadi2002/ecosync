@@ -95,18 +95,20 @@ final class SlabBill
     }
 
     /**
-     * Rounds to whole paisa so that the parts add up to the rounded total: the largest remainders get the paisa left.
+     * Rounds to whole paisa so that the parts add up to $total: the largest remainders get the paisa left. The caller
+     * gives the total it shows, already rounded: half a paisa rounded twice could end one paisa apart.
      *
      * @param array<int, float> $amounts
+     * @param float $total the sum of $amounts, rounded to 2 decimals
      * @return array<int, float>
      */
-    public static function toPaisa(array $amounts): array
+    public static function toPaisa(array $amounts, float $total): array
     {
         $paisa = array_map(static fn (float $a): int => (int) floor($a * 100 + 1e-6), $amounts);
         $rest = array_map(static fn (float $a, int $p): float => $a * 100 - $p, $amounts, $paisa);
         $keys = array_keys($amounts);
         arsort($rest);
-        foreach (array_slice(array_keys($rest), 0, max(0, (int) round(array_sum($amounts) * 100) - array_sum($paisa))) as $i) {
+        foreach (array_slice(array_keys($rest), 0, max(0, (int) round($total * 100) - array_sum($paisa))) as $i) {
             $paisa[$keys[$i]]++;
         }
         return array_map(static fn (int $p): float => $p / 100, $paisa);
