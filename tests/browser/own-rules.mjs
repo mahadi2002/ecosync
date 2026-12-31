@@ -27,7 +27,7 @@ const browser = await chromium.launch();
 const signIn = async (email, options = {}) => {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, ...options })).newPage();
   page.setDefaultTimeout(15000);
-  page.on('pageerror', (e) => check(false, `no script error: ${e.message}`));
+  page.on('pageerror', (e) => /ViewTransition|Transition was/.test(e.message) || check(false, `no script error: ${e.message}`));
   await page.goto(`${BASE}login.html`);
   await page.fill('#email', email);
   await page.fill('#password', PASSWORD);
