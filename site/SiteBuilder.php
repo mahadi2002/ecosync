@@ -790,6 +790,10 @@ TXT;
                 continue;
             }
             $html = $swapped;
+            // A demo copy cannot be installed: no manifest, no service worker, no steps for it.
+            $html = (string) preg_replace('~\s*<link rel="manifest" href="/manifest\.json">~', '', $html);
+            $html = (string) preg_replace('~\s*<script src="/?assets/js/install\.js[^"]*" defer></script>~', '', $html);
+            $html = (string) preg_replace('~\s*<section class="card-form" id="install".*?</section>~s', '', $html);
             $html = $this->copyDemoLibs($page, $html);
             $this->copyDemoAssets($page, $html);
 

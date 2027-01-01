@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "EcoSync",
+  "short_name": "EcoSync",
+  "description": "See and switch the power in your home, office or building, room by room.",
+  "lang": "en",
+  "start_url": "/dashboard.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#111112",
+  "theme_color": "#111112",
+  "categories": ["utilities", "productivity"],
+  "icons": [
+    {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Rooms", "url": "/zones.html"},
+    {"name": "Alerts", "url": "/alerts.html"},
+    {"name": "Reports", "url": "/reports.html"}
+  ]
+}
