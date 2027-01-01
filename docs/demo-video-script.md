@@ -15,8 +15,7 @@ demo script checked on a fresh database with no internet; record the same way so
   summaries and the Eco Board. All of these work on `main` today.
 - **Left out:** the solar and battery flow, comfort limits, place plans, problem reports and password reset. They work,
   but there is no time for them in 5 minutes.
-- **Not claimed:** a real smart plug, and sharing a Space with other people. They come after the
-  course (report §1.3). Also see "Things not to claim" in the demo script.
+- **Not claimed:** a real smart plug (report §1.3). Also see "Things not to claim" in the demo script.
 
 ## Recording setup
 
@@ -139,7 +138,7 @@ the lights off." Optional: **Add rule**, change the condition after **When** to 
 **Cancel**.
 
 **Say:** "Each rule reads as one sentence. Twelve rules come with EcoSync: five that save energy when the grid is
-dirty, rooms are empty or the sun is strong, five that give comfort back, and two that manage solar and the grid. Only the building's operator can change them."
+dirty, rooms are empty or the sun is strong, five that give comfort back, and two that manage solar and the grid. The building's operator changes them here; in any other place its owner has their own rules."
 
 ### 7. After-hours alert: Keep on or Turn off (2:50 to 3:20), Rohana
 
@@ -167,7 +166,7 @@ own working hours."
 2. Scroll to **Saved by rule (latest run)**: "AC off in empty zones" saves the most.
 
 **Say:** "To measure the saving, EcoSync replays the same day twice: once with everything on
-all day, once with the rules. On the UIU weekday the rules save about 64 kilowatt-hours. CO2 is counted at each hour's grid carbon, and money at 11.32 taka a unit, 15.72 from 5 to 11 pm. Each
+all day, once with the rules. On the UIU weekday the rules save about 43 kilowatt-hours. CO2 is counted at each hour's grid carbon, and money at 11.32 taka a unit, 15.72 from 5 to 11 pm. Each
 saving goes to the rule that made it, so we know which rule pays off."
 
 ### 9. Monthly and yearly summary (3:55 to 4:20), Masud

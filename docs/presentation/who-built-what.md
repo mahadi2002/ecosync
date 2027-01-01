@@ -76,5 +76,18 @@ Each member explains two of their own files, five minutes each, without notes.
 | Masud | `public/assets/js/dashboard.js` (with `simulation.js`), `public/assets/js/reports.js` |
 | Nushrat | the test plan (manual cases and Postman) and the trial results |
 
-The ticket first listed `DeviceStateMachine.php` under Mahadi. Its Jira owner is Rohana (SCRUM-13), so she explains it,
+The ticket first listed `DeviceStateMachine.php` under Mahadi. Its Jira owner is Rohana (SCRUM-13), so Rohana explains it,
 and Mahadi takes `Guard.php`, which is his (SCRUM-8).
+
+## To confirm before the show (compared with git on 2 January 2027)
+
+Nobody's credit was changed here. Each member reads their own part, corrects it and writes the date.
+
+| Member | What does not match | Confirmed on |
+|---|---|---|
+| Rohana | PR #64 (SCRUM-76: the car charger and the AC setpoint rule, 7 commits on 19 December) is yours but missing above. For SCRUM-13, 14, 26, 27, 33, 37, 64 and 68 every commit is from Mahadi's account | [OWNER: fill in] |
+| Masud | For SCRUM-28, 34, 38, 39, 47, 65, 67, 69, 78, 79, 86 and 92 every commit is from Mahadi's account | [OWNER: fill in] |
+| Nushrat | For SCRUM-42, 60, 61, 62, 71, 72, 73 and 81 every commit is from Mahadi's account | [OWNER: fill in] |
+| Mahadi | Work after 18 December is not listed yet: account roles, place plans, sharing, bill split, power cut, certificate, What's new | [OWNER: fill in] |
+
+A judge can ask about this. The true answer is in the third paragraph above: one account merged the work, and the ticket owner counts.

@@ -142,7 +142,8 @@ help. They completed 25 of the 40 task attempts (63%): sign-up, finding the high
 device, QR check-in and the Planner task worked for everyone, but no participant could create a rule, find the
 rule savings, or explain why the safety-critical Server Rack could not be switched off. The average SUS score was
 74.0, above the common average of 68 but just below our target of 75. The three problems were logged as
-SCRUM-132, SCRUM-133 and SCRUM-134 (label `trial`) and are scheduled for fixing in SCRUM-44.
+SCRUM-132, SCRUM-133 and SCRUM-134 (label `trial`). The states above are those of the trial day; what was done since is in
+the final report, §5.7.
 
 ## References
 

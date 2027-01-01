@@ -1,7 +1,7 @@
 # 20 hard questions from the judges, with honest answers
 
-For the project show on 18 January 2027. It goes with [the pitch](project-show-pitch.md). Every number here is in the
-final report or in `docs/research-figures.md`; the last table says where.
+For the project show on 18 January 2027. It goes with [the pitch](project-show-pitch.md). Every number here has a
+source; the last table says where.
 
 ## How to answer
 
@@ -17,7 +17,7 @@ with only what matters · BDT 11.32 per kWh, 15.72 in the evening · 13 devices 
 ## Is it real?
 
 **1. Is this only a simulation?** (Mahadi)
-"The UIU building is, and every page says so. Its room numbers and class times come from UIU's public routines and from
+"The UIU building is, and the dashboard, the reports and the Eco Board say so. Its room numbers and class times come from UIU's public routines and from
 us, who study there. The day and the watts are a model. Your own home is not simulated: it runs on the real clock, with the watts from the label or from a sensor."
 - *If they push:* "We chose a simulated day because we can replay it exactly, with and without the rules. A real day never comes back."
 
@@ -38,15 +38,16 @@ itself needs a meter or an inverter that reports it."
 
 **5. Why should we believe 21%?** (Masud)
 "Don't take it alone. It is the best case, against a floor where nobody switches anything off. Against careful people it is 5%.
-We show both, because a real floor lies between them."
-- *If they push:* "American studies, also simulations, found 6 to 18% for a whole building that reacts to people. Our range is a normal one."
+Our report page shows both, because a real floor lies between them."
+- *If they push:* "An American simulation study found 6 to 18% when the air conditioning follows the people. That is another building and another
+  model, so it is only a rough comparison."
 
 **6. Your pilot is thirteen devices. What about the whole building?** (Masud)
 "We don't know, and we don't claim it. Only the pilot floor has readings for every device, so only that floor is counted.
 The rest of the building shows that the software handles about 1,300 devices."
 
 **7. Did you choose a day that suits you?** (Masud)
-"We ran three kinds of day. A weekday saves 21%, an exam week 8%, because the rooms are busy until nine, and a holiday
+"We ran three kinds of day. A weekday saves 21%, an exam week 8%, because most rooms are busy until nine, and a holiday
 nothing, because there is nothing left to switch off. All three are in the report."
 
 **8. Where does most of the saving come from?** (Rohana)
@@ -58,8 +59,9 @@ were measured. The certificate says both."
 - *Show it:* scan the QR code, change one number, press **Check again**.
 
 **10. Is the grid carbon live?** (Rohana)
-"The weather is live. The carbon value is not: a live value for Bangladesh costs money, and we found no public hourly one. We
-use 550 grams per kWh. Published yearly averages are between 588 and 696, so we count too little CO2, not too much."
+"The outdoor weather is live. The carbon value is not: a live value for Bangladesh costs money, and we found no public hourly
+one. Our simulated day uses 550 grams per kWh, and 680 in the early evening. For the energy we save that is 595 on average,
+inside the published yearly averages of 588 to 696."
 
 ## Why EcoSync?
 
@@ -78,23 +80,24 @@ is not their customer. For us that student is the first one."
 know that time for each room, every day. EcoSync reacts to the room, and it brings the lights back when people return."
 
 **14. What is new here?** (Nushrat)
-"Three things we have not seen together: a power-cut plan that says what stays on and for how long, two honest savings with a
+"Three things we did not find together in the products we compared: a power-cut plan that says what stays on and for how long, two honest savings with a
 certificate anybody can check, and a fair split for rooms that share one meter, at the official Bangladesh prices."
 
 ## Safety and privacy
 
 **15. What if a rule switches off something important?** (Rohana)
 "It can't. A device marked safety-critical is never switched off by a rule or a schedule. Every change goes through one gate in
-the code, and that gate has a test for every line. Only the owner can do it by hand, after a question."
+the code, and our tests run every line of it. Only the owner can do it by hand, after a question."
 
 **16. Who can see when I'm at home?** (Nushrat)
 "You, and the people you invite. Our own Admins manage accounts; the app refuses them your rooms. You can remove a guest at any
-time, and delete your account with everything in it."
+time, and delete your account and places; only a short log entry stays."
+- *If you printed a door code:* "Whoever scans a room's door code also sees whether that room is in use."
 - *If they push:* "Whoever runs the server could technically read the database, as with any website. We say what is stored on the
   privacy page."
 
 **17. How did you test the security?** (Mahadi)
-"Every request checks who you are and what you may see. In our own audit we tried 22 ways to reach another person's place, and
+"Every request for a private place checks who you are and what you may see. In our own audit we tried 22 ways to reach another person's place, and
 none worked. Nobody outside the team has tested it yet, and we would want that before a large launch."
 
 ## Can it grow?
@@ -111,15 +114,30 @@ bigger server and measure before we promise anything."
 
 **20. Who did what, and what went wrong?** (Nushrat)
 "Mahadi led the team and the architecture, Rohana built devices, rules and alerts, Masud the dashboard and reports, and I
-tested and documented. In our first trial, five students scored it 74 out of 100, and none of them could create a rule. So we
-made rules you add with one press."
+tested and documented. In our first trial, five students scored it 74 out of 100, and none of them could create a rule, probably
+because only one account was allowed to. Now every owner adds a rule with one press."
 - *If they push:* "We also took a number down. We first counted car charging as saved, 31%. The car only left with less charge, so
   we removed it. That is how 31 became 21."
+
+## Two questions only the team can answer
+
+**21. Which AI tools did you use, and for what?** (everybody)
+[OWNER: fill in. Say it openly and the same way: which tools, for which work, and how you checked the result.]
+
+**22. Explain this function.** (each member, one file)
+Pick a file you can explain line by line, and write its name and your three sentences here.
+
+| Member | File and function | What it does, why, and what happens when it fails |
+|---|---|---|
+| Mahadi | [OWNER: fill in] | [OWNER: fill in] |
+| Masud | [OWNER: fill in] | [OWNER: fill in] |
+| Rohana | [OWNER: fill in] | [OWNER: fill in] |
+| Nushrat | [OWNER: fill in] | [OWNER: fill in] |
 
 ## If a question is unfair or strange
 
 - **"So it doesn't really work."** "It works for the day we can prove, and we tell you where that ends. Which part would you like to see?"
-- **"Why should you win?"** "Because everything you saw is live, you can open it on your own phone now, and we told you what it can't do yet."
+- **"Why should you win?"** "Because the app you saw is online, you can open it on your own phone now, and we told you what it can't do yet."
 - **A question about politics or the power company:** "We only know the official prices and the published figures. Those we can show you."
 
 ## Where the facts come from
@@ -131,9 +149,9 @@ made rules you add with one press."
 | 5 | 43.21 kWh (21.1%) and 7.73 kWh (5.1%); studies 5.9% to 17.8% (PNNL-22072) | Report §6; `docs/research-figures.md` §4 |
 | 7 | Exam week 18.31 kWh (8.0%), holiday 0.00 kWh | Report §6, table 15 |
 | 8 | Rule 11: 33.8 of 43.2 kWh (78%); lights 8.4 kWh (19%) | Report §6, table 14 |
-| 10 | 550 g/kWh used; 588 (2022, direct) and 696 (2025, lifecycle) published | `docs/research-figures.md` §1 |
+| 10 | 550 g/kWh, 680 from 17:00 to 20:00; 595 over the saved energy (25.73 kg / 43.21 kWh); 588 (2022, direct) and 696 (2025, lifecycle) published | `docs/research-figures.md` §1 |
 | 12 | Siemens Desigo CC, Home Assistant | `docs/research-figures.md` §5 |
 | 13 | Perfect timer 37.30 kWh, 86% | Report §6 |
 | 15 | One gate for every change, 100% line coverage | NFR-03; report §5.2 |
-| 17 | 22 tries against another person's place | `docs/audit/2026-12-second-round.md` |
+| 17 | 22 tries against another person's place, 24 December | `docs/audit/2026-12-second-round.md` |
 | 20 | SUS 74.0, five students, no rule created by any of them; 31.1% until 24 December | Report §5.7, §6 |

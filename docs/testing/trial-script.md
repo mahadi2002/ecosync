@@ -51,8 +51,8 @@ changes a label, change it here too before the trial.
 3. Park the clock at 17:45 again (setup step 5). Reset also closes the open after-hours alerts.
 4. Open a new private window on the sign-up page (setup step 7).
 
-Earlier participants' places stay in the database, and today every approved user sees every place on the
-Dashboard. Do not delete them by hand. Tell the next participant only that "your place" is the one they make.
+Earlier participants' places stay in the database, but each account sees only its own
+places. Do not delete them by hand. Tell the next participant only that "your place" is the one they make.
 
 ### Timing
 

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/mahadi2002/ecosync/actions/workflows/ci.yml/badge.svg)](https://github.com/mahadi2002/ecosync/actions/workflows/ci.yml)
 
-EcoSync is an energy-management platform for any building, office, home or society. You sign up, map your place as floors, units and rooms, add its appliances from a list with label watts, and connect sensors and smart plugs. Every place gets schedules, after-hours switch-off, comfort settings, and energy, CO2 and cost by day, week and month. On the UIU pilot building, automatic rules also switch off lights in empty rooms and move heavy loads to cleaner or sunnier hours. Its first pilot is one UIU campus floor, and the seed data, scenarios and demo are that floor; the live site also holds the whole UIU building ([docs/uiu-building.md](docs/uiu-building.md)). Each account sees only its own places. The app is live at https://ecosync.mahadihasantanmay.com. Sharing a place with others and our own hardware come after the course.
+EcoSync is an energy-management platform for any building, office, home or society. You sign up, map your place as floors, units and rooms, add its appliances from a list with label watts, and connect sensors and smart plugs. Every place gets schedules, after-hours switch-off, comfort settings, and energy, CO2 and cost by day, week and month. Every place can add automatic rules that switch off lights and ACs in empty rooms and move heavy loads to cleaner or sunnier hours. Its first pilot is one UIU campus floor, and the seed data, scenarios and demo are that floor; the live site also holds the whole UIU building ([docs/uiu-building.md](docs/uiu-building.md)). Each account sees only its own places and the places shared with it. The app is live at https://ecosync.mahadihasantanmay.com. A real smart plug in a room and our own hardware are the next steps.
 CSE 3422 Software Engineering Lab, UIU, Fall 2026, Section H.
 
 Team: Mahadi Hasan Tanmay (team lead and project architect; frontend and backend, with input on most of the work), Rohana Akter Nisha (backend), Masud Sarrowar (frontend and backend), Nushrat Shormi (testing and documentation).
@@ -37,9 +37,9 @@ Stack: plain PHP 8 (layered, no framework), MySQL/MariaDB on XAMPP, vanilla JS +
    C:\xampp\mysql\bin\mysql -u root ecosync < database\seed.sql
    ```
 6. Open http://localhost/ecosync/public/ in the browser and log in with the demo account below.
-   The pages are Dashboard, Rooms, Reports, Alerts, Rules, Planner and Report a problem for Users, and the
-   Account panel (`users.html`) for the Super Admin and Admins, plus the lobby screen `ecoboard.html` and the phone
-   check-in page `checkin.html`.
+   The pages are Dashboard, Rooms, Reports, Alerts, Rules, Planner, Share a place, My account, What's new and Report a
+   problem for Users, and the Account panel (`users.html`) for the Super Admin and Admins. Without an account: the lobby
+   screen `ecoboard.html`, the phone check-in page `checkin.html`, `bill-split.html` and `certificate.html`.
 
 Re-running `schema.sql` drops and recreates all tables, so it also wipes the data. Run `seed.sql` again after it.
 
@@ -60,12 +60,12 @@ Re-running `schema.sql` drops and recreates all tables, so it also wipes the dat
 |---|---|---|
 | Super Admin (one) | Every account: Admins (add by email, remove), approval by hand where no email arrives, deactivation, reported problems | The Account panel: accounts, their counts of Spaces and rooms, reports, recent account actions. No Space data |
 | Admin | User accounts: approve by hand or reject, deactivate or reactivate, answer their reports | The same for Users only. No Space data |
-| User | Their own Spaces: rooms, appliances, schedules, comfort, after-hours hours | Only their own Spaces |
-| Owner of UIU campus (the UIU account) | Also the building controls: simulation clock and scenario, rules (they also act in another Space when its owner switches them on), Planner what-if, savings run | The UIU Space |
+| User | Their own Spaces: rooms, appliances, schedules, rules, comfort, after-hours hours, and who may look or also switch | Their own Spaces and the ones shared with them |
+| Owner of UIU campus (the UIU account) | Also the building controls: simulation clock and scenario, rules of the UIU Space, Planner what-if, savings run | The UIU Space |
 
 Every Space endpoint filters by owner in its query (`SpaceScope`) and answers 403 to the Super Admin and Admins.
 The public Eco Board and QR check-in stay public. The demo account (CR-001) watches and switches the UIU Space
-without owning it. On the live site the UIU account signs up like anyone else; then run once
+without owning it. For a new server: the UIU account signs up like anyone else, then run once
 `php bin/assign-space-owner.php <its email>` (refuses account managers, safe to run twice).
 
 After 5 failed logins for one email, login is blocked for up to 15 minutes. To unblock it at once, run `DELETE FROM login_attempts;` in phpMyAdmin.

@@ -1,7 +1,7 @@
 # The UIU building: what is published and what is modelled
 
 The UIU Space can be loaded with the whole campus for a demonstration: 14 areas (basement, ground floor, floors 1 to 11
-and the campus grounds), 172 rooms and areas and about 1,300 devices, next to the pilot floor's own rooms.
+and the campus grounds), 173 rooms and areas (the pilot floor's five included) and about 1,300 devices.
 
 - Data: `database/uiu-building.sql` (run after the schema, the seed and migration 024; safe to run twice, deletes nothing).
 - Day: `scenarios/uiu-building.csv`, scenario "UIU building": the pilot weekday plus who is in every other room, hour by hour.
