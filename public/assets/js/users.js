@@ -171,7 +171,7 @@ function renderTotals() {
   $('total-all').textContent = String(accounts.length);
   $('total-split').textContent = `${active} active, ${accounts.length - active} not`;
   $('total-pending').textContent = String(pending.length);
-  $('oldest-pending').textContent = pending.length ? `Oldest: ${ago(pending[0].created_at)}` : 'Nobody is waiting';
+  $('oldest-pending').textContent = pending.length ? `Oldest: ${ago(pending[0].created_at)}` : 'Everybody has';
   $('total-new').textContent = `${count(fresh, 'new sign-up')}`;
   $('total-recent').textContent = String(accounts.filter((u) => u.last_login_at && daysSince(u.last_login_at) <= 7).length);
 }
@@ -179,7 +179,7 @@ function renderTotals() {
 // What waits for a manager, the longest wait first.
 function renderTodo() {
   const items = [
-    ...accounts.filter((u) => u.status === 'PENDING').map((u) => ({ at: u.created_at, tab: 'approvals', key: u.id, title: u.full_name, text: `Signed up ${ago(u.created_at)}`, go: 'Review' })),
+    ...accounts.filter((u) => u.status === 'PENDING' && !u.by_email).map((u) => ({ at: u.created_at, tab: 'approvals', key: u.id, title: u.full_name, text: `Signed up ${ago(u.created_at)}`, go: 'Review' })),
     ...openReports.map((r) => ({ at: r.created_at, tab: 'reports', key: r.id, title: r.subject, text: `${r.user_name}, ${ago(r.created_at)}`, go: 'Answer' })),
   ].sort((a, b) => a.at.localeCompare(b.at));
   $('todo-empty').hidden = items.length > 0;

@@ -31,7 +31,8 @@ to recover the account, and people asked to sign in with a user name as well as 
 
 ## Limits
 
-- A new account can be approved and used before its email is confirmed; the Users page shows which are confirmed.
+- Since January 2027 the link in the sign-up email opens a new account, together with its password. A manager can still
+  approve one by hand before its email is confirmed; the Users page shows which are confirmed.
 - Delivery depends on the domain's SPF and DKIM records.
 - Accounts with an `@ecosync.local` address must add a real one first.
 

@@ -101,7 +101,7 @@ try {
   await op.click('#signup-form button[type=submit]');
   seen.signup = await message(op, /Account created/, '#signup-done');
   await login(op, OP);
-  seen.inactive = await message(op, /waiting for approval/i);
+  seen.inactive = await message(op, /not confirmed yet/i);
   const adminCtx = await context();
   const users = await adminCtx.newPage();
   await login(users, SA);

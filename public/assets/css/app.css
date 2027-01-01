@@ -174,6 +174,9 @@ textarea { display: block; min-height: 7.5rem; resize: vertical; }
 #panel-signin form, .auth-code form { flex: none; }
 .auth-panels label { margin: var(--g) 0 4px; }
 .auth-panels .switch { margin: var(--g) 0 0; font-size: .875rem; text-align: center; }
+.auth-card .link-button { min-height: 24px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.auth-card .link-button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 4px; }
+.auth-card .link-button:disabled { opacity: .6; cursor: default; }
 /* A message floats over the page instead of making the card taller. */
 .auth .message { position: fixed; z-index: 10; bottom: 20px; left: 50%; width: max-content; max-width: min(420px, calc(100vw - 32px)); margin: 0; border: 1px solid var(--border-strong); box-shadow: var(--shadow); transform: translateX(-50%); animation: none; }
 /* The room check-in and the 404 page are one centred card, without the forms' layout; their message is in the card. */
@@ -234,7 +237,7 @@ textarea { display: block; min-height: 7.5rem; resize: vertical; }
 /* Laptops and phones with a short window: the tabs already name the longer form, so its title and extra link go
    (the title stays for screen readers). */
 @media (max-height: 860px) {
-  #panel-signup h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #panel-signup:not(:has(.signup-done)) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   #panel-signup .switch { display: none; }
   .auth-panels input { padding-block: 8px; }
 }

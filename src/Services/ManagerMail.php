@@ -10,8 +10,8 @@ use PDO;
 use Throwable;
 
 /**
- * Emails the Super Admin and Admins when somebody signs up or reports a problem, so nobody waits for them to open the
- * account panel. Only to a confirmed address, and only to a manager who has not switched it off (My account).
+ * Emails the Super Admin and Admins when an account opens, when one waits for them, and when somebody reports a problem,
+ * so nobody waits for them to open the account panel. Only to a confirmed address, and only to a manager who has not switched it off (My account).
  * The bell counts everything, so after PER_HOUR of one kind in an hour the emails pause: nobody can flood an inbox by
  * signing up again and again. A mail that fails never stops the sign-up or the report.
  */
@@ -23,6 +23,7 @@ final class ManagerMail
     {
     }
 
+    /** An account that no email can reach: only a manager can open it. */
     public function newSignup(User $user): void
     {
         if ($user->status !== User::PENDING) {
@@ -31,6 +32,14 @@ final class ManagerMail
         $this->tell('users', "New EcoSync account waiting: {$user->fullName}",
             "{$user->fullName} ({$user->email}) signed up and is waiting for approval.\n\nApprove or reject the account here:\n"
             . PhpMailer::appUrl() . '/users.html#approvals');
+    }
+
+    /** The person confirmed their email: nothing to do, only to know. */
+    public function newAccount(User $user): void
+    {
+        $this->tell('users', "New EcoSync account: {$user->fullName}",
+            "{$user->fullName} ({$user->email}) confirmed the email address and can use EcoSync now. There is nothing to do.\n\nSee the accounts here:\n"
+            . PhpMailer::appUrl() . '/users.html#accounts');
     }
 
     /** The subject only: the message may hold private details, so it is read in the account panel. */

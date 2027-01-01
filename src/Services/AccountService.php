@@ -99,6 +99,10 @@ final class AccountService
             $this->tokens->revokeAll($user->id);
             return $user;
         });
+        if ($this->users->activatePending($user->id)) { // a sign-up: the mailbox is theirs and so is the new password
+            $this->tellManagers($user);
+            return $user;
+        }
         $this->notifyPasswordChanged($user);
         return $user;
     }
@@ -151,12 +155,85 @@ final class AccountService
         if ($user === null || DemoAccountService::isDemo($user)) {
             return;
         }
+        if ($user->status === User::PENDING) {
+            // The first sign-up may have been a stranger's. Only a password chosen from this mailbox opens the account.
+            $this->mailReset($user, "Somebody signed up at EcoSync with this email address, which already has an account that was never confirmed.\n"
+                . 'If it was you, choose a password with the link below. That also confirms your email, and you can sign in.');
+            return;
+        }
         $this->notice($user, 'You already have an EcoSync account', "Somebody signed up at EcoSync with this email address, which already has an account. Nothing was changed.\n\n"
             . match ($user->status) {
                 User::ACTIVE => "If it was you, sign in, or choose a new password here:\n" . PhpMailer::appUrl() . '/recover.html',
-                User::PENDING => 'If it was you, there is no need to sign up again: the account is waiting for the EcoSync team to approve it.',
                 default => 'If it was you, the account is closed. Ask the EcoSync team to open it again.',
             } . "\n\nIf it was not you, ignore this email.", 1);
+    }
+
+    /**
+     * The link that finishes a sign-up. It opens the sign-in page, and only together with the password does it open the
+     * account (confirmSignup): somebody who signed up with another person's address never gets in, even if that person
+     * presses the link. True if one was sent.
+     */
+    public function sendSignupLink(User $user): bool
+    {
+        $link = $this->link($user, AccountTokenRepository::VERIFY, $user->email, self::VERIFY_MINUTES, 'login.html#confirm');
+        return $link !== null && $this->send($link, $user->email, 'Finish your EcoSync account', "Hello,\n\n"
+            . "Somebody asked for an EcoSync account with this email address. If it was you, open this link and type the password you chose.\n"
+            . "Then you are in. The link works for 24 hours:\n$link\n\n"
+            . "If it was not you, ignore this email. Without the link nobody can use the account.\n\nEcoSync\n");
+    }
+
+    /** "Send the link again", for an account that is not confirmed yet. Returns nothing either way, like requestReset(). */
+    public function resendSignupLink(string $login): void
+    {
+        $user = $this->users->findByLogin($login);
+        if ($user !== null && $user->status === User::PENDING && $user->role === User::USER) {
+            $this->sendSignupLink($user);
+        }
+    }
+
+    /**
+     * What the sign-in page shows to whoever opened a sign-up link: the address, and whether the link still does something.
+     *
+     * @return array{email: string, state: 'open'|'expired'|'done'}
+     */
+    public function signupLink(string $token): array
+    {
+        $row = preg_match('/^[0-9a-f]{64}$/D', $token) === 1 ? $this->tokens->owner($token, AccountTokenRepository::VERIFY) : null;
+        $user = $row === null ? null : $this->users->findById($row['user_id']);
+        if ($row === null || $user === null || $user->email !== $row['email']) {
+            throw new ValidationException(self::BAD_LINK);
+        }
+        return ['email' => $user->email, 'state' => match (true) {
+            $user->status !== User::PENDING => 'done',
+            $this->tokens->isOpen($token, AccountTokenRepository::VERIFY) => 'open',
+            default => 'expired',
+        }];
+    }
+
+    /** The link and the password together open the account. Anything else changes nothing, and the sign-in then says why. */
+    public function confirmSignup(?User $user, string $token, string $password): void
+    {
+        $row = preg_match('/^[0-9a-f]{64}$/D', $token) === 1 ? $this->tokens->owner($token, AccountTokenRepository::VERIFY) : null;
+        if ($user === null || $row === null || $user->status !== User::PENDING || $row['user_id'] !== $user->id || $row['email'] !== $user->email
+            || str_contains($password, "\0") || !password_verify($password, $user->passwordHash)) {
+            return;
+        }
+        $opened = $this->inTransaction(function () use ($user, $token): bool {
+            if ($this->tokens->take($token, AccountTokenRepository::VERIFY) === null || !$this->users->activatePending($user->id)) {
+                return false;
+            }
+            $this->users->markVerified($user->id, $user->email);
+            $this->tokens->revokeAll($user->id);
+            return true;
+        });
+        if ($opened) {
+            $this->tellManagers($user);
+        }
+    }
+
+    private function tellManagers(User $user): void
+    {
+        (new ManagerMail($this->pdo, $this->mailer))->newAccount($user);
     }
 
     /** Sends the link that confirms the account's own address. True if one was sent. */
@@ -317,7 +394,7 @@ final class AccountService
         return null;
     }
 
-    private function link(User $user, string $purpose, string $email, int $minutes): ?string
+    private function link(User $user, string $purpose, string $email, int $minutes, ?string $page = null): ?string
     {
         if ($this->tokens->recentCount($user->id, $purpose) >= self::MAX_LINKS_PER_HOUR) {
             return null;
@@ -325,7 +402,7 @@ final class AccountService
         $token = bin2hex(random_bytes(32));
         $this->tokens->add($user->id, $purpose, $email, $token, $minutes);
         // After the #, so the token never reaches a server log or a Referer header.
-        return PhpMailer::appUrl() . '/recover.html#' . strtolower($purpose) . "=$token";
+        return PhpMailer::appUrl() . '/' . ($page ?? 'recover.html#' . strtolower($purpose)) . "=$token";
     }
 
     private function send(string $link, string $to, string $subject, string $text): bool

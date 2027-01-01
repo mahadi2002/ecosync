@@ -5,6 +5,8 @@ declare(strict_types=1);
 // POST {action: "request", login}: email a reset link to the account with this email or user name. The answer
 //   is the same whether or not there is one.
 // POST {action: "reset", token, password}: set a new password with the link's token.
+// POST {action: "resend", login}: email the link that finishes a sign-up again, if the account is not confirmed yet. The same answer.
+// POST {action: "signup_link", token}: {email, state: open, expired or done} for whoever holds such a link.
 // POST {action: "verify", token}: confirm an email address with the link's token.
 require __DIR__ . '/../../../src/bootstrap.php';
 
@@ -36,8 +38,14 @@ switch ($input['action'] ?? null) {
         // X4: the owner of the mailbox is here, so guessing from other places does not keep them out of this one.
         (new LoginAddressRepository(Database::connection()))->remember($user->id, $_SERVER['REMOTE_ADDR']);
         Response::ok(['reset' => true]);
+    case 'resend':
+        $service->resendSignupLink(TextInput::get($input, 'login'));
+        EvenTime::hold();
+        Response::ok(['requested' => true]);
+    case 'signup_link':
+        Response::ok($service->signupLink(TextInput::get($input, 'token')));
     case 'verify':
         $service->verifyEmail(TextInput::get($input, 'token'));
         Response::ok(['verified' => true]);
 }
-throw new ValidationException('Action must be request, reset or verify');
+throw new ValidationException('Action must be request, reset, resend, signup_link or verify');

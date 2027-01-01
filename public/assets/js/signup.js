@@ -38,11 +38,18 @@ $('signup-form').addEventListener('submit', async (event) => {
     done.id = 'signup-done';
     const lines = user.status === 'ACTIVE'
       ? ['Account created. You can sign in now.']
-      : ['Account created. You can sign in after the EcoSync team approves it.', ...(user.verification_sent ? ['We sent you an email, and we write again when the team has decided.'] : ['No email can reach this address, so try signing in again later today.'])];
+      : user.verification_sent
+        ? [`We sent a link to ${user.email}. Open it within 24 hours and type your password there. Then you are in.`, 'Nothing there after a minute? Look in the spam folder too.']
+        : ['Account created. No email can reach this address, so the EcoSync team has to approve it first.'];
     done.append(...lines.map((line) => Object.assign(document.createElement('p'), { textContent: line })));
+    if (user.verification_sent && user.status !== 'ACTIVE') {
+      const again = Object.assign(document.createElement('button'), { type: 'button', className: 'link-button', textContent: 'Send the link again' });
+      again.addEventListener('click', () => resendLink(again, user.email)); // login.js
+      done.append(again);
+    }
     form.replaceWith(done);
     const title = document.querySelector('#panel-signup h1');
-    title.textContent = 'You are signed up';
+    title.textContent = user.status === 'ACTIVE' || !user.verification_sent ? 'You are signed up' : 'Check your email';
     title.tabIndex = -1;
     title.focus();
   } catch (error) {

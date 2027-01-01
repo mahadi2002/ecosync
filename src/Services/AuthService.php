@@ -10,6 +10,7 @@ use App\Exceptions\UnauthorizedException;
 use App\Exceptions\ValidationException;
 use App\Models\User;
 use App\Exceptions\UnprocessableException;
+use App\Mail\PhpMailer;
 use App\Repositories\AccountEventRepository;
 use App\Repositories\UserRepository;
 
@@ -42,7 +43,8 @@ final class AuthService
     /** Hash of a random string nobody knows, at the cost above: an unknown email takes as long as a known one. */
     private const DUMMY_HASH = '$2y$12$w2PMOTci.WQJGMrsIA7oq.kg0BuYpeub051JmtuZmjtiVsIs0us4O';
 
-    private const WAITING = 'Your account is waiting for approval. You can sign in once the EcoSync team approves it';
+    /** One text whether an email can reach the address or not: it must not tell anything about the account behind a user name. */
+    private const WAITING = 'This account is not confirmed yet. Open the link we emailed you, then sign in there. Without an email, ask the EcoSync team';
 
     /**
      * $events: the audit trail (CR-002); without it nothing is recorded (older callers and tests).
@@ -128,7 +130,7 @@ final class AuthService
     }
 
     /**
-     * Creates a PENDING User (CR-002). The Super Admin role is accepted only
+     * Creates a PENDING User (CR-002); the link in the email opens it (AccountService::confirmSignup), or a manager by hand. The Super Admin role is accepted only
      * while there is no Super Admin, and that account is ACTIVE at once
      * because nobody else could approve it. Nobody signs up as an Admin: the Super Admin
      * makes one from a User. "ADMIN" is still accepted as the role and means User, because
@@ -222,16 +224,22 @@ final class AuthService
             if ($viewer->isSuperAdmin() || $user->role === User::USER) {
                 $rows[] = $user->toArray() + ($counts[$user->id] ?? ['spaces' => 0, 'rooms' => 0])
                     + ['deletable' => $viewer->isSuperAdmin() && !$user->isSuperAdmin() && $user->id !== $operator,
-                        'operator' => $user->id === $operator, 'code_on' => $viewer->isSuperAdmin() && $user->codeOn];
+                        'operator' => $user->id === $operator, 'by_email' => $user->status === User::PENDING && $this->opensByEmail($user), 'code_on' => $viewer->isSuperAdmin() && $user->codeOn];
             }
         }
         return $rows;
     }
 
-    /** CR-002: pending sign-ups this manager may approve (the Super Admin: all; an Admin: Users). */
+    /** A sign-up that the person finishes with the link in their email. Only the others wait for a manager. */
+    private function opensByEmail(User $user): bool
+    {
+        return PhpMailer::fromEnv()->canReach($user->email);
+    }
+
+    /** CR-002: sign-ups that wait for this manager, because no email can reach them (the Super Admin: all; an Admin: Users). */
     public function pendingCount(User $viewer): int
     {
-        return count(array_filter($this->listUsers($viewer), static fn (array $u): bool => $u['status'] === User::PENDING));
+        return count(array_filter($this->listUsers($viewer), static fn (array $u): bool => $u['status'] === User::PENDING && !$u['by_email']));
     }
 
     /**

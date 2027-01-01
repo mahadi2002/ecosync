@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// POST {full_name, email, password, role?}: create a PENDING account (FR-01). Public. The answer for an address that
+// POST {full_name, email, password, role?}: create a PENDING account (FR-01) and email the link that opens it. Public. The answer for an address that
 // already has an account is the same; its owner gets an email instead.
 require __DIR__ . '/../../../src/bootstrap.php';
 
@@ -32,9 +32,12 @@ $accounts = AccountService::create();
 try {
     $user = (new AuthService(new UserRepository(Database::connection())))->signup($input);
     $status = $user->status;
-    (new ManagerMail(Database::connection(), PhpMailer::fromEnv()))->newSignup($user);
-    // CR-006: a link to confirm the address. The account works without it; the server's mail may be off.
-    $accounts->sendVerification($user);
+    // The link in the email opens the account. Where no email can arrive, a manager does it.
+    if (PhpMailer::fromEnv()->canReach($email)) {
+        $accounts->sendSignupLink($user);
+    } else {
+        (new ManagerMail(Database::connection(), PhpMailer::fromEnv()))->newSignup($user);
+    }
 } catch (EmailTakenException) {
     $status = User::PENDING;
     SignupEcho::create(Database::connection())->remember($email, (string) $input['password']); // a taken address passed every check before

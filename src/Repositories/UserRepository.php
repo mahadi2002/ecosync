@@ -93,6 +93,14 @@ class UserRepository
         }
     }
 
+    /** A sign-up whose address is confirmed. False if somebody decided about the account meanwhile. */
+    public function activatePending(int $id): bool
+    {
+        $stmt = $this->pdo->prepare("UPDATE users SET status = 'ACTIVE' WHERE id = ? AND status = 'PENDING' AND role = 'USER'");
+        $stmt->execute([$id]);
+        return $stmt->rowCount() === 1;
+    }
+
     /** Returns the new ID. The UNIQUE indexes decide, so two signups at once cannot both win. */
     public function create(string $fullName, string $email, string $passwordHash, string $role, string $status, ?string $username = null): int
     {

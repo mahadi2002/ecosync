@@ -87,7 +87,7 @@ any building, office, home or society. Our first pilot is one UIU campus floor."
 
 **Shots:**
 1. Private window: Full name `Demo Visitor`, email `visitor@ecosync.local`, password `Visitor@2026`,
-   **Create account**. The page says "Account created. You can sign in after the EcoSync team approves it."
+   **Create account**. The page says "Account created. No email can reach this address, so the EcoSync team has to approve it first."
 2. Super Admin's browser: F5, **Approve** on Demo Visitor. "Demo Visitor was approved."
 3. Private window: **Sign in** on the same card, with the same email and password. The **Set up a place** page opens.
 4. **Home**, then **One room**, **Next**. Name `My bedroom`, **Next**.
@@ -96,7 +96,7 @@ any building, office, home or society. Our first pilot is one UIU campus floor."
 6. **Next** to the Summary: kWh a day, kWh a month and the monthly bill. **Save my place**. "Your place is saved".
    **Finish**.
 
-**Say:** "Anyone can sign up, and the Super Admin approves the account. On the first sign-in, EcoSync opens the set-up
+**Say:** "Anyone can sign up, and a link in the email opens the account. This test address has no mailbox, so the Super Admin approves it. On the first sign-in, EcoSync opens the set-up
 wizard. I pick a home, just one room, and add a ceiling fan and an LED bulb from a list of 93 appliances. I type fan
 and the list narrows to fans. The watts start at the typical value, or I type them from the label. Before saving, I
 see the estimate for a day, a month and the bill."

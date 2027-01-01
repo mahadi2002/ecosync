@@ -11,7 +11,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20270101002">
+  <link rel="stylesheet" href="assets/css/app.css?v=20270101003">
   <script src="assets/js/api.js?v=20261237" defer></script>
   <script src="assets/js/format.js?v=20261225031" defer></script>
   <script src="assets/js/menu.js" defer></script>
@@ -19,7 +19,7 @@
   <script src="assets/js/scenery.js?v=20261228003" defer></script>
   <script src="assets/js/fields.js?v=20261236" defer></script>
   <script src="assets/js/rule-words.js?v=2" defer></script>
-  <script src="assets/js/users.js?v=20261231" defer></script>
+  <script src="assets/js/users.js?v=20270101003" defer></script>
   <script src="assets/js/suggested-rules.js?v=1" defer></script>
 </head>
 <body>
@@ -107,7 +107,7 @@
     <section class="tab-panel" role="tabpanel" id="overview" aria-labelledby="tab-overview">
       <div class="kpis account-totals">
         <button type="button" class="kpi" data-open="accounts"><span class="kpi-name">Accounts</span><span class="value" id="total-all">-</span><span class="sub" id="total-split"></span></button>
-        <button type="button" class="kpi" data-open="approvals"><span class="kpi-name">Waiting for approval</span><span class="value" id="total-pending">-</span><span class="sub" id="oldest-pending"></span></button>
+        <button type="button" class="kpi" data-open="approvals"><span class="kpi-name">Not confirmed yet</span><span class="value" id="total-pending">-</span><span class="sub" id="oldest-pending"></span></button>
         <button type="button" class="kpi" data-open="reports"><span class="kpi-name">Open reports</span><span class="value" id="total-reports">-</span><span class="sub" id="oldest-report"></span></button>
         <button type="button" class="kpi" data-open="accounts" data-seen="recent"><span class="kpi-name">Signed in, last 7 days</span><span class="value" id="total-recent">-</span><span class="sub" id="total-new"></span></button>
       </div>
@@ -115,7 +115,7 @@
         <section class="card-form" aria-labelledby="todo-title">
           <h2 id="todo-title">Needs you now</h2>
           <ul class="todo-list" id="todo-list"></ul>
-          <p class="muted" id="todo-empty" hidden>Nothing is waiting. New sign-ups and reports appear here by themselves.</p>
+          <p class="muted" id="todo-empty" hidden>Nothing is waiting. Reports, and sign-ups that no email can reach, appear here by themselves.</p>
         </section>
         <section class="card-form" aria-labelledby="events-title">
           <h2 id="events-title">Recent account actions</h2>
@@ -126,8 +126,9 @@
     </section>
 
     <section class="tab-panel" role="tabpanel" id="approvals" aria-labelledby="tab-approvals" hidden>
-      <div class="panel-head"><h2 id="pending-title" tabindex="-1">Waiting for approval</h2><button type="button" class="secondary" id="approve-all" hidden>Approve all</button></div>
-      <p class="muted" id="pending-empty" hidden>No accounts are waiting for approval.</p>
+      <div class="panel-head"><h2 id="pending-title" tabindex="-1">Not confirmed yet</h2><button type="button" class="secondary" id="approve-all" hidden>Approve all</button></div>
+      <p class="muted">A new account opens by itself when the person uses the link in their email. Approve one by hand only if you know the person and no email arrives.</p>
+      <p class="muted" id="pending-empty" hidden>Every account is confirmed.</p>
       <div class="table-wrap" id="pending-table" tabindex="0" role="region" aria-label="Pending accounts table" hidden>
         <table class="accounts">
           <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Signed up</th><th scope="col">Action</th></tr></thead>
