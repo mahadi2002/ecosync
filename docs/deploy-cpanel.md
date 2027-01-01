@@ -274,7 +274,7 @@ no `var/`, no data and none of the host's settings.
    you change any. Import the export into a **new, empty** database and compare the numbers of tables and rows, before the
    app runs (an open page moves the clock and adds rows). Then change the copy's `.env`: the local `DB_*` values, `APP_URL=http://127.0.0.1:8090` and `MAIL_LOG=mail.log`, so that no real
    person gets an email. Set up **no cron jobs**. Start it with `php -S 127.0.0.1:8090 -t public`, sign in and open the dashboard. Delete the copy and its database after.
-5. Keep the last 3 full backups.
+5. Keep the last 3 full backups. They are on Mahadi's laptop in `F:\ecosync-backups`; its `README.txt` names the newest.
 
 **The zip holds passwords and personal data** (`.env`, the key, names, emails, password hashes). It never goes into git, a
 pull request, a chat or behind a public link.

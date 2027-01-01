@@ -133,7 +133,7 @@ public/         web root: HTML pages, assets, api/*.php
 bin/            11 command-line scripts: the clock (sim-tick, live-tick), backup-database, refresh-external, demo account,
                 sensor keys, the MQTT bridge, assign-space-owner, prune-readings, coverage-gate
 src/            PHP classes (namespace App\): Http, Services, Repositories, Models, Exceptions, Simulation, Schedules,
-                AfterHours, Comfort, Devices, Energy, Solar, External, Mail
+                AfterHours, Charging, Comfort, Devices, Energy, Solar, External, Mail
 database/       schema.sql, seed.sql, migrations/, set_password.php, uiu-building.sql (the whole campus, optional)
 scenarios/      24-hour scenario CSV files (uiu-weekday, uiu-exam-week, uiu-holiday, uiu-building), fallback-external.json
 tests/          Unit, Integration, Site, Support, browser, selenium, postman, a11y, rehearsal (demo dry run)

@@ -123,7 +123,8 @@ service (`src/Services` and the folders beside it, all decisions) → repository
 | May this device be switched? (safety) | [DeviceStateMachine](../src/Services/DeviceStateMachine.php) |
 | Which rule acts, and in which order? | [RuleEngine](../src/Simulation/RuleEngine.php) |
 | Rules of a place, suggested and own | [PlaceRuleService](../src/Services/PlaceRuleService.php) |
-| How much was saved? | [SavingsCalculator](../src/Services/SavingsCalculator.php), [EnergyIntegrator](../src/Simulation/EnergyIntegrator.php) |
+| How much was saved? | kWh: [SavingsCalculator](../src/Services/SavingsCalculator.php), [EnergyIntegrator](../src/Simulation/EnergyIntegrator.php). The percent (21%) is saved / without rules, worked out in the page: [reports.js](../public/assets/js/reports.js) |
+| What does a kWh cost? | [Prices](../src/Energy/Prices.php) reads the `tariffs` table. First values: [seed.sql](../database/seed.sql). A change of price on the live site is a change in its database, with a migration |
 | Solar, battery, grid, each minute | [EnergyFlow](../src/Energy/EnergyFlow.php) |
 | What stays on in a power cut? | [PowerCutService](../src/Services/PowerCutService.php) |
 | Who may see or switch a place? | [SpaceScope](../src/Services/SpaceScope.php), [PlaceShareService](../src/Services/PlaceShareService.php) |
@@ -137,7 +138,7 @@ service (`src/Services` and the folders beside it, all decisions) → repository
 | To check | Look in |
 |---|---|
 | One class, no database | `tests/Unit/<Class>Test.php` |
-| An API with a database | `tests/Integration/<Name>ApiTest.php` |
+| An API or a service with a database | `tests/Integration/<Name>ApiTest.php`, `<Name>ServiceTest.php`. The bill split is in `HomeBillServiceTest.php` |
 | A page in a real browser | `tests/browser/<topic>.mjs` |
 
 How to run them: [tests/README.md](../tests/README.md). Every API in words: [api.md](api.md).
