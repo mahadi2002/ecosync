@@ -20,7 +20,7 @@ found, on the branch or live.
 
 | ID | Severity | Status | Item | What to do |
 |---|---|---|---|---|
-| LEAD-4 | Medium | Open | The Eco Board looks dead when the clock is paused at 00:00 after a Reset. It is not stuck and needs no job | The UIU account presses **Play** before the board is shown |
+| LEAD-4 | Medium | Open | The Eco Board looks dead when the clock is paused at 00:00 after a Reset. It is not stuck and needs no job | Press **Go** with 14:30 before the board is shown: it then has a curve, rooms and a ranking (checked 2 January) |
 | PERF-2 | Medium | Open | The speed of the pages on a normal computer or phone is not known: the test browser on the laptop adds a pause of its own | Measure the live site with PageSpeed Insights |
 | REPO-6 | Medium | Partly fixed | PHP 8.1 and MariaDB 10.6 are both out of support. The code runs on PHP 8.1 to 8.6; the host still runs 8.1 and offers up to 8.4 | After the show, change the version as in [docs/deploy-cpanel.md](docs/deploy-cpanel.md#a-newer-php-and-mariadb), and ask the host about MariaDB |
 
