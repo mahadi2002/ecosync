@@ -225,8 +225,8 @@ Somebody else's id gets the same 404 as one that does not exist, managers get 40
 | `POST {action: "look", code}` | `{place, owner, can_switch, own}`, before the person says yes |
 | `POST {action: "join", code}` | `{site_id, place}`; the pages then show that place |
 | `POST {action: "view", site_id}` | Show a shared place on every page; `null`: one's own places |
-| `PUT ?site_id=N&user_id=N {can_switch}` | The owner changes what a member may do |
-| `DELETE ?site_id=N&user_id=N` | The owner removes a member, or a member leaves |
+| `PUT ?site_id=N&user_id=N {can_switch}` | The owner changes what a member may do. Taking the switches away also withdraws the open invitations that allow switching |
+| `DELETE ?site_id=N&user_id=N` | The owner removes a member, or a member leaves. Removing also withdraws every open invitation of the place |
 | `DELETE ?site_id=N&invite_id=N` | The owner withdraws an invitation |
 
 - A wrong, used, ended and withdrawn code get the same 404. After 10 tries in 15 minutes: 429.
