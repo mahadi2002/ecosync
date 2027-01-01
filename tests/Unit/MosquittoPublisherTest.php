@@ -61,11 +61,16 @@ final class MosquittoPublisherTest extends TestCase
     public function testRunsTheBinaryWithThoseArguments(): void
     {
         $out = $this->dir . '/argv.txt';
-        $bin = $this->fakeBinary('printf "%s\n" "$@" > ' . escapeshellarg($out) . "\n");
-        self::assertTrue((new MosquittoPublisher($bin, '127.0.0.1', 18830))->publish('cmnd/ecosync-3/POWER', 'ON'));
+        if (PHP_OS_FAMILY === 'Windows') { // no #!/bin/sh there; a batch file gets the same argument array
+            $bin = $this->dir . '/mosquitto_pub.bat';
+            file_put_contents($bin, "@echo off\r\nfor %%a in (%*) do >>\"$out\" echo %%~a\r\n");
+        } else {
+            $bin = $this->fakeBinary('printf "%s\n" "$@" > ' . escapeshellarg($out) . "\n");
+        }
+        self::assertTrue((new MosquittoPublisher($bin, '127.0.0.1', 18830, 10.0))->publish('cmnd/ecosync-3/POWER', 'ON'));
         self::assertSame(
             ['-h', '127.0.0.1', '-p', '18830', '-q', '1', '-t', 'cmnd/ecosync-3/POWER', '-m', 'ON'],
-            explode("\n", trim((string) file_get_contents($out)))
+            explode("\n", trim(str_replace("\r", '', (string) file_get_contents($out))))
         );
     }
 

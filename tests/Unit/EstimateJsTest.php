@@ -21,7 +21,11 @@ final class EstimateJsTest extends TestCase
         $file = dirname(__DIR__, 2) . '/public/assets/js/estimate.js';
         $script = 'const E = require(' . json_encode($file) . ');'
             . 'console.log(JSON.stringify([E.kwhPerDay(75, 8), E.kwhPerDay(75, 8, 2), E.round(E.monthlyKwh(0.6), 1), E.wattsFromAmps(0.7), E.DAYS_PER_MONTH]));';
-        $out = shell_exec('node -e ' . escapeshellarg($script));
+        // From a file: on Windows escapeshellarg() drops the quotes inside the script.
+        $run = sys_get_temp_dir() . '/ecosync-estimate-' . bin2hex(random_bytes(4)) . '.js';
+        file_put_contents($run, $script);
+        $out = shell_exec('node ' . escapeshellarg($run));
+        unlink($run);
         self::assertIsString($out);
         [$fan, $twoFans, $month, $amps, $days] = json_decode($out, true, 4, JSON_THROW_ON_ERROR);
 
