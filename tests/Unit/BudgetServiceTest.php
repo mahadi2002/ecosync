@@ -20,6 +20,11 @@ final class BudgetServiceTest extends TestCase
         self::assertSame(['bdt' => 1500.0, 'days' => 10, 'budget_on' => '2027-01-17', 'per_day_bdt' => 50.0, 'stay_under_per_day_bdt' => 15.0], $f);
     }
 
+    public function testNoAdviceToUseNothing(): void
+    {
+        self::assertNull(BudgetService::forecast(19, 800, 23, 1, '2027-01-01 07:00:00', '2027-01-31 23:59:59')['stay_under_per_day_bdt']);
+    }
+
     public function testNoDayWhenTheBudgetLastsOrIsUsedUpAlready(): void
     {
         $at = ['2027-01-11 00:00:00', '2027-01-31 00:00:00'];

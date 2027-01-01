@@ -99,7 +99,8 @@ final class BudgetService
             'days' => $days,
             'budget_on' => $in !== null && $in <= $left ? date('Y-m-d', (int) (strtotime($now) + $in * 86400)) : null,
             'per_day_bdt' => round($perDay, 2),
-            'stay_under_per_day_bdt' => $budget !== null && $used < $budget && $left >= 1 ? round(($budget - $used) / $left, 2) : null,
+            // Less than BDT 1 a day is no advice.
+            'stay_under_per_day_bdt' => $budget !== null && $left >= 1 && ($budget - $used) / $left >= 1 ? round(($budget - $used) / $left, 2) : null,
         ];
     }
 

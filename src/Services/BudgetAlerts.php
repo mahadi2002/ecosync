@@ -19,6 +19,8 @@ use Throwable;
 final class BudgetAlerts
 {
     public const EVERY_MINUTES = 10;
+    /** With fewer days of data an email gives no forecast; the page does, and calls it an early guess. */
+    public const FORECAST_DAYS = 3;
 
     public function __construct(private readonly PDO $pdo, private readonly Mailer $mailer)
     {
@@ -82,7 +84,7 @@ final class BudgetAlerts
         $bdt = static fn (float|int $n): string => 'BDT ' . number_format($n);
         $text = "Your places have used {$bdt($month['used_bdt'])} of your {$bdt($month['budget_bdt'])} budget for $name ({$month['share']}%).\n";
         $forecast = $month['forecast'];
-        if ($forecast !== null) {
+        if ($forecast !== null && $forecast['days'] >= self::FORECAST_DAYS) {
             $text .= "If the days go on as they were, the month ends at about {$bdt($forecast['bdt'])}.\n";
             if ($forecast['stay_under_per_day_bdt'] !== null) {
                 $text .= "To stay within the budget, use at most {$bdt($forecast['stay_under_per_day_bdt'])} a day from now on.\n";
