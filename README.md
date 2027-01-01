@@ -150,6 +150,7 @@ docs/           api.md, final report, user manual, diagrams, testing, audit, pre
 | [docs/upgrading.md](docs/upgrading.md) | Which migration an existing database needs |
 | [docs/deploy-cpanel.md](docs/deploy-cpanel.md) | Putting the app on the live host: backup, update, restore |
 | [docs/real-devices.md](docs/real-devices.md) | Sensors and smart plugs over HTTPS and MQTT |
+| [docs/show-lamp.md](docs/show-lamp.md) | The real lamp for the show table: parts, wiring and steps |
 | [docs/user-manual/](docs/user-manual/README.md) | How to use every page (PDF), and how to rebuild it |
 | [docs/final-report.md](docs/final-report.md) | The course report: requirements, design, tests, results |
 | [docs/diagrams/](docs/diagrams/README.md) | Use case, class, ER and device state diagrams, and how to render them |
