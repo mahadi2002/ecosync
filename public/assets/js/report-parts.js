@@ -147,7 +147,7 @@ function setBusy(busy) {
   document.querySelectorAll('.report-sheet, .budget').forEach((node) => node.setAttribute('aria-busy', String(busy)));
 }
 
-// Paper: a home prints every device; a large building prints its floors and its largest rooms instead.
+// A home shows every device; a large building shows its floors and its largest rooms, and every device on request.
 const PRINT_DEVICES = 60;
 const PRINT_ROOMS = 20;
 function renderPrintSummary(report, allIsWhere) {
@@ -155,6 +155,19 @@ function renderPrintSummary(report, allIsWhere) {
   const short = devices > PRINT_DEVICES && Boolean(report.by_room);
   $('device-section').classList.toggle('print-short', short);
   if (!short) return;
+  let all = $('all-devices');
+  if (!all) {
+    all = el('button', 'secondary');
+    all.type = 'button';
+    all.id = 'all-devices';
+    $('print-left').after(all);
+  }
+  const say = (open) => {
+    all.textContent = open ? 'Hide the device list' : `Show all ${devices.toLocaleString('en-US')} devices`;
+    all.setAttribute('aria-expanded', String(open));
+  };
+  all.onclick = () => say($('device-section').classList.toggle('all-devices'));
+  say($('device-section').classList.contains('all-devices'));
   const places = new Set(report.by_floor.map((f) => f.place)).size;
   const floorName = (r) => (places > 1 ? `${r.place}, ` : '') + (/^-?\d+$/.test(r.floor) ? `Floor ${r.floor}` : r.floor);
   const line = (first, r) => {
@@ -166,6 +179,6 @@ function renderPrintSummary(report, allIsWhere) {
   $('print-floors').replaceChildren(...report.by_floor.map((f) => line([floorName(f)], f)));
   $('print-rooms').replaceChildren(...rooms.map((r) => line([r.room, floorName(r)], r)));
   const left = report.by_room.length - rooms.length;
-  $('print-left').textContent = (left > 0 ? `${left} smaller rooms are left out here. ` : '')
-    + `${allIsWhere} has all ${devices.toLocaleString('en-US')} devices.`;
+  $('print-left').replaceChildren(left > 0 ? `${left} smaller rooms are left out here. ` : '',
+    el('span', 'paper-only', `${allIsWhere} has all ${devices.toLocaleString('en-US')} devices.`));
 }

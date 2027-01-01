@@ -1346,7 +1346,7 @@ tr.idle td { color: var(--text-3); }
 .step-fwd { animation: step-from-right var(--dur-ui) var(--ease-out) both; }
 .step-back { animation: step-from-left var(--dur-ui) var(--ease-out) both; }
 /* Row actions in a table cell stay on one line on wider screens (Delete no longer drops under Edit). */
-@media (min-width: 561px) { td .row-actions { flex-wrap: nowrap; } td:has(> .row-actions) { white-space: nowrap; width: 1%; } }
+@media (min-width: 901px) { td .row-actions { flex-wrap: nowrap; } td:has(> .row-actions) { white-space: nowrap; width: 1%; } }
 
 /* ---------- Floor picker of a large building (floors.js) ---------- */
 .floors { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; margin: 0 0 20px; }
@@ -1550,6 +1550,12 @@ html:has(.notices > :not([hidden])) { scroll-padding-bottom: 130px; }
 .report-sheet:not(.net-column) .net-col { display: none; }
 .report-sheet.net-column .report-days { grid-template-columns: minmax(0, 1fr); }
 .print-summary { display: none; }
+/* A large building: its floors and largest rooms, on paper and on screen; every device only on request. */
+.print-short .print-summary { display: block; }
+.print-summary table { width: 100%; }
+.print-short:not(.all-devices) > .table-wrap { display: none; }
+#all-devices { margin: 8px 0 16px; }
+@media screen { .paper-only { display: none; } }
 @keyframes placeholder-pulse { 50% { opacity: .55; } }
 .report-sheet[aria-busy="true"] :is(.report-range, .value, .sub, tbody td, tfoot td, tfoot th, p.muted), .budget[aria-busy="true"] :is(#budget-line, #budget-forecast) {
   color: transparent; background: linear-gradient(var(--surface-3), var(--surface-3)) 0 50% / min(100%, 12rem) .8em no-repeat; animation: placeholder-pulse 1.4s ease-in-out infinite;
@@ -1562,8 +1568,7 @@ html:has(.notices > :not([hidden])) { scroll-padding-bottom: 130px; }
   .report-sheet.has-net .kpis { grid-template-columns: repeat(4, 1fr); }
   .report-sheet.has-net .kpi .value { font-size: 13pt; }
   .print-short > .table-wrap { display: none; }
-  .print-short .print-summary { display: block; }
-  .print-summary table { width: 100%; }
+  #all-devices { display: none; }
 }
 
 /* ---------- Account panel and My account (24 December) ---------- */
@@ -1730,15 +1735,17 @@ h2, h3, h4 { word-spacing: .05em; }
 .leave-choice { margin-top: 12px; }
 @media (min-width: 861px) { .account-layout { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); } }
 .account-side .facts { font-size: .875rem; }
-@media (max-width: 560px) { label.level.now::after { top: auto; right: 14px; bottom: 14px; } }
+@media (max-width: 800px) { label.level.now::after { position: static; margin-top: 4px; } }
 @media (min-width: 1024px) and (max-height: 860px) { .auth .message { bottom: 8px; } }
 #run-savings.running::after { transition-duration: 20s; }
+#run-savings.running { opacity: 1; background: var(--surface-2); color: var(--text); }
+#run-savings.running::after { background: var(--primary-soft); }
 /* One look for a chosen tab, here and on the reports. */
 .tabs [role="tab"][aria-selected="true"], .tabs [role="tab"][aria-selected="true"]:hover { background: var(--primary); color: var(--on-primary); box-shadow: none; }
 .topbar.team-nav #who { max-width: 240px; }
 .not-operator .nav a[href="planner.html"] { display: none; }
 /* The saving is green here too, as on the start page and the Eco Board. */
-.kpis:has(#kpi-kwh) .kpi { background: var(--save-soft); border-color: transparent; }
+main:not(:has(.report-sheet)) .kpis:has(#kpi-kwh) .kpi { background: var(--save-soft); border-color: transparent; }
 /* On a phone the drawing stays above the figure, not behind it. */
 @media (max-width: 560px) { #banner ~ .kpis .kpi.kpi-lead { min-height: 190px; background-size: 130px; background-position: right 14px top 12px; } }
 
@@ -1911,3 +1918,22 @@ h2, h3, h4 { word-spacing: .05em; }
   .meter-disc i, .meter-disc i.mark, .meter-plate::after { animation-play-state: paused; }
 }
 @media (forced-colors: active) { .news-dot, .news-unread::before { border: 2px solid; } }
+
+/* A power cut: the line on top of the dashboard says so; how clean the grid is does not matter then. */
+#power-cut-top:not([hidden]) + #banner { display: none; }
+/* Energy flow on a phone: the drawing shrinks, its figures stay readable. */
+@media (max-width: 560px) {
+  .evalue, .elabel { font-size: 20px; }
+  .energy-map svg { overflow: visible; margin-bottom: 18px; }
+  #ev-batt { text-anchor: middle; transform: translate(-38px, 84px); } /* under its name: beside it, it ran into the place */
+}
+#zone-rows td:first-child { min-width: 7em; }
+@media (min-width: 561px) and (max-width: 900px) { #zone-rows td:has(> .row-actions) { min-width: 190px; } }
+@media (max-width: 560px) { .print-summary :is(th, td) { padding-inline: 6px; } .print-summary table { font-size: .875rem; } .print-summary table:has(#print-rooms) :is(th, td):nth-child(3) { display: none; } }
+@media (max-width: 420px) {
+  #kpi-today { font-size: 1.125rem; }
+  #banner ~ .kpis .kpi.kpi-lead { background-size: 105px; }
+}
+@media (max-width: 900px) { .meter-plate::before, .meter-plate::after { content: none; } }
+/* A line of text is 17 px high: the link around it takes 25 px without moving anything. */
+.switch > a, .hint > a { padding-block: 4px; }
