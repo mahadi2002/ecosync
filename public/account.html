@@ -11,15 +11,15 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20270101001">
+  <link rel="stylesheet" href="assets/css/app.css?v=20270101002">
   <script src="assets/js/api.js?v=20261237" defer></script>
   <script src="assets/js/format.js?v=20261225031" defer></script>
   <script src="assets/js/menu.js" defer></script>
-  <script src="assets/js/nav-alerts.js" defer></script>
+  <script src="assets/js/nav-alerts.js?v=20270101002" defer></script>
   <script src="assets/js/scenery.js?v=20261228003" defer></script>
   <script src="assets/vendor/qrcode/qrcode.js" defer></script>
   <script src="assets/js/fields.js?v=20261236" defer></script>
-  <script src="assets/js/account.js?v=20261225020" defer></script>
+  <script src="assets/js/account.js?v=20270101002" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -100,9 +100,9 @@
           <div class="row-actions"><a class="button secondary" href="users.html">Open the account panel</a></div>
         </section>
 
-        <section class="card-form" id="notify" aria-labelledby="notify-title" hidden>
-          <h2 id="notify-title">Emails about your work</h2>
-          <label class="check"><input type="checkbox" id="notify-email"> <span>Email me when somebody signs up or reports a problem</span></label>
+        <section class="card-form" id="notify" aria-labelledby="notify-title">
+          <h2 id="notify-title">Emails from EcoSync</h2>
+          <label class="check"><input type="checkbox" id="notify-email"> <span id="notify-what">Email me when I have used 80% and 100% of my monthly budget</span></label>
           <p class="hint" id="notify-hint"></p>
         </section>
 

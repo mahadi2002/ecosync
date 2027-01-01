@@ -41,6 +41,12 @@ function render(user) {
   $('email-warning').hidden = user.email_verified && !noMail;
   $('resend').hidden = user.email_verified || noMail;
   renderCode(user);
+  if (user.notify_email !== undefined) { // some answers carry only what changed
+    $('notify-email').checked = user.notify_email;
+    $('notify-hint').textContent = user.email_verified && !noMail
+      ? `They go to ${user.email}. The bell shows everything either way.`
+      : 'They need a real email that you have confirmed. Until then, only the bell tells you.';
+  }
   if (user.work === undefined) return; // not a manager, or an answer without it
   const tiles = WORK.map(([name, actions]) => [name, actions.reduce((sum, action) => sum + (user.work[action] ?? 0), 0)]).filter(([, n]) => n > 0);
   $('work-empty').hidden = tiles.length > 0;
@@ -49,10 +55,6 @@ function render(user) {
     tile.append(Object.assign(document.createElement('dt'), { textContent: name }), Object.assign(document.createElement('dd'), { textContent: n }));
     return tile;
   }));
-  $('notify-email').checked = user.notify_email;
-  $('notify-hint').textContent = user.email_verified && !noMail
-    ? `They go to ${user.email}. The bell shows everything either way.`
-    : 'They need a real email that you have confirmed. Until then, only the bell tells you.';
 }
 
 // The whole account. Only this answer tells whether there is a sign-in code: an Admin who became a User has none to set up.
@@ -135,7 +137,7 @@ $('notify-email').addEventListener('change', async (event) => {
   const box = event.target;
   try {
     box.checked = (await change({ action: 'notify', on: box.checked })).notify_email;
-    showMessage(box.checked ? 'You get an email about new sign-ups and reports.' : 'No more emails about sign-ups and reports.', false);
+    showMessage(box.checked ? 'These emails are on.' : 'These emails are off. The bell still tells you.', false);
   } catch (error) {
     box.checked = !box.checked;
     showMessage(error.message, true);
@@ -262,14 +264,16 @@ $('logout').addEventListener('click', async () => {
 
 (async () => {
   const me = await Api.me();
+  const session = await Api.session();
   const manager = me.role !== 'USER';
   $('users-link').hidden = true;
   $('work').hidden = !manager;
-  $('notify').hidden = !manager;
+  $('notify').hidden = session.is_demo === true;
+  if (manager) $('notify-what').textContent = 'Email me when somebody signs up or reports a problem';
   if (manager) document.querySelectorAll('.nav a:not(#home-link)').forEach((link) => { link.hidden = true; });
   document.querySelector('.brand').href = manager ? 'users.html' : './';
   const stays = me.role === 'SUPER_ADMIN' || me.operator === true;
-  $('leave').hidden = (await Api.session()).is_demo === true;
+  $('leave').hidden = session.is_demo === true;
   if (manager) $('delete-what').textContent = 'Your account is removed. The list of account actions keeps your name and a masked email. Nobody can bring it back.';
   if (manager) $('close-what').textContent = 'You are signed out and cannot sign in. The Super Admin can open the account again.';
   $('leave-form').hidden = stays;

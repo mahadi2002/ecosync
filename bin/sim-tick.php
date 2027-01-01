@@ -19,6 +19,7 @@ require __DIR__ . '/../src/bootstrap.php';
 
 use App\AppMode;
 use App\Database;
+use App\Services\BudgetAlerts;
 use App\Services\ReadingsCleanup;
 use App\Services\ServerCheck;
 use App\Services\SolarService;
@@ -75,6 +76,12 @@ try {
     SolarService::recordRealRadiation($pdo, new DateTimeImmutable());
 } catch (Throwable $e) {
     fwrite(STDERR, date('c') . ' solar radiation not saved: ' . $e->getMessage() . "\n");
+}
+// Every ten minutes: who has used 80% or all of their monthly budget. Never fails the tick.
+try {
+    BudgetAlerts::create($pdo)->afterTick(new DateTimeImmutable());
+} catch (Throwable $e) {
+    fwrite(STDERR, date('c') . ' budgets not checked: ' . $e->getMessage() . "\n");
 }
 $check(count($states) === 2);
 

@@ -104,12 +104,9 @@ final class ManagerToolsApiTest extends HttpApiTestCase
         self::assertStringNotContainsString(self::PASSWORD, $mail);
     }
 
-    public function testAManagerSwitchesTheEmailsOffAndAUserCannot(): void
+    public function testAManagerSwitchesTheEmailsOff(): void
     {
         $this->verify('helper');
-        $csrf = $this->as('user@manager.test');
-        self::assertSame(403, $this->call('PATCH', 'api/account.php', ['action' => 'notify', 'on' => true], $csrf)[0]);
-        self::assertArrayNotHasKey('notify_email', $this->call('GET', 'api/account.php')[2]['data']);
         $csrf = $this->as('helper@manager.test');
         self::assertSame(400, $this->call('PATCH', 'api/account.php', ['action' => 'notify', 'on' => 'no'], $csrf)[0]);
         self::assertSame(['notify_email' => false], $this->call('PATCH', 'api/account.php', ['action' => 'notify', 'on' => false], $csrf)[2]['data']);

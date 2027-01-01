@@ -11,16 +11,16 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/app.css?v=20270101001">
+  <link rel="stylesheet" href="assets/css/app.css?v=20270101002">
   <script src="assets/vendor/chartjs/chart.umd.js" defer></script>
   <script src="assets/js/api.js?v=20261237" defer></script>
   <script src="assets/js/format.js?v=20261225031" defer></script>
   <script src="assets/js/menu.js" defer></script>
-  <script src="assets/js/nav-alerts.js" defer></script>
+  <script src="assets/js/nav-alerts.js?v=20270101002" defer></script>
   <script src="assets/js/scenery.js?v=20261228003" defer></script>
   <script src="assets/js/report-parts.js?v=20261225020" defer></script>
-  <script src="assets/js/home-bill.js?v=1" defer></script>
-  <script src="assets/js/monthly.js?v=20261226002" defer></script>
+  <script src="assets/js/home-bill.js?v=2" defer></script>
+  <script src="assets/js/monthly.js?v=20270101002" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -89,15 +89,16 @@
 
     <section class="panel no-print budget" id="budget" aria-labelledby="budget-title" aria-busy="true">
       <h2 id="budget-title">Monthly budget</h2>
-      <p id="budget-line">Set what you want to spend on electricity in a month, and see here how much of it is used.</p>
+      <p id="budget-line">Set what you want to spend in a month, and EcoSync warns you at 80% and at 100% of it.</p>
       <div class="budget-bar" id="budget-bar" role="progressbar" aria-labelledby="budget-title" aria-valuemin="0" aria-valuemax="100"><span id="budget-fill"></span></div>
+      <p id="budget-forecast">At this pace the month ends at about BDT 1,000, within your budget.</p>
       <form id="budget-form" class="budget-form" novalidate>
         <label for="budget-input">Budget in BDT</label>
         <input type="number" id="budget-input" min="1" max="10000000" step="1" inputmode="numeric" required>
         <button type="submit">Save budget</button>
         <button type="button" class="secondary" id="budget-remove" hidden>Remove</button>
       </form>
-      <p class="hint">Only you see this. The Super Admin and Admins cannot.</p>
+      <p class="hint">Only you see this. The Super Admin and Admins cannot. The warnings come in the bell and by email; <a href="account.html">My account</a> switches the emails off.</p>
     </section>
 
     <section class="panel no-print" id="home-bill" aria-labelledby="home-bill-title" hidden>

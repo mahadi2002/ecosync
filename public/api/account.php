@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 // CR-006, "My account": the signed-in person's own account, any role. The demo account is refused.
-// GET: the account; for a manager also {notify_email, work: how often they did each account action}. PATCH, one of:
+// GET: the account with notify_email; for a manager also {work: how often they did each account action}. PATCH, one of:
 //   {action: "name", full_name}
 //   {action: "notify", on: bool}: managers only, an email about each new sign-up and problem report
 //   {action: "username", username}
@@ -39,8 +39,7 @@ if (Request::method() === 'GET') {
     Response::ok($user->toArray() + ($user->isAccountManager() || $user->codeOn ? [
         'code_on' => $user->codeOn,
         'recovery_codes_left' => SignInCodeService::create()->recoveryCodesLeft($user),
-    ] : []) + ($user->isAccountManager() ? [
-        'notify_email' => $user->notifyEmail,
+    ] : []) + ['notify_email' => $user->notifyEmail] + ($user->isAccountManager() ? [
         'work' => (new AccountEventRepository(Database::connection()))->countsBy($user->id),
     ] : []));
 }

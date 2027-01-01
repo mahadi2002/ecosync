@@ -49,6 +49,7 @@ const NavAlerts = (() => {
   let waiting = []; // the after-hours questions
   let reports = [];
   let announcements = [];
+  let budget = null; // the warning about the User's own monthly budget
   let team = null; // a manager's news: { pending, reports }
   const TEAM_POLL_MS = 20 * 1000;
   let alertCount = 0;
@@ -153,6 +154,11 @@ const NavAlerts = (() => {
     }
     const items = newsItems();
     items.push(...reports.map((r) => noticeItem(r.reply ? 'Your report was answered' : 'Your report was updated', r.subject, () => openReport(r))));
+    if (budget !== null) {
+      const month = new Date(`${budget.month}-15T12:00:00`).toLocaleDateString('en-GB', { month: 'long' });
+      items.push(bellItem('monthly.html#budget', budget.level === 100 ? 'Your monthly budget is used up' : `${budget.level}% of your monthly budget is used`,
+        `${month}, budget BDT ${budget.budget_bdt.toLocaleString('en-US')}. See how the month may end.`));
+    }
     if (waiting.length > 0) items.push(bellItem('alerts.html', 'Turn off or keep on?', waitingText()));
     groups.slice(0, BELL_ALERTS).forEach((g) => items.push(noticeItem(g.sim_time ? `Alert, ${Format.dateTime(g.sim_time)}` : 'Alert', title(g), () => openAlerts(g))));
     const list = node('ul');
@@ -170,7 +176,7 @@ const NavAlerts = (() => {
     const bell = document.getElementById('bell');
     if (!bell) return;
     const total = team !== null ? team.reports.length + team.pending + announcements.filter((a) => a.unread).length
-      : alertCount + (waiting.length > 0 ? 1 : 0) + reportCount + announcements.filter((a) => a.unread).length;
+      : alertCount + (waiting.length > 0 ? 1 : 0) + (budget?.unread ? 1 : 0) + reportCount + announcements.filter((a) => a.unread).length;
     const count = document.getElementById('bell-count');
     count.textContent = total > 99 ? '99+' : String(total);
     count.hidden = total === 0;
@@ -187,7 +193,7 @@ const NavAlerts = (() => {
       if (open) renderBellList();
       list.hidden = !open;
       bell.setAttribute('aria-expanded', String(open));
-      if (open) announcementsSeen();
+      if (open) newsSeen();
     };
     bell.addEventListener('click', () => show(list.hidden));
     document.addEventListener('click', (event) => {
@@ -571,6 +577,7 @@ const NavAlerts = (() => {
     try {
       const news = await Api.get('api/notifications.php');
       announcements = news.announcements;
+      budget = news.budget ?? null;
       if (onProblemsPage()) updateBell(); // that page shows the answers itself
       else {
         reports = news.reports;
@@ -581,13 +588,20 @@ const NavAlerts = (() => {
     }
   }
 
-  // Opening the bell shows the announcements in full, so they are not new any more.
-  async function announcementsSeen() {
-    if (!announcements.some((a) => a.unread)) return;
-    const upTo = Math.max(...announcements.map((a) => a.id));
-    announcements.forEach((a) => { a.unread = false; });
+  // Opening the bell shows the announcements and the budget warning in full, so they are not new any more.
+  async function newsSeen() {
+    const seen = {};
+    if (announcements.some((a) => a.unread)) {
+      seen.announcements_up_to = Math.max(...announcements.map((a) => a.id));
+      announcements.forEach((a) => { a.unread = false; });
+    }
+    if (budget?.unread) {
+      seen.budget_seen = budget.level;
+      budget.unread = false;
+    }
+    if (Object.keys(seen).length === 0) return;
     updateBell();
-    await Api.patch('api/notifications.php', { announcements_up_to: upTo }).catch(() => {});
+    await Api.patch('api/notifications.php', seen).catch(() => {});
   }
 
   // The managers' news. When it changes, the account panel hears "ecosync:team-news" and loads its lists again.

@@ -187,7 +187,9 @@ class UserRepository
 
     public function setMonthlyBudget(int $id, ?int $bdt): void
     {
-        $this->pdo->prepare('UPDATE users SET monthly_budget_bdt = ? WHERE id = ?')->execute([$bdt, $id]);
+        // Another budget starts its warnings again (BudgetAlerts); the same one saved twice does not.
+        $this->pdo->prepare('UPDATE users SET budget_alert_level = IF(monthly_budget_bdt <=> ?, budget_alert_level, 0),
+            budget_alert_seen = IF(monthly_budget_bdt <=> ?, budget_alert_seen, 0), monthly_budget_bdt = ? WHERE id = ?')->execute([$bdt, $bdt, $bdt, $id]);
     }
 
     /** The owner of the default site (the UIU campus), which the scenarios need. */

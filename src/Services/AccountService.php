@@ -211,11 +211,11 @@ final class AccountService
         return $this->fresh($user);
     }
 
-    /** A manager's emails about new sign-ups and reports. */
+    /** A manager's emails about new sign-ups and reports; a User's about their budget. */
     public function setNotifyEmail(User $user, mixed $on): User
     {
-        if (!$user->isAccountManager()) {
-            throw new ForbiddenException('Only the Super Admin and Admins get these emails');
+        if (DemoAccountService::isDemo($user)) {
+            throw new ForbiddenException('The demo account is shared, so it cannot be changed');
         }
         if (!is_bool($on)) {
             throw new ValidationException('on must be true or false');

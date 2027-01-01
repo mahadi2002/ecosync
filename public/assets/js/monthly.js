@@ -195,39 +195,67 @@ function renderSolar(report) {
     + 'BDT saved is the grid price of the hour the solar was used in; the net bill also counts solar sold and power bought for the battery.';
 }
 
-// The User's own budget (api/account.php) against the month on screen. Undefined: the recorded demo, no budget there.
+// The User's own budget against the month on screen, and how the month ends at this pace (api/budget.php, which also
+// decides the warnings in the bell). Undefined: the recorded demo, no budget there.
 let budget;
+let spent = null; // the answer for the month on screen
+const bdt = (n) => `BDT ${fmt(n, 0)}`;
+const shortDay = (ymd) => new Date(`${ymd}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+
+// How the cost was found: the price steps of homes, or the net bill of the report below.
+function budgetBasis() {
+  const kinds = new Set(spent.places.map((p) => p.basis));
+  if (kinds.size === 0) return '';
+  if (kinds.size > 1) return ' Homes count by the official price steps with VAT, your other places by their net bill.';
+  if (kinds.has('steps')) return ' By the official price steps for homes, with VAT.';
+  return kinds.has('net') ? ' The net bill of the report below.' : ' The cost of all energy in the report below.';
+}
+
+function forecastText(f) {
+  const parts = [`At this pace the month ends at about ${bdt(f.bdt)}`];
+  if (budget !== null) parts[0] += f.bdt > budget ? `, ${bdt(f.bdt - budget)} over your budget` : ', within your budget';
+  parts[0] += '.';
+  if (f.budget_on) parts.push(`The budget would be used up on ${shortDay(f.budget_on)}.`);
+  if (f.budget_on && f.stay_under_per_day_bdt !== null) parts.push(`To stay within it, use at most ${bdt(f.stay_under_per_day_bdt)} a day (now ${bdt(f.per_day_bdt)}).`);
+  if (f.days < 7) parts.push(`An early guess, from ${f.days} ${f.days === 1 ? 'day' : 'days'} of data.`);
+  return parts.join(' ');
+}
+
 function renderBudget() {
   $('budget').hidden = budget === undefined;
-  if (budget === undefined || !lastReport) return;
-  // The net bill when the month has one, else the cost of all energy used.
-  const net = lastReport.net;
-  const hasNet = Boolean(net) && net.bdt !== null;
-  const used = !lastReport.has_data ? 0 : hasNet ? Math.max(0, net.bdt) : lastReport.totals.bdt;
-  const kind = hasNet ? (net.solar ? ', the net bill after solar and battery' : '') : ', before solar, because this month has no energy flow data';
+  if (budget === undefined || spent === null) return;
   $('budget-remove').hidden = budget === null;
   $('budget-bar').style.visibility = budget === null ? 'hidden' : ''; // keeps its room, so nothing moves
   if (document.activeElement !== $('budget-input')) $('budget-input').value = budget ?? '';
+  $('budget-forecast').hidden = spent.forecast === null;
+  $('budget-forecast').textContent = spent.forecast === null ? '' : forecastText(spent.forecast);
   if (budget === null) {
-    $('budget-line').textContent = 'Set what you want to spend on electricity in a month, and see here how much of it is used.';
+    $('budget-line').textContent = `${spent.has_data ? `${bdt(spent.used_bdt)} used. ` : ''}Set what you want to spend in a month, and EcoSync warns you at 80% and at 100% of it.`;
     return;
   }
-  const share = Math.round((used / budget) * 100);
-  const over = used > budget;
-  $('budget-line').textContent = `BDT ${fmt(used, 2)} of ${fmt(budget, 0)} used (${share}%)${lastReport.has_data ? kind : ''}. `
-    + (over ? `That is BDT ${fmt(used - budget, 2)} over your budget.` : `BDT ${fmt(budget - used, 2)} left.`);
-  $('budget-bar').setAttribute('aria-valuenow', String(Math.min(share, 100)));
-  $('budget-bar').setAttribute('aria-valuetext', `${share}% of the budget used`);
-  $('budget-fill').style.transform = `scaleX(${Math.min(used / budget, 1)})`;
-  $('budget-bar').classList.toggle('near', share >= 80 && !over);
+  const over = spent.used_bdt >= budget;
+  $('budget-line').textContent = `BDT ${fmt(spent.used_bdt, 2)} of ${fmt(budget, 0)} used (${spent.share}%). `
+    + `${over ? `That is BDT ${fmt(spent.used_bdt - budget, 2)} over your budget.` : `BDT ${fmt(budget - spent.used_bdt, 2)} left.`}${budgetBasis()}`;
+  $('budget-bar').setAttribute('aria-valuenow', String(Math.min(spent.share, 100)));
+  $('budget-bar').setAttribute('aria-valuetext', `${spent.share}% of the budget used`);
+  $('budget-fill').style.transform = `scaleX(${Math.min(spent.used_bdt / budget, 1)})`;
+  $('budget-bar').classList.toggle('near', spent.share >= 80 && !over);
   $('budget-bar').classList.toggle('over', over);
+}
+
+async function loadBudget(month) {
+  if (budget === undefined) return;
+  const answer = await Api.get(`api/budget.php?month=${encodeURIComponent(month)}`);
+  if (lastReport && lastReport.month !== month) return; // another month was chosen meanwhile
+  spent = answer;
+  renderBudget();
 }
 
 async function saveBudget(value, done) {
   try {
     budget = (await Api.patch('api/account.php', { action: 'budget', monthly_budget_bdt: value })).monthly_budget_bdt;
     $('budget-input').value = budget ?? '';
-    renderBudget();
+    await loadBudget(lastReport.month);
     showMessage(done, false);
   } catch (error) {
     showMessage(error.message, true);
@@ -257,7 +285,6 @@ csvButton('month', () => lastReport, (report) => [
 
 function render(report) {
   lastReport = report;
-  renderBudget();
   $('report').hidden = false;
   renderNet(report, 'month');
   $('range').textContent = `${longDate(report.start)} to ${longDate(report.end)}`;
@@ -288,7 +315,9 @@ async function load(month) {
   const query = month ? `?month=${encodeURIComponent(month)}` : '';
   setBusy(true);
   try {
-    render(await Api.get(`api/reports/monthly.php${query}`));
+    const report = await Api.get(`api/reports/monthly.php${query}`);
+    render(report);
+    await loadBudget(report.month);
     showMessage('', false);
   } catch (error) {
     showMessage(error.message, true);
@@ -355,7 +384,7 @@ placeholderRows('device-rows', 8, 3);
   budget = me.monthly_budget_bdt;
   $('budget').hidden = budget === undefined;
   // The words a set budget will have, unseen until the report is here, so the line already has its final height.
-  if (budget) $('budget-line').textContent = `BDT ${fmt(budget, 2)} of ${fmt(budget, 0)} used (100%), the net bill after solar and battery. BDT ${fmt(budget, 2)} left.`;
+  if (budget) $('budget-line').textContent = `BDT ${fmt(budget, 2)} of ${fmt(budget, 0)} used (100%). BDT ${fmt(budget, 2)} left. By the official price steps for homes, with VAT.`;
   nameSavingsLink(me);
   await load(null);
 })().catch((error) => showMessage(error.message, true));
