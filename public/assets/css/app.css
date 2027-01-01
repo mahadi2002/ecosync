@@ -237,7 +237,7 @@ textarea { display: block; min-height: 7.5rem; resize: vertical; }
 /* Laptops and phones with a short window: the tabs already name the longer form, so its title and extra link go
    (the title stays for screen readers). */
 @media (max-height: 860px) {
-  #panel-signup h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #panel-signup:not(:has(.signup-done)) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   #panel-signup .switch { display: none; }
   .auth-panels input { padding-block: 8px; }
 }

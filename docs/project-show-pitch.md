@@ -67,13 +67,13 @@ calculate the savings on five zones with thirteen devices. Let me show you."
 
 ### 3. On the live site: sign up and the wizard (Mahadi, browser)
 
-**Do:** in the Visitor window, fill in **Create account** as Demo Visitor. The page says "Account created. You can sign
-in after the EcoSync team approves it." In the Admin window (the Account panel, tab **Approvals**), **Approve** on Demo Visitor. Back in the Visitor window,
+**Do:** in the Visitor window, fill in **Create account** as Demo Visitor. (`visitor@ecosync.local` has no mailbox, so nothing waits for an email on stage.) The page says "Account created. No email can reach this address, so the
+EcoSync team has to approve it first." In the Admin window (the Account panel, tab **Approvals**), **Approve** on Demo Visitor. Back in the Visitor window,
 choose **Sign in** on the same card, with the same email and password; the wizard opens. Then **Home**, **One room**, **Next**, `My bedroom`,
 **Next**. **Add an appliance to My bedroom**, type `fan` in Find an appliance, pick **Ceiling fan**; add another
 and pick **LED bulb**. **Next** to the Summary (0.66 kWh a day, about 158 BDT a month), **Save my place**, **Finish**.
 
-"I sign up, and a Super Admin approves me in the account panel; nobody gets in without that. Now the set-up wizard
+"With your own address, a link in the email opens the account at once. This test address has no mailbox, so the Super Admin approves it. Now the set-up wizard
 opens. I pick a home, just one room, and add a ceiling fan and an LED bulb from a list of 93 appliances. I type fan,
 and the list narrows to fans. Before I save, I see the estimate for a day, a month and the
 bill."

@@ -58,8 +58,8 @@ Re-running `schema.sql` drops and recreates all tables, so it also wipes the dat
 
 | Role | Manages | Sees |
 |---|---|---|
-| Super Admin (one) | Every account: Admins (add by email, remove), approvals, deactivation, reported problems | The Account panel: accounts, their counts of Spaces and rooms, reports, recent account actions. No Space data |
-| Admin | User accounts: approve or reject, deactivate or reactivate, answer their reports | The same for Users only. No Space data |
+| Super Admin (one) | Every account: Admins (add by email, remove), approval by hand where no email arrives, deactivation, reported problems | The Account panel: accounts, their counts of Spaces and rooms, reports, recent account actions. No Space data |
+| Admin | User accounts: approve by hand or reject, deactivate or reactivate, answer their reports | The same for Users only. No Space data |
 | User | Their own Spaces: rooms, appliances, schedules, comfort, after-hours hours | Only their own Spaces |
 | Owner of UIU campus (the UIU account) | Also the building controls: simulation clock and scenario, rules (they also act in another Space when its owner switches them on), Planner what-if, savings run | The UIU Space |
 

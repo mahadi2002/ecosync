@@ -53,9 +53,10 @@ Show: Window 1, tab 1 (dashboard). Point at the banner, the zone cards and the L
 
 1. Window 2 (private), sign-up page. Full name `Demo Visitor`, email `visitor@ecosync.local`,
    password `Visitor@2026`, click **Create account**.
-   Audience sees: "Account created. You can sign in after the EcoSync team approves it."
+   Audience sees: "Account created. No email can reach this address, so the EcoSync team has to approve it first."
 2. Choose **Sign in** on the same card, enter the same email and password, click **Sign in**.
-   Audience sees: "Your account is waiting for approval." Say: "New accounts wait for the Super Admin."
+   Audience sees: "This account is not confirmed yet." Say: "With a real address a link in the email opens the
+   account. This test address has no mailbox, so the team decides."
 3. Window 3 (Account panel). Press F5 so the new row shows. Click **Approve** on Demo Visitor.
    Audience sees "Demo Visitor was approved." Say: "The Super Admin manages accounts and sees nobody's rooms."
 4. Window 2: click **Sign in** again. A new account opens the set-up wizard first: click

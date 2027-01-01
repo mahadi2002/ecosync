@@ -14,7 +14,7 @@ It takes about an hour. You need: the cPanel login, the Cloudflare login for the
 
 | Works | Doesn't work |
 |---|---|
-| Sign up, log in, Super Admin approval, users | Switching real plugs (needs an MQTT broker on a VPS) |
+| Sign up by email link, log in, approval by hand, users | Switching real plugs (needs an MQTT broker on a VPS) |
 | Places, set-up wizard, appliances, schedules, after-hours alerts | The MQTT bridge (`bin/mqtt-bridge.php`) |
 | Dashboard, rules, simulation: the owner of the UIU campus (the UIU account) plays the day, and it keeps playing with the `bin/sim-tick.php` cron job (step 7) | |
 | Reports: savings, weekly, monthly, yearly, solar; Eco Board; QR check-in | |
@@ -201,7 +201,7 @@ One run counts at most 2 minutes of UIU's day, so with no dashboard open its clo
 
 1. Open `https://ecosync-app.mahadihasantanmay.com/`: the log in page opens.
 2. Log in as the Super Admin with the new password. The Account panel opens; this account never sees a building.
-3. In a private window, sign up a test account. As the Super Admin, open **Users** and approve it.
+3. In a private window, sign up a test account with a mailbox you can open. Open the link in the email and type the password: the set-up wizard opens.
 4. Log in as the test account: the set-up wizard opens. Set up a home with two appliances; it shows on the dashboard.
 5. As `uiu@ecosync.local` (its own new password), press **Play** on the dashboard: the clock moves and rules act.
 6. Set the speed to 10x, note the clock, close every dashboard tab and wait 3 minutes. Open the dashboard again:
@@ -286,7 +286,7 @@ Without the file a new key is made without a word, and then:
   cannot be read; only their recovery codes still do (`SignInCodeService`);
 - every caretaker's phone has to enter the caretaker code again (`CaretakerPass`);
 - sign-in forgets the sign-ups of the last week that used an address with an account, and answers "Invalid email or password" there
-  instead of "waiting for approval" (`SignupEcho`).
+  instead of "not confirmed yet" (`SignupEcho`).
 
 **Going back:** extract the previous zip the same way and put the three files back. A migration that only adds a table
 or a column can stay. If the clock was Reset on the old code after 032, import 032 again and press **Reset** once after
