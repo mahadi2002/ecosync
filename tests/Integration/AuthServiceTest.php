@@ -237,7 +237,7 @@ final class AuthServiceTest extends DatabaseTestCase
             $this->auth()->login('new@ecosync.local', 'pending password');
             self::fail('Expected ForbiddenException');
         } catch (ForbiddenException $e) {
-            self::assertMatchesRegularExpression('/waiting for approval|not active/', $e->getMessage());
+            self::assertMatchesRegularExpression('/not confirmed yet/', $e->getMessage());
         }
     }
 

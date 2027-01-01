@@ -163,7 +163,7 @@ final class DemoBuildTest extends TestCase
         foreach (['monthly', 'yearly'] as $page) {
             $this->assertStringContainsString('built from the recorded day', $this->out("demo/$page.html"), $page);
         }
-        $this->assertStringContainsString('In the real app a Super Admin approves new accounts', $this->out('demo/signup.html'));
+        $this->assertStringContainsString('In the real app a link in your email opens the account', $this->out('demo/signup.html'));
         $this->assertStringContainsString('Do not use a real password', $this->out('demo/signup.html'));
     }
 
@@ -295,7 +295,7 @@ final class DemoBuildTest extends TestCase
         $this->assertSame([], $this->build());
         $html = $this->out('demo/signup.html');
         $this->assertStringNotContainsString('A Super Admin approves new accounts before the first sign-in.', $html);
-        $this->assertStringContainsString('In the real app a Super Admin approves new accounts', $html);
+        $this->assertStringContainsString('In the real app a link in your email opens the account', $html);
     }
 
     public function testCheckinListsTheDemoRoomsAsLinks(): void

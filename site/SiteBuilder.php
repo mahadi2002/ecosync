@@ -91,7 +91,7 @@ final class SiteBuilder
      * Plain text, escaped by the build.
      */
     private const DEMO_PAGE_NOTES = [
-        'signup.html' => 'Demo: your account is approved at once and kept in this browser only. In the real app a Super Admin approves new accounts. Do not use a real password here.',
+        'signup.html' => 'Demo: your account is approved at once and kept in this browser only. In the real app a link in your email opens the account. Do not use a real password here.',
         'login.html' => 'Demo: sign in with an account you made on this site, in this browser. Nothing is sent anywhere.',
         'setup.html' => 'Demo: your place is saved in this browser only. Its devices have no sensors, so they show on the dashboard without energy readings.',
         'monthly.html' => 'Demo: this month is built from the recorded day, the one day the online demo holds, so it is the only day with energy. Your switches are not counted.',

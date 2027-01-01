@@ -94,8 +94,8 @@ final class ManagerToolsApiTest extends HttpApiTestCase
         self::assertSame(201, $this->call('POST', 'api/problems.php', ['subject' => "Fan https://evil.test/login\r\nBcc: x@manager.test", 'message' => 'My private words'], $csrf)[0]);
 
         $mail = (string) file_get_contents($this->mail);
-        self::assertSame(1, substr_count($mail, 'New EcoSync account waiting: Rafi Ahmed'));
-        self::assertStringContainsString('http://127.0.0.1/users.html#approvals', $mail);
+        self::assertSame(0, substr_count($mail, 'New EcoSync account'), 'not before the address is confirmed');
+        self::assertStringContainsString('Subject: Finish your EcoSync account', $mail);
         self::assertStringContainsString('http://127.0.0.1/users.html#reports', $mail);
         self::assertStringNotContainsString('My private words', $mail, 'the message itself stays in the panel');
         self::assertStringNotContainsString("\nBcc:", $mail);

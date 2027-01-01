@@ -142,13 +142,62 @@ $('code-form').addEventListener('submit', async (event) => {
   }
 });
 
+// The link of the sign-up email (#confirm=token) brings a person here: with the password it opens the account. The token
+// leaves the address at once, and stays for this tab so that a refresh does not lose it.
+const CONFIRM_KEY = 'ecosync-confirm';
+let confirmToken = null;
+try {
+  const [kind, token] = window.location.hash.slice(1).split('=');
+  if (kind === 'confirm' && token) {
+    sessionStorage.setItem(CONFIRM_KEY, token);
+    window.history.replaceState(null, '', window.location.pathname);
+  }
+  confirmToken = sessionStorage.getItem(CONFIRM_KEY);
+} catch { /* storage blocked: the link has to be opened again after a refresh */ }
+
+function forgetLink() {
+  confirmToken = null;
+  try { sessionStorage.removeItem(CONFIRM_KEY); } catch { /* storage blocked */ }
+}
+
+async function resendLink(button, login) {
+  button.disabled = true;
+  try {
+    await Api.post('api/auth/recover.php', { action: 'resend', login });
+    showMessage('If this account is not confirmed yet, a new link is on its way. Look in the spam folder too.', false);
+  } catch (error) {
+    showMessage(error.message, true);
+  }
+  button.disabled = false;
+}
+document.querySelector('[data-resend]').addEventListener('click', (event) => resendLink(event.target, $('email').value));
+
+async function openLink() {
+  if (confirmToken === null) return;
+  setMode('signin', false);
+  try {
+    const { email, state } = await Api.post('api/auth/recover.php', { action: 'signup_link', token: confirmToken });
+    $('email').value = email;
+    $('password').focus();
+    $('resend-box').hidden = state !== 'expired';
+    if (state !== 'open') forgetLink();
+    if (state === 'open') document.querySelector('#panel-signin h1').textContent = 'One last step: your password'; // the card says it itself
+    else if (state === 'expired') showMessage('This link is older than 24 hours. Ask for a new one.', true);
+    else showMessage('Your account is open. Sign in.', false);
+  } catch (error) {
+    forgetLink();
+    showMessage(error.message, true);
+  }
+}
+
 $('login-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const button = event.target.querySelector('button[type=submit]');
   button.disabled = true;
   showMessage('', false);
   try {
-    const { user, code_needed: codeNeeded } = await Api.post('api/auth/login.php', { email: $('email').value, password: $('password').value });
+    const { user, code_needed: codeNeeded } = await Api.post('api/auth/login.php', { email: $('email').value, password: $('password').value, ...(confirmToken === null ? {} : { confirm: confirmToken }) });
+    forgetLink();
     if (codeNeeded) {
       button.disabled = false;
       askForCode();
@@ -157,6 +206,7 @@ $('login-form').addEventListener('submit', async (event) => {
     window.location.assign(await startPage(user));
   } catch (error) {
     showMessage(error.message, true);
+    $('resend-box').hidden = !/not confirmed/.test(error.message);
     button.disabled = false;
   }
 });
@@ -190,7 +240,11 @@ $('demo-signin').addEventListener('click', async (event) => {
 });
 
 Api.session()
-  .then(({ user }) => render(user))
+  .then(({ user }) => {
+    render(user);
+    if (user === null) return openLink();
+    return forgetLink(); // signed in already
+  })
   .catch((error) => {
     render(null);
     showMessage(error.message, true);

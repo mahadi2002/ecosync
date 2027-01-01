@@ -245,7 +245,7 @@ try {
   const me = await open(visitorContext);
   await me.goto(`${base}demo/signup.html`, { waitUntil: 'networkidle' });
   // Both forms share one card now, so the sign-in panel's demo-account note is on this page too.
-  check(await me.locator('.demo-note', { hasText: 'Super Admin approves new accounts' }).count() === 1, 'sign-up says the real app needs approval');
+  check(await me.locator('.demo-note', { hasText: 'a link in your email opens the account' }).count() === 1, 'sign-up says how the real app opens an account');
   await me.fill('#full_name', 'Test Visitor');
   await me.fill('#signup-email', 'visitor@example.test');
   await me.fill('#signup-password', 'not-a-real-one');

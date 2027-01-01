@@ -57,6 +57,14 @@ class AccountTokenRepository
         return ['user_id' => (int) $row['user_id'], 'email' => (string) $row['email']];
     }
 
+    /** Whether the link still works. take() decides; this only tells the page what to say. */
+    public function isOpen(string $token, string $purpose): bool
+    {
+        $stmt = $this->pdo->prepare('SELECT 1 FROM account_tokens WHERE token_hash = ? AND purpose = ? AND used_at IS NULL AND expires_at > NOW()');
+        $stmt->execute([hash('sha256', $token), $purpose]);
+        return $stmt->fetchColumn() !== false;
+    }
+
     /** @return array{user_id: int, email: string}|null whose link this is, used or not; null if it is unknown */
     public function owner(string $token, string $purpose): ?array
     {

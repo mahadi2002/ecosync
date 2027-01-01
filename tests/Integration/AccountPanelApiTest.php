@@ -38,6 +38,12 @@ final class AccountPanelApiTest extends HttpApiTestCase
         $this->cookie = '';
     }
 
+    /** No mail reaches a .test address, so its account waits for the team. */
+    protected function extraEnv(): string
+    {
+        return "MAIL_LOG=\n";
+    }
+
     public function testTheWholePanelFlow(): void
     {
         // A User reports a problem and is no account manager.
