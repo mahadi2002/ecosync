@@ -21,7 +21,7 @@ It takes about an hour. You need: the cPanel login, the Cloudflare login for the
 | Sensor readings in over HTTPS with a key (`api/readings.php`, `api/solar-readings.php`) | |
 
 One simulation runs for the UIU building, and only the owner of the UIU campus (the UIU account) can play, pause or
-reset it; the Super Admin gets a 403. Every other place follows the real time ([CR-007](CR-007-two-clocks.md)).
+reset it; the Super Admin gets a 403. Every other place follows the real time ([CR-007](changes/CR-007-two-clocks.md)).
 
 **How the simulated devices move.** Nothing runs in the background by itself on shared hosting. While the
 UIU account has pressed **Play**, two things move the clock, and each counts the real time since the last tick

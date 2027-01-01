@@ -1,7 +1,7 @@
 # EcoSync backup demo video (SCRUM-63)
 
 A screen recording of the demo, at most 5 minutes, to play if the live demo fails on the day and to link from the
-showcase site. It follows the live path in [demo-script.md](demo-script.md), told as a platform: any building,
+showcase site. It follows the live path in [demo-script.md](../demo-script.md), told as a platform: any building,
 office, home or society can use EcoSync, and the UIU campus floor is the first pilot.
 
 Updated on 23 December 2026 for the account roles (CR-002): the **UIU account** runs the building, the **Super Admin**

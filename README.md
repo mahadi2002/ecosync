@@ -144,21 +144,21 @@ docs/           api.md, final report, user manual, diagrams, testing, audit, pre
 
 ## Documents
 
-| Document | What it holds |
+**[docs/README.md](docs/README.md) lists every document by purpose, and [docs/code-map.md](docs/code-map.md) leads from each
+page of the app to its script, API and class.** The ones needed most:
+
+| I want to | Open |
 |---|---|
-| [docs/api.md](docs/api.md) | Every feature and its API: writing an endpoint, dashboard, scenario files, simulation and rules, savings, schedules, after-hours alerts, comfort, reports, solar, readings, device states |
-| [docs/upgrading.md](docs/upgrading.md) | Which migration an existing database needs |
-| [docs/deploy-cpanel.md](docs/deploy-cpanel.md) | Putting the app on the live host: backup, update, restore |
-| [docs/real-devices.md](docs/real-devices.md) | Sensors and smart plugs over HTTPS and MQTT |
-| [docs/show-lamp.md](docs/show-lamp.md) | The real lamp for the show table: parts, wiring and steps |
-| [docs/user-manual/](docs/user-manual/README.md) | How to use every page (PDF), and how to rebuild it |
-| [docs/final-report.md](docs/final-report.md) | The course report: requirements, design, tests, results |
-| [docs/diagrams/](docs/diagrams/README.md) | Use case, class, ER and device state diagrams, and how to render them |
-| [docs/demo-script.md](docs/demo-script.md), [docs/install-checklist.md](docs/install-checklist.md) | The 5-minute demo and preparing the laptop for it |
-| [docs/testing/](docs/testing) | Test cases, bug log, accessibility, user trial, live-site checks |
-| [AUDIT.md](AUDIT.md) | The audit: verdict and what is still open |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | How the team works: branches, commits, reviews |
-| [site/](site/ARCHITECTURE.md) | The old showcase site and its recorded demo |
+| Fix or review a page | [docs/code-map.md](docs/code-map.md) |
+| Know what an API does | [docs/api.md](docs/api.md) |
+| Run it on a laptop | [docs/install-checklist.md](docs/install-checklist.md) |
+| Put it on the live host | [docs/deploy-cpanel.md](docs/deploy-cpanel.md) |
+| Upgrade an older database | [docs/upgrading.md](docs/upgrading.md) |
+| Prepare the project show | [docs/show/](docs/show/project-show-pitch.md) |
+| Read the course report | [docs/final-report.md](docs/final-report.md) |
+| Use the app | [docs/user-manual/](docs/user-manual/README.md) |
+| See what is still open | [AUDIT.md](AUDIT.md) |
+| Work in the team's way | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 ## Coding rules
 

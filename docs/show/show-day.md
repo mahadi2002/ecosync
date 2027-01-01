@@ -1,6 +1,6 @@
 # Show day, 18 January 2027: check before we start
 
-The script is [the pitch](../project-show-pitch.md). Tick each line, and write who checked it.
+The script is [the pitch](project-show-pitch.md). Tick each line, and write who checked it.
 
 ## The evening before
 
@@ -35,7 +35,7 @@ Test level 2 with the Wi-Fi off, and level 3 with XAMPP stopped. Write the date 
 
 **The video has to be recorded new.** The file named in older documents, `ecosync-demo.mp4`, was not found in the
 repository or on the team lead's laptop. Record it on 15 to 17 January with
-[demo-video-script.md](../demo-video-script.md), and put it on two USB sticks.
+[demo-video-script.md](demo-video-script.md), and put it on two USB sticks.
 
 ## During the pitch
 

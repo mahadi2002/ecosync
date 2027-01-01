@@ -2,7 +2,7 @@
 
 For the project show on 18 January 2027, where EcoSync is one of the three teams of Section H. It opens with a
 power cut, because everybody in the room knows load-shedding. The slides that go with it are in
-[presentation/project-show.html](presentation/project-show.html).
+[presentation/project-show.html](../presentation/project-show.html).
 
 Every number is checked against `docs/final-report.md` §6 and a run of the whole UIU building on a local copy of the
 live version (`5214cd2`) on 1 January 2027; the table at the end says where each one comes from. The steps are for the
@@ -24,7 +24,7 @@ click while the speaker talks, not in silence. If the organisers give another ti
 
 ## Before you start
 
-The full check list, to tick off on the day: [presentation/show-day.md](presentation/show-day.md).
+The full check list, to tick off on the day: [presentation/show-day.md](show-day.md).
 
 - **Two browser windows on the laptop**, zoom 125% on the projector, plus the slides
   (`docs/presentation/project-show.pdf`) in a third tab:
@@ -128,6 +128,6 @@ them all; the named person answers first.
 
 - **The page is slow after Start a power cut:** it switches 330 devices; keep talking, it takes a few seconds.
 - **The app does not load:** switch to the laptop's own copy, already open at 14:30. If that fails too, play the video from
-  the USB stick. The three levels are in [presentation/show-day.md](presentation/show-day.md).
+  the USB stick. The three levels are in [presentation/show-day.md](show-day.md).
 - **The certificate does not open on a phone:** show it in the browser and go on.
 - **Over time in rehearsal:** cut part 3 first.
