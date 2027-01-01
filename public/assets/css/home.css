@@ -77,8 +77,6 @@
 .art .a-screen { fill: var(--fig-soft); }
 .art .a-cable { fill: none; stroke: var(--fig); stroke-width: 2; stroke-linecap: round; }
 .art .a-cable-on { stroke: var(--primary); stroke-width: 2.5; }
-.art .a-led-go { fill: var(--save); }
-.art .a-led-wait { fill: var(--mid); opacity: 0; }
 .art .p { fill: var(--primary); stroke: var(--primary); stroke-opacity: .3; stroke-width: 5; opacity: 0; }
 .art .a-label { fill: var(--text-2); font: 600 12px "Inter", system-ui, sans-serif; letter-spacing: .02em; }
 
@@ -99,24 +97,44 @@
   92% { opacity: 1; }
   100% { transform: translate(306px, 152px); opacity: 0; }
 }
-/* Rooms light while in use and go dark when empty (the lights-off rule), each on its own rhythm */
-.scene-art .a-lit rect { opacity: 0; animation: room 16s var(--ease-in-out) infinite; }
-.scene-art .l1 { animation-delay: -1s; } .scene-art .l2 { animation-delay: -9s; } .scene-art .l3 { animation-delay: -4s; }
-.scene-art .l4 { animation-delay: -12s; } .scene-art .l5 { animation-delay: -6s; } .scene-art .l6 { animation-delay: -14s; }
-.scene-art .l7 { animation-delay: -2.5s; } .scene-art .l8 { animation-delay: -10.5s; } .scene-art .l9 { animation-delay: -7.5s; }
-.scene-art .l10 { animation-delay: -3.5s; }
-@keyframes room { 0%, 6% { opacity: 0; } 10%, 52% { opacity: .92; } 58%, 100% { opacity: 0; } }
-/* The EV charger charges, then waits when grid carbon is high (amber), then charges again */
-.scene-art .a-cable-on, .scene-art .a-led-go { animation: ev-go 12s var(--ease-in-out) infinite; }
-.scene-art .a-led-wait { animation: ev-wait 12s var(--ease-in-out) infinite; }
-@keyframes ev-go { 0%, 55% { opacity: 1; } 60%, 95% { opacity: 0; } 100% { opacity: 1; } }
-@keyframes ev-wait { 0%, 55% { opacity: 0; } 60%, 95% { opacity: 1; } 100% { opacity: 0; } }
+/* One story in four parts of 4 s, in step with the list below (ph-a to ph-d, with the Solar section): Room 301 fills
+   and lights; it empties and goes dark; grid carbon is high and the car waits; the car charges again. Everything else
+   stays as it is, so only the thing that happens moves. Without motion the picture rests at 12:10. */
+.scene-art .r301 rect { opacity: 0; animation: r301-lit 16s linear infinite; }
+.scene-art .r301-who { fill: var(--on-primary); opacity: 0; animation: r301-who 16s linear infinite; }
+.scene-art .r301-frame { fill: none; stroke: var(--text); stroke-width: 2.5; animation: r301-frame 16s linear infinite; }
+@keyframes r301-lit { 0%, 2% { opacity: 0; } 4%, 29% { opacity: 1; } 31%, 100% { opacity: 0; } }
+@keyframes r301-who { 0%, 2% { opacity: 0; } 4%, 23% { opacity: 1; } 25%, 100% { opacity: 0; } }
+@keyframes r301-frame { 0%, 48% { opacity: 1; } 50%, 98% { opacity: 0; } 100% { opacity: 1; } }
+.scene-art .a-cable-on, .scene-art .ev-sign-go { animation: ev-go 16s linear infinite; }
+.scene-art .ev-sign-wait { opacity: 0; animation: ph-c 16s linear infinite; }
+.ev-sign-go circle { fill: var(--primary); } .ev-sign-go path { fill: var(--on-primary); }
+.ev-sign-wait circle { fill: var(--text); } .ev-sign-wait path { fill: none; stroke: var(--surface); stroke-width: 3; stroke-linecap: round; }
+.scene-art .ev-frame { fill: none; stroke: var(--text); stroke-width: 2.5; opacity: 0; animation: ev-frame 16s linear infinite; }
+@keyframes ev-frame { 0%, 48% { opacity: 0; } 50%, 98% { opacity: 1; } 100% { opacity: 0; } }
+.scene-art .a-sun { animation: sun-set 16s linear infinite; } /* no sun at 20:00 */
+@keyframes sun-set { 0%, 73% { opacity: 1; } 76%, 98% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes ev-go { 0%, 48% { opacity: 1; } 50%, 73% { opacity: 0; } 75%, 100% { opacity: 1; } }
+.a-now g { opacity: 0; } .a-now .n2 { opacity: 1; }
+.a-now .n1 { animation: ph-a 16s linear infinite; } .a-now .n2 { animation: ph-b 16s linear infinite; }
+.a-now .n3 { animation: ph-c 16s linear infinite; } .a-now .n4 { animation: ph-d 16s linear infinite; }
+.a-now .n-t { fill: var(--text-2); font: 500 15px "JetBrains Mono", ui-monospace, monospace; }
+.a-now .n-w { fill: var(--text); font: 700 20px "Plus Jakarta Sans", "Inter", sans-serif; letter-spacing: -.01em; }
+
+@media (max-width: 600px) { /* the picture is smaller here, its words are not */
+  .a-now .n-t { font-size: 18px; } .a-now .n-w { font-size: 22px; } .scene-art .a-label { font-size: 16px; }
+}
 
 /* The feed under the scene: four real rule actions from the replayed pilot weekday. They come in once. */
 .feed-head { margin: 14px 0 8px; color: var(--text-3); font-size: .8125rem; font-weight: 600; letter-spacing: .02em; }
 .feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.feed li { display: flex; gap: 10px; align-items: baseline; padding: 9px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text-2); font-size: .9375rem; animation: rise-in var(--dur-enter) var(--ease-out) .5s both; }
+.feed li { position: relative; display: flex; gap: 10px; align-items: baseline; padding: 9px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text-2); font-size: .9375rem; animation: rise-in var(--dur-enter) var(--ease-out) .5s both; }
 .feed li:nth-child(2) { animation-delay: .62s; } .feed li:nth-child(3) { animation-delay: .74s; } .feed li:nth-child(4) { animation-delay: .86s; }
+/* The line that happens now is framed, in step with the picture. */
+.feed li::after { content: ""; position: absolute; inset: -1px; border: 2px solid var(--text); border-radius: 12px; opacity: 0; pointer-events: none; }
+.feed li:nth-child(2)::after { opacity: 1; }
+.feed li:nth-child(1)::after { animation: ph-a 16s linear infinite; } .feed li:nth-child(2)::after { animation: ph-b 16s linear infinite; }
+.feed li:nth-child(3)::after { animation: ph-c 16s linear infinite; } .feed li:nth-child(4)::after { animation: ph-d 16s linear infinite; }
 .feed .t { flex: none; color: var(--text); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .8125rem; font-weight: 500; }
 
 /* The hero text arrives first, then the scene: a short, one-time entrance. */

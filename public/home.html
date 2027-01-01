@@ -21,8 +21,8 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://ecosync.mahadihasantanmay.com/">
-  <link rel="stylesheet" href="/assets/css/app.css?v=20270101008">
-  <link rel="stylesheet" href="/assets/css/home.css?v=20261235">
+  <link rel="stylesheet" href="/assets/css/app.css?v=20270102001">
+  <link rel="stylesheet" href="/assets/css/home.css?v=20270102001">
   <script src="/assets/js/home.js?v=20261232" defer></script>
   <script src="/assets/js/install.js?v=1" defer></script>
 </head>
@@ -105,10 +105,12 @@
               <rect x="318" y="266" width="34" height="22" rx="2"/><rect x="456" y="266" width="34" height="22" rx="2"/>
             </g>
             <g class="a-lit">
-              <rect class="l1" x="318" y="180" width="34" height="22" rx="2"/><rect class="l2" x="364" y="180" width="34" height="22" rx="2"/><rect class="l3" x="410" y="180" width="34" height="22" rx="2"/><rect class="l4" x="456" y="180" width="34" height="22" rx="2"/>
-              <rect class="l5" x="318" y="223" width="34" height="22" rx="2"/><rect class="l6" x="364" y="223" width="34" height="22" rx="2"/><rect class="l7" x="410" y="223" width="34" height="22" rx="2"/><rect class="l8" x="456" y="223" width="34" height="22" rx="2"/>
-              <rect class="l9" x="318" y="266" width="34" height="22" rx="2"/><rect class="l10" x="456" y="266" width="34" height="22" rx="2"/>
+              <rect x="410" y="180" width="34" height="22" rx="2"/><rect x="456" y="180" width="34" height="22" rx="2"/><rect x="318" y="223" width="34" height="22" rx="2"/><rect x="364" y="223" width="34" height="22" rx="2"/><rect x="410" y="223" width="34" height="22" rx="2"/><rect x="456" y="223" width="34" height="22" rx="2"/><rect x="318" y="266" width="34" height="22" rx="2"/><rect x="456" y="266" width="34" height="22" rx="2"/>
             </g>
+            <!-- Room 301: in use and lit, then empty, then dark -->
+            <g class="a-lit r301"><rect x="318" y="180" width="34" height="22" rx="2"/><rect x="364" y="180" width="34" height="22" rx="2"/></g>
+            <g class="r301-who"><path d="M328 202v-2.5c0-4 3-6.5 7-6.5s7 2.5 7 6.5v2.5z"/><circle cx="335" cy="188.5" r="3.6"/><path d="M374 202v-2.5c0-4 3-6.5 7-6.5s7 2.5 7 6.5v2.5z"/><circle cx="381" cy="188.5" r="3.6"/></g>
+            <rect class="r301-frame" x="313" y="175" width="90" height="32" rx="4"/>
             <path class="a-door" d="M392 296v-30h36v30M410 266v30"/>
           </g>
 
@@ -125,12 +127,22 @@
           <rect class="a-screen" x="240" y="258" width="12" height="9" rx="1.5"/>
           <path class="a-cable" d="M240 278c-8 12-16 14-22 6"/>
           <path class="a-cable a-cable-on" d="M240 278c-8 12-16 14-22 6"/>
-          <circle class="a-led a-led-go" cx="246" cy="272.5" r="2.2"/>
-          <circle class="a-led a-led-wait" cx="246" cy="272.5" r="2.2"/>
+          <!-- The charger's sign: a bolt while it charges, two bars while it waits -->
+          <g class="ev-sign-go"><circle cx="246" cy="234" r="12"/><path d="M248.5 226l-7.5 9h5l-2.5 7.5 7.5-9h-5z"/></g>
+          <g class="ev-sign-wait"><circle cx="246" cy="234" r="12"/><path d="M242.5 229v10M249.5 229v10"/></g>
+          <rect class="ev-frame" x="120" y="216" width="144" height="86" rx="6"/>
 
           <!-- Power travelling from the grid to the building (pulses move along the sagging line) -->
           <g class="a-pulses">
             <circle class="p p1" r="3"/><circle class="p p2" r="3"/><circle class="p p3" r="3"/>
+          </g>
+
+          <!-- What happens now, in step with the list below -->
+          <g class="a-now" text-anchor="middle">
+            <g class="n1"><text class="n-t" x="276" y="66">08:30</text><text class="n-w" x="276" y="92">Room 301 in use: lights on</text></g>
+            <g class="n2"><text class="n-t" x="276" y="66">12:10</text><text class="n-w" x="276" y="92">Room 301 empty: lights off</text></g>
+            <g class="n3"><text class="n-t" x="276" y="66">17:00</text><text class="n-w" x="276" y="92">Dirty grid: the car waits</text></g>
+            <g class="n4"><text class="n-t" x="276" y="66">20:00</text><text class="n-w" x="276" y="92">Cleaner grid: the car charges</text></g>
           </g>
 
           <text class="a-label" x="70" y="322" text-anchor="middle">Grid</text>
@@ -139,12 +151,12 @@
         </svg>
         <p class="feed-head">On the simulated weekday</p>
         <ul class="feed" aria-label="What EcoSync's rules did on the pilot floor's simulated weekday">
-          <li><span class="t">08:30</span> Room 301 and Lab 4 fill: their lights come on</li>
+          <li><span class="t">08:30</span> Room 301 fills: its lights come on</li>
           <li><span class="t">12:10</span> Room 301 empty for 30 minutes: its lights and AC go off</li>
           <li><span class="t">17:00</span> Grid carbon high: the EV charger pauses, AC set 2 °C warmer</li>
           <li><span class="t">20:00</span> Grid carbon back to moderate: the EV charger resumes</li>
         </ul>
-        <figcaption id="scene-caption" class="sr-only">Power runs from a grid pylon to a campus building with rooftop solar; rooms light up while in use and go dark when empty; an EV charger charges a car, then waits for a cleaner hour.</figcaption>
+        <figcaption id="scene-caption" class="sr-only">Power runs from a grid pylon to a campus building with rooftop solar; Room 301 lights up while people are in it and goes dark when it is empty; an EV charger charges a car, waits while grid carbon is high, then charges again.</figcaption>
       </figure>
     </section>
 
