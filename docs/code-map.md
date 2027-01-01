@@ -133,10 +133,32 @@ service (`src/Services` and the folders beside it, all decisions) → repository
 | Limits on sign-in and sign-up | [LoginThrottle](../src/Services/LoginThrottle.php), [SignupThrottle](../src/Services/SignupThrottle.php) |
 | Why was an email not sent? | [PhpMailer](../src/Mail/PhpMailer.php): a failure goes to the PHP error log; with `MAIL_LOG` in `.env` every email is written to that file instead |
 | The words in our emails | [AccountService](../src/Services/AccountService.php) (links for accounts), [BudgetAlerts](../src/Services/BudgetAlerts.php), [ManagerMail](../src/Services/ManagerMail.php) |
-| What runs without a browser? | [bin/](../bin), started by the cron jobs in [ecosync.cron](../deploy/ecosync.cron) |
+| What runs without a browser? | [bin/](../bin), started by cron jobs. Live site: [deploy-cpanel.md](deploy-cpanel.md), step 7. Only for a server of our own: [ecosync.cron](../deploy/ecosync.cron) |
 | Colours, sizes, light and dark | The variables at the top of [app.css](../public/assets/css/app.css) |
 | The signature on a certificate | [CertificateService](../src/Services/CertificateService.php) |
 | The simulated day, minute by minute | [SimulationEngine](../src/Simulation/SimulationEngine.php) |
+
+## Numbers and limits
+
+Each number stands at the top of its class as a `const`, with the reason beside it. Change it there, and its test with it.
+
+| Number | Where |
+|---|---|
+| How long a sign-in lasts | [Session](../src/Http/Session.php) |
+| Tries before sign-in or a code is blocked | [LoginThrottle](../src/Services/LoginThrottle.php), [SignupThrottle](../src/Services/SignupThrottle.php) |
+| How long an email link works, and how many per hour | [AccountService](../src/Services/AccountService.php) |
+| How long an invitation works, how many guests | [PlaceShareService](../src/Services/PlaceShareService.php) |
+| From which g CO2 the grid is moderate or high; from which sun solar is high | [DashboardService](../src/Services/DashboardService.php) (`CARBON_HIGH_FROM`, `SOLAR_HIGH_FROM`) |
+| Working hours and after-hours minutes | Defaults: [WorkingHours](../src/AfterHours/WorkingHours.php) and `settings` in [seed.sql](../database/seed.sql). Each place sets its own in the app (Rooms, tab Working hours) |
+| How long a manual switch beats the rules, CO2 and dust warnings, comfort limits | `settings` in [seed.sql](../database/seed.sql); on a running site the same rows in its database |
+| Battery: losses, power, reserve for a power cut | [EnergyFlow](../src/Energy/EnergyFlow.php) |
+| AC saving per degree | [EnergyIntegrator](../src/Simulation/EnergyIntegrator.php) |
+| How much sun becomes power | [SolarMath](../src/Solar/SolarMath.php) |
+| When an alert is made (long run, waste, spike) | [AlertService](../src/Services/AlertService.php) |
+| Budget warnings | [BudgetAlerts](../src/Services/BudgetAlerts.php) |
+| How many floors, rooms and devices one account may have | [PlacePlanService](../src/Services/PlacePlanService.php), [SetupService](../src/Services/SetupService.php), [DeviceService](../src/Services/DeviceService.php) |
+| How often weather and air are read | [ExternalDataService](../src/Services/ExternalDataService.php) |
+| How long readings and backups are kept | [ReadingsCleanup](../src/Services/ReadingsCleanup.php), [DatabaseBackup](../src/Services/DatabaseBackup.php) |
 
 ## Where the tests are
 
