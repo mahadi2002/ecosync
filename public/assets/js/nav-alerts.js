@@ -657,9 +657,9 @@ const NavAlerts = (() => {
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
-    // The account panel is the managers' own page, and My account the one they share with Users.
+    // The account panel is the managers' own page; My account and What's new are shared with Users.
     const onUsers = /(^|\/)users(\.html)?$/.test(window.location.pathname);
-    if (onUsers || /(^|\/)account(\.html)?$/.test(window.location.pathname)) {
+    if (onUsers || /(^|\/)(account|whats-new)(\.html)?$/.test(window.location.pathname)) {
       const me = await Api.me().catch(() => null);
       if (!me || (onUsers && me.role === 'USER')) return;
       document.getElementById('bell').hidden = false;
@@ -683,5 +683,5 @@ const NavAlerts = (() => {
     setInterval(refreshNews, POLL_MS);
     document.getElementById('refresh')?.addEventListener('click', () => { refresh(); refreshNews(); });
   });
-  return { set, refresh, refreshTeam, setReportNews, kind, title };
+  return { set, refresh, refreshTeam, setReportNews, kind, title, dock };
 })();

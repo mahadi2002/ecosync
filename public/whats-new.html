@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="assets/js/theme.js?v=20270101005"></script>
+  <script src="assets/js/motion.js?v=20261232"></script>
+  <title>What's new - EcoSync</title>
+  <meta name="description" content="What is new in EcoSync, what works better and what was solved, update by update.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#111112">
+  <link rel="stylesheet" href="assets/css/app.css?v=20270101008">
+  <script src="assets/js/api.js?v=20270101008" defer></script>
+  <script src="assets/js/format.js?v=20261225031" defer></script>
+  <script src="assets/js/menu.js?v=20270101005" defer></script>
+  <script src="assets/js/day-bar.js?v=1" defer></script>
+  <script src="assets/js/nav-alerts.js?v=20270101003" defer></script>
+  <script src="assets/js/scenery.js?v=20261228003" defer></script>
+  <script src="assets/js/whats-new.js?v=1" defer></script>
+  <script src="assets/js/install.js?v=1" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="./">EcoSync</a>
+    <span class="page-name" id="page-name" aria-hidden="true"></span>
+    <div class="topbar-menu" id="topbar-menu">
+      <nav class="nav" aria-label="Main">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="zones.html">Rooms</a>
+        <a href="reports.html">Reports</a>
+        <a href="planner.html">Planner</a>
+        <a href="alerts.html" id="alerts-link">Alerts <span class="badge count" id="alerts-count" hidden></span></a>
+        <a href="rules.html">Rules</a>
+        <a href="problems.html" id="problems-link">Report a problem</a>
+        <a href="users.html" id="users-link" hidden>Users</a>
+      </nav>
+      <div class="top-actions">
+        <div class="profile">
+          <button class="profile-btn" type="button" id="profile" aria-expanded="false" aria-controls="profile-card"><span class="avatar" id="avatar" aria-hidden="true"></span><span class="sr-only">Profile</span> <span id="who"></span></button>
+          <div class="profile-card" id="profile-card" hidden>
+            <strong id="profile-name"></strong>
+            <span class="muted" id="profile-email"></span>
+            <span class="badge role" id="role"></span>
+            <a class="profile-link" href="account.html">My account</a>
+            <button class="profile-link" type="button" id="logout">Sign out</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="dock">
+    <button type="button" class="icon-btn" id="refresh" aria-label="Refresh" title="Refresh">
+      <svg class="i-stroke" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="i-turn" d="M20 11a8 8 0 1 0-.7 4.5M20 4.5V11h-6.5"/><path class="i-tick" d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+    </button>
+    <button type="button" class="icon-btn bell" id="bell" aria-expanded="false" aria-controls="bell-list" aria-label="Notifications" hidden>
+      <svg class="i-stroke" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 8H4c0-1.5 2-3 2-8"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>
+      <span class="badge count" id="bell-count" aria-hidden="true" hidden></span>
+    </button>
+    <div class="bell-list" id="bell-list" role="region" aria-label="Notifications" hidden></div>
+    <button type="button" class="icon-btn theme-toggle" aria-label="Theme"></button>
+    </div>
+    <button type="button" class="icon-btn menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="topbar-menu" aria-label="Open menu">
+      <svg class="i-stroke" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </header>
+  <div class="day" id="day">
+    <p class="day-now"><b id="day-kw"></b><span id="day-when"></span></p>
+    <div class="day-ride" id="day-ride" role="slider" tabindex="0" aria-label="Power in use over the day" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="Loading"><svg aria-hidden="true"></svg></div>
+  </div>
+  <nav class="here-bar" aria-label="You are here">
+    <ol><li><strong id="here" aria-current="location">What's new</strong></li></ol>
+  </nav>
+
+  <main id="main" class="page" tabindex="-1">
+    <h1>What's new</h1>
+    <p class="muted">What we added, what works better and what we solved in EcoSync.</p>
+    <p class="message" id="message" role="status" hidden></p>
+
+    <section class="meter" id="latest" aria-labelledby="latest-title" hidden>
+      <div class="meter-head">
+        <p class="register" aria-hidden="true"><span id="register"></span><small>updates</small></p>
+        <p class="meter-date" id="latest-date"></p>
+      </div>
+      <div class="meter-slot" aria-hidden="true"><div class="meter-disc" id="disc"></div></div>
+      <div class="meter-plate">
+        <h2 id="latest-title"></h2>
+        <ul class="news-items" id="latest-items"></ul>
+      </div>
+    </section>
+
+    <div class="news-filter" role="group" aria-label="Show" id="filter" hidden>
+      <button type="button" data-kind="" aria-pressed="true">Everything</button>
+      <button type="button" data-kind="new" aria-pressed="false">New</button>
+      <button type="button" data-kind="improved" aria-pressed="false">Improved</button>
+      <button type="button" data-kind="solved" aria-pressed="false">Solved</button>
+    </div>
+    <p class="sr-only" id="filter-status" role="status"></p>
+    <ol class="news" id="news"></ol>
+  </main>
+</body>
+</html>

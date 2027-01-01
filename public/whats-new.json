@@ -1,0 +1,288 @@
+[
+ {
+  "id": 9,
+  "date": "2027-01-01",
+  "title": "A page for every update",
+  "items": [
+   {
+    "kind": "new",
+    "text": "This page lists what is new, what works better and what was solved. After an update, one short line on your first page tells you once."
+   },
+   {
+    "kind": "improved",
+    "text": "The user manual has new pictures and covers every new feature.",
+    "link": "user-manual.pdf",
+    "label": "Open the manual"
+   },
+   {
+    "kind": "improved",
+    "text": "The plan page says what the energy rules box does: in a place without rules it adds all the suggested ones.",
+    "link": "place.html",
+    "label": "Open your plan"
+   }
+  ]
+ },
+ {
+  "id": 8,
+  "date": "2027-01-01",
+  "title": "Share your place, and take EcoSync along",
+  "items": [
+   {
+    "kind": "new",
+    "text": "Invite family or staff with a link, a code or a QR code. You choose whether they only look or also switch devices.",
+    "link": "share.html",
+    "label": "Share a place"
+   },
+   {
+    "kind": "new",
+    "text": "EcoSync can be installed on your phone or computer and opens like an app.",
+    "link": "account.html#install",
+    "label": "Install it"
+   },
+   {
+    "kind": "new",
+    "text": "The bar at the top draws your day: the power you use in grey, your own solar in yellow. Slide along it to read any moment."
+   },
+   {
+    "kind": "improved",
+    "text": "Light, System or Dark is now a small window blind. Pull its cord."
+   },
+   {
+    "kind": "improved",
+    "text": "New people confirm their email and start at once. Approve an account by hand only where no email arrives.",
+    "link": "users.html#approvals",
+    "label": "Open Approvals",
+    "for": "admin"
+   }
+  ]
+ },
+ {
+  "id": 7,
+  "date": "2027-01-01",
+  "title": "Know your bill before it comes",
+  "items": [
+   {
+    "kind": "new",
+    "text": "The monthly summary says how your bill may end, and warns you at 80% and at 100% of your budget.",
+    "link": "monthly.html#budget",
+    "label": "Set a budget"
+   },
+   {
+    "kind": "new",
+    "text": "Your home bill by price step: which units cost more, and how much each room adds.",
+    "link": "monthly.html",
+    "label": "See your bill"
+   },
+   {
+    "kind": "new",
+    "text": "Several rooms on one meter? The bill split works out a fair share for each, also without an account.",
+    "link": "bill-split.html",
+    "label": "Split a bill"
+   },
+   {
+    "kind": "new",
+    "text": "Say when the car must be ready. EcoSync waits for cleaner power and still finishes in time.",
+    "link": "dashboard.html",
+    "label": "Open the dashboard"
+   },
+   {
+    "kind": "new",
+    "text": "The dashboard estimates what EcoSync saved you this month.",
+    "link": "reports.html",
+    "label": "Open Reports"
+   },
+   {
+    "kind": "new",
+    "text": "The savings report has a second, stricter comparison, and a certificate that anybody can check by QR code.",
+    "link": "reports.html",
+    "label": "Open Reports",
+    "for": "uiu"
+   }
+  ]
+ },
+ {
+  "id": 6,
+  "date": "2026-12-31",
+  "title": "Your own rules, and a power-cut drill",
+  "items": [
+   {
+    "kind": "new",
+    "text": "Every place has its own rules. Add a suggested one with one press, or make your own.",
+    "link": "rules.html",
+    "label": "Open your rules"
+   },
+   {
+    "kind": "new",
+    "text": "With a battery, EcoSync shows how long it lasts in a power cut and switches off what can wait.",
+    "link": "dashboard.html",
+    "label": "Open the dashboard"
+   },
+   {
+    "kind": "improved",
+    "text": "The colours can follow your phone or computer, also when it changes in the evening."
+   },
+   {
+    "kind": "solved",
+    "text": "A car charger was still counted after the car had left."
+   },
+   {
+    "kind": "new",
+    "text": "You choose which rules EcoSync suggests to new places.",
+    "link": "users.html#suggested",
+    "label": "Open Suggested rules",
+    "for": "admin"
+   }
+  ]
+ },
+ {
+  "id": 5,
+  "date": "2026-12-28",
+  "title": "A calmer look and clearer answers",
+  "items": [
+   {
+    "kind": "new",
+    "text": "The user manual is on the website.",
+    "link": "user-manual.pdf",
+    "label": "Open the manual"
+   },
+   {
+    "kind": "improved",
+    "text": "A notification opens in a window with its full text, and the page behind it stays."
+   },
+   {
+    "kind": "improved",
+    "text": "A quiet picture of the power line, the town and the building stands behind every page."
+   },
+   {
+    "kind": "solved",
+    "text": "Weather, grid carbon and air values sometimes stopped refreshing."
+   },
+   {
+    "kind": "solved",
+    "text": "Save solar did not always say that it had saved."
+   },
+   {
+    "kind": "solved",
+    "text": "The reply box kept the last reply, and a report of the day before could say \"today\".",
+    "for": "admin"
+   }
+  ]
+ },
+ {
+  "id": 4,
+  "date": "2026-12-26",
+  "title": "Schedules that fit your day",
+  "items": [
+   {
+    "kind": "new",
+    "text": "A schedule and your working hours can hold up to five times, each with its own days.",
+    "link": "zones.html#schedules",
+    "label": "Open Schedules"
+   },
+   {
+    "kind": "improved",
+    "text": "Before you change your plan, EcoSync names the new electricity price and the safety-critical devices it would switch off.",
+    "link": "place.html",
+    "label": "Open your plan"
+   },
+   {
+    "kind": "solved",
+    "text": "A new home got the working hours of an office."
+   },
+   {
+    "kind": "solved",
+    "text": "Reports counted solar for days before you had entered it."
+   }
+  ]
+ },
+ {
+  "id": 3,
+  "date": "2026-12-25",
+  "title": "Official prices, and caretakers for shared rooms",
+  "items": [
+   {
+    "kind": "improved",
+    "text": "Costs use the official electricity prices of June 2026."
+   },
+   {
+    "kind": "new",
+    "text": "In a mosque or a shared room, only people with the caretaker code can say that everyone has left.",
+    "link": "place.html#scan",
+    "label": "Set a code"
+   },
+   {
+    "kind": "improved",
+    "text": "Rooms has four tabs, and you find an appliance by typing a few letters.",
+    "link": "zones.html",
+    "label": "Open Rooms"
+   },
+   {
+    "kind": "solved",
+    "text": "A schedule waited when somebody had switched the device by hand before."
+   },
+   {
+    "kind": "new",
+    "text": "Start the simulated day at any time.",
+    "link": "dashboard.html",
+    "label": "Open the dashboard",
+    "for": "uiu"
+   },
+   {
+    "kind": "new",
+    "text": "Protect your own sign-in with a code from your phone.",
+    "link": "account.html",
+    "label": "Open My account",
+    "for": "admin"
+   }
+  ]
+ },
+ {
+  "id": 2,
+  "date": "2026-12-24",
+  "title": "Your account in your hands",
+  "items": [
+   {
+    "kind": "new",
+    "text": "My account: change your name, email and password, or close or delete the account.",
+    "link": "account.html",
+    "label": "Open My account"
+   },
+   {
+    "kind": "new",
+    "text": "A QR code for each room, so people can check in and out with their phone.",
+    "link": "zones.html",
+    "label": "Open Rooms"
+   },
+   {
+    "kind": "improved",
+    "text": "Every report can be downloaded for Excel.",
+    "link": "reports.html",
+    "label": "Open Reports"
+   },
+   {
+    "kind": "solved",
+    "text": "A password problem is now shown beside the field, and every message can be closed."
+   },
+   {
+    "kind": "new",
+    "text": "The account panel has tabs, messages to everyone or only to some, and emails about new sign-ups and reports.",
+    "link": "users.html",
+    "label": "Open the panel",
+    "for": "admin"
+   }
+  ]
+ },
+ {
+  "id": 1,
+  "date": "2026-12-22",
+  "title": "EcoSync is online",
+  "items": [
+   {
+    "kind": "new",
+    "text": "Your rooms, devices, rules and reports on the web, and a public Eco Board that shows the UIU building.",
+    "link": "ecoboard.html",
+    "label": "Open the Eco Board"
+   }
+  ]
+ }
+]
