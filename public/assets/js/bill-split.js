@@ -8,7 +8,13 @@
   const n = (v, digits = 0) => Number(v).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const units = (v) => `${Number(v).toLocaleString('en-US', { maximumFractionDigits: 1 })} units`;
   // Some phone keyboards type Bengali digits (U+09E6 to U+09EF): the server gets 0-9.
-  const number = (text) => text.trim().replace(/[\u09e6-\u09ef]/g, (d) => String(d.charCodeAt(0) - 0x09e6)) || '0';
+  // "1,200" and "1,20,000" are one number. Any other comma could mean two things, so it is asked about, never guessed.
+  const number = (text) => {
+    const typed = text.trim().replace(/[\u09e6-\u09ef]/g, (d) => String(d.charCodeAt(0) - 0x09e6));
+    const plain = /^\d{1,3}(,\d{2,3})*,\d{3}(\.\d+)?$/.test(typed) ? typed.replaceAll(',', '') : typed;
+    if (plain.includes(',')) throw Object.assign(new Error(`Write "${typed}" without a comma, with a point for decimals, such as 12.5`), { status: 400 });
+    return plain || '0';
+  };
   let copyText = '';
   let asked = 0;
 
@@ -89,9 +95,9 @@
     event?.preventDefault();
     const mine = ++asked;
     const rows = [...$('rooms').children].map((row) => row.querySelectorAll('input'));
-    const query = new URLSearchParams({ kwh: rows.map(([, kwh]) => number(kwh.value)).join(','), common: number($('common').value), load_kw: number($('load').value) });
     $('message').hidden = true;
     try {
+      const query = new URLSearchParams({ kwh: rows.map(([, kwh]) => number(kwh.value)).join(','), common: number($('common').value), load_kw: number($('load').value) });
       const data = await Api.get(`api/public/bill-split.php?${query}`);
       if (mine === asked) show(data, rows.map(([name], i) => name.value.trim() || `Room ${i + 1}`));
     } catch (error) {
