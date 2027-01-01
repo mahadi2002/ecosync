@@ -70,6 +70,12 @@ class DashboardRepository
         )->fetchAll();
     }
 
+    /** How many rooms have people data: from the simulated day, a check-in or a sensor. The others follow a timetable. */
+    public function countedZones(): int
+    {
+        return (int) $this->pdo->query('SELECT COUNT(DISTINCT o.zone_id) FROM occupancy_log o JOIN zones z ON z.id = o.zone_id WHERE ' . $this->scope->sql('z.site_id'))->fetchColumn();
+    }
+
     /**
      * SCRUM-129: for each site, who created it and whether it is the default site (UIU campus), so
      * the dashboard can tell which rooms' devices the viewer may switch (DeviceToggleService).

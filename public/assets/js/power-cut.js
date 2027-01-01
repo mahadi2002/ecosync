@@ -89,6 +89,11 @@
   }
 
   async function press() {
+    if (document.querySelector('#sim-jump:not([hidden])')) { // else the cut starts at an hour the day only passes through
+      $('power-cut-message').textContent = 'The day is still being played up to the chosen time. Wait until the clock stops, then start the power cut.';
+      $('power-cut-message').hidden = false;
+      return;
+    }
     busy = true;
     switching = true;
     render();
