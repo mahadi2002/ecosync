@@ -78,7 +78,7 @@ ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; widt
     <div>
       <div class="eyebrow">CSE 3422 Software Engineering Lab · UIU · Fall 2026 · Section H</div>
       <h1>EcoSync</h1>
-      <p class="lead" style="font-size: 44px; max-width: 1200px;">Energy management for any building, office, home or society. Piloted on one UIU campus floor.</p>
+      <p class="lead" style="font-size: 44px; max-width: 1200px;">See every room's power. Use less, and use it cleaner. For any building, office or home, first tried on UIU.</p>
     </div>
     <div class="qr"><img src="img/qr-site.svg" alt="QR code to ecosync.mahadihasantanmay.com"></div>
   </div>
@@ -91,56 +91,57 @@ ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; widt
   <div class="num">ecosync.mahadihasantanmay.com</div>
 </section>
 
-<!-- 2. Problem (pitch part 1) -->
-<section class="slide">
-  <div class="eyebrow">The problem</div>
-  <h2>Empty rooms keep running,<br>on a grid of gas, oil and coal</h2>
-  <ul class="points">
-    <li>ACs, lights and fans stay on after people leave: in classrooms, offices, flats and whole buildings.</li>
-    <li>Nobody sees how much power is in use, or how dirty the grid is at that hour.</li>
-    <li>Every wasted unit costs money and CO2, and some hours are much dirtier than others.</li>
-  </ul>
-  <div class="num">2</div><div class="who">Nushrat</div>
-</section>
-
-<!-- 3. Platform (pitch part 2), then switch to the browser for parts 3 and 4 -->
+<!-- 2. Problem (pitch part 1), then the browser for part 2, the power cut -->
 <section class="slide">
   <div class="cols wide-right">
     <div>
-      <div class="eyebrow">The platform</div>
-      <h2>Map your place. EcoSync runs it.</h2>
-      <ul class="points">
-        <li>Any building, office, home or society: floors, units, rooms.</li>
-        <li>Appliances from a list of 93, with the watts from the label.</li>
-        <li>Rules save energy on their own, and never touch safety equipment.</li>
-        <li>First pilot: UIU. Savings calculated on 5 zones and 13 devices.</li>
-      </ul>
-      <p class="lead" style="font-size: 30px;">Live on the site next: sign up, the wizard, a rule, the savings.</p>
+      <div class="eyebrow">The problem</div>
+  <h2>The power goes. The battery runs an empty classroom.</h2>
+  <ul class="points">
+    <li>In a power cut, lights and ACs nobody needs drain the battery first.</li>
+    <li>On a normal day they cost money, and burn gas, oil and coal.</li>
+    <li>Nobody sees it, and nobody switches them off.</li>
+  </ul>
     </div>
-    <img class="shot" src="img/dashboard.png" alt="EcoSync dashboard">
+    <img class="shot" src="img/show-power-cut.png" alt="EcoSync during a power cut: what stays on, and how long the battery lasts">
+  </div>
+  <div class="num">2</div><div class="who">Nushrat, then Mahadi in the browser</div>
+</section>
+
+<!-- 3. Rules (pitch part 3), then the browser for part 4, the proof -->
+<section class="slide">
+  <div class="cols wide-right">
+    <div>
+      <div class="eyebrow">Every normal day</div>
+      <h2>Rules do the work</h2>
+      <ul class="points">
+        <li>Room empty for 30 minutes: lights and AC off. Somebody back: on again.</li>
+        <li>Solar first, then the battery, then the grid.</li>
+        <li>The car waits for cleaner hours, and is ready on time.</li>
+        <li>No rule switches off a safety-critical device.</li>
+      </ul>
+    </div>
+    <img class="shot" src="img/show-dashboard.png" alt="The EcoSync dashboard of the UIU building">
   </div>
   <div class="num">3</div><div class="who">Mahadi, then Masud in the browser</div>
 </section>
 
-<!-- 4. Numbers from the pilot (pitch part 5) -->
+<!-- 4. For everyone (pitch part 5) -->
 <section class="slide">
-  <div class="cols wide-right" style="align-items: start;">
+  <div class="cols" style="grid-template-columns: 1fr 1fr; align-items: center; gap: 72px;">
     <div>
-      <div class="eyebrow">The pilot, one UIU weekday</div>
-      <h2>21% less energy in a day</h2>
-      <p class="lead" style="font-size: 32px;">The same day replayed twice, everything on all day and rules on: 63.61 of 204.33 kWh not drawn, 43.21 of it a real saving.</p>
-      <div class="stats" style="grid-template-columns: 1fr;">
-        <div class="stat hl"><div class="label">Energy saved per day</div><div class="big">43.21<span class="unit">kWh</span></div><div class="sub">33.8 kWh from ACs off in empty rooms. Not counted: 20.4 kWh of car charging held back in the dirty evening</div></div>
-      </div>
-      <div class="stats" style="grid-template-columns: 1fr 1fr; margin-top: 24px;">
-        <div class="stat"><div class="label">CO2 avoided</div><div class="big" style="font-size: 72px;">25.73<span class="unit">kg</span></div></div>
-        <div class="stat"><div class="label">Money saved</div><div class="big" style="font-size: 72px;">615.65<span class="unit">BDT</span></div></div>
-      </div>
-      <p class="src">A simulated pilot floor, not a meter. Final report §6.</p>
+      <div class="eyebrow">For everyone</div>
+      <h2>One room is enough to start</h2>
+      <ul class="points">
+        <li>A room, a home, an office, a mosque or a building.</li>
+        <li>A monthly budget, with a warning before it is used up.</li>
+        <li>Share a place by code: look only, or look and switch.</li>
+        <li>One meter, several rooms: a fair split of the bill, without an account.</li>
+      </ul>
     </div>
-    <img class="shot crop" src="img/reports.png" alt="Savings report with the saving per rule" style="height: 820px;">
+    <img class="shot" src="img/show-bill-split.png" alt="The public page that splits one meter's bill between rooms" style="height: 860px; width: auto; justify-self: center;">
   </div>
-  <div class="num">4</div><div class="who">Masud</div>
+  <div class="num">4</div><div class="who">Rohana</div>
 </section>
 
 <!-- 5. What's next and try it (pitch part 6) -->
@@ -148,11 +149,11 @@ ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; widt
   <div class="cols" style="grid-template-columns: 1fr 360px; align-items: center;">
     <div>
       <div class="eyebrow">What's next</div>
-      <h2>From the pilot to real buildings</h2>
+      <h2>Real devices in a real room</h2>
       <ul class="points">
-        <li>Real sensors and smart plugs in a real room (tested so far with a stand-in plug).</li>
-        <li>Shared Spaces: the owner invites others with a code and decides what each may do.</li>
-        <li>Our own hardware.</li>
+        <li>Live today, and it installs on your phone like an app.</li>
+        <li>Next: real sensors and smart plugs (tested so far with a stand-in plug).</li>
+        <li>Then our own hardware.</li>
       </ul>
     </div>
     <div style="text-align: center;">
@@ -161,6 +162,27 @@ ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; widt
     </div>
   </div>
   <div class="num">ecosync.mahadihasantanmay.com</div><div class="who">Rohana</div>
+</section>
+
+<!-- 6. Spare: the numbers, for questions or if the browser fails in part 4 -->
+<section class="slide">
+  <div class="cols wide-right" style="align-items: start;">
+    <div>
+      <div class="eyebrow">The pilot, one UIU weekday</div>
+      <h2>5% to 21% less energy</h2>
+      <p class="lead" style="font-size: 32px;">The same day replayed twice. If people already switch off after a room's last use, the rules still save 7.73 kWh (5.1%).</p>
+      <div class="stats" style="grid-template-columns: 1fr;">
+        <div class="stat hl"><div class="label">Energy saved per day</div><div class="big">43.21<span class="unit">kWh</span></div><div class="sub">of 204.33 kWh (21.1%), against a day with everything left on</div></div>
+      </div>
+      <div class="stats" style="grid-template-columns: 1fr 1fr; margin-top: 24px;">
+        <div class="stat"><div class="label">CO2 avoided</div><div class="big" style="font-size: 72px;">25.73<span class="unit">kg</span></div></div>
+        <div class="stat"><div class="label">Money saved</div><div class="big" style="font-size: 72px;">615.65<span class="unit">BDT</span></div></div>
+      </div>
+      <p class="src">A simulated pilot floor, not a meter. Final report §6.</p>
+    </div>
+    <img class="shot" src="img/show-savings.png" alt="Savings report of the UIU weekday">
+  </div>
+  <div class="num">6</div><div class="who">Spare, Masud</div>
 </section>
 
 </body>
