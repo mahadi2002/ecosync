@@ -39,6 +39,10 @@ final class AutoRulesApiTest extends HttpApiTestCase
         self::assertSame(0, $this->stored($id));
         [$status, , $body] = $this->call('PATCH', 'api/plan.php', ['site_id' => $id, 'auto_rules' => true], $csrf);
         self::assertSame([200, true, 1], [$status, $body['data']['auto_rules'], $this->stored($id)]);
+        $mine = $this->call('GET', 'api/place-rules.php')[2]['data'];
+        $rules = $mine['places'][0]['rules'];
+        self::assertCount(count($mine['suggestions']), $rules, 'a place without rules gets the suggested ones, or nothing would run');
+        self::assertSame([12, [true]], [count($rules), array_values(array_unique(array_column($rules, 'enabled')))]);
 
         $this->cookie = '';
         $csrf = $this->logIn(self::OTHER, self::PASSWORD);
