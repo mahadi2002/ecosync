@@ -106,6 +106,9 @@ document.querySelectorAll('.pw-toggle').forEach((button) => {
 // SCRUM-112: a user who has no place of their own yet starts in the set-up wizard, unless they
 // pressed "Skip for now" there before. Anyone else, or any error here, goes to the dashboard.
 async function startPage(user) {
+  let invite = null;
+  try { invite = localStorage.getItem('ecosync-invite'); } catch { /* storage blocked */ }
+  if (invite !== null && user.role === 'USER') return `share.html${invite}`; // share.js takes it out of the storage
   try {
     const setup = await Api.get('api/setup.php');
     let skipped = false;

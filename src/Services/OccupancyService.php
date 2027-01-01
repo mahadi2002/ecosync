@@ -133,13 +133,13 @@ final class OccupancyService
         return ['zone' => self::publicZone($zone), 'leave' => $may, 'caretaker' => $caretaker, 'sim_time' => $simTime, 'switched_off' => $off];
     }
 
-    /** @param array{id: int, owner_id: ?int, is_default: bool} $zone */
+    /** @param array{id: int, owner_id: ?int, is_default: bool, site_id: int} $zone */
     private function mayLeave(array $zone, string $visitor, ?User $viewer, ?string $caretaker): ?string
     {
         if ($caretaker !== null) {
             return $caretaker === self::CARETAKER ? self::ANY : null;
         }
-        if ($viewer !== null && SiteService::canSwitch($viewer, $zone['owner_id'], $zone['is_default'])) {
+        if ($viewer !== null && SiteService::canSwitch($viewer, $zone['owner_id'], $zone['is_default'], $zone['site_id'])) {
             return self::ANY;
         }
         return $visitor !== '' && $this->repo->hasCheckIn($zone['id'], $visitor) ? self::OWN : null;
@@ -155,7 +155,7 @@ final class OccupancyService
         if ($hash === null) {
             return null;
         }
-        $may = ($viewer !== null && SiteService::canSwitch($viewer, $zone['owner_id'], $zone['is_default']))
+        $may = ($viewer !== null && SiteService::canSwitch($viewer, $zone['owner_id'], $zone['is_default'], $zone['site_id']))
             || $this->pass?->has($cookies, $zone['site_id'], $hash) === true;
         return $may ? self::CARETAKER : self::ASK_CODE;
     }

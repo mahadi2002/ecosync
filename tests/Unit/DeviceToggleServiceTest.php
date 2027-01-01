@@ -54,7 +54,7 @@ final class DeviceToggleServiceTest extends TestCase
             'safety_critical' => 0, 'state' => 'PAUSED', 'override_until' => null];
         $devices = $this->createMock(DeviceStateRepository::class);
         $devices->method('find')->willReturn($row);
-        $devices->method('placeAccess')->willReturn(['created_by' => 1, 'is_default' => true]);
+        $devices->method('placeAccess')->willReturn(['site_id' => 1, 'created_by' => 1, 'is_default' => true]);
         $devices->expects($this->never())->method('changeState');
         $settings = $this->createMock(SettingsRepository::class);
         $lines = [];

@@ -815,7 +815,7 @@ TXT;
             // The user manual (a PDF of the app itself) is not part of the demo.
             $html = (string) preg_replace('~ or read the <a href="user-manual\.pdf[^"]*">[^<]*</a>~', '', $html);
             $html = (string) preg_replace('~\s*<a class="profile-link">[^<]*</a>~', '', $html);
-            $html = (string) preg_replace('~\s*<a class="button secondary" id="place-link">[^<]*</a>~', '', $html);
+            $html = (string) preg_replace('~\s*<a class="button secondary" id="(?:place|share)-link">[^<]*</a>~', '', $html);
             $html = (string) preg_replace('~\s*<div class="sample-box" id="building-box">.*?</div>~s', '', $html);
             $html = (string) preg_replace(
                 '~<button\b[^>]*\bid="logout"[^>]*>.*?</button>~s',

@@ -82,6 +82,23 @@ final class LoginThrottle
         $this->clear("caretaker:$siteId", $ip);
     }
 
+    /** Call before looking up an invitation to a place: counted for the account from every address. */
+    public function attemptInvite(int $userId, string $ip): void
+    {
+        $hash = self::hash("invite:$userId");
+        $id = $this->attempts->add($hash, $ip);
+        $recent = $this->attempts->recentAnywhere($hash, self::WINDOW_MINUTES);
+        if ($recent['count'] > self::MAX_CODES) {
+            $this->attempts->remove($id);
+            $this->refuse('Too many codes tried', $recent['wait']);
+        }
+    }
+
+    public function clearInvite(int $userId, string $ip): void
+    {
+        $this->clear("invite:$userId", $ip);
+    }
+
     public function clearCode(int $userId, string $ip): void
     {
         $this->clear("code:$userId", $ip);

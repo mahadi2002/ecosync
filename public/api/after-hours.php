@@ -28,6 +28,7 @@ use App\Services\AfterHoursService;
 use App\Services\AlertService;
 use App\Services\DemoAccountService;
 use App\Services\DeviceToggleService;
+use App\Services\SpaceScope;
 
 Guard::method('GET', 'POST', 'PUT');
 $user = Guard::requireLogin();
@@ -50,7 +51,8 @@ if ($method === 'GET') {
     if (isset($_GET['site_id']) && $_GET['site_id'] !== '') {
         Response::ok($service->siteSettings(Request::queryId('site_id'), $user));
     }
-    Response::ok($service->pending($user));
+    // Somebody else's place is on the screen: the questions about the User's own devices wait for their own pages.
+    Response::ok(SpaceScope::of($user, $pdo)->shared() === null ? $service->pending($user) : []);
 }
 
 Guard::requireCsrf();

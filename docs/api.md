@@ -214,6 +214,25 @@ Somebody else's id gets the same 404 as one that does not exist, managers get 40
 
 **The simulation.** The scenario files name rooms and devices of the default site (the lowest site id, "UIU campus"), so the simulation looks names up only inside that site (`SiteRepository::DEFAULT_SITE_SQL`). A room called "Room 301" in another site gets no scenario rows. Each user sees only their own places (`SpaceScope`, CR-002).
 
+## Sharing a place (CR-002)
+
+`api/sharing.php`, Users only. The owner invites people; a member looks at the place, or also switches its devices (`can_switch`). Everything else stays the owner's: rooms, devices, schedules, rules, prices, keys, answers to alerts, safety-critical devices and the sharing itself.
+
+| Request | Answer |
+|---|---|
+| `GET` | `{places: [{id, name, members: [{user_id, name, can_switch, joined_at}], invites: [{id, can_switch, uses_left, expires_at}]}], shared: [{site_id, name, owner, can_switch}]}` |
+| `POST {action: "invite", site_id, can_switch, uses}` | 201 `{code, days}`. `uses`: 1, 5 or 50 people. The code is shown once; only its SHA-256 is stored. It works for 7 days. |
+| `POST {action: "look", code}` | `{place, owner, can_switch, own}`, before the person says yes |
+| `POST {action: "join", code}` | `{site_id, place}`; the pages then show that place |
+| `POST {action: "view", site_id}` | Show a shared place on every page; `null`: one's own places |
+| `PUT ?site_id=N&user_id=N {can_switch}` | The owner changes what a member may do |
+| `DELETE ?site_id=N&user_id=N` | The owner removes a member, or a member leaves |
+| `DELETE ?site_id=N&invite_id=N` | The owner withdraws an invitation |
+
+- A wrong, used, ended and withdrawn code get the same 404. After 10 tries in 15 minutes: 429.
+- The pages show one's own places **or** one shared place, never both, so two households are never added up. `api/auth/me.php` says which: `shared_place` is `{site_id, name, owner, can_switch}` or null. Somebody without a place of their own sees the first shared one.
+- Removing somebody, or switching the owner's account off, counts from the next request of an open session.
+
 ## Set up a place (SCRUM-112)
 
 A new user describes their place in a guided wizard, `setup.html`, one step per screen: the type of place (home, flat, office floor, office building, society or something else), its name and floors, its units and rooms, the appliances in each room, and a summary. A home or a flat skips the floors and units: it is saved as one floor, "Main floor", with one unit named after the place. Nothing is saved until **Save my place** on the summary.

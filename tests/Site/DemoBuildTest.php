@@ -175,6 +175,7 @@ final class DemoBuildTest extends TestCase
             $this->assertStringContainsString('<a class="brand" href="../">', $html, $page);
             $this->assertStringNotContainsString('users.html', $html, $page);
             $this->assertStringNotContainsString('problems-link', $html, $page);
+            $this->assertStringNotContainsString('share-link', $html, $page);
             $this->assertStringContainsString('id="users-link" hidden', $html, $page);
             $this->assertMatchesRegularExpression('~<a [^>]*id="logout"[^>]*href="\.\./"[^>]*>|<a [^>]*href="\.\./"[^>]*id="logout"[^>]*>~', $html, $page);
             $this->assertStringNotContainsString('<button class="profile-link" type="button" id="logout">', $html, $page);

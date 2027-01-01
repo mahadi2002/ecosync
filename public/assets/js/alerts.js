@@ -117,7 +117,7 @@ function row(group) {
   }
   li.append(badge, body);
   if (group.unread > 0) {
-    const button = el('button', 'secondary', group.alerts === 1 ? 'Mark as read' : 'Mark this group as read');
+    const button = el('button', 'secondary owner-only', group.alerts === 1 ? 'Mark as read' : 'Mark this group as read');
     button.type = 'button';
     button.setAttribute('aria-label', `${button.textContent}: ${title}`);
     // latest_id: an alert that came after this page was drawn stays unread.

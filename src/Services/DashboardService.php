@@ -129,7 +129,7 @@ final class DashboardService
     }
 
     /**
-     * SCRUM-129: may $viewer switch the devices of each room? CR-002: the owner of the room's Space (and the
+     * SCRUM-129: may $viewer switch the devices of each room? CR-002: the owner of the room's Space and whom they let switch (and the
      * demo account in the UIU Space, SiteService::canSwitch). The rooms are already the viewer's own.
      *
      * @param list<array<string, mixed>> $zones
@@ -143,9 +143,10 @@ final class DashboardService
         $sites = $this->dashboard->siteAccess();
         return array_map(static function (array $zone) use ($viewer, $sites): array {
             $site = is_int($zone['site_id']) ? ($sites[$zone['site_id']] ?? null) : null;
-            $canManage = $site !== null && SiteService::canSwitch($viewer, $site['created_by'], $site['is_default']);
+            $canManage = $site !== null && SiteService::canSwitch($viewer, $site['created_by'], $site['is_default'], (int) $zone['site_id']);
+            $member = $canManage && in_array($zone['site_id'], $viewer->switches, true); // only the owner switches a safety-critical device off
             $zone['can_manage'] = $canManage;
-            $zone['devices'] = array_map(static fn (array $d): array => $d + ['can_manage' => $canManage], (array) $zone['devices']);
+            $zone['devices'] = array_map(static fn (array $d): array => $d + ['can_manage' => $canManage && !($member && $d['safety_critical'])], (array) $zone['devices']);
             return $zone;
         }, $zones);
     }

@@ -68,18 +68,19 @@ class DeviceStateRepository
      * The creator of the device's site and whether it is the default site (SCRUM-125), for the
      * manual switch's permission check. Null when the device does not exist.
      *
-     * @return array{created_by: ?int, is_default: bool}|null
+     * @return array{site_id: int, created_by: ?int, is_default: bool}|null
      */
     public function placeAccess(int $deviceId): ?array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT st.created_by, z.site_id = ' . SiteRepository::DEFAULT_SITE_SQL . ' AS is_default
+            'SELECT z.site_id, st.created_by, z.site_id = ' . SiteRepository::DEFAULT_SITE_SQL . ' AS is_default
              FROM devices d JOIN zones z ON z.id = d.zone_id JOIN sites st ON st.id = z.site_id WHERE d.id = ?'
         );
         $stmt->execute([$deviceId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
         return is_array($row) ? [
+            'site_id' => (int) $row['site_id'],
             'created_by' => $row['created_by'] === null ? null : (int) $row['created_by'],
             'is_default' => (int) $row['is_default'] === 1,
         ] : null;
@@ -88,18 +89,19 @@ class DeviceStateRepository
     /**
      * The same as placeAccess, for a room. Null when the room does not exist.
      *
-     * @return array{created_by: ?int, is_default: bool}|null
+     * @return array{site_id: int, created_by: ?int, is_default: bool}|null
      */
     public function zoneAccess(int $zoneId): ?array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT st.created_by, z.site_id = ' . SiteRepository::DEFAULT_SITE_SQL . ' AS is_default
+            'SELECT z.site_id, st.created_by, z.site_id = ' . SiteRepository::DEFAULT_SITE_SQL . ' AS is_default
              FROM zones z JOIN sites st ON st.id = z.site_id WHERE z.id = ?'
         );
         $stmt->execute([$zoneId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
         return is_array($row) ? [
+            'site_id' => (int) $row['site_id'],
             'created_by' => $row['created_by'] === null ? null : (int) $row['created_by'],
             'is_default' => (int) $row['is_default'] === 1,
         ] : null;

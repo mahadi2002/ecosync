@@ -16,4 +16,5 @@ $user = Guard::requireLogin();
 Guard::requireUserAccount($user);
 $month = $_GET['month'] ?? null;
 $pdo = Database::connection();
-Response::ok((new BudgetService($pdo))->month(SpaceScope::of($user, $pdo), $user->monthlyBudgetBdt, is_string($month) || $month === null ? $month : ''));
+$scope = SpaceScope::of($user, $pdo); // the budget is the User's own, so a shared place is shown without it
+Response::ok((new BudgetService($pdo))->month($scope, $scope->shared() === null ? $user->monthlyBudgetBdt : null, is_string($month) || $month === null ? $month : ''));

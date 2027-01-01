@@ -431,6 +431,24 @@ html:has(.here-bar) { scroll-padding-top: 80px; }
 .profile-link:hover, button.profile-link:hover { background: var(--surface-2); color: var(--text); }
 .profile-link::before { content: ""; width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; }
 .profile-link[href] { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4.500 20.500a7.500 7.500 0 0 1 15 0'/%3E%3C/svg%3E"); margin-top: 4px; }
+#share-card-link { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.500 20c.6-3.600 3.200-5.500 6.500-5.500s5.900 1.900 6.500 5.500M19 7v6M16 10h6'/%3E%3C/svg%3E"); }
+/* Sharing a place (share.html), and the line on every page that shows somebody else's place. */
+.is-guest .owner-only { display: none; }
+.shared-place { margin: 0 0 20px; padding: 12px 16px; border: 1px solid var(--border); border-left: 4px solid var(--mark); border-radius: 12px; background: var(--surface); }
+.share-card { margin: 0 0 16px; padding: 20px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); }
+.share-card h2 { margin-top: 0; }
+.share-list { margin: 0 0 8px; padding: 0; list-style: none; }
+.share-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 0; border-top: 1px solid var(--border); }
+.share-list li:first-child { border-top: 0; }
+.share-who { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.share-who .muted { display: block; }
+.share-list select { width: auto; }
+.invite-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 8px; }
+.invite-form > div { flex: 1 1 180px; }
+.invite-made { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
+.invite-qr svg { display: block; width: 200px; height: 200px; border-radius: 12px; }
+.invite-code { margin: 0 0 12px; font-size: 1.625rem; font-weight: 700; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.invite-made > div:last-child { flex: 1 1 260px; }
 #install-link { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M7.500 10.500L12 15l4.500-4.500M5 20h14'/%3E%3C/svg%3E"); }
 .install-steps { margin: 0 0 4px; padding-left: 1.3em; }
 .install-steps li { margin: 6px 0; }
