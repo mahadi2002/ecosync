@@ -26,9 +26,10 @@ final class EcoBoardApiTest extends TestCase
         fclose($socket);
 
         $root = dirname(__DIR__, 2) . '/public';
+        $null = PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
         $process = proc_open(
             [PHP_BINARY, '-S', "127.0.0.1:{$this->port}", '-t', $root],
-            [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']],
+            [0 => ['file', $null, 'r'], 1 => ['file', $null, 'w'], 2 => ['file', $null, 'w']],
             $pipes
         );
         if (!is_resource($process)) {
