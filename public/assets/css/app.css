@@ -23,7 +23,7 @@
   --shadow: 0 1px 2px rgba(24,24,27,.04), 0 12px 40px rgba(24,24,27,.06);
   color-scheme: light;
 }
-[data-theme="dark"] {
+[data-theme="dark"], .topbar, .day {
   --bg: #0A0A0B; --surface: #141416; --surface-2: #1C1C1F; --surface-3: #27272A;
   --border: #27272A; --border-strong: #3F3F46;
   --text: #FAFAFA; --text-2: #D4D4D8; --text-3: #A1A1AA;
@@ -66,7 +66,7 @@ code, .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
 /* Buttons: black pill, white in the dark theme (primary); ghost pill (secondary); red outline (danger). Yellow marks
    where you are and what has power, not what to press; the landing page keeps its yellow buttons. */
 :root { --btn: #18181B; --btn-hover: #3F3F46; --on-btn: #FFFFFF; }
-[data-theme="dark"] { --btn: #FAFAFA; --btn-hover: #D4D4D8; --on-btn: #18181B; }
+[data-theme="dark"], .topbar, .day { --btn: #FAFAFA; --btn-hover: #D4D4D8; --on-btn: #18181B; }
 .home { --btn: var(--primary); --btn-hover: var(--primary-hover); --on-btn: var(--on-primary); }
 button, .button {
   display: inline-block;
@@ -330,19 +330,33 @@ textarea { display: block; min-height: 7.5rem; resize: vertical; }
 button.icon-btn:hover { background: var(--surface-2); border-color: var(--text-2); color: var(--text); }
 .icon-btn svg { stroke: currentColor; }
 .i-stroke { fill: none; stroke: currentColor; }
-/* The button shows the choice (System, Light or Dark); theme.js opens the menu under it. */
+/* The theme is a window blind: the cord's length is the choice. Short is Light, half is System, long is Dark (theme.js). */
+button.theme-toggle, button.theme-toggle:hover { position: relative; height: 56px; border: 0; border-radius: 10px; background: none; cursor: grab; touch-action: none; --cord: 14px; }
+button.theme-toggle:active { cursor: grabbing; }
+[data-theme-choice="light"] .theme-toggle { --cord: 2px; }
+[data-theme-choice="dark"] .theme-toggle { --cord: 26px; }
 .theme-toggle svg { display: none; }
-[data-theme-choice="system"] .theme-toggle .i-system, [data-theme-choice="light"] .theme-toggle .i-sun, [data-theme-choice="dark"] .theme-toggle .i-moon { display: block; }
-.theme-menu { position: fixed; z-index: 60; display: grid; gap: 2px; min-width: 150px; padding: 6px; border: 1px solid var(--border-strong); border-radius: 16px; background: var(--surface); box-shadow: 0 12px 40px rgba(0, 0, 0, .18); }
-.theme-menu button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 11px; background: none; color: var(--text); font-weight: 600; text-align: left; }
-.theme-menu button:hover { background: var(--surface-2); color: var(--text); }
-.theme-menu button[aria-checked="true"] { background: var(--primary); color: var(--on-primary); }
-.theme-menu svg { flex: none; }
-.theme-corner { position: fixed; top: 16px; right: 16px; z-index: 5; }
+.theme-toggle::before { content: ""; position: absolute; top: -12px; left: calc(50% - 1px); width: 2px; height: calc(var(--pull, var(--cord)) + 12px); background: var(--text-3); transition: height .36s cubic-bezier(.3, 1.5, .5, 1); }
+.theme-toggle::after { content: ""; position: absolute; top: 0; left: calc(50% - 8px); width: 16px; height: 24px; border: 1.5px solid #18181B; border-radius: 5px 5px 8px 8px; background: #FACC15; transform: translateY(var(--pull, var(--cord))); transition: transform .36s cubic-bezier(.3, 1.5, .5, 1); }
+.theme-toggle.is-pulled::before, .theme-toggle.is-pulled::after { transition: none; }
+/* What the three lengths mean, beside the cord while the pointer or the keyboard is on it. A click picks one. */
+.cord-stops { position: fixed; z-index: 70; display: grid; overflow: hidden; border: 1px solid #18181B; border-radius: 10px; background: #fff; color: #3F3F46; font-size: .875rem; box-shadow: 0 8px 24px rgb(0 0 0 / .2); }
+.cord-stops span { display: flex; align-items: center; justify-content: center; width: 76px; height: 34px; cursor: pointer; }
+.cord-stops .is-on { background: #FACC15; color: #18181B; font-weight: 700; }
+.blind { position: fixed; z-index: 18; right: 0; bottom: 0; left: 0; overflow: hidden; pointer-events: none; }
+.blind.is-whole { z-index: 50; }
+.blind div { position: absolute; inset: 0; border-bottom: 12px solid #52525B; background: repeating-linear-gradient(#000 0 1px, #2A2A2E 1px 2px, #1B1B1E 2px 25px, #000 25px 26px); will-change: transform; }
+html.blind-moving .over-blind { z-index: 60 !important; }
+html.blind-moving .over-blind:not(.theme-corner, .home-head) { position: relative; }
+/* Under the blind the page turns at once instead of fading. */
+html.blind-moving body, html.blind-moving body :not(.blind, .blind *, .theme-toggle) { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .theme-toggle::before, .theme-toggle::after { transition: none; } }
+@media print { .theme-toggle, .cord-stops, .blind { display: none !important; } }
+button.theme-toggle.theme-corner { position: fixed; top: 12px; right: 16px; z-index: 5; }
 
 /* The notification bell and its list, under the right end of the header */
 .bell { position: relative; }
-.bell .badge.count { position: absolute; top: -5px; right: -5px; padding: 0 6px; font-size: .75rem; line-height: 1.5; }
+.bell .badge.count { position: absolute; top: 2px; left: 44%; padding: 0 5px; font-size: .6875rem; line-height: 1.5; }
 .bell[aria-expanded="true"] { background: var(--surface-2); }
 .bell-list { position: absolute; z-index: 20; top: calc(100% + 8px); right: 24px; width: min(360px, calc(100vw - 24px)); max-height: min(70vh, 480px); overflow-y: auto; padding: 14px; border: 1px solid var(--border-strong); border-radius: 18px; background: var(--surface); box-shadow: 0 12px 32px rgb(0 0 0 / .18); }
 .bell-list h2 { margin: 0 0 6px; font-size: 1rem; }
@@ -372,56 +386,100 @@ button.bell-item:hover { background: var(--surface-2); }
 .zone-head .room-off { min-height: 32px; padding: 4px 12px; font-size: .875rem; }
 @media (prefers-reduced-motion: reduce) { .budget-bar span { transition: none; } }
 
-/* Top bar */
-.topbar { position: relative; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 24px; border-bottom: 1px solid var(--border); background: var(--surface); }
-.topbar .brand { color: var(--text); font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-weight: 700; font-size: 1.125rem; text-decoration: none; }
-/* The page bar: where you are, on every page and at every size. It stays at the top while the page scrolls. */
-.here-bar { position: sticky; z-index: 15; top: 0; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 24px; border-bottom: 1px solid var(--border); background: var(--surface-2); font-size: .9375rem; }
-.here-bar > span { color: var(--text-2); font-size: .875rem; }
-.here-bar ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; min-width: 0; margin: 0; padding: 0; list-style: none; }
-.here-bar li { display: inline-flex; align-items: center; }
-.here-bar li + li::before { content: ""; width: 7px; height: 7px; margin: 0 12px 0 8px; border: solid var(--text-3); border-width: 2px 2px 0 0; transform: rotate(45deg); }
-.here-bar a { display: inline-flex; align-items: center; min-height: 28px; color: var(--text-2); font-weight: 600; }
-.here-bar strong { padding: 4px 14px; border-radius: 999px; background: var(--primary); color: var(--on-primary); font-weight: 700; }
-html:has(.here-bar) { scroll-padding-top: 64px; }
-@media (max-width: 1270px) { .here-bar { padding-left: 16px; padding-right: 16px; } }
-@media (max-width: 700px) { .here-bar > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
-@media print { .here-bar { display: none; } }
-/* The profile: one pill with an initial and the name; its card holds the role and My account. */
+/* Top bar: black in both themes, text links, one quiet row that stays while the page scrolls. Its colours are the dark tokens. */
+.topbar { position: sticky; z-index: 20; top: 0; display: flex; align-items: center; gap: 4px; min-height: 64px; padding: 0 24px; background: #111112; color: var(--text); }
+.topbar .brand { flex: none; color: var(--text); font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-weight: 800; font-size: 1.25rem; letter-spacing: -.02em; text-decoration: none; }
+.page-name { display: none; min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.topbar .icon-btn { border-color: transparent; background: transparent; color: var(--text-2); }
+.topbar .icon-btn:hover, .topbar .icon-btn[aria-expanded="true"] { border-color: transparent; background: var(--surface-3); color: var(--text); }
+.topbar button.theme-toggle:hover { background: none; }
+.topbar :focus-visible, .day :focus-visible, .day:focus-visible { outline-color: #fff; }
+/* The building's day under the bar (day-bar.js): grey is the power in use, yellow the part from solar. Slide along it to read any hour. */
+.day { position: relative; z-index: 19; display: flex; align-items: stretch; height: 68px; padding: 0 0 0 24px; background: #111112; color: var(--text); }
+.day-now { flex: none; display: flex; flex-direction: column; justify-content: center; width: 168px; margin: 0; line-height: 1.25; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.day-now b { min-height: 1.25em; font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-size: 1.375rem; font-weight: 700; letter-spacing: -.01em; }
+.day-now span { min-height: 1.25em; color: var(--text-2); font-size: .8125rem; }
+.day-ride { position: relative; flex: 1; min-width: 0; cursor: ew-resize; touch-action: pan-y; }
+.day-ride:focus-visible { outline-offset: -2px; }
+.day-ride svg { display: block; width: 100%; height: 100%; }
+.day-ride text { fill: var(--text-2); font-size: 12px; text-anchor: middle; }
+.day-use { fill: #52525B; } .day-sun { fill: #FACC15; }
+.day-line { stroke: #fff; stroke-width: 2; } .day-dot { fill: #fff; }
+.is-team .day, .day[hidden] { display: none; } /* managers have no place, so no day */
+/* The path to a page below the menu, as plain text above its title. A page of the menu itself is named by the menu. */
+.here-bar { max-width: 1120px; margin: 0 auto; padding: 18px 24px 0; font-size: .9375rem; }
+.here-bar ol { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; color: var(--text-2); }
+.here-bar li + li::before { content: "/"; margin: 0 8px; color: var(--text-3); }
+.here-bar a { display: inline-block; padding: 2px 0; color: var(--text-2); }
+.here-bar strong { color: var(--text); font-weight: 600; }
+.here-bar:not(:has(li + li)) { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.here-bar:has(li + li) + main.page { padding-top: 10px; }
+.here-bar:has(li + li) + main.page > h1:first-child { margin-top: 0; }
+html:has(.here-bar) { scroll-padding-top: 80px; }
+@media print { .here-bar, .day { display: none; } }
+/* The profile: the initials; its card holds the name, the role, My account and Sign out. */
 .profile { position: relative; min-width: 0; }
-.profile-btn { display: inline-flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 14px 4px 6px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font-weight: 600; box-shadow: none; }
-button.profile-btn:hover, .profile-btn[aria-expanded="true"] { background: var(--surface-2); border-color: var(--text-2); color: var(--text); }
+.topbar .profile-btn, .topbar button.profile-btn:hover { display: inline-flex; align-items: center; gap: 10px; min-width: 44px; min-height: 44px; margin: 0 4px; padding: 4px; border: 0; background: none; color: var(--text); font-weight: 600; box-shadow: none; }
+.profile-btn:hover .avatar, .profile-btn[aria-expanded="true"] .avatar { box-shadow: 0 0 0 3px var(--surface-3); }
 .topbar.team-nav #who { display: inline; max-width: 240px; }
 #reports-title, #pending-title { scroll-margin-top: 16px; }
-.avatar { display: inline-grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--primary); color: #18181B; font-size: .875rem; font-weight: 700; }
-.profile-card { position: absolute; z-index: 20; top: calc(100% + 8px); right: 0; display: grid; justify-items: start; gap: 8px; width: max-content; max-width: 280px; padding: 14px; border: 1px solid var(--border-strong); border-radius: 18px; background: var(--surface); box-shadow: 0 12px 32px rgb(0 0 0 / .18); overflow-wrap: anywhere; }
+.avatar { display: inline-grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #FAFAFA; color: #18181B; font-size: .8125rem; font-weight: 700; }
+.profile-card { position: absolute; z-index: 20; top: calc(100% + 8px); right: 0; display: grid; justify-items: start; gap: 6px; width: max-content; min-width: 220px; max-width: 280px; padding: 14px; border: 1px solid var(--border-strong); border-radius: 18px; background: var(--surface); box-shadow: 0 12px 32px rgb(0 0 0 / .18); overflow-wrap: anywhere; }
 .profile-card[hidden] { display: none; }
-.profile-link { padding: 6px 0; font-weight: 600; }
-#refresh.is-loading { opacity: .65; }
-/* The name, role and buttons wrap as one group and stay on the right. */
-.top-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 12px; margin-left: auto; min-width: 0; }
-#who { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* One header on every page (SCRUM-105). Wide screens: the menu's nav and actions sit in the bar itself.
-   Below 1270 px they move behind the menu button (menu.js), so the header is always one row; the full bar
-   needs about 1,250 px with the bell and an alert count and no name, plus the Super Admin's Users link (AUDIT.md D1). Up to 1439 px the name is left out; the role stays. */
+.profile-link, button.profile-link { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 44px; padding: 8px 10px; border: 0; border-radius: 11px; background: none; box-shadow: none; color: var(--text); font: inherit; font-weight: 600; text-decoration: none; }
+.topbar .profile-card .profile-link { padding: 8px 10px; font-size: 1rem; }
+.profile-link:hover, button.profile-link:hover { background: var(--surface-2); color: var(--text); }
+.profile-link::before { content: ""; width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; }
+.profile-link[href] { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4.500 20.500a7.500 7.500 0 0 1 15 0'/%3E%3C/svg%3E"); margin-top: 4px; }
+#logout { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4H6a1.500 1.500 0 0 0-1.500 1.500v13A1.500 1.500 0 0 0 6 20h8M10 12h11M17.500 8l4 4-4 4'/%3E%3C/svg%3E"); }
+.dock { display: flex; flex: none; align-items: center; }
+.i-tick { opacity: 0; }
+#refresh.is-loading svg { animation: spin .8s linear infinite; }
+#refresh.is-done { color: var(--save); }
+#refresh.is-done .i-turn { opacity: 0; }
+#refresh.is-done .i-tick { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { #refresh.is-loading svg { animation: none !important; } }
+.top-actions { display: flex; align-items: center; min-width: 0; order: 3; }
+#who { display: none; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* One header on every page (SCRUM-105). Wide screens: the menu sits in the bar itself. Below 1100 px it moves behind
+   the menu button (menu.js) and the bar names the page you are on instead. */
 .topbar-menu { display: contents; }
-.menu-toggle { display: none; }
+.menu-toggle { display: none; order: 4; }
+.dock { order: 2; }
+#menu-toggle { order: 4; }
 .updated-line .badge { white-space: normal; border-radius: 14px; }
 .updated-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-@media (min-width: 1270.02px) and (max-width: 1439.98px) { .topbar:not(.short-nav) #who { display: none; } .topbar:not(.short-nav) .profile-btn { padding-right: 6px; } .topbar.short-nav #who { max-width: 120px; } }
-@media (min-width: 1270.02px) and (max-width: 1599.98px) { .topbar { gap: 8px 10px; padding-left: 16px; padding-right: 16px; } .topbar .nav { gap: 0; } .topbar .nav a { padding: 6px 10px; } .top-actions { gap: 8px; } #who { max-width: 110px; } .bell-list { right: 16px; } }
-@media (max-width: 1270px) {
-  .topbar { gap: 8px; padding-top: 8px; padding-bottom: 8px; }
+@media (min-width: 1100.02px) {
+  .topbar .nav { align-self: stretch; flex-wrap: nowrap; gap: 0; margin: 0 auto 0 22px; }
+  .topbar .nav a { position: relative; padding: 0 12px; white-space: nowrap; }
+  .topbar .nav a[aria-current]::after { content: ""; position: absolute; right: 12px; bottom: 8px; left: 12px; height: 2px; background: #fff; }
+}
+/* Room beside the page: the cord is long enough to hang out of the bar. */
+@media (min-width: 1440px) {
+  .topbar button.theme-toggle { --cord: 30px; }
+  [data-theme-choice="light"] .topbar .theme-toggle { --cord: 6px; }
+  [data-theme-choice="dark"] .topbar .theme-toggle { --cord: 54px; }
+}
+@media (min-width: 1440px) { .topbar .nav a { padding: 0 14px; } .topbar .nav a[aria-current]::after { right: 14px; left: 14px; } }
+@media (max-width: 1100px) {
+  .topbar { flex-wrap: wrap; padding: 0 8px 0 16px; }
+  .topbar .brand { gap: 0; font-size: 0; }
+  .page-name { display: block; flex: 1; margin-left: 10px; }
+  .day { padding-left: 16px; }
   .bell-list { right: 12px; }
-  .topbar .brand { margin-right: auto; }
-  .menu-toggle { display: inline-flex; }
-  .topbar-menu { display: none; order: 5; flex-basis: 100%; flex-direction: column; gap: 12px; padding: 8px 0 4px; border-top: 1px solid var(--border); }
+  .topbar .menu-toggle { display: inline-flex; }
+  .topbar-menu { display: none; order: 5; flex: none; flex-direction: column; gap: 12px; width: calc(100% + 24px); max-height: calc(100dvh - 64px); margin: 0 -8px 0 -16px; padding: 8px 16px 16px; overflow-y: auto; border-top: 1px solid var(--border); background: #111112; }
   .topbar.menu-open .topbar-menu { display: flex; }
   .topbar-menu .nav { flex-direction: column; gap: 2px; }
-  .topbar-menu .nav a { padding: 10px 14px; }
-  .topbar-menu .top-actions { justify-content: flex-start; margin-left: 0; }
-  .profile-card { right: auto; left: 0; }
+  .topbar-menu .nav a { min-height: 44px; padding: 10px 12px; }
+  .topbar-menu .nav a[aria-current] { background: var(--surface-3); border-radius: 10px; }
+  /* In the open menu the account is a plain block: nothing more to open. */
+  .topbar-menu .top-actions, .topbar-menu .profile { width: 100%; }
+  .topbar-menu .profile-btn { display: none; }
+  .topbar-menu .profile-card[hidden], .topbar-menu .profile-card { display: grid !important; position: static; width: 100%; max-width: none; border-color: var(--border); box-shadow: none; }
 }
+@media (max-width: 560px) { .day-now { width: 124px; } .day-now b { font-size: 1.1875rem; } .topbar .icon-btn { width: 40px; } }
+@media (max-width: 350px) { .topbar { gap: 0; padding-left: 12px; } .topbar .icon-btn { width: 36px; } }
 .page { max-width: 1100px; margin: 0 auto; padding: 28px 24px; }
 
 /* Badges */
@@ -439,10 +497,9 @@ td button { padding: 5px 14px; font-size: .875rem; }
 
 /* Navigation: the current page is a yellow pill with dark text */
 .nav { display: flex; flex-wrap: wrap; gap: 4px; }
-.nav a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; color: var(--text-2); font-weight: 600; text-decoration: none; }
-.nav a:hover { color: var(--text); background: var(--surface-2); }
-.nav a[aria-current="page"] { background: var(--primary); color: var(--on-primary); }
-.nav a[aria-current="page"]:hover { background: var(--primary-hover); }
+.nav a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; color: var(--text-2); font-weight: 500; text-decoration: none; }
+.nav a:hover { color: var(--text); }
+.nav a[aria-current] { color: var(--text); font-weight: 700; }
 
 /* Dashboard (SCRUM-15) */
 .badge.role { background: var(--surface-2); color: var(--text); }
@@ -606,8 +663,7 @@ label.check input { width: auto; }
 @media (max-width: 560px) {
   .sim-controls { margin-left: 0; }
   .auth main { padding-inline: 20px; }
-  .topbar, .page { padding-left: 16px; padding-right: 16px; }
-  .topbar button:not(.icon-btn) { padding: 5px 14px; font-size: .875rem; }
+  .page, .here-bar { padding-left: 16px; padding-right: 16px; }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpis > :last-child:nth-child(odd) { grid-column: 1 / -1; } /* no lone card beside a gap */
   .kpi { padding: 12px; }
@@ -1021,7 +1077,6 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 /* Every app page: the content rises in once. */
 .topbar ~ main.page { animation: rise-in var(--dur-enter) var(--ease-out) both; }
 .topbar ~ main.page:has(.report-tabs) { animation: none; } /* the tabs stay put from one report to the next */
-.topbar { position: relative; }
 
 /* Dashboard figures arrive one after another on first load. */
 .kpis .kpi { animation: rise-in var(--dur-enter) var(--ease-out) both; }
@@ -1653,7 +1708,6 @@ h2, h3, h4 { word-spacing: .05em; }
 .leave-choice { margin-top: 12px; }
 @media (min-width: 861px) { .account-layout { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); } }
 .account-side .facts { font-size: .875rem; }
-@media (min-width: 1270.02px) and (max-width: 1599.98px) { .here-bar { padding-left: 16px; padding-right: 16px; } }
 @media (max-width: 560px) { label.level.now::after { top: auto; right: 14px; bottom: 14px; } }
 @media (min-width: 1024px) and (max-height: 860px) { .auth .message { bottom: 8px; } }
 #run-savings.running::after { transition-duration: 20s; }
@@ -1666,16 +1720,13 @@ h2, h3, h4 { word-spacing: .05em; }
 /* On a phone the drawing stays above the figure, not behind it. */
 @media (max-width: 560px) { #banner ~ .kpis .kpi.kpi-lead { min-height: 190px; background-size: 130px; background-position: right 14px top 12px; } }
 
-/* A warm background on the signed-in pages, instead of plain white; sign-in, home page and Eco Board keep their own. */
+/* A calm ground behind the signed-in pages, so the yellow cards and the picture (scenery.js) stand out. */
 @media screen {
   :root:not([data-theme="dark"]):has(.here-bar), [data-theme="light"]:has(.here-bar) { --text-3: #5A5A63; } /* the light grey keeps 4.5:1 on the picture (scenery.js) */
-  html:has(.here-bar) { min-height: 100%; } /* the background is as tall as <html>: on a short page the colour stopped halfway */
-  body:has(.here-bar) { background: linear-gradient(180deg, #FEF0B8 0, #FFF8DF 520px, #EEF7F0 100%) no-repeat #EEF7F0; }
-  body:has(.here-bar) .here-bar { background: #FFF6D6; }
-  body:has(.here-bar) .zone-head { background: #FFFBEA; border-radius: 22px 22px 0 0; }
-  [data-theme="dark"] body:has(.here-bar) { background: linear-gradient(180deg, #211C08 0, #0F0F0C 520px, #0A100C 100%) no-repeat #0A100C; }
-  [data-theme="dark"] body:has(.here-bar) .here-bar { background: #1D1A0E; }
-  [data-theme="dark"] body:has(.here-bar) .zone-head { background: #1B1910; }
+  html:has(.here-bar) { min-height: 100%; }
+  body:has(.here-bar) { background: #F6F6F4; }
+  body:has(.here-bar) .zone-head { border-radius: 22px 22px 0 0; }
+  [data-theme="dark"] body:has(.here-bar) { background: #0E0E0F; }
 }
 
 /* The picture behind the signed-in pages (scenery.js), as wide as the display. What lies behind the content is so faint

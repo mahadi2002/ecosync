@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * SCRUM-105: every signed-in page has the same header (nav with the Alerts badge, the name and role,
- * Refresh, Sign out, the theme button and the phone menu button). Only the current page's link differs.
+ * with Sign out in its card, the dock of Refresh, notifications and theme and the phone menu button). Only the current page's link differs.
  */
 final class SharedHeaderTest extends TestCase
 {
@@ -48,7 +48,7 @@ final class SharedHeaderTest extends TestCase
         self::assertStringContainsString('nav-alerts.js', (string) file_get_contents(__DIR__ . '/../../public/users.html'));
     }
 
-    /** People asked which page they were on: under every header one highlighted name says it. */
+    /** People asked which page they were on: one name on every page says it, and the day of the place stands under the menu. */
     public function testEveryPageSaysWhereYouAre(): void
     {
         $names = [];
@@ -58,7 +58,7 @@ final class SharedHeaderTest extends TestCase
                 continue; // the sign-in, landing and public pages have one title and no menu
             }
             $page = basename($file, '.html');
-            self::assertSame(1, preg_match('~</header>\s*<nav class="here-bar" aria-label="You are here">.*?<strong id="here" aria-current="location">([^<]+)</strong>~s', $html, $m), $page);
+            self::assertSame(1, preg_match('~</header>\s*<div class="day" id="day">.*?</div>\s*</div>\s*<nav class="here-bar" aria-label="You are here">.*?<strong id="here" aria-current="location">([^<]+)</strong>~s', $html, $m), $page);
             $names[$page] = $m[1];
         }
         self::assertGreaterThanOrEqual(14, count($names));
@@ -73,6 +73,7 @@ final class SharedHeaderTest extends TestCase
         }
         $this->assertStringContainsString('aria-controls="topbar-menu"', $header);
         $this->assertStringContainsString('class="icon-btn theme-toggle"', $header);
+        self::assertMatchesRegularExpression('~id="profile-card".*?href="account.html".*?id="logout".*?</div>~s', $header, 'Sign out is in the account card');
     }
 
     public function testEveryPageLoadsTheMenuScriptAndBindsRefresh(): void
@@ -83,7 +84,7 @@ final class SharedHeaderTest extends TestCase
         ];
         foreach ($scripts as $page => $js) {
             $html = (string) file_get_contents(__DIR__ . "/../../public/$page.html");
-            $this->assertStringContainsString('<script src="assets/js/menu.js" defer></script>', $html, $page);
+            $this->assertMatchesRegularExpression('~<script src="assets/js/menu\.js(\?v=\d+)?" defer></script>~', $html, $page);
             $code = (string) file_get_contents(__DIR__ . "/../../public/assets/js/$js.js");
             $this->assertStringContainsString("\$('refresh').addEventListener('click'", $code, "$js.js handles Refresh");
         }

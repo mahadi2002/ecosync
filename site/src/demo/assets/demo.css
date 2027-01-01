@@ -1,7 +1,6 @@
-/* Banner and logout link added to the copied app pages by the build (SCRUM-68). Colours from the app tokens (SCRUM-95). */
+/* Banner added to the copied app pages by the build (SCRUM-68). Colours from the app tokens (SCRUM-95). */
 .demo-banner { padding: 8px 16px; background: var(--primary-soft); border-bottom: 1px solid var(--border-strong); color: var(--text); font-size: .875rem; text-align: center; }
 .demo-banner a { display: inline-block; padding: 4px 0; color: var(--text); text-decoration: underline; text-decoration-color: var(--primary); text-decoration-thickness: 2px; }
-a.button#logout { display: inline-block; text-decoration: none; }
 /* Short on a phone (SCRUM-105): the note about local changes shows on wider screens only. The rest wraps
    instead of being cut off, so "Back to site" stays reachable (AUDIT.md D5). */
 @media (max-width: 760px) {
@@ -24,3 +23,5 @@ body.auth .theme-corner { top: 8px; }
 .demo-note { margin: 4px 0 12px; padding: 8px 12px; border-left: 3px solid var(--primary); background: var(--surface-2); color: var(--text); font-size: .875rem; }
 /* Login page (a two-column "split" layout with no body padding, SCRUM-127): the banner spans both columns, with no negative margin. */
 body.auth.split > .demo-banner { grid-column: 1 / -1; margin: 0; }
+/* The recorded day has no energy flow, so there is no day to draw under the menu. */
+.day { display: none; }

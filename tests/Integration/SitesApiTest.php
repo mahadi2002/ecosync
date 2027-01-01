@@ -76,7 +76,7 @@ final class SitesApiTest extends HttpApiTestCase
 
         $this->cookie = '';
         $csrf = $this->logIn('superadmin@ecosync.local', 'EcoSync@2026');
-        foreach (['api/sites.php', 'api/zones.php', 'api/devices.php', 'api/dashboard.php', 'api/energy.php', 'api/alerts.php', 'api/activity.php', 'api/reports/weekly.php'] as $path) {
+        foreach (['api/sites.php', 'api/zones.php', 'api/devices.php', 'api/dashboard.php', 'api/energy.php', 'api/day.php', 'api/alerts.php', 'api/activity.php', 'api/reports/weekly.php'] as $path) {
             self::assertSame(403, $this->call('GET', $path)[0], "the Super Admin gets no Space data: $path");
         }
         self::assertSame(403, $this->call('PUT', "api/units.php?id={$b['unit']}", ['name' => 'Office 102'], $csrf)[0], 'nor changes one');

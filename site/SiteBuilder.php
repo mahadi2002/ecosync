@@ -815,7 +815,7 @@ TXT;
             $html = (string) preg_replace('~\s*<div class="sample-box" id="building-box">.*?</div>~s', '', $html);
             $html = (string) preg_replace(
                 '~<button\b[^>]*\bid="logout"[^>]*>.*?</button>~s',
-                '<a class="button secondary" id="logout" href="../">Leave demo</a>',
+                '<a class="profile-link" id="logout" href="../">Leave demo</a>',
                 $html
             );
             $html = $this->demoWording($html);

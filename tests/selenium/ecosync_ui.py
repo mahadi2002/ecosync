@@ -85,7 +85,8 @@ def wait_for_dashboard(driver):
 
 
 def log_out_from_header(driver):
-    """Uses the Sign out button that the dashboard and users pages share."""
+    """Uses Sign out in the profile card that the dashboard and users pages share."""
+    driver.find_element(By.ID, "profile").click()
     driver.find_element(By.ID, "logout").click()
     wait(driver).until(EC.url_contains("login.html"))
     wait(driver).until(EC.visibility_of_element_located((By.ID, "login-form")))

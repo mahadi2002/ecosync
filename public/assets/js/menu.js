@@ -1,6 +1,6 @@
 'use strict';
 
-// Narrow header (SCRUM-105, AUDIT.md D1): below 1270 px (app.css) the nav, the name and the Refresh and Log out buttons sit
+// Narrow header (SCRUM-105, AUDIT.md D1): below 1100 px (app.css) the nav, the account and Sign out sit
 // behind the menu button, so the header is one row. Wider screens show them all and hide the button.
 (() => {
   const button = document.getElementById('menu-toggle');
@@ -41,7 +41,7 @@
   });
 })();
 
-// The profile: whose account this is, once, as an initial and a name. Pressing it shows the role and My account.
+// The profile: whose account this is, once, as an initial and a name. Pressing it shows the role, My account and Sign out.
 // Each page's script writes the name to #who, so this follows it.
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -55,7 +55,7 @@
   }
   function fill() {
     const name = $('who').textContent.trim();
-    $('avatar').textContent = [...name][0]?.toUpperCase() ?? '';
+    $('avatar').textContent = name.split(/\s+/).slice(0, 2).map((word) => [...word][0] ?? '').join('').toUpperCase();
     $('profile-name').textContent = name;
     button.title = name;
   }
@@ -72,12 +72,21 @@
   });
 })();
 
-// Refresh says that it works: "Loading", then "Updated" when every request it started has come back. Each page's
+// On a narrow screen the bar names the page you are on, also after scrolling. Some pages change the name (tabs).
+(() => {
+  const here = document.getElementById('here');
+  const name = document.getElementById('page-name');
+  if (!here || !name) return;
+  const fill = () => { name.textContent = here.textContent; };
+  new MutationObserver(fill).observe(here, { childList: true, characterData: true, subtree: true });
+  fill();
+})();
+
+// Refresh shows that it works: the arrow turns, then a tick when every request it started has come back. Each page's
 // own script does the loading and shows its own error.
 (() => {
   const button = document.getElementById('refresh');
   if (!button) return;
-  const label = button.textContent;
   const status = document.createElement('span');
   status.className = 'sr-only';
   status.setAttribute('role', 'status');
@@ -89,19 +98,16 @@
     if (busy) return;
     busy = true;
     const before = activity().failures;
-    button.style.minWidth = `${button.offsetWidth}px`; // the header must not move
     button.classList.add('is-loading');
-    button.textContent = 'Loading';
     await wait(400);
     for (let i = 0; i < 150 && activity().inFlight > 0; i += 1) await wait(100); // eslint-disable-line no-await-in-loop
     button.classList.remove('is-loading');
     const ok = activity().failures === before;
-    button.textContent = ok ? 'Updated' : label;
+    button.classList.toggle('is-done', ok);
     status.textContent = ok ? 'The page is up to date' : '';
     await wait(1500);
-    button.textContent = label;
+    button.classList.remove('is-done');
     status.textContent = '';
-    button.style.minWidth = '';
     busy = false;
   });
 })();
