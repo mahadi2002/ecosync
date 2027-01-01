@@ -78,7 +78,8 @@ final class SetupService
         return $user->isActive()
             && !$user->isAccountManager()
             && !DemoAccountService::isDemo($user)
-            && $this->sites->countSitesCreatedBy($user->id) === 0;
+            && $this->sites->countSitesCreatedBy($user->id) === 0
+            && $this->sites->scopeFor($user)->shared() === null; // somebody invited them: they have a place to look at
     }
 
     /**

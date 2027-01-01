@@ -112,6 +112,7 @@ Two names changed during the project. Until 22 December 2026 an ordinary account
 | FR-28 | Place plans: fill a building from a list of floors with ready room kits, and move between room, home, floor and building without losing rooms. | `api/plan.php`, `PlacePlanService`, `RoomKits`, `place.html`, migration `025` | Done (CR-005) |
 | FR-29 | Sign in with the email or a user name, confirm the email, and reset a forgotten password by a one-time link. | `api/auth/recover.php`, `api/account.php`, `AccountService`, `recover.html`, `account.html`, migration `026` | Done (CR-006) |
 | FR-30 | Leaving EcoSync: the Super Admin deletes any Admin or User account by typing its email, and a person closes or deletes their own account with their password. Deleting removes the places, devices and history. | `api/users.php`, `api/account.php`, `AccountService::leave`, `UserRepository::deleteWithPlaces`, migrations `029`, `030` | Done |
+| FR-31 | Sharing a place: its owner invites people with a code, link or QR code to look at it or also switch its devices; a member changes nothing else, never switches a safety-critical device off, and is out at once when removed |
 
 **TO FILL:** if the course SRS numbered the requirements differently, map them here. The code comments use FR-01 to FR-17; for FR-18 to FR-29 the table above is the link to the code.
 
@@ -201,7 +202,7 @@ The sources were updated on 24 December 2026 (SCRUM-149) and the pictures render
 
 Tables and columns that the later migrations added (`database/schema.sql` has them all; an existing database gets them from the migration):
 
-**Table 7.** Database migrations 014 to 050
+**Table 7.** Database migrations 014 to 051
 
 | Migration | Ticket | Adds |
 |---|---|---|
@@ -240,6 +241,7 @@ Tables and columns that the later migrations added (`database/schema.sql` has th
 | `048_savings_certificates.sql` | Project show | `savings_certificates`: one signed copy of a savings run, checked by QR code |
 | `049_own_rules.sql` | Project show | `site_id`, `zone_id`, target and times on `rules`, and the table `suggested_rules`: every place has its own rules, and the Admins keep the suggestions |
 | `050_budget_alerts.sql` | Project show | `budget_alert_month`, `budget_alert_level` and `budget_alert_seen` on `users`: one warning at 80% and one at 100% of the monthly budget |
+| `051_share_place.sql` | Project show | `place_members` (who besides the owner looks at a place or also switches its devices) and `place_invites` (open invitations, as hashes) |
 
 ![Use case](diagrams/use-case.png)
 
@@ -795,6 +797,7 @@ Status is **Met** when the code is on `main` and a test or check shows it, **Par
 | FR-28 Place plans | `PlacePlanTest` (`::testGoingDownSetsRoomsAsideAndGoingUpBringsThemBack`, `::testARealDeviceIsNeverLeftBehind`), `Migration025Test` | Met |
 | FR-29 User names, confirmed email, password reset | `AccountServiceTest` (`::testAResetLinkWorksOnceAndEndsTheOldPassword`, `::testAVerifyLinkCannotResetAPassword`), `AccountRecoveryApiTest`, `Migration026Test`; a real reset email arrived on 23 December 2026 | Met |
 | FR-30 Close or delete an account | `DeleteAccountApiTest`, `ManagerToolsApiTest` | Met |
+| FR-31 Share a place | `SharingApiTest` (`::testAViewerSeesThePlaceAndChangesNothing`, `::testASwitcherSwitchesButNeverASafetyCriticalDeviceOff`, `::testACodeIsUsedOnceEndsAndCannotBeGuessed`), `Migration051Test`, `tests/browser/share-place.mjs` | Met |
 
 ### 9.3 Non-functional requirements (§2.3)
 
@@ -833,7 +836,7 @@ In total, 28 of the 29 functional requirements are met and 1 is partly met (FR-0
 - The platform holds any number of places, but only the UIU pilot has been run and measured. Every other place gets an estimate from its switch-offs, at most one hour each (`EstimatedSavingsService`). The simulation plays scenario rows for the pilot site only. There are three scenario days (weekday, exam week, holiday; SCRUM-82). Their occupancy and loads are modelled from the UIU calendar and routine, not measured (`docs/research-figures.md`).
 - The scenario's hourly grid carbon and sunshine values are illustrative. The source check (SCRUM-72, 19 December 2026) found no published hourly grid carbon for Bangladesh, so the 680 g/kWh evening value is a modelled figure. For comparison, Ember's lifecycle average for 2025 is 696 g/kWh [1], and the app's 550 g/kWh default is below every recent average (`docs/research-figures.md`), so the CO2 savings are on the low side.
 - Live grid carbon needs an Electricity Maps API key, and the team has none: SCRUM-19 and SCRUM-20 record that the API is now paid-only. Without a key the app uses the sample value in `scenarios/fallback-external.json` (550 g/kWh, marked as estimated and not live). Weather from Open-Meteo stays live.
-- A Space has one owner and cannot be shared yet: joining with your own account and the Space's code or QR is proposed, not built ([CR-004](CR-004-ux-proposals.md) §2).
+- A shared place has two rights, looking and switching. Members limited to some rooms, and a member who also manages rooms or rules, are proposed, not built ([CR-002](CR-002-three-role-bems.md)).
 - Schedules use one sunset and sunrise for the whole app, from `LAT` and `LON` in `.env`, not each place's own location. Schedules are not part of the savings replay.
 - After-hours alerts reach a person only while an app page is open (the banner, or a browser notification with permission). A notification for a closed page (web push) is not built.
 - The solar figures are estimates unless an inverter sends readings, and no real inverter has been tried. Inverter readings are stored on the real clock, so they line up with the reports only in live mode.

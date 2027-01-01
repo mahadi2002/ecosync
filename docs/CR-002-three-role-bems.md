@@ -21,6 +21,10 @@ link, code or QR stays **proposed**
 - Safety-critical devices: the owner of the device's Space switches them off and marks them.
 - The demo account watches and switches the UIU Space without owning it.
 
+**Built on 1 January 2027, simpler than proposed below:** sharing by code, link or QR code with two rights, "look" and
+"look and switch devices" (`PlaceShareService`, `api/sharing.php`, `share.html`). The code has 12 letters (60 random bits),
+works for 7 days and for 1, 5 or 50 people. The pages show one's own places or one shared place, never both added up.
+
 **Still proposed:** membership with Owner, Manager, Operator and Viewer permissions; invitations by link, short code
 or QR; room-limited members; per-Space rules; sensor keys for every owner; a public Eco Board per Space.
 Revised the same day after Mahadi's answers: account roles manage accounts only, and each user's setup is a Space.

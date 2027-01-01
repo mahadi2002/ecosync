@@ -4,12 +4,15 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Database;
+use App\Http\Session;
 use App\Models\User;
+use App\Repositories\PlaceShareRepository;
 use App\Repositories\SiteRepository;
 use PDO;
 
 /**
- * Which Spaces (sites) a request may see (CR-002, OWASP A01). A User sees the Spaces they own (sites.created_by);
+ * Which Spaces (sites) a request may see (CR-002, OWASP A01). A User sees the Spaces they own (sites.created_by)
+ * or one that its owner shares with them (place_members);
  * the Super Admin and Admins see none, because they manage accounts and never a Space's data. The public demo
  * account (CR-001) watches the UIU Space, the default site, without owning it.
  *
@@ -21,8 +24,11 @@ use PDO;
  */
 final class SpaceScope
 {
-    /** @param list<int>|null $siteIds null: every site */
-    private function __construct(private readonly ?array $siteIds, private readonly bool $operator)
+    /**
+     * @param list<int>|null $siteIds null: every site
+     * @param array{site_id: int, name: string, owner: string, can_switch: bool}|null $shared
+     */
+    private function __construct(private readonly ?array $siteIds, private readonly bool $operator, private readonly ?array $shared = null)
     {
     }
 
@@ -38,7 +44,30 @@ final class SpaceScope
         return new self(array_values(array_unique(array_map('intval', $siteIds))), $operator);
     }
 
+    /**
+     * What the pages show. A User looks at their own places, or at one place somebody shares with them (api/sharing.php):
+     * never both at once, so the totals of two households are never added up. Without a place of their own it is the first
+     * shared one.
+     */
     public static function of(User $user, ?PDO $pdo = null): self
+    {
+        $pdo ??= Database::connection();
+        $own = self::owned($user, $pdo);
+        $wanted = Session::viewed();
+        if ($user->isAccountManager() || !$user->isActive() || ($wanted === null && $own->siteIds !== [])) {
+            return $own;
+        }
+        $shared = (new PlaceShareRepository($pdo))->sharedWith($user->id);
+        foreach ($shared as $place) {
+            if ($place['site_id'] === $wanted) {
+                return new self([$place['site_id']], false, $place);
+            }
+        }
+        return $own->siteIds === [] && $shared !== [] ? new self([$shared[0]['site_id']], false, $shared[0]) : $own;
+    }
+
+    /** The User's own places only, for what is theirs alone: the budget and its warnings, and who runs the UIU building. */
+    public static function owned(User $user, ?PDO $pdo = null): self
     {
         if ($user->isAccountManager() || !$user->isActive()) {
             return new self([], false);
@@ -60,6 +89,12 @@ final class SpaceScope
             $operator = $operator || ($owns && $default);
         }
         return new self($ids, $operator);
+    }
+
+    /** @return array{site_id: int, name: string, owner: string, can_switch: bool}|null the shared place this is, null: the User's own places */
+    public function shared(): ?array
+    {
+        return $this->shared;
     }
 
     /** True for everything(): no site is left out. */

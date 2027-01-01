@@ -37,6 +37,8 @@ final class User
         public readonly int $sessionVersion = 0,
         /** A manager's own choice (My account): signing in also asks for a code of an authenticator app. */
         public readonly bool $codeOn = false,
+        /** @var list<int> the shared places whose devices this User may switch (place_members), set by UserRepository::findById. */
+        public readonly array $switches = [],
     ) {
     }
 
@@ -58,6 +60,7 @@ final class User
             (int) ($row['notify_email'] ?? 1) === 1,
             (int) ($row['session_version'] ?? 0),
             (int) ($row['code_on'] ?? 0) === 1,
+            array_map('intval', $row['switches'] ?? []),
         );
     }
 

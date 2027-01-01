@@ -22,7 +22,12 @@ class UserRepository
         $stmt = $this->pdo->prepare('SELECT ' . self::COLUMNS . ' FROM users WHERE id = ?');
         $stmt->execute([$id]);
         $row = $stmt->fetch();
-        return $row ? User::fromRow($row) : null;
+        if (!$row) {
+            return null;
+        }
+        $shared = $row['role'] === User::USER ? (new PlaceShareRepository($this->pdo))->sharedWith($id) : [];
+        $row['switches'] = array_column(array_filter($shared, static fn (array $p): bool => $p['can_switch']), 'site_id');
+        return User::fromRow($row);
     }
 
     public function findByEmail(string $email): ?User

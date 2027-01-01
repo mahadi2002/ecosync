@@ -103,7 +103,7 @@ final class DeviceToggleService
     public function roomOff(User $user, int $zoneId): array
     {
         $place = $this->devices->zoneAccess($zoneId);
-        if ($place === null || !SiteService::canSwitch($user, $place['created_by'], $place['is_default'])) {
+        if ($place === null || !SiteService::canSwitch($user, $place['created_by'], $place['is_default'], $place['site_id'])) {
             throw new NotFoundException('Room not found');
         }
         $switched = 0;
@@ -170,7 +170,7 @@ final class DeviceToggleService
     private function checkPlace(User $user, int $deviceId): bool
     {
         $place = $this->devices->placeAccess($deviceId);
-        if ($place === null || !SiteService::canSwitch($user, $place['created_by'], $place['is_default'])) {
+        if ($place === null || !SiteService::canSwitch($user, $place['created_by'], $place['is_default'], $place['site_id'])) {
             throw new NotFoundException('Device not found');
         }
         return SiteService::canManage($user, $place['created_by']);

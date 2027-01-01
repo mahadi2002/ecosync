@@ -122,6 +122,17 @@ final class Session
         session_regenerate_id(true);
     }
 
+    /** The shared place the pages show (api/sharing.php); null: the User's own. Whether it is still shared is checked on every use. */
+    public static function view(?int $siteId): void
+    {
+        $_SESSION['viewed'] = $siteId;
+    }
+
+    public static function viewed(): ?int
+    {
+        return isset($_SESSION['viewed']) ? (int) $_SESSION['viewed'] : null;
+    }
+
     public static function userId(): ?int
     {
         if (isset($_SESSION['user_id'])) {

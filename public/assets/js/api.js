@@ -109,6 +109,25 @@ const Api = (() => {
     return data;
   }
 
+  // CR-002: the pages show a place somebody shares with this User: say whose it is and what they may do, on every page,
+  // with the way back. Alerts, prices and the rest stay the owner's.
+  function showSharedPlace(place) {
+    document.documentElement.classList.toggle('is-guest', place !== null);
+    if (place === null) return;
+    const main = document.querySelector('main');
+    if (!main || document.getElementById('shared-place')) return;
+    const bar = document.createElement('p');
+    bar.id = 'shared-place';
+    bar.className = 'shared-place';
+    const name = document.createElement('strong');
+    name.textContent = place.name;
+    const link = document.createElement('a');
+    link.href = 'share.html';
+    link.textContent = 'Change place';
+    bar.append(name, ` is shared by ${place.owner}. ${place.can_switch ? 'You can look and switch devices.' : 'You can look, not switch.'} `, link);
+    main.prepend(bar);
+  }
+
   // CR-002: the what-if planner is the UIU building's, so only its operator gets its link.
   function hideOperatorPages() {
     const hide = () => {
@@ -196,8 +215,11 @@ const Api = (() => {
   // The logged-in user. Sends the browser to the login page if there is none, and an account manager
   // anywhere but the Users page to the Users page.
   async function me() {
-    const { user } = await session();
+    const { user, shared_place: sharedPlace } = await session();
     if (!user) {
+      if (/^#code=/.test(window.location.hash)) { // an invitation: login.js comes back here with it
+        try { localStorage.setItem('ecosync-invite', window.location.hash); } catch { /* storage blocked: they open the link again */ }
+      }
       window.location.replace('login.html');
       return new Promise(() => {}); // stop the page while the browser leaves
     }
@@ -225,6 +247,18 @@ const Api = (() => {
     try { localStorage.setItem('ecosync-team', isAccountManager(user) ? '1' : ''); } catch { /* storage blocked: the day bar goes when the account is known */ }
     try { localStorage.setItem('ecosync-not-operator', user.operator === false ? '1' : ''); } catch { /* storage blocked: the links go when the account is known */ }
     if (user.operator === false) hideOperatorPages();
+    if (sharedPlace !== undefined) { // not in the demo, which has no accounts to share with
+      showSharedPlace(sharedPlace);
+      const signOut = document.getElementById('logout');
+      if (!isAccountManager(user) && signOut && !document.getElementById('share-card-link')) {
+        const share = document.createElement('a');
+        share.className = 'profile-link';
+        share.id = 'share-card-link';
+        share.href = 'share.html';
+        share.textContent = 'Share a place';
+        signOut.before(share);
+      }
+    }
     return user;
   }
 

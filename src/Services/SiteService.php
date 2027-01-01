@@ -37,12 +37,15 @@ final class SiteService
     }
 
     /**
-     * True if the user may switch the site's devices: its owner, and the public demo account in the UIU Space
+     * True if the user may switch the site's devices: its owner, somebody the owner let switch them (PlaceShareService), and
+     * the public demo account in the UIU Space
      * (CR-001: the demo watches and switches the pilot floor; DeviceToggleService still keeps it off real devices).
      */
-    public static function canSwitch(User $user, ?int $siteCreatedBy, bool $isDefault): bool
+    public static function canSwitch(User $user, ?int $siteCreatedBy, bool $isDefault, int $siteId): bool
     {
-        return self::canManage($user, $siteCreatedBy) || ($isDefault && DemoAccountService::isDemo($user));
+        return self::canManage($user, $siteCreatedBy)
+            || (!$user->isAccountManager() && in_array($siteId, $user->switches, true))
+            || ($isDefault && DemoAccountService::isDemo($user));
     }
 
     /**

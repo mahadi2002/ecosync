@@ -171,6 +171,39 @@ CREATE TABLE sites (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
+-- place_members, place_invites (CR-002): who besides its owner may look at a place or also switch its devices, and the
+-- open invitations. Migration 051 adds both.
+-- ---------------------------------------------------------------------------
+DROP TABLE IF EXISTS place_invites;
+DROP TABLE IF EXISTS place_members;
+CREATE TABLE place_members (
+    site_id    INT UNSIGNED NOT NULL,
+    user_id    INT UNSIGNED NOT NULL,
+    can_switch TINYINT(1) NOT NULL DEFAULT 0 COMMENT '0 = may look, 1 = may also switch devices; the owner is not a row here',
+    joined_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (site_id, user_id),
+    KEY idx_place_members_user (user_id),
+    CONSTRAINT fk_place_members_site FOREIGN KEY (site_id) REFERENCES sites (id)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_place_members_user FOREIGN KEY (user_id) REFERENCES users (id)
+        ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE place_invites (
+    id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    site_id    INT UNSIGNED NOT NULL,
+    code_hash  CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'SHA-256 of the code; the code itself is shown once',
+    can_switch TINYINT(1) NOT NULL DEFAULT 0,
+    uses_left  TINYINT UNSIGNED NOT NULL DEFAULT 1,
+    expires_at DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_place_invites_code (code_hash),
+    KEY idx_place_invites_site (site_id),
+    CONSTRAINT fk_place_invites_site FOREIGN KEY (site_id) REFERENCES sites (id)
+        ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
 -- site_solar_readings (SCRUM-124): watts from a site's own solar inverter (POST api/solar-readings.php).
 -- solar_radiation_hours (SCRUM-124): the solar radiation EcoSync saw for each simulated hour, so the
 -- reports can estimate what a site's panels gave on past days. Migration 018 adds both.

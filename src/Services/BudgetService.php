@@ -117,7 +117,7 @@ final class BudgetService
         $stmt = $this->pdo->prepare('SELECT budget_alert_month AS month, budget_alert_level AS level, budget_alert_seen AS seen FROM users WHERE id = ?');
         $stmt->execute([$user->id]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        if ($row === false || (int) $row['level'] === 0 || $row['month'] !== substr($this->now(SpaceScope::of($user, $this->pdo)), 0, 7)) {
+        if ($row === false || (int) $row['level'] === 0 || $row['month'] !== substr($this->now(SpaceScope::owned($user, $this->pdo)), 0, 7)) {
             return null;
         }
         return ['month' => (string) $row['month'], 'level' => (int) $row['level'], 'budget_bdt' => $user->monthlyBudgetBdt, 'unread' => (int) $row['level'] > (int) $row['seen']];

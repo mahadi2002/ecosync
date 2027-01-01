@@ -19,7 +19,8 @@ $user = Guard::requireLogin();
 AlertService::assertMayAccess($user);
 
 $pdo = Database::connection();
-$service = new AlertService(new AlertRepository($pdo, SpaceScope::of($user, $pdo))); // CR-002: the user's own Spaces
+$scope = SpaceScope::of($user, $pdo);
+$service = new AlertService(new AlertRepository($pdo, $scope)); // CR-002: the user's own Spaces
 
 // GET                 the alerts, newest first: ?limit=50, ?unread=1
 // GET ?view=groups    grouped by kind and room: ?unread=1, ?type=, ?limit=20, ?offset=0
@@ -49,6 +50,9 @@ if (DemoAccountService::isDemo($user)) {
     throw new ForbiddenException('The demo account cannot mark alerts as read');
 }
 
+if ($scope->shared() !== null) {
+    throw new ForbiddenException('Only the owner of this place marks its alerts as read');
+}
 Guard::requireCsrf();
 $input = Request::json();
 if (is_array($input['group'] ?? null)) {

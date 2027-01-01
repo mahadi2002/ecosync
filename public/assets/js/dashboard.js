@@ -422,7 +422,7 @@ function drawAll(zones) {
       nodes.push(el('h3', 'site-title', group.site ? (group.siteLabel ? `${group.site} · ${group.siteLabel}` : group.site) : 'Unplaced rooms'));
       // SCRUM-129: say once why this place's switches are locked.
       if (group.zones[0]?.can_manage === false) {
-        nodes.push(el('p', 'muted view-only', 'View only. Only the owner of this place switches its devices.'));
+        nodes.push(el('p', 'muted view-only', document.documentElement.classList.contains('is-guest') ? 'View only. The owner can let you switch its devices.' : 'View only. Only the owner of this place switches its devices.'));
       }
       floor = null;
     }

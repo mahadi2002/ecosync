@@ -49,7 +49,7 @@ final class BudgetAlerts
                 if ($user === null || $user->monthlyBudgetBdt === null) {
                     continue;
                 }
-                $month = $budgets->month(SpaceScope::of($user, $this->pdo), $user->monthlyBudgetBdt);
+                $month = $budgets->month(SpaceScope::owned($user, $this->pdo), $user->monthlyBudgetBdt);
                 $level = BudgetService::level($month['share']);
                 if ($level > 0 && $this->claim($user, $month['month'], $level)) {
                     $given++;
