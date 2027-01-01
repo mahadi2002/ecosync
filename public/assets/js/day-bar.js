@@ -38,7 +38,7 @@
     const read = at === null ? null : points.find((p) => p[0] === at);
     const load = at === null ? day.now.load_kw : read?.[1];
     const sun = at === null ? day.now.solar_kw : read?.[2];
-    const here = x(at === null ? now : Math.min(at + 0.5, now));
+    const here = Math.min(w - 5, Math.max(5, x(at === null ? now : Math.min(at + 0.5, now)))); // the whole dot, also at midnight
     const every = w < 480 ? 6 : 3;
     const hours = [];
     for (let t = every; t < 24; t += every) if (Math.abs(x((t * 60) / day.step_minutes) - here) > 30) hours.push(t);

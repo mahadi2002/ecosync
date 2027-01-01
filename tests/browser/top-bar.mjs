@@ -69,6 +69,24 @@ check(await page.locator('#refresh.is-loading').count() === 1, 'Refresh turns wh
 check(await page.waitForSelector('#refresh.is-done', { timeout: 15000 }).then(() => true, () => false), 'and shows a tick when it is done');
 check(await page.getByRole('button', { name: 'Refresh' }).count() === 1, 'its name stays Refresh');
 
+for (const time of ['00:00', '23:59']) {
+  await page.route('**/api/day.php', async (route) => {
+    const answer = await route.fetch();
+    const body = await answer.json();
+    body.data.time = time;
+    await route.fulfill({ response: answer, json: body });
+  });
+  await page.reload();
+  await page.waitForSelector('.day-dot', { state: 'attached' });
+  const cut = await page.evaluate(() => {
+    const dot = document.querySelector('.day-dot').getBoundingClientRect();
+    const box = document.querySelector('#day-ride svg').getBoundingClientRect();
+    return Math.max(box.left - dot.left, dot.right - box.right);
+  });
+  check(cut <= 0.1, `at ${time} the whole white dot is inside the bar`);
+  await page.unroute('**/api/day.php');
+}
+
 await page.setViewportSize({ width: 390, height: 860 });
 check(await page.locator('#page-name').innerText() === 'Dashboard', 'on a phone the bar names the page');
 await page.click('#menu-toggle');

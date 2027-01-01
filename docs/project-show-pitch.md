@@ -110,19 +110,8 @@ it on your phone. EcoSync: see every room's power, use less, and use it cleaner.
 
 ## Questions to expect
 
-- **"Is this only a simulation?"** The UIU building is: its day is a model, and we say so on every page. Ordinary places
-  run on the real clock, with the watts from the label or from a connected sensor. Switching has been tested with a
-  stand-in plug on a local broker, not with a product on a wall. If the lamp works, show it now.
-- **"Does EcoSync notice the power cut?"** No. Somebody presses the button. The battery size and the watts are typed in,
-  so the time is an estimate.
-- **"Why not 31% any more?"** Until 24 December we counted the car charging that rule 1 holds back, 20.4 kWh. The car
-  then leaves with less, so it was never a saving. We took it out ourselves and show it apart.
-- **"What does the certificate prove?"** That nobody changed the figures after EcoSync calculated them, not even in our
-  own database. Not that they were measured.
-- **"Who can see my home?"** Only you, and the people you invite. Our own Admins cannot open a place.
-- **"What does it cost?"** Nothing now. It runs on ordinary shared hosting with PHP and MariaDB, without a paid service.
-- **"How is this different from a smart-plug app?"** Those switch one plug for one person. EcoSync looks at every room,
-  the price, the sun and the grid together, explains each switch in words, and shows an honest saving.
+The 20 hardest ones, with a short answer and a name for each: [judge-questions.md](judge-questions.md). Everybody reads
+them all; the named person answers first.
 
 ## Things not to claim
 
