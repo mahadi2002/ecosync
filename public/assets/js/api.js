@@ -161,7 +161,7 @@ const Api = (() => {
 
   // CR-002: the Super Admin and Admins manage accounts only: the Users page, and their own account (CR-006).
   const isAccountManager = (user) => user.role === 'SUPER_ADMIN' || user.role === 'ADMIN';
-  const onUsersPage = () => /(^|\/)(users|account)(\.html)?$/.test(window.location.pathname);
+  const onUsersPage = () => /(^|\/)(users|account|whats-new)(\.html)?$/.test(window.location.pathname);
 
   const CHANGED_KEY = 'ecosync-account-changed';
   let signedInAs = null;
