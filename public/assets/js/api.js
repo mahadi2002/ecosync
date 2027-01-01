@@ -46,7 +46,10 @@ const Api = (() => {
       });
       result = await response.json();
     } catch {
-      throw Object.assign(new Error('Cannot reach the server. Try again.'), { status: 0 });
+      // An answer that is not JSON is the web server's own error page: the connection works, the server has a problem.
+      throw response
+        ? Object.assign(new Error('The server had a problem. Try again in a minute.'), { status: response.ok ? 500 : response.status })
+        : Object.assign(new Error('Cannot reach the server. Try again.'), { status: 0 });
     }
     // One browser holds one sign-in for all its windows. If another account signed in in a second window, this
     // answer is about that account: open the page again for it and never show its data under the old name.

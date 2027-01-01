@@ -166,7 +166,9 @@
     lastLoad = Date.now();
     try {
       render(await Api.get('api/energy.php'));
-    } catch {
+    } catch (error) {
+      // One lost answer never takes the card away in the middle of a demo: the last figures stay until the next refresh.
+      if ($('energy').dataset.siteId && (error.status === 0 || error.status >= 500)) return;
       $('energy').hidden = true; // an older server without the energy API just shows no card
       if ($('energy').dataset.siteId !== '') { $('energy').dataset.siteId = ''; document.dispatchEvent(new Event('ecosync:energy-shown')); }
     } finally {

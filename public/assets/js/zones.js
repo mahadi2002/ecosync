@@ -478,6 +478,7 @@ $('device-form').addEventListener('submit', async (event) => {
     : Api.put(`api/devices.php?id=${id}`, { ...body, opened_with: openedWith.device })), `${body.name} was saved.${SensorKeys.renamed('device', id, editingDeviceName, body.name)}`,
   (error) => showConflict('device', id, error));
   if (saved) {
+    Floors.show(zones.find((zone) => zone.id === body.zone_id)); // else a device of another floor seems lost
     await reload(); // device counts change too
     flashRow('device-rows', body.name);
     if (timesOpened['device-form'] === opened) closeForm('device-form', 'device-add');
