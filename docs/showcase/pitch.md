@@ -26,7 +26,7 @@ Try it now: open ecosync.mahadihasantanmay.com on your phone. The lobby Eco Boar
 | Shows what a rule would save before it is on | What-if planner, `docs/api.md` "What-if API (SCRUM-83)" and "Planner page (SCRUM-84)" |
 | 43 kWh, 21 percent, 26 kg CO2 | 43.21 kWh (21.1%), 25.73 kg on the UIU weekday: `docs/final-report.md` §6; `site/demo-data/extras.json`; `site/src/index.html` ("43.21 kWh ... energy saved (21%)") |
 | Grid burns gas, oil and coal | `docs/final-report.md` §1.1 |
-| Try it at ecosync.mahadihasantanmay.com | The live app on cPanel hosting (`docs/final-report.md` §7, ADR-6). The Eco Board needs no account; a new account waits for approval. Its clock is simulated and plays a recorded scenario day |
+| Try it at ecosync.mahadihasantanmay.com | The live app on cPanel hosting (`docs/final-report.md` §7, ADR-6). The Eco Board needs no account; a new account opens with the link in its confirmation email. Its clock is simulated and plays a recorded scenario day |
 
 ## Notes for whoever gives the pitch
 
