@@ -23,16 +23,22 @@ const open = async (options, file) => {
   return page;
 };
 const theme = (page) => page.evaluate(() => document.documentElement.dataset.theme);
-const pick = async (page, name) => { await page.click('.theme-toggle'); await page.getByRole('menuitemradio', { name }).click(); };
+const becomes = (page, want) => page.waitForFunction((t) => document.documentElement.dataset.theme === t, want, { timeout: 3000 }).then(() => true, () => false);
+const closes = (page) => page.waitForFunction(() => !document.querySelector('.theme-menu'), null, { timeout: 3000 }).then(() => true, () => false);
+const pick = async (page, name) => { await page.click('.theme-toggle'); await page.getByRole('menuitemradio', { name }).click(); await closes(page); };
 
 const page = await open({ colorScheme: 'dark' }, 'home.html');
 check(await theme(page) === 'dark', 'a new visitor gets the theme of the device');
 await page.click('.theme-toggle');
-check((await page.getByRole('menuitemradio').allInnerTexts()).join() === 'System,Light,Dark', 'the menu offers System, Light and Dark');
+check((await page.getByRole('menuitemradio').allInnerTexts()).join() === 'Light,System,Dark', 'three lamps: Light, System and Dark');
 check(await page.getByRole('menuitemradio', { checked: true }).innerText() === 'System', 'System is marked');
-await page.keyboard.press('ArrowDown');
+const lamps = await page.locator('.theme-lamp').evaluateAll((all) => all.map((l) => { const b = l.getBoundingClientRect(); return [Math.round(b.x + b.width / 2), b.y]; }));
+check(lamps.every(([x]) => Math.abs(x - lamps[0][0]) <= 1) && lamps[0][1] < lamps[1][1] && lamps[1][1] < lamps[2][1], 'the lamps hang one under the other');
+await page.keyboard.press('ArrowUp');
 await page.keyboard.press('Enter');
-check(await theme(page) === 'light', 'the arrow keys and Enter choose Light');
+check(await becomes(page, 'light'), 'the arrow keys and Enter choose Light');
+check(await page.getByRole('menuitemradio', { checked: true }).innerText() === 'Light', 'the chosen lamp is marked before the wire goes');
+check(await closes(page), 'the wire goes by itself after a choice');
 check(await page.evaluate(() => document.activeElement.matches('.theme-toggle')), 'the focus goes back to the button');
 await page.goto(`${BASE}login.html`);
 check(await theme(page) === 'light', 'the choice stays on the next page');
@@ -51,8 +57,14 @@ const board = await open({ colorScheme: 'light' }, 'ecoboard.html');
 check(await theme(board) === 'dark', 'the Eco Board is dark until somebody chooses');
 const phone = await open({ viewport: { width: 320, height: 640 } }, 'home.html');
 await phone.click('.theme-toggle');
+await phone.waitForTimeout(400);
 const box = await phone.locator('.theme-menu').boundingBox();
-check(box.x >= 0 && box.x + box.width <= 320, 'the menu fits a 320 px screen');
+check(box.x >= 0 && box.x + box.width <= 320 && box.y + box.height <= 640, 'the lamps fit a 320 px screen');
+const calm = await open({ reducedMotion: 'reduce', colorScheme: 'light' }, 'home.html');
+await calm.click('.theme-toggle');
+check(await calm.evaluate(() => document.querySelector('.theme-menu').getAnimations({ subtree: true }).length) === 0, 'nothing moves for a visitor who asked for less motion');
+await calm.getByRole('menuitemradio', { name: 'Dark' }).click();
+check(await theme(calm) === 'dark', 'and the theme changes at once');
 
 // The outlines of the drawings stand out from what is behind them (3:1), in both themes.
 for (const colorScheme of ['light', 'dark']) {

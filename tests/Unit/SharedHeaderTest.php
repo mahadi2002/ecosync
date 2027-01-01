@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * SCRUM-105: every signed-in page has the same header (nav with the Alerts badge, the name and role,
- * Refresh, Sign out, the theme button and the phone menu button). Only the current page's link differs.
+ * with Sign out in its card, the dock of Refresh, notifications and theme and the phone menu button). Only the current page's link differs.
  */
 final class SharedHeaderTest extends TestCase
 {
@@ -73,6 +73,11 @@ final class SharedHeaderTest extends TestCase
         }
         $this->assertStringContainsString('aria-controls="topbar-menu"', $header);
         $this->assertStringContainsString('class="icon-btn theme-toggle"', $header);
+        self::assertSame(1, preg_match('~<div class="dock">.*?</div>~s', str_replace('<div class="bell-list" id="bell-list" role="region" aria-label="Notifications" hidden></div>', '', $header), $dock));
+        foreach (['id="refresh" aria-label="Refresh"', 'id="bell"', 'theme-toggle'] as $button) {
+            self::assertStringContainsString($button, $dock[0], 'the dock holds the round buttons');
+        }
+        self::assertMatchesRegularExpression('~id="profile-card".*?href="account.html".*?id="logout".*?</div>~s', $header, 'Sign out is in the account card');
     }
 
     public function testEveryPageLoadsTheMenuScriptAndBindsRefresh(): void
@@ -83,7 +88,7 @@ final class SharedHeaderTest extends TestCase
         ];
         foreach ($scripts as $page => $js) {
             $html = (string) file_get_contents(__DIR__ . "/../../public/$page.html");
-            $this->assertStringContainsString('<script src="assets/js/menu.js" defer></script>', $html, $page);
+            $this->assertMatchesRegularExpression('~<script src="assets/js/menu\.js(\?v=\d+)?" defer></script>~', $html, $page);
             $code = (string) file_get_contents(__DIR__ . "/../../public/assets/js/$js.js");
             $this->assertStringContainsString("\$('refresh').addEventListener('click'", $code, "$js.js handles Refresh");
         }
