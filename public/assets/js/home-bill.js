@@ -17,11 +17,12 @@
   function warning(f) {
     if (!f) return null;
     const next = f.next_step;
-    if (!next) return el('p', 'message error', `This month is already on the dearest step. At this pace it ends at ${n(f.kwh)} kWh.`);
+    if (!next) return el('p', 'message error', `This month is already on the dearest step. At this pace it ends at ${n(f.kwh)} kWh, about BDT ${n(f.total_bdt)}.`);
+    const ends = `The month would end at about BDT ${n(f.total_bdt)}.`;
     const under = `To stay below that, use at most ${n(next.stay_under_per_day_kwh, 1)} kWh a day (now ${n(f.per_day_kwh, 1)}).`;
     return next.on
-      ? el('p', 'message error', `At this pace the month passes ${n(next.at)} kWh on ${day(next.on)}. ${next.whole ? `Then every kWh of the month costs BDT ${n(next.rate, 2)} instead of the lifeline price.` : `Every kWh after that costs BDT ${n(next.rate, 2)}.`} ${under}`)
-      : el('p', 'message', `At this pace the month ends at ${n(f.kwh)} kWh, below the next price step at ${n(next.at)} kWh.`);
+      ? el('p', 'message error', `At this pace the month passes ${n(next.at)} kWh on ${day(next.on)}. ${next.whole ? `Then every kWh of the month costs BDT ${n(next.rate, 2)} instead of the lifeline price.` : `Every kWh after that costs BDT ${n(next.rate, 2)}.`} ${ends} ${under}`)
+      : el('p', 'message', `At this pace the month ends at ${n(f.kwh)} kWh, about BDT ${n(f.total_bdt)}, below the next price step at ${n(next.at)} kWh.`);
   }
 
   function table(headings, rows) {

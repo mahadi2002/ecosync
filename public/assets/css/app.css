@@ -1471,7 +1471,7 @@ html:has(.notices > :not([hidden])) { scroll-padding-bottom: 130px; }
 .report-sheet.net-column .report-days { grid-template-columns: minmax(0, 1fr); }
 .print-summary { display: none; }
 @keyframes placeholder-pulse { 50% { opacity: .55; } }
-.report-sheet[aria-busy="true"] :is(.report-range, .value, .sub, tbody td, tfoot td, tfoot th, p.muted), .budget[aria-busy="true"] #budget-line {
+.report-sheet[aria-busy="true"] :is(.report-range, .value, .sub, tbody td, tfoot td, tfoot th, p.muted), .budget[aria-busy="true"] :is(#budget-line, #budget-forecast) {
   color: transparent; background: linear-gradient(var(--surface-3), var(--surface-3)) 0 50% / min(100%, 12rem) .8em no-repeat; animation: placeholder-pulse 1.4s ease-in-out infinite;
 }
 .report-sheet[aria-busy="true"] :is(tbody, tfoot) td { background-size: 60% .8em; background-position: 14px 50%; }

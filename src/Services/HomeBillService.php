@@ -74,7 +74,7 @@ final class HomeBillService
             }
             $first = $this->slabs->firstHour($home['id'], $from, $to);
             $out[] = ['site_id' => $home['id'], 'name' => $home['name'], 'month' => $range['month'], ...$result,
-                'forecast' => $first === null || $now > $to ? null : self::forecast($bill, $result['kwh'], $first, $now, $to)];
+                'forecast' => $first === null || $now > $to ? null : $this->withVat(self::forecast($bill, $result['kwh'], $first, $now, $to)) + ['since' => $first]];
         }
         return $out;
     }
@@ -103,6 +103,15 @@ final class HomeBillService
                 'whole' => $next['whole'],
             ],
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $forecast
+     * @return array<string, mixed>
+     */
+    private function withVat(array $forecast): array
+    {
+        return $forecast + ['total_bdt' => round($forecast['energy_bdt'] * (1 + $this->setting('vat_percent', 5) / 100), 2)];
     }
 
     /**
