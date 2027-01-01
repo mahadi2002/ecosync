@@ -31,7 +31,7 @@ The full check list, to tick off on the day: [presentation/show-day.md](show-day
   - **UIU window:** signed in as the **UIU account**, on the Dashboard.
   - **Reports window:** the same account, on Reports, Savings report.
 - **The clock, about 15 minutes before:** in the UIU window press **Reset** (kind of day: **UIU weekday**), type
-  **14:30** in **Start at** and press **Go**. It takes about half a minute and stays paused at 14:30. Scroll to
+  **14:30** in **Start at** and press **Go**. It takes up to a minute (47 seconds on 2 January) and stays paused at 14:30. Scroll to
   **Energy flow** and open the list under the two times. It must say **Goes dark at once** and **2 h 27 min**. If a
   device was switched by hand since the Reset, the times are a little different: press Reset once more.
 - **Reports:** press **Run savings comparison** (allow 20 seconds), then **Show the certificate**. The QR code must be
