@@ -192,9 +192,12 @@ final class DemoBuildTest extends TestCase
             $this->assertStringContainsString('<link rel="stylesheet" href="assets/demo.css">', $html, $page);
             $this->assertMatchesRegularExpression('~<body[^>]*>\s*<div class="demo-banner" role="region" aria-label="Demo notice">~', $html, $page);
         }
-        // api.js is swapped for demo-api.js: no script is added or lost.
+        // A demo copy cannot be installed like the app, so install.js and the manifest stay out.
+        $this->assertStringNotContainsString('install.js', $this->out('demo/dashboard.html'));
+        $this->assertStringNotContainsString('rel="manifest" href="/manifest.json"', $this->out('demo/dashboard.html'));
+        // api.js is swapped for demo-api.js: no other script is added or lost.
         $this->assertSame(
-            substr_count((string) file_get_contents(self::REPO . '/public/dashboard.html'), '<script'),
+            substr_count((string) file_get_contents(self::REPO . '/public/dashboard.html'), '<script') - 1,
             substr_count($this->out('demo/dashboard.html'), '<script')
         );
     }
