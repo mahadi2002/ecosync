@@ -149,7 +149,7 @@ Each number stands at the top of its class as a `const`, with the reason beside 
 | How long an email link works, and how many per hour | [AccountService](../src/Services/AccountService.php) |
 | How long an invitation works, how many guests | [PlaceShareService](../src/Services/PlaceShareService.php) |
 | From which g CO2 the grid is moderate or high; from which sun solar is high | [DashboardService](../src/Services/DashboardService.php) (`CARBON_HIGH_FROM`, `SOLAR_HIGH_FROM`) |
-| Working hours and after-hours minutes | Defaults: [WorkingHours](../src/AfterHours/WorkingHours.php) and `settings` in [seed.sql](../database/seed.sql). Each place sets its own in the app (Rooms, tab Working hours) |
+| Working hours and after-hours minutes | Defaults: [WorkingHours](../src/AfterHours/WorkingHours.php) and `settings` in [seed.sql](../database/seed.sql). Each place sets its own in the app (Rooms, Schedules and after hours) |
 | How long a manual switch beats the rules, CO2 and dust warnings, comfort limits | `settings` in [seed.sql](../database/seed.sql); on a running site the same rows in its database |
 | Battery: losses, power, reserve for a power cut | [EnergyFlow](../src/Energy/EnergyFlow.php) |
 | AC saving per degree | [EnergyIntegrator](../src/Simulation/EnergyIntegrator.php) |
