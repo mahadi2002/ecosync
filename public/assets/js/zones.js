@@ -207,9 +207,12 @@ function openZoneForm(zone) {
 }
 
 function renderZones() {
+  const guest = zones.length > 0 && zones.every((zone) => zone.can_manage === false); // only shared places here
+  $('zone-add').hidden = guest;
+  $('device-add').hidden = guest;
   $('zone-rows').replaceChildren(...floorZones.map((zone) => {
     const actions = el('div', 'row-actions');
-    actions.append(button('Edit', 'secondary', `Edit ${zone.name}`, () => openZoneForm(zone)));
+    if (zone.can_manage !== false) actions.append(button('Edit', 'secondary', `Edit ${zone.name}`, () => openZoneForm(zone)));
     actions.append(button('Devices', 'secondary', `Show devices in ${zone.name}`, () => {
       $('zone-filter').value = String(zone.id);
       groupOpen.set(zone.id, true);
@@ -394,7 +397,7 @@ function renderDevices(devices) {
     if (device.safety_critical) nameCell.append(el('span', 'badge safety', 'Safety-critical'));
 
     const actions = el('div', 'row-actions');
-    actions.append(button('Edit', 'secondary', `Edit ${device.name}`, () => openDeviceForm(device)));
+    if (zones.find((zone) => zone.id === device.zone_id)?.can_manage !== false) actions.append(button('Edit', 'secondary', `Edit ${device.name}`, () => openDeviceForm(device)));
     if (zones.find((zone) => zone.id === device.zone_id)?.can_manage === true) {
       actions.append(button('Delete', 'danger', `Delete ${device.name}`, async (event) => {
         if (!window.confirm(`Delete the device "${device.name}"? Its history goes with it.`)) return;

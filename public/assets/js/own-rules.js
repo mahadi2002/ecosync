@@ -129,6 +129,7 @@ const OwnRules = (() => {
   function render() {
     $('own-none').hidden = place !== null;
     $('own-body').hidden = place === null;
+    $('own-add').hidden = place === null; // nothing to make a rule for
     if (!place) return;
     $('own-place').replaceChildren(...data.places.map((p) => new Option(p.name, p.id, false, p === place)));
     $('own-place-row').hidden = data.places.length < 2;
