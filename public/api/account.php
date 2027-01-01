@@ -52,8 +52,13 @@ $ip = $_SERVER['REMOTE_ADDR'];
 // Guessing the current password here is limited like signing in.
 $throttle = new LoginThrottle(new LoginAttemptRepository(Database::connection()));
 $guarded = static function (callable $work) use ($throttle, $user, $ip): mixed {
-    $throttle->attempt($user->email, $ip);
-    $result = $work();
+    $attempt = $throttle->attempt($user->email, $ip);
+    try {
+        $result = $work();
+    } catch (ValidationException $e) { // a wrong password is a ForbiddenException
+        $throttle->forget($attempt);
+        throw $e;
+    }
     $throttle->clear($user->email, $ip);
     return $result;
 };

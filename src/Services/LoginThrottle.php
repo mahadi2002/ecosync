@@ -27,8 +27,10 @@ final class LoginThrottle
      *
      * $wholeAccount: also count the wrong passwords from everywhere else. Guessing from many addresses must not lock the
      * owner out, so the caller asks for it only where the owner has another way in (login.php).
+     *
+     * @return int the stored attempt, for forget()
      */
-    public function attempt(string $email, string $ip, bool $wholeAccount = false): void
+    public function attempt(string $email, string $ip, bool $wholeAccount = false): int
     {
         $hash = self::hash($email);
         $id = $this->attempts->add($hash, $ip);
@@ -48,6 +50,13 @@ final class LoginThrottle
             $this->attempts->remove($id);
             $this->refuse('Too many login attempts for this account from other places. A password reset link lets you in at once', $everywhere['wait']);
         }
+        return $id;
+    }
+
+    /** The password was not what failed, so this one try does not count. Earlier wrong ones still do. */
+    public function forget(int $attempt): void
+    {
+        $this->attempts->remove($attempt);
     }
 
     /**

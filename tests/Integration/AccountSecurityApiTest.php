@@ -347,4 +347,17 @@ final class AccountSecurityApiTest extends HttpApiTestCase
         self::assertSame(200, $this->call('POST', 'api/auth/recover.php', ['action' => 'reset', 'token' => $found[1], 'password' => 'Another@Pass2026'], $this->csrf())[0]);
         self::assertSame(200, $signIn('user@secure.test', 'Another@Pass2026'), 'after the reset link');
     }
+
+    public function testOnlyAWrongCurrentPasswordCountsAsATry(): void
+    {
+        $csrf = $this->as('user@secure.test');
+        $try = fn (string $current, string $new): int => $this->call('PATCH', 'api/account.php', ['action' => 'password', 'current_password' => $current, 'new_password' => $new], $csrf)[0];
+        for ($i = 1; $i <= 6; $i++) {
+            self::assertSame(400, $try(self::PASSWORD, 'short'), "try $i: the new password is the problem, not the current one");
+        }
+        for ($i = 1; $i <= 5; $i++) {
+            self::assertSame(403, $try('Wrong@Pass2026', 'short'), "guess $i");
+            self::assertSame($i < 5 ? 400 : 429, $try(self::PASSWORD, 'short'), 'a try that does not count never forgives the guesses before it');
+        }
+    }
 }
