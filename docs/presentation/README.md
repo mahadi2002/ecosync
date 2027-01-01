@@ -5,6 +5,7 @@
 | `slides.pdf` | 12 slides, 16:9, for a 10-minute talk with the live demo on slide 6 |
 | `poster.pdf` | One A3 page: Problem, Solution, Results, How we built it, and the QR code |
 | `project-show.html` | 5 slides and a spare one for the 3-minute pitch at the project show on 18 January 2027 (SCRUM-130); the script is `docs/project-show-pitch.md`. Build `project-show.pdf` with the same command |
+| `show-day.md` | What to check before the show, and the three levels of back-up |
 | `slides.html`, `poster.html` | Their sources. Edit these, never the PDFs |
 | `build-pdf.mjs` | Rebuilds both PDFs: `node docs/presentation/build-pdf.mjs` (Playwright with Chromium, as for the dry run) |
 | `img/` | Screenshots from the app on the recorded weekday, and the QR code to https://ecosync.mahadihasantanmay.com |

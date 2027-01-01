@@ -90,4 +90,4 @@ Nobody's credit was changed here. Each member reads their own part, corrects it 
 | Nushrat | For SCRUM-42, 60, 61, 62, 71, 72, 73 and 81 every commit is from Mahadi's account | [OWNER: fill in] |
 | Mahadi | Work after 18 December is not listed yet: account roles, place plans, sharing, bill split, power cut, certificate, What's new | [OWNER: fill in] |
 
-A judge can ask about this. The true answer is in the third paragraph above: one account merged the work, and the ticket owner counts.
+A judge can ask about this. The true answer is at the top of this page: one account merged the work, and the ticket owner counts.

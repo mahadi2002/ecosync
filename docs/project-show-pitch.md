@@ -24,6 +24,8 @@ click while the speaker talks, not in silence. If the organisers give another ti
 
 ## Before you start
 
+The full check list, to tick off on the day: [presentation/show-day.md](presentation/show-day.md).
+
 - **Two browser windows on the laptop**, zoom 125% on the projector, plus the slides
   (`docs/presentation/project-show.pdf`) in a third tab:
   - **UIU window:** signed in as the **UIU account**, on the Dashboard.
@@ -125,7 +127,7 @@ them all; the named person answers first.
 ## If something fails
 
 - **The page is slow after Start a power cut:** it switches 330 devices; keep talking, it takes a few seconds.
-- **The app does not load:** switch to the team laptop's own copy, or play `ecosync-demo.mp4` from the USB stick. It
-  shows the older design.
+- **The app does not load:** switch to the laptop's own copy, already open at 14:30. If that fails too, play the video from
+  the USB stick. The three levels are in [presentation/show-day.md](presentation/show-day.md).
 - **The certificate does not open on a phone:** show it in the browser and go on.
 - **Over time in rehearsal:** cut part 3 first.
