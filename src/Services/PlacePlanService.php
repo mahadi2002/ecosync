@@ -82,7 +82,8 @@ final class PlacePlanService
                 throw new ConflictException('This building runs the scenarios, so it stays a building.');
             }
             $level === 'BUILDING' ? $this->bringBack($place, null) : $this->shrink($place, $level, $input, $user);
-            $this->plans->setType($id, self::typeFor($level, $place['type']));
+            $next = self::nextType($level, $place['type'], $this->plans->typeBefore($id));
+            $this->plans->setType($id, $next['type'], $next['type_label']);
             $this->plans->dropParkedSiteIfEmpty($id);
             return $this->describe($this->place($id, $user));
         });
@@ -258,6 +259,17 @@ final class PlacePlanService
         }
     }
 
+    /**
+     * With rooms set aside the place takes back what it was: a society or a mosque that grows back is one again.
+     *
+     * @param array{type: string, type_label: ?string}|null $was
+     * @return array{type: string, type_label: ?string}
+     */
+    private static function nextType(string $level, string $type, ?array $was): array
+    {
+        return $was !== null && self::typeFor($level, $was['type']) === $was['type'] ? $was : ['type' => self::typeFor($level, $type), 'type_label' => null];
+    }
+
     /** A place keeps a type that already fits the level: a society stays a society. */
     private static function typeFor(string $level, string $type): string
     {
@@ -277,6 +289,7 @@ final class PlacePlanService
         $rooms = $this->plans->rooms($place['id']);
         $prices = $this->priceNotes ??= Prices::notesByType($this->pdo);
         $aside = $place['parked_id'] === null ? [] : $this->plans->rooms($place['parked_id']);
+        $was = $this->plans->typeBefore($place['id']);
         $level = match (true) {
             in_array($place['type'], self::BUILDING_TYPES, true) => 'BUILDING',
             $place['type'] === 'OFFICE_FLOOR' => 'FLOOR',
@@ -288,7 +301,7 @@ final class PlacePlanService
             'type' => $place['type'],
             'level' => $level,
             'can_change' => !$place['is_default'],
-            'prices' => array_combine(self::LEVELS, array_map(static fn (string $l): string => $prices[self::typeFor($l, $place['type'])] ?? '', self::LEVELS)),
+            'prices' => array_combine(self::LEVELS, array_map(static fn (string $l): string => $prices[self::nextType($l, $place['type'], $was)['type']] ?? '', self::LEVELS)),
             'auto_rules' => $place['is_default'] || $place['auto_rules'],
             'caretakers' => $place['caretakers'],
             'floors' => $this->plans->floors($place['id']),
