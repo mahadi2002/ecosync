@@ -172,6 +172,30 @@ final class SharingApiTest extends HttpApiTestCase
     }
 
     /** Two households are never added up: the pages show one's own places or the shared one. */
+    public function testNobodyComesBackWithACodeForSeveralPeople(): void
+    {
+        $member = "api/sharing.php?site_id=$this->site&user_id=$this->guest";
+        $join = fn (string $code): int => $this->ask('POST', 'api/sharing.php', ['action' => 'join', 'code' => $code], $this->as(self::GUEST))[0];
+        $may = fn (): string => (string) $this->pdo()->query("SELECT can_switch FROM place_members WHERE site_id = $this->site AND user_id = $this->guest")->fetchColumn();
+
+        $look = $this->invite(false, 5);
+        $switch = $this->invite(true, 5);
+        $this->joinAs(self::GUEST, $switch);
+        self::assertSame('1', $may());
+        self::assertSame(200, $this->ask('PUT', $member, ['can_switch' => false], $this->as(self::OWNER))[0]);
+        self::assertSame(404, $join($switch), 'the code that lets people switch is withdrawn');
+        self::assertSame('0', $may(), 'so they only look');
+
+        self::assertSame(200, $this->ask('DELETE', $member, null, $this->as(self::OWNER))[0]);
+        self::assertSame(404, $join($look), 'every open code of the place is withdrawn');
+        self::assertSame('', $may(), 'and they stay out');
+
+        $this->joinAs(self::GUEST, $this->invite(false, 5));
+        $open = $this->invite(false, 5);
+        self::assertSame(200, $this->ask('DELETE', $member, null, $this->as(self::GUEST))[0], 'somebody who leaves');
+        self::assertSame(200, $join($open), 'closes nobody else\'s invitation');
+    }
+
     public function testOneOwnPlacesAndASharedOneAreKeptApart(): void
     {
         $code = $this->invite(true, 5);

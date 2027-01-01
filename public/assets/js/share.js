@@ -58,7 +58,9 @@ function memberRow(place, member) {
   may.addEventListener('change', () => run(may, async () => {
     try {
       await Api.put(`api/sharing.php?site_id=${place.id}&user_id=${member.user_id}`, { can_switch: may.value === 'true' });
-      say(`${member.name}: ${MAY[may.value].toLowerCase()}.`);
+      const closes = may.value === 'false' && place.invites.some((i) => i.can_switch);
+      if (closes) await load();
+      say(`${member.name}: ${MAY[may.value].toLowerCase()}.${closes ? ' Open invitations to switch devices no longer work.' : ''}`);
     } catch (error) {
       may.value = String(member.can_switch);
       throw error;
@@ -66,7 +68,7 @@ function memberRow(place, member) {
     member.can_switch = may.value === 'true';
   }));
   row.append(who, may, button('Remove', `Remove ${member.name} from ${place.name}`, async () => {
-    if (!window.confirm(`Remove ${member.name} from ${place.name}? They stop seeing it at once.`)) return;
+    if (!window.confirm(`Remove ${member.name} from ${place.name}? They stop seeing it at once.${place.invites.length ? ' The open invitations to this place stop working too.' : ''}`)) return;
     await Api.delete(`api/sharing.php?site_id=${place.id}&user_id=${member.user_id}`);
     await load();
     say(`${member.name} no longer sees ${place.name}.`);

@@ -67,6 +67,12 @@ final class PlaceShareRepository
             ->execute([$siteId, $hash, (int) $canSwitch, $uses, $days]);
     }
 
+    /** Every open invitation of the place, or only those that let people switch. */
+    public function withdrawInvites(int $siteId, bool $onlySwitching): void
+    {
+        $this->pdo->prepare('DELETE FROM place_invites WHERE site_id = ?' . ($onlySwitching ? ' AND can_switch = 1' : ''))->execute([$siteId]);
+    }
+
     public function removeInvite(int $siteId, int $id): bool
     {
         $stmt = $this->pdo->prepare('DELETE FROM place_invites WHERE id = ? AND site_id = ?');
