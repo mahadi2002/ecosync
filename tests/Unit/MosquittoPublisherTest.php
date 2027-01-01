@@ -63,7 +63,7 @@ final class MosquittoPublisherTest extends TestCase
         $out = $this->dir . '/argv.txt';
         if (PHP_OS_FAMILY === 'Windows') { // no #!/bin/sh there; a batch file gets the same argument array
             $bin = $this->dir . '/mosquitto_pub.bat';
-            file_put_contents($bin, "@echo off\r\nfor %%a in (%*) do >>\"$out\" echo %%~a\r\n");
+            file_put_contents($bin, "@echo off\r\nfor %%a in (%*) do >>\"$out\" echo(%%~a\r\n");
         } else {
             $bin = $this->fakeBinary('printf "%s\n" "$@" > ' . escapeshellarg($out) . "\n");
         }
