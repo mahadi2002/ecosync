@@ -69,7 +69,7 @@
     const { start, end } = data.peak;
     if (site.power_cut_since) {
       if (n.unserved_kw > ON_KW) return `The grid is down and ${kw(n.unserved_kw)} of the load has no power.`;
-      return `The grid is down since ${site.power_cut_since.slice(11, 16)}. ${n.battery_discharge_kw > ON_KW ? `The battery is giving ${kw(n.battery_discharge_kw)}.` : 'The sun runs the place.'}`;
+      return `The grid is down since ${site.power_cut_since.slice(11, 16)}. ${n.battery_discharge_kw > ON_KW ? `The battery is giving ${kw(n.battery_discharge_kw)}.` : n.load_kw > ON_KW ? 'The sun runs the place.' : 'Nothing is using power.'}`;
     }
     const solar = n.battery_charge_kw - n.battery_from_grid_kw;
     if (n.battery_discharge_kw > ON_KW) return `The battery is giving ${kw(n.battery_discharge_kw)}, so the place buys less at the peak price.`;
