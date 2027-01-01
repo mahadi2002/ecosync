@@ -1,4 +1,4 @@
-# 20 hard questions from the judges, with honest answers
+# 25 hard questions from the judges, with honest answers
 
 For the project show on 18 January 2027. It goes with [the pitch](project-show-pitch.md). Every number here has a
 source; the last table says where.
@@ -119,6 +119,24 @@ because only one account was allowed to. Now every owner adds a rule with one pr
 - *If they push:* "We also took a number down. We first counted car charging as saved, 31%. The car only left with less charge, so
   we removed it. That is how 31 became 21."
 
+## Three questions our test judges asked first
+
+**23. Three rooms in use, but 200 kilowatts of computers are on. Why?** (Masud)
+"People are counted in only five rooms of this simulated day. The other 168 rooms follow the class timetable: a lab with a
+class has its computers on. The Eco Board says so under the number. We don't know how many people sit there, so we don't guess."
+
+**24. Load-shedding starts, and every building here starts a generator. Where are the lift, the water pump and the
+emergency lights?** (Mahadi)
+"Not in our model. We have no lift, pump or generator in it, because we had no data for them. So two hours and twenty-seven
+minutes is for the devices you see in the list, without sun and without a generator. With a lift it would be less. In a real
+building the electrician fills that list first, and marks what must never go off."
+- *If they push:* "Solar works in a cut only with an inverter made for it. And a battery is not used down to zero in practice,
+  so our time is the upper end."
+
+**25. I have one meter and no smart plugs. What does it do for me tonight?** (Rohana)
+"It can't switch anything without a plug. Tonight it splits one meter's bill fairly, without an account. With an account you
+type in your appliances, and it shows what each costs a month and warns you before you pass your budget."
+
 ## Two questions only the team can answer
 
 **21. Which AI tools did you use, and for what?** (everybody)
@@ -154,4 +172,6 @@ Pick a file you can explain line by line, and write its name and your three sent
 | 13 | Perfect timer 37.30 kWh, 86% | Report §6 |
 | 15 | One gate for every change, 100% line coverage | NFR-03; report §5.2 |
 | 17 | 22 tries against another person's place, 24 December | `docs/audit/2026-12-second-round.md` |
+| 23 | 5 of 173 rooms have people data; 200.80 kW of computers at 14:45 | Eco Board, UIU weekday; `scenarios/uiu-weekday.csv` |
+| 24 | No lift, pump, alarm or generator in the building's data | `database/uiu-building.sql` |
 | 20 | SUS 74.0, five students, no rule created by any of them; 31.1% until 24 December | Report §5.7, §6 |

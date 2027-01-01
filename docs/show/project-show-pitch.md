@@ -30,6 +30,7 @@ The full check list, to tick off on the day: [presentation/show-day.md](show-day
   (`docs/presentation/project-show.pdf`) in a third tab:
   - **UIU window:** signed in as the **UIU account**, on the Dashboard.
   - **Reports window:** the same account, on Reports, Savings report.
+- **The line "New in EcoSync"** covers part of the dashboard after an update. Close it in both windows first.
 - **The clock, about 15 minutes before:** in the UIU window press **Reset** (kind of day: **UIU weekday**), type
   **14:30** in **Start at** and press **Go**. It takes up to a minute (47 seconds on 2 January) and stays paused at 14:30. Scroll to
   **Energy flow** and open the list under the two times. It must say **Goes dark at once** and **2 h 27 min**. If a
@@ -64,7 +65,7 @@ battery now lasts two hours and twenty-seven minutes. When the grid is back, exa
 ### 3. Every normal day (Mahadi, slide 3)
 
 "On normal days, rules do the work. A room is empty for thirty minutes: its lights and AC go off. Somebody comes back:
-they come on. Solar is used first. The car waits for cleaner hours, and is still ready when you asked. And no rule
+they come on. Solar is used first. The car waits for cleaner hours, unless you say when you need it. And no rule
 can switch off a safety-critical device."
 
 ### 4. The proof (Masud, browser: Reports window)
@@ -112,7 +113,7 @@ it on your phone. EcoSync: see every room's power, use less, and use it cleaner.
 
 ## Questions to expect
 
-The 20 hardest ones, with a short answer and a name for each: [judge-questions.md](judge-questions.md). Everybody reads
+The 25 hardest ones, with a short answer and a name for each: [judge-questions.md](judge-questions.md). Everybody reads
 them all; the named person answers first.
 
 ## Things not to claim

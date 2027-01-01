@@ -42,7 +42,7 @@ Start here. Each line says what a document is for. To get from a page of the app
 |---|---|
 | [final-report.md](final-report.md) | The course report |
 | [research-figures.md](research-figures.md) | Published figures with sources: prices, CO2, savings studies, similar systems |
-| [testing/](testing) | Test cases, both user trials, devices, accessibility, bug log |
+| [testing/](testing) | Test cases, both user trials, the real room log, devices, accessibility, bug log |
 | [audit/](audit) | The full audit history. What is still open is in [AUDIT.md](../AUDIT.md) |
 | [showcase/](showcase/README.md) | The December showcase: comparison with other systems, abstract, short paper, pitch text, venues |
 | [archive/](archive) | The first user manual, kept as it was |

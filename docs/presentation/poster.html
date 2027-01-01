@@ -19,8 +19,9 @@ header h1 { font-size: 30mm; font-weight: 800; line-height: 1; }
 header p { margin: 4mm 0 0; font-size: 6.4mm; line-height: 1.35; color: #D4D4D8; }
 .course { font-size: 4mm; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #D4D4D8; margin-bottom: 5mm; display: flex; align-items: center; gap: 3mm; }
 .course::before { content: ""; width: 8mm; height: 1.6mm; border-radius: 1mm; background: var(--primary); }
-.qr { background: #fff; border-radius: 4mm; padding: 3mm; width: 44mm; height: 44mm; }
-.qr img { width: 100%; height: 100%; display: block; }
+.qr { background: #fff; border-radius: 4mm; padding: 3mm; width: 44mm; text-align: center; color: #18181B; }
+.qr img { width: 38mm; height: 38mm; display: block; }
+.qr small { display: block; margin-top: 1mm; font-size: 9pt; font-weight: 600; }
 main { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 8mm; padding: 10mm 16mm; }
 .box { background: #fff; border: 0.3mm solid var(--border); border-radius: 5mm; padding: 8mm; display: flex; flex-direction: column; }
 .box h2 { font-size: 9mm; font-weight: 800; display: flex; align-items: center; gap: 3mm; }
@@ -45,7 +46,7 @@ footer strong { display: block; color: var(--text); font-size: 4.2mm; }
     <h1>EcoSync</h1>
     <p>Energy management for any building, office, home or society: see the load, act on the grid, prove the saving. Piloted on one UIU floor.</p>
   </div>
-  <div class="qr"><img src="img/qr-site.svg" alt="QR code to ecosync.mahadihasantanmay.com"></div>
+  <div class="qr"><img src="img/qr-site.svg" alt="QR code to ecosync.mahadihasantanmay.com"><small>Scan: open the real app</small></div>
 </header>
 <main>
   <section class="box">
@@ -59,14 +60,15 @@ footer strong { display: block; color: var(--text); font-size: 4.2mm; }
   <section class="box">
     <h2><span>2</span>Solution</h2>
     <ul>
-      <li>A dashboard of live load and grid carbon, room by room.</li>
+      <li>A dashboard of the load, room by room, with the grid's carbon.</li>
       <li>Rules switch off what empty rooms do not need, in priority order, and never a safety-critical device.</li>
       <li>A power-cut drill, a fair split of one meter's bill, and places shared by code.</li>
     </ul>
   </section>
   <section class="box">
     <h2><span>3</span>Results</h2>
-    <ul><li>The simulated UIU pilot floor: one weekday replayed twice, everything on all day and with the rules. Most of the saving is ACs off in empty rooms. Another 20.4 kWh of car charging was held back; that is not counted.</li></ul>
+    <ul><li>The simulated UIU pilot floor: one weekday replayed twice, everything on all day and with the rules. Most of the saving is ACs off in empty rooms. Another 20.4 kWh of car charging was held back; that is not counted.</li>
+      <li>That is against a floor where nobody switches anything off. If people are already careful, EcoSync saves 5% (7.73 kWh). The truth lies between.</li></ul>
     <div class="nums">
       <div class="n hl"><b>43.21</b><small>kWh saved a day (21%)</small></div>
       <div class="n"><b>25.73</b><small>kg CO2 avoided</small></div>
@@ -75,12 +77,12 @@ footer strong { display: block; color: var(--text); font-size: 4.2mm; }
     <img src="img/show-savings.png" alt="Savings report" style="height: 62mm; object-fit: cover; object-position: top;">
   </section>
   <section class="box">
-    <h2><span>4</span>How we built it</h2>
+    <h2><span>4</span>Use it at home tonight</h2>
     <ul>
-      <li>Plain PHP 8 in layers: Guard, services, repositories (prepared statements only), MariaDB.</li>
-      <li>1,919 tests, 86% line coverage, PHPStan level 6, Selenium and an automated demo run.</li>
-      <li>Six Jira sprints, 196 pull requests (187 merged, 1 Jan 2027), CI checks.</li>
-      <li>Live at ecosync.mahadihasantanmay.com: the real app, with a simulated clock over a recorded scenario day.</li>
+      <li>Several rooms on one meter? Split the bill fairly, free and without an account.</li>
+      <li>Type in your appliances: see what each one costs a month, and get a warning before you pass your budget.</li>
+      <li>To switch devices it needs smart plugs. That is our next step.</li>
+      <li>Built with PHP and MariaDB, and checked by more than 1,900 automatic tests.</li>
     </ul>
     <img src="img/show-ecoboard.png" alt="Eco Board" style="height: 66mm; object-fit: cover; object-position: top;">
   </section>

@@ -30,7 +30,7 @@ service (`src/Services` and the folders beside it, all decisions) → repository
 | Share a place | [share.html](../public/share.html) | [qr-draw.js](../public/assets/js/qr-draw.js) [share.js](../public/assets/js/share.js) | [sharing](../public/api/sharing.php) |
 | My account | [account.html](../public/account.html) | [account.js](../public/assets/js/account.js) | [account](../public/api/account.php) |
 | Report a problem | [problems.html](../public/problems.html) | [problems.js](../public/assets/js/problems.js) | [problems](../public/api/problems.php) |
-| What's new | [whats-new.html](../public/whats-new.html) | [whats-new.js](../public/assets/js/whats-new.js) | - |
+| What's new | [whats-new.html](../public/whats-new.html) | [whats-new.js](../public/assets/js/whats-new.js) | The list itself: [whats-new.json](../public/whats-new.json) |
 | Account panel | [users.html](../public/users.html) | [rule-words.js](../public/assets/js/rule-words.js) [users.js](../public/assets/js/users.js) [suggested-rules.js](../public/assets/js/suggested-rules.js) | [announcements](../public/api/announcements.php) [problems](../public/api/problems.php) [suggested-rules](../public/api/suggested-rules.php) [users](../public/api/users.php) |
 | Eco Board | [ecoboard.html](../public/ecoboard.html) | [ecoboard.js](../public/assets/js/ecoboard.js) | [public/ecoboard](../public/api/public/ecoboard.php) |
 | Room check-in by code | [checkin.html](../public/checkin.html) | [checkin.js](../public/assets/js/checkin.js) | [occupancy](../public/api/occupancy.php) |
@@ -108,7 +108,7 @@ service (`src/Services` and the folders beside it, all decisions) → repository
 |---|---|
 | Colours, sizes, every component | [app.css](../public/assets/css/app.css) |
 | Calls to the API, sign-in state, messages | [api.js](../public/assets/js/api.js) |
-| Menu and account card | [menu.js](../public/assets/js/menu.js) |
+| Menu and account card | The links stand in every page's own HTML (`<nav class="nav">`, 16 pages): add a new page there. [api.js](../public/assets/js/api.js) hides what a role may not see, [menu.js](../public/assets/js/menu.js) opens and closes it on a phone |
 | The black day bar | [day-bar.js](../public/assets/js/day-bar.js), [day.php](../public/api/day.php) |
 | Light, dark and system theme (the window blind) | [theme.js](../public/assets/js/theme.js) |
 | Bell and notices | [nav-alerts.js](../public/assets/js/nav-alerts.js), [notifications.php](../public/api/notifications.php) |
@@ -125,11 +125,16 @@ service (`src/Services` and the folders beside it, all decisions) → repository
 | Rules of a place, suggested and own | [PlaceRuleService](../src/Services/PlaceRuleService.php) |
 | How much was saved? | kWh: [SavingsCalculator](../src/Services/SavingsCalculator.php), [EnergyIntegrator](../src/Simulation/EnergyIntegrator.php). The percent (21%) is saved / without rules, worked out in the page: [reports.js](../public/assets/js/reports.js) |
 | What does a kWh cost? | [Prices](../src/Energy/Prices.php) reads the `tariffs` table. First values: [seed.sql](../database/seed.sql). A change of price on the live site is a change in its database, with a migration |
+| How long a room is empty before a rule acts | `grace_minutes`: first values in [seed.sql](../database/seed.sql) (`INSERT INTO rules`). On a running site: Accounts, Suggested rules (Admins), or Rules (the place's owner) |
 | Solar, battery, grid, each minute | [EnergyFlow](../src/Energy/EnergyFlow.php) |
 | What stays on in a power cut? | [PowerCutService](../src/Services/PowerCutService.php) |
 | Who may see or switch a place? | [SpaceScope](../src/Services/SpaceScope.php), [PlaceShareService](../src/Services/PlaceShareService.php) |
 | Signed in, right role, CSRF | [Guard](../src/Http/Guard.php) |
 | Limits on sign-in and sign-up | [LoginThrottle](../src/Services/LoginThrottle.php), [SignupThrottle](../src/Services/SignupThrottle.php) |
+| Why was an email not sent? | [PhpMailer](../src/Mail/PhpMailer.php): a failure goes to the PHP error log; with `MAIL_LOG` in `.env` every email is written to that file instead |
+| The words in our emails | [AccountService](../src/Services/AccountService.php) (links for accounts), [BudgetAlerts](../src/Services/BudgetAlerts.php), [ManagerMail](../src/Services/ManagerMail.php) |
+| What runs without a browser? | [bin/](../bin), started by the cron jobs in [ecosync.cron](../deploy/ecosync.cron) |
+| Colours, sizes, light and dark | The variables at the top of [app.css](../public/assets/css/app.css) |
 | The signature on a certificate | [CertificateService](../src/Services/CertificateService.php) |
 | The simulated day, minute by minute | [SimulationEngine](../src/Simulation/SimulationEngine.php) |
 
