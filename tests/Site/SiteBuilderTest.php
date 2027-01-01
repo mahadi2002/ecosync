@@ -46,6 +46,14 @@ final class SiteBuilderTest extends TestCase
         file_put_contents($p, $body);
     }
 
+    /** Windows lets only administrators and developer mode make symlinks; CI on Linux always runs these tests. */
+    private function link(string $target, string $link): void
+    {
+        if (!@symlink($target, $link)) {
+            self::markTestSkipped('this Windows account may not create symlinks');
+        }
+    }
+
     private function rmrf(string $p): void
     {
         if (is_link($p) || is_file($p)) {
@@ -294,7 +302,7 @@ final class SiteBuilderTest extends TestCase
     public function testSymlinkInSourceFails(): void
     {
         $this->put('secret.txt', 'DB_PASS=hunter2');
-        symlink('../../secret.txt', $this->root . '/site/src/s.txt');
+        $this->link('../../secret.txt', $this->root . '/site/src/s.txt');
         $this->assertNotSame([], $this->build());
     }
 
@@ -359,7 +367,7 @@ final class SiteBuilderTest extends TestCase
         putenv('CLOUDFLARE_API_TOKEN=cfTOKENsecret123');
         try {
             $this->put('elsewhere.txt', 'x');
-            symlink($this->root . '/elsewhere.txt', $this->root . '/site/src/cfTOKENsecret123.html');
+            $this->link($this->root . '/elsewhere.txt', $this->root . '/site/src/cfTOKENsecret123.html');
             $errors = $this->build();
             $this->assertNotSame([], $errors);
             $this->assertStringNotContainsString('cfTOKENsecret123', implode("\n", $errors));

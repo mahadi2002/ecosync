@@ -243,7 +243,11 @@ TXT;
             $head = dirname($head);
         }
         $real = realpath($head);
-        return rtrim(($real !== false ? $real : $head) . $tail, '/') . '/';
+        $full = ($real !== false ? $real : $head) . $tail;
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $full = str_replace('\\', '/', $full); // realpath() answers with backslashes on Windows
+        }
+        return rtrim($full, '/') . '/';
     }
 
     private function findSymlinks(string $dir, string $rel): void
