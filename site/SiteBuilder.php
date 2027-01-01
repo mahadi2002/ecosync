@@ -145,11 +145,15 @@ TXT;
     /** Absolute path from the current folder, with "." and empty segments dropped ("..", if any, kept). */
     private static function spelledOut(string $path): string
     {
-        if ($path === '' || $path[0] !== '/') {
-            $path = getcwd() . '/' . $path;
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $path = str_replace('\\', '/', $path);
+        }
+        $onDrive = static fn (string $p): bool => DIRECTORY_SEPARATOR === '\\' && preg_match('~^[A-Za-z]:/~', $p) === 1;
+        if ($path === '' || ($path[0] !== '/' && !$onDrive($path))) {
+            $path = str_replace(DIRECTORY_SEPARATOR, '/', (string) getcwd()) . '/' . $path;
         }
         $kept = array_filter(explode('/', $path), static fn (string $seg): bool => $seg !== '' && $seg !== '.');
-        return '/' . implode('/', $kept);
+        return ($onDrive($path) ? '' : '/') . implode('/', $kept);
     }
 
     /** @return list<string> failure messages; empty means success */
