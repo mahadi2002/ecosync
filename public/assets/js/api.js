@@ -221,6 +221,8 @@ const Api = (() => {
     if (who) who.title = `My account: signed in as ${user.email}`;
     // Remembered for the next page: theme.js then hides the links before anything is drawn.
     document.documentElement.classList.toggle('not-operator', user.operator === false);
+    document.documentElement.classList.toggle('is-team', isAccountManager(user));
+    try { localStorage.setItem('ecosync-team', isAccountManager(user) ? '1' : ''); } catch { /* storage blocked: the day bar goes when the account is known */ }
     try { localStorage.setItem('ecosync-not-operator', user.operator === false ? '1' : ''); } catch { /* storage blocked: the links go when the account is known */ }
     if (user.operator === false) hideOperatorPages();
     return user;

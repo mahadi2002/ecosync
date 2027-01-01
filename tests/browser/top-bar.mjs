@@ -1,5 +1,5 @@
-// Browser test of the top bar: one row at every width, the wire under the page you are on, the account card with
-// Sign out, and the Refresh button's turn and tick.
+// Browser test of the top bar: one row at every width, the page you are on, the day under the menu, the account card
+// with Sign out, and the Refresh button's turn and tick.
 // Usage: node tests/browser/top-bar.mjs http://127.0.0.1:8090/ [email] [password]
 //   BASE serves public/ with the seeded database. Needs Playwright with Chromium.
 import { createRequire } from 'node:module';
@@ -30,21 +30,18 @@ await page.waitForURL((u) => !/login/.test(u.pathname));
 await page.goto(`${BASE}setup.html`);
 await page.waitForFunction(() => document.getElementById('who').textContent.trim() !== '');
 
-for (const width of [1920, 1440, 1271, 1270, 768, 390, 320]) {
+for (const width of [1920, 1440, 1101, 1100, 768, 390, 320]) {
   await page.setViewportSize({ width, height: 860 });
   const bar = await page.evaluate(() => ({ height: document.querySelector('.topbar').offsetHeight, side: document.documentElement.scrollWidth - innerWidth }));
-  check(bar.height <= 70 && bar.side <= 0, `${width} px: one row (${bar.height} px high), nothing to the side (${bar.side})`);
+  check(bar.height <= 64 && bar.side <= 0, `${width} px: one row (${bar.height} px high), nothing to the side (${bar.side})`);
 }
 await page.setViewportSize({ width: 1440, height: 860 });
 
-const wire = await page.evaluate(() => {
-  const link = document.querySelector('.nav a[aria-current]');
-  const line = getComputedStyle(link, '::after');
-  const a = link.getBoundingClientRect();
-  return { name: link.textContent.trim(), gap: Math.abs(a.bottom + parseFloat(line.height) - document.querySelector('.topbar').getBoundingClientRect().bottom), run: line.animationName };
-});
-check(wire.name === 'Rooms' && wire.gap <= 2, `the wire runs along the bar up to ${wire.name}`);
-check(wire.run === 'nav-run', 'the current runs');
+const current = page.locator('.nav a[aria-current]');
+check((await current.innerText()).trim() === 'Rooms' && await current.evaluate((a) => parseFloat(getComputedStyle(a, '::after').height) === 2), 'Rooms is underlined on a page that belongs to it');
+check((await page.locator('.here-bar').innerText()).replace(/\s+/g, ' ').includes('Set up a place') && await page.locator('.here-bar').isVisible(), 'the path to the page stands above its title');
+await page.evaluate(() => window.scrollTo(0, 400));
+check(await page.evaluate(() => document.querySelector('.topbar').getBoundingClientRect().top) === 0, 'the bar stays while the page scrolls');
 
 check(await page.locator('#logout').isHidden(), 'Sign out waits in the account card');
 await page.click('#profile');
@@ -53,13 +50,27 @@ await page.keyboard.press('Escape');
 check(await page.locator('#profile-card').isHidden(), 'Escape closes the card');
 
 await page.goto(`${BASE}dashboard.html`);
-await page.waitForTimeout(800);
+await page.waitForFunction(() => document.getElementById('day-kw').textContent !== '');
+const ride = page.getByRole('slider', { name: 'Power in use over the day' });
+check(/^Now, \d\d:\d\d: [\d.]+ kW/.test(await ride.getAttribute('aria-valuetext')), `the day says ${await ride.getAttribute('aria-valuetext')}`);
+const area = await ride.boundingBox();
+await page.mouse.move(area.x + 1, area.y + 30);
+check((await page.locator('#day-when').innerText()).startsWith('At 00:00'), 'pointing at the left end reads midnight');
+await page.mouse.move(area.x + 1, area.y + 300);
+check((await page.locator('#day-when').innerText()).startsWith('Now'), 'and now comes back when the pointer leaves');
+await ride.focus();
+await page.keyboard.press('Home');
+await page.keyboard.press('ArrowRight');
+check((await ride.getAttribute('aria-valuetext')).startsWith('00:10'), 'the arrow keys go in steps of ten minutes');
+await page.waitForFunction(() => document.getElementById('updated').textContent !== '');
+await page.waitForLoadState('networkidle'); // before the page has started, Refresh opens it anew instead
 await page.click('#refresh');
 check(await page.locator('#refresh.is-loading').count() === 1, 'Refresh turns while it loads');
 check(await page.waitForSelector('#refresh.is-done', { timeout: 15000 }).then(() => true, () => false), 'and shows a tick when it is done');
 check(await page.getByRole('button', { name: 'Refresh' }).count() === 1, 'its name stays Refresh');
 
 await page.setViewportSize({ width: 390, height: 860 });
+check(await page.locator('#page-name').innerText() === 'Dashboard', 'on a phone the bar names the page');
 await page.click('#menu-toggle');
 check(await page.locator('#logout').isVisible(), 'on a phone the open menu shows Sign out at once');
 await page.click('#logout');

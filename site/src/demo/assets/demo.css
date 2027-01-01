@@ -23,3 +23,5 @@ body.auth .theme-corner { top: 8px; }
 .demo-note { margin: 4px 0 12px; padding: 8px 12px; border-left: 3px solid var(--primary); background: var(--surface-2); color: var(--text); font-size: .875rem; }
 /* Login page (a two-column "split" layout with no body padding, SCRUM-127): the banner spans both columns, with no negative margin. */
 body.auth.split > .demo-banner { grid-column: 1 / -1; margin: 0; }
+/* The recorded day has no energy flow, so there is no day to draw under the menu. */
+.day { display: none; }

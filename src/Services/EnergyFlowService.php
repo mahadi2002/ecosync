@@ -98,6 +98,43 @@ final class EnergyFlowService
         ];
     }
 
+    public const DAY_STEP_MINUTES = 10;
+
+    /**
+     * The day so far for the bar under the menu. Now counts the devices that are on at this moment, like the dashboard's
+     * Active load. A place on the building's clock is never added to one on the real clock: UIU is shown alone.
+     *
+     * @return array{time: string, step_minutes: int, has_solar: bool, points: list<array{int, float, float}>, now: array{load_kw: float, solar_kw: float}}
+     */
+    public function day(SpaceScope $scope): array
+    {
+        $sites = array_values(array_filter($this->flows->sites(), static fn (array $s): bool => $scope->includes($s['id'])));
+        $uiu = array_values(array_filter($sites, static fn (array $s): bool => $s['is_default']));
+        $sites = $uiu === [] ? $sites : $uiu;
+        $clock = $uiu === [] && $this->realClock !== null ? $this->realClock : $this->simulation;
+        $now = $clock->scenarioAndTime()['sim_time'] ?? date('Y-m-d H:i:s');
+        $day = substr($now, 0, 10);
+        [$peakStart] = $this->prices->window();
+        $latest = $this->flows->latest("$day 00:00:00", $now);
+        $loadKw = $solarKw = 0.0;
+        foreach ($sites as $site) {
+            $last = $latest[$site['id']] ?? null;
+            if ($last === null) {
+                continue;
+            }
+            $flow = self::now($this->withDevicesNow($last, $site, $day, $now, $peakStart), $site['battery_kwh']);
+            $loadKw += $flow['load_kw'];
+            $solarKw += $flow['solar_used_kw'];
+        }
+        return [
+            'time' => substr($now, 11, 5),
+            'step_minutes' => self::DAY_STEP_MINUTES,
+            'has_solar' => array_filter($sites, static fn (array $s): bool => $s['solar_kw'] > 0) !== [],
+            'points' => $this->flows->curve(array_column($sites, 'id'), "$day 00:00:00", $now, self::DAY_STEP_MINUTES),
+            'now' => ['load_kw' => round($loadKw, 2), 'solar_kw' => round($solarKw, 2)],
+        ];
+    }
+
     /**
      * While the clock is paused no minute is written, so a device switched by hand would not show. This splits the
      * power of the devices that are on now with the last minute's sun and battery. The day's totals do not change.

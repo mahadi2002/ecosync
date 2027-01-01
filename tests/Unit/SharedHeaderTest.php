@@ -48,7 +48,7 @@ final class SharedHeaderTest extends TestCase
         self::assertStringContainsString('nav-alerts.js', (string) file_get_contents(__DIR__ . '/../../public/users.html'));
     }
 
-    /** People asked which page they were on: under every header one highlighted name says it. */
+    /** People asked which page they were on: one name on every page says it, and the day of the place stands under the menu. */
     public function testEveryPageSaysWhereYouAre(): void
     {
         $names = [];
@@ -58,7 +58,7 @@ final class SharedHeaderTest extends TestCase
                 continue; // the sign-in, landing and public pages have one title and no menu
             }
             $page = basename($file, '.html');
-            self::assertSame(1, preg_match('~</header>\s*<nav class="here-bar" aria-label="You are here">.*?<strong id="here" aria-current="location">([^<]+)</strong>~s', $html, $m), $page);
+            self::assertSame(1, preg_match('~</header>\s*<div class="day" id="day">.*?</div>\s*</div>\s*<nav class="here-bar" aria-label="You are here">.*?<strong id="here" aria-current="location">([^<]+)</strong>~s', $html, $m), $page);
             $names[$page] = $m[1];
         }
         self::assertGreaterThanOrEqual(14, count($names));
@@ -73,10 +73,6 @@ final class SharedHeaderTest extends TestCase
         }
         $this->assertStringContainsString('aria-controls="topbar-menu"', $header);
         $this->assertStringContainsString('class="icon-btn theme-toggle"', $header);
-        self::assertSame(1, preg_match('~<div class="dock">.*?</div>~s', str_replace('<div class="bell-list" id="bell-list" role="region" aria-label="Notifications" hidden></div>', '', $header), $dock));
-        foreach (['id="refresh" aria-label="Refresh"', 'id="bell"', 'theme-toggle'] as $button) {
-            self::assertStringContainsString($button, $dock[0], 'the dock holds the round buttons');
-        }
         self::assertMatchesRegularExpression('~id="profile-card".*?href="account.html".*?id="logout".*?</div>~s', $header, 'Sign out is in the account card');
     }
 

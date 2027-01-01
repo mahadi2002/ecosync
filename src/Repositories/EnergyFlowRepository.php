@@ -146,6 +146,31 @@ final class EnergyFlowRepository
     }
 
     /**
+     * The places' power together over a day, averaged per step: [step of the day, kW in use, kW of it straight from solar].
+     *
+     * @param list<int> $siteIds
+     * @return list<array{int, float, float}>
+     */
+    public function curve(array $siteIds, string $from, string $to, int $stepMinutes): array
+    {
+        if ($siteIds === []) {
+            return [];
+        }
+        $stmt = $this->pdo->prepare(
+            'SELECT step, SUM(load_w) AS load_w, SUM(used_w) AS used_w FROM (
+                 SELECT site_id, TIME_TO_SEC(TIME(minute_at)) DIV ? AS step, AVG(load_w) AS load_w, AVG(solar_used_w) AS used_w
+                 FROM site_energy_minutes WHERE site_id IN (' . implode(', ', array_fill(0, count($siteIds), '?')) . ') AND minute_at BETWEEN ? AND ?
+                 GROUP BY site_id, step) s
+             GROUP BY step ORDER BY step'
+        );
+        $stmt->execute([$stepMinutes * 60, ...$siteIds, $from, $to]);
+        return array_map(
+            static fn (array $r): array => [(int) $r['step'], round((float) $r['load_w'] / 1000, 3), round((float) $r['used_w'] / 1000, 3)],
+            $stmt->fetchAll(PDO::FETCH_ASSOC)
+        );
+    }
+
+    /**
      * Each place's days added up from its minutes, for EnergyFlow::fromSums (grid_in: see EnergyFlow::gridChargeW).
      *
      * @return list<array{site_id: int, day: string, peak_import_w: float,

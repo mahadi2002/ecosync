@@ -1,6 +1,6 @@
 'use strict';
 
-// Narrow header (SCRUM-105, AUDIT.md D1): below 1270 px (app.css) the nav, the account and Sign out sit
+// Narrow header (SCRUM-105, AUDIT.md D1): below 1100 px (app.css) the nav, the account and Sign out sit
 // behind the menu button, so the header is one row. Wider screens show them all and hide the button.
 (() => {
   const button = document.getElementById('menu-toggle');
@@ -55,7 +55,7 @@
   }
   function fill() {
     const name = $('who').textContent.trim();
-    $('avatar').textContent = [...name][0]?.toUpperCase() ?? '';
+    $('avatar').textContent = name.split(/\s+/).slice(0, 2).map((word) => [...word][0] ?? '').join('').toUpperCase();
     $('profile-name').textContent = name;
     button.title = name;
   }
@@ -70,6 +70,16 @@
     show(false);
     button.focus();
   });
+})();
+
+// On a narrow screen the bar names the page you are on, also after scrolling. Some pages change the name (tabs).
+(() => {
+  const here = document.getElementById('here');
+  const name = document.getElementById('page-name');
+  if (!here || !name) return;
+  const fill = () => { name.textContent = here.textContent; };
+  new MutationObserver(fill).observe(here, { childList: true, characterData: true, subtree: true });
+  fill();
 })();
 
 // Refresh shows that it works: the arrow turns, then a tick when every request it started has come back. Each page's
