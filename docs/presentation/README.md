@@ -4,7 +4,7 @@
 |---|---|
 | `slides.pdf` | 12 slides, 16:9, for a 10-minute talk with the live demo on slide 6 |
 | `poster.pdf` | One A3 page: Problem, Solution, Results, How we built it, and the QR code |
-| `project-show.html` | 5 slides for the 3-minute project show pitch on 26 December (SCRUM-130); the script is `docs/project-show-pitch.md`. Build `project-show.pdf` with the same command |
+| `project-show.html` | 5 slides and a spare one for the 3-minute pitch at the project show on 18 January 2027 (SCRUM-130); the script is `docs/project-show-pitch.md`. Build `project-show.pdf` with the same command |
 | `slides.html`, `poster.html` | Their sources. Edit these, never the PDFs |
 | `build-pdf.mjs` | Rebuilds both PDFs: `node docs/presentation/build-pdf.mjs` (Playwright with Chromium, as for the dry run) |
 | `img/` | Screenshots from the app on the recorded weekday, and the QR code to https://ecosync.mahadihasantanmay.com |
@@ -12,7 +12,7 @@
 | `viva-questions.md` | 28 likely viva questions with short answers (SCRUM-88) |
 
 The design is Mono Yellow, the same fonts and colours as the app (the ticket's "green theme" predates SCRUM-95).
-Every number about EcoSync matches `docs/final-report.md` on 19 December 2026, except the test, coverage, rule, pull request, hosting and trial figures, which were updated on 22 and 23 December 2026 (tests and coverage from CI run 51137950193 on PR #129); the two published grid figures on slide 2 come from `docs/research-figures.md` (medium-confidence rows).
+Every number about EcoSync matches `docs/final-report.md` on 19 December 2026, except the test, coverage, rule, pull request, hosting and trial figures, which were updated on 22 and 23 December 2026 (tests and coverage from CI run 51137950193 on PR #129), and on the poster again on 1 January 2027 (CI run 53111866585 on PR #188); the two published grid figures on slide 2 come from `docs/research-figures.md` (medium-confidence rows).
 
 ## Who presents what
 
