@@ -53,8 +53,9 @@
     if (event.key === KEY && saved()) { choice = saved(); apply(); tell(); }
   });
 
-  // The switch is a window blind (see app.css): pull the cord down and a blind comes over the page, which is dark when it
-  // opens again; push it up and the light comes back. A tap takes the next length, the arrow keys work like on any slider.
+  // The switch is a window blind (see app.css). One pull is one step, however long it is: Light, System, Dark, and round to
+  // Light again; pushing up goes back. Where the page turns dark, a blind comes down over it, and it goes up again for light.
+  // A tap is a pull too, a click on a name picks it, the arrow keys work like on any slider.
   var still = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   var blind = null;
   var turn = 0; // a new move ends the one that is still running
@@ -173,7 +174,8 @@
     mark(CHOICES.indexOf(choice));
   }
 
-  var PULL = 150; // px of pull from up to down
+  var PULL = 150; // px of pull that bring the blind all the way
+  var STEP = 24; // px of pull that count as one
   function cord(button) {
     var hold = null;
     var dragged = false;
@@ -185,7 +187,7 @@
     button.addEventListener('pointerdown', function (event) {
       if (event.button !== 0) return;
       dragged = false;
-      hold = { y: event.clientY, base: isDark() ? 1 : 0, at: isDark() ? 1 : 0, cord: parseFloat(getComputedStyle(button).getPropertyValue('--cord')) };
+      hold = { y: event.clientY, from: CHOICES.indexOf(choice), to: CHOICES.indexOf(choice), base: isDark() ? 1 : 0, at: undefined, cord: parseFloat(getComputedStyle(button).getPropertyValue('--cord')) };
       try { button.setPointerCapture(event.pointerId); } catch (error) { /* the pointer is gone already */ }
       clearTimeout(timer);
       showStops(button);
@@ -194,31 +196,37 @@
       if (!hold) return;
       var by = event.clientY - hold.y;
       if (!dragged && Math.abs(by) < 5) return;
-      var calm = still && still.matches;
       if (!dragged) {
         dragged = true;
         turn += 1;
+        unhang(); // a blind that was still on its way
+        apply();
+        hold.base = isDark() ? 1 : 0;
         button.classList.add('is-pulled');
-        if (!calm) {
-          hang(button);
-          paint('light'); // what is behind the blind, until it is down for good
-        }
       }
-      hold.at = Math.max(0, Math.min(1, hold.base + by / PULL));
       button.style.setProperty('--pull', Math.max(0, Math.min(90, hold.cord + by)) + 'px');
-      if (!calm) put(hold.at, 0);
-      mark(stop(hold.at));
+      hold.to = by >= STEP ? (hold.from + 1) % 3 : by <= -STEP ? Math.max(0, hold.from - 1) : hold.from;
+      mark(hold.to);
+      if (still && still.matches) return;
+      var goal = dark(CHOICES[hold.to]) ? 1 : 0;
+      if (goal !== hold.base && !blind) { // the page will turn: the blind follows the hand
+        hang(button);
+        paint('light'); // what is behind the blind, until it is down for good
+      }
+      if (!blind) return;
+      hold.at = hold.base + (goal - hold.base) * Math.min(1, Math.abs(by) / PULL);
+      put(hold.at, 0);
     });
-    function stop(at) { return at < 0.3 ? 0 : at > 0.7 ? 2 : 1; }
     function letGo() {
       if (!hold) return;
+      var to = hold.to;
       var at = hold.at;
       hold = null;
       timer = setTimeout(hideStops, 1400);
       if (!dragged) return;
       button.classList.remove('is-pulled');
       button.style.removeProperty('--pull');
-      choose(button, stop(at), at);
+      choose(button, to, at);
     }
     button.addEventListener('pointerup', letGo);
     button.addEventListener('pointercancel', letGo);

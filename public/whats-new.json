@@ -13,6 +13,10 @@
    {
     "kind": "improved",
     "text": "Rejecting a sign-up asks first, because the email it sends cannot be taken back."
+   },
+   {
+    "kind": "solved",
+    "text": "One pull of the theme cord is one step: Light, System, Dark, and round to Light again."
    }
   ]
  },
