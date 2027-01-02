@@ -1,5 +1,24 @@
 [
  {
+  "id": 12,
+  "date": "2027-01-02",
+  "title": "Faster cards and a larger QR code",
+  "items": [
+   {
+    "kind": "improved",
+    "text": "While the clock runs, the device cards on the dashboard change sooner."
+   },
+   {
+    "kind": "improved",
+    "text": "The Energy flow card says whether the solar power is measured or estimated from sunlight."
+   },
+   {
+    "kind": "improved",
+    "text": "The QR code of a savings certificate is twice as large, so a phone can scan it from further away."
+   }
+  ]
+ },
+ {
   "id": 11,
   "date": "2027-01-02",
   "title": "What stays on in a power cut",
