@@ -194,6 +194,9 @@
 .bar .auto { width: 68.9%; background: var(--primary); } /* 140.724 / 204.332 */
 .bar .auto:has(+ .held) { border-radius: 999px 0 0 999px; }
 .bar .held { width: 10%; border-radius: 0 999px 999px 0; background: repeating-linear-gradient(135deg, var(--primary) 0 3px, var(--primary-soft) 3px 7px); } /* 20.400 / 204.332: charging held back */
+/* The power cut: no battery time at all, against a full bar. */
+.bar .dark { width: 6px; background: var(--high); }
+.bar .battery { width: 100%; background: var(--save); }
 .bar-value { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .875rem; text-align: right; }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
 .stat { padding: 22px; border-radius: 18px; background: var(--save-soft); }
