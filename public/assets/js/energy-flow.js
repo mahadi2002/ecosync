@@ -63,6 +63,9 @@
     return box;
   }
 
+  // Where the solar figure comes from, in the words of the reports.
+  const SOLAR_BASIS = { measured: ' Solar now is measured by the inverter.', estimated: ' Solar now is estimated from sunlight.' };
+
   // What the battery is doing now and what comes next, in one sentence.
   function batterySays(site, data) {
     const n = site.now;
@@ -100,7 +103,7 @@
 
     $('energy-sub').textContent = `${site.name}: ${size(site.solar_kw)} kW solar`
       + `${site.battery_kwh > 0 ? `, ${size(site.battery_kwh)} kWh battery` : ''}`
-      + `${site.exports ? ', sells surplus to the grid' : ''}. Solar first, then the battery, then the grid.${data.running ? '' : ' The clock is paused.'}`;
+      + `${site.exports ? ', sells surplus to the grid' : ''}. Solar first, then the battery, then the grid.${SOLAR_BASIS[n.solar_basis] ?? ''}${data.running ? '' : ' The clock is paused.'}`;
     $('energy').querySelector('.energy-map').classList.toggle('still', !data.running);
     $('energy').classList.toggle('no-grid', site.power_cut_since !== null);
     const scale = Math.max(site.solar_kw, site.peak_limit_kw ?? 0, n.load_kw, 1);

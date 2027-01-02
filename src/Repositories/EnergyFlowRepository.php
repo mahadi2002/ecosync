@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Devices\EnergyBasis;
 use App\Services\SpaceScope;
 use App\Simulation\PlaceClock;
 use PDO;
@@ -219,6 +220,15 @@ final class EnergyFlowRepository
             $out[(int) $r['site_id']][] = ['at' => (string) $r['recorded_at'], 'watts' => (float) $r['watts']];
         }
         return $out;
+    }
+
+    /** Whether the solar watts of a recorded minute came from the place's own inverter: one of the readings that counted at that minute (EnergyRecorder). */
+    public function solarMeasured(int $siteId, string $minuteAt, float $solarW): bool
+    {
+        $end = strtotime(substr($minuteAt, 0, 16) . ':59');
+        $stmt = $this->pdo->prepare('SELECT 1 FROM site_solar_readings WHERE site_id = ? AND recorded_at > ? AND recorded_at <= ? AND ABS(watts - ?) < 0.05 LIMIT 1');
+        $stmt->execute([$siteId, date('Y-m-d H:i:s', $end - EnergyBasis::WINDOW_MINUTES * 60), date('Y-m-d H:i:s', $end), $solarW]);
+        return $stmt->fetchColumn() !== false;
     }
 
     /**

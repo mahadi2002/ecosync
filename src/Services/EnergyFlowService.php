@@ -5,6 +5,7 @@ namespace App\Services;
 
 use App\Simulation\PlaceClock;
 use App\AppMode;
+use App\Devices\EnergyBasis;
 use App\Energy\EnergyFlow;
 use App\Energy\PowerCut;
 use App\Energy\Prices;
@@ -66,6 +67,7 @@ final class EnergyFlowService
             $minutes = $this->flows->minutes($site['id'], "$day 00:00:00", $now);
             $totals = EnergyFlow::totals($minutes);
             $last = $minutes === [] ? null : $minutes[array_key_last($minutes)];
+            $basis = $last !== null && $this->flows->solarMeasured($site['id'], (string) $last['minute_at'], (float) $last['solar_w']) ? EnergyBasis::MEASURED : EnergyBasis::ESTIMATED;
             if ($last !== null && !$running) {
                 $last = $this->withDevicesNow($last, $site, $day, $now, $peakStart);
             }
@@ -77,7 +79,7 @@ final class EnergyFlowService
                 'exports' => $site['exports'],
                 'peak_limit_kw' => $site['peak_limit_kw'],
                 'power_cut_since' => PowerCut::isDown($site['power_cut_since'], $now) ? $site['power_cut_since'] : null,
-                'now' => $last === null ? null : self::now($last, $site['battery_kwh']),
+                'now' => $last === null ? null : self::now($last, $site['battery_kwh']) + ['solar_basis' => $basis],
                 'totals' => $totals,
                 'money' => EnergyFlow::money($totals, $this->prices, $site['id']),
                 'price_note' => $this->prices->note([$site['id']]),

@@ -7,7 +7,7 @@ use App\Models\User;
 use App\Repositories\UserRepository;
 use App\Services\EnergyFlowService;
 
-/** The Energy flow card: it says whether the clock runs, and while it is paused a switched device shows at once. */
+/** The Energy flow card: it says whether the clock runs and where its solar figure comes from, and while the clock is paused a switched device shows at once. */
 final class EnergyFlowPausedTest extends DatabaseTestCase
 {
     protected function setUp(): void
@@ -55,5 +55,20 @@ final class EnergyFlowPausedTest extends DatabaseTestCase
         $today = $this->today();
         self::assertTrue($today['running']);
         self::assertSame(0.0, $today['sites'][0]['now']['load_kw']);
+    }
+
+    public function testTheSolarFigureSaysWhetherItIsEstimatedOrMeasured(): void
+    {
+        $basis = fn (): string => $this->today()['sites'][0]['now']['solar_basis'];
+        $this->pdo()->exec('DELETE FROM site_solar_readings');
+        self::assertSame('estimated', $basis(), 'no inverter');
+
+        $add = $this->pdo()->prepare('INSERT INTO site_solar_readings (site_id, watts, recorded_at) VALUES (1, ?, ?)');
+        $add->execute([1000, '2026-12-21 11:50:59']);
+        self::assertSame('estimated', $basis(), 'a reading counts for 10 minutes');
+        $add->execute([700, '2026-12-21 12:00:20']);
+        self::assertSame('estimated', $basis(), 'this reading came after the minute was written from sunlight');
+        $add->execute([1000, '2026-12-21 11:51:00']);
+        self::assertSame('measured', $basis(), 'the minute was written from this reading');
     }
 }
