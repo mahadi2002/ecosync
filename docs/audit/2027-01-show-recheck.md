@@ -6,10 +6,10 @@ about 08:37. PR #198 went live with them: no course, section or team names on th
 
 | | Medium | Low | Total |
 |---|---|---|---|
-| Fixed | 15 | 25 | 40 |
-| Open, a decision of the owner | 0 | 5 | 5 |
+| Fixed | 16 | 26 | 42 |
+| Open, a decision of the owner | 0 | 4 | 4 |
 | Kept | 0 | 1 | 1 |
-| **All** | 15 | 31 | 46 |
+| **All** | 16 | 31 | 47 |
 
 ## What was checked
 
@@ -41,6 +41,10 @@ about 08:37. PR #198 went live with them: no course, section or team names on th
 | F-6 | Weekly and Monthly listed all 1,311 devices: 83,000 px on a phone, now about 7,100 | 5d14919 |
 | J-1 | "3 of 173 rooms in use" beside 200 kW of computers; people are counted in 5 rooms | 344d253 |
 | J-2 | A power cut started while the clock still jumped began at a wrong hour | 344d253 |
+| K-1 | After a release a browser could keep the old dashboard for a while and load the new script with it: the power cut box was empty. The server now asks browsers to check pages too | PR #200 |
+
+Found after the release `abfa92a` and fixed in PR #200, not live before the release that AUDIT.md names: K-1 above, and
+**H-1** (Low): the sign-in page scrolled a little in many tablet-sized and half-screen windows.
 
 ## Open, for the owner to decide
 
@@ -49,7 +53,6 @@ about 08:37. PR #198 went live with them: no course, section or team names on th
 | D-4 | Low | Reject on a sign-up sends its email at once, without a question | Ask first, like Deactivate |
 | E2 | Low | Changing your own email shows whether another address has an account | After the show |
 | E3 | Low | An opened invitation stays on a shared computer for the next person who signs in | After the show: let it end after an hour |
-| H-1 | Low | In some tablet-like windows (about 850 to 1000 px wide, 800 px high) the sign-in page scrolls by 17 to 85 px; laptops and common phones don't scroll. It was so before | Small fix in the next release |
 | F-17 | Low | The first button is yellow on the start page and black inside the app | After the show |
 
 Kept: **C-4 (LEAD-4)**, the Eco Board is nearly empty right after a Reset. That is true for midnight. Press Go with 14:30 first.
