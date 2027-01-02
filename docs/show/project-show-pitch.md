@@ -8,19 +8,19 @@ Every number is checked against `docs/final-report.md` §6 and a run of the whol
 live version (`5214cd2`) on 1 January 2027; the table at the end says where each one comes from. The steps are for the
 real app at https://ecosync.mahadihasantanmay.com.
 
-**Spoken words: 374** (the lines in quotes below). At a steady 150 words a minute that is about 2:29, so
+**Spoken words: 377** (the lines in quotes below). At a steady 150 words a minute that is about 2:31, so
 click while the speaker talks, not in silence. If the organisers give another time, see "Shorter or longer".
 
 ## Who says what (a suggestion; the team decides in rehearsal)
 
 | Part | On the screen | Speaker | Time | Words |
 |---|---|---|---|---|
-| 1. The problem | slide 2 | Nushrat | 0:00 to 0:22 | 56 |
-| 2. The power cut | browser, Energy flow | Mahadi | 0:22 to 0:54 | 82 |
-| 3. Every normal day | slide 3 | Mahadi | 0:54 to 1:15 | 52 |
-| 4. The proof | browser, Savings report | Masud | 1:15 to 1:50 | 87 |
-| 5. For everyone | slide 4 | Rohana | 1:50 to 2:13 | 58 |
-| 6. What's next | slide 5 | Rohana | 2:13 to 2:29 | 39 |
+| 1. The problem | slide 2 | Nushrat | 0:00 to 0:23 | 57 |
+| 2. The power cut | browser, Energy flow | Mahadi | 0:23 to 0:55 | 82 |
+| 3. Every normal day | slide 3 | Mahadi | 0:55 to 1:16 | 52 |
+| 4. The proof | browser, Savings report | Masud | 1:16 to 1:52 | 89 |
+| 5. For everyone | slide 4 | Rohana | 1:52 to 2:15 | 58 |
+| 6. What's next | slide 5 | Rohana | 2:15 to 2:31 | 39 |
 
 ## Before you start
 
@@ -48,9 +48,9 @@ The full check list, to tick off on the day: [presentation/show-day.md](show-day
 
 ### 1. The problem (Nushrat, slide 2)
 
-"Load-shedding. The power goes, and everything you have runs from one battery. At the same time, one floor up, the
-computers, the lights and the AC of an empty classroom are still on. Nobody sees it, and nobody switches them off. In normal hours
-the same waste costs money, and it burns gas, oil and coal."
+"Load-shedding. The power goes, and one battery has to carry everything: the server, and every computer in every lab.
+And on a normal day, one floor up, the lights and the AC of an empty classroom are still on. Nobody sees it, and nobody
+switches them off. That costs money, and it burns gas, oil and coal."
 
 ### 2. The power cut (Mahadi, browser: UIU window)
 
@@ -74,8 +74,8 @@ can switch off a safety-critical device."
 
 "Does it save? We replay the same day twice, with and without the rules. If nobody ever switches anything off, EcoSync
 saves forty-three kilowatt-hours on our pilot floor: twenty-one percent, or about six hundred and sixteen taka a day.
-If people are already careful, it is five percent. We show both, because the truth lies between them. And you don't
-have to trust us. Scan this code, change a number, and the signature breaks. It is a simulated day, not a meter, and
+If people are already careful, it is five percent. We show both, because the truth lies between them. And you can
+check that nobody changed the number. Scan this code, change a digit, and the signature breaks. It is a simulated day, not a meter, and
 the certificate says so."
 
 ### 5. For everyone (Rohana, slide 4)
@@ -113,7 +113,7 @@ it on your phone. EcoSync: see every room's power, use less, and use it cleaner.
 
 ## Questions to expect
 
-The 25 hardest ones, with a short answer and a name for each: [judge-questions.md](judge-questions.md). Everybody reads
+The 29 hardest ones, with a short answer and a name for each: [judge-questions.md](judge-questions.md). Everybody reads
 them all; the named person answers first.
 
 ## Things not to claim
