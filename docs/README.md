@@ -10,7 +10,6 @@ Start here. Each line says what a document is for. To get from a page of the app
 | [show/project-show-pitch.md](show/project-show-pitch.md) | The 3-minute script: who says what, every click, every number with its source |
 | [show/judge-questions.md](show/judge-questions.md) | Hard questions with short, honest answers |
 | [show/show-day.md](show/show-day.md) | What to check before we start, and three levels of back-up |
-| [show/show-lamp.md](show/show-lamp.md) | The real lamp on the table: parts, wiring, steps |
 | [show/demo-video-script.md](show/demo-video-script.md) | Recording the back-up video |
 | [presentation/](presentation/README.md) | Slides, poster, pictures, viva questions, who built what |
 

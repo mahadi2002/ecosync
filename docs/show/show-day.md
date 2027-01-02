@@ -22,7 +22,6 @@ The script is [the pitch](project-show-pitch.md). Tick each line, and write who 
 - [ ] Zoom 125%, light theme, the three tabs in order: slides, Dashboard, Reports.
 - [ ] The Eco Board on the second screen: it moves only while the clock plays, so start it on the laptop's copy and press
       **Play** there. The pitch window stays paused.
-- [ ] The lamp: only if it worked in the last rehearsal.
 
 ## Three levels of back-up
 
