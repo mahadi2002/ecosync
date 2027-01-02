@@ -1,4 +1,4 @@
-/* EcoSync app, Mono Yellow design (SCRUM-95; design: Masud, docs/design/ecosync-redesign-handoff.md section 3).
+/* EcoSync app, Mono Yellow design (SCRUM-95, docs/design/ecosync-redesign-handoff.md section 3).
    Light and dark themes through tokens only (theme.js sets data-theme before paint).
    Yellow is a FILL in light mode (buttons, the active nav pill, toggles that are on). Text and thin lines use
    --text or --line, because bright yellow fails contrast on a light background. */
