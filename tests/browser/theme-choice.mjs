@@ -56,10 +56,18 @@ await page.goto(`${BASE}login.html`);
 check(await theme(page) === 'light', 'the choice stays on the next page');
 const half = await pull(page, 170, () => page.evaluate(() => ({ at: new DOMMatrix(getComputedStyle(document.querySelector('.blind div')).transform).m42 / innerHeight, theme: document.documentElement.dataset.theme })));
 check(half.at < -0.2 && half.at > -0.8 && half.theme === 'light', `half way down the blind covers half of the page (${half.at.toFixed(2)})`);
-check(await becomes(page, 'dark') && await says(page) === 'Dark', 'pulled down and let go: Dark');
+check(await becomes(page, 'dark') && await says(page) === 'System', 'one long pull is one step: System, which is dark on this device');
 check(await settled(page), 'the blind opens by itself');
-await pull(page, -75);
-check(await says(page) === 'System' && await becomes(page, 'dark') && await settled(page), 'half way up: System, which is dark on this device');
+await pull(page, 60);
+check(await says(page) === 'Dark' && await theme(page) === 'dark' && await settled(page), 'the next pull: Dark');
+await pull(page, 60);
+check(await says(page) === 'Light' && await becomes(page, 'light') && await settled(page), 'one more pull: round to Light');
+await pull(page, -60);
+check(await says(page) === 'Light' && await settled(page), 'Light is the top: pushing up stays there');
+await pull(page, 10);
+check(await says(page) === 'Light' && await settled(page), 'a pull of a few pixels changes nothing');
+await pull(page, 60); await settled(page); await pull(page, 60); await settled(page); await pull(page, -170);
+check(await says(page) === 'System' && await settled(page), 'pushed up from Dark: System');
 await page.emulateMedia({ colorScheme: 'light' });
 check(await becomes(page, 'light'), 'System follows the device when it changes');
 await cord(page).hover();
@@ -80,6 +88,23 @@ await cord(phone).tap();
 await phone.waitForTimeout(200);
 const box = await phone.locator('.cord-stops').boundingBox();
 check(box.x >= 0 && box.x + box.width <= 320, 'the names fit a 320 px screen');
+// A finger on a tablet, on a light and on a dark device: short, normal and long pulls all go one step.
+for (const colorScheme of ['light', 'dark']) {
+  const tablet = await open({ viewport: { width: 1200, height: 800 }, hasTouch: true, isMobile: true, colorScheme }, 'home.html');
+  const touch = await tablet.context().newCDPSession(tablet);
+  const names = [await says(tablet)];
+  for (const by of [170, 60, 300, 35, 110, 170]) {
+    const at = await cord(tablet).boundingBox();
+    const point = (d) => [{ x: at.x + at.width / 2, y: at.y + at.height / 2 + d }];
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(0) });
+    for (let i = 1; i <= 5; i += 1) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point((by * i) / 5) });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await settled(tablet);
+    names.push(await says(tablet));
+  }
+  check(names.join() === 'System,Dark,Light,System,Dark,Light,System', `pulled by a finger, ${colorScheme} device: ${names.join(', ')}`);
+  check(await theme(tablet) === colorScheme, 'and System shows the theme of the device');
+}
 const calm = await open({ reducedMotion: 'reduce', colorScheme: 'light' }, 'home.html');
 await cord(calm).press('End');
 check(await theme(calm) === 'dark' && await calm.locator('.blind').count() === 0, 'without a moving blind for a visitor who asked for less motion');
