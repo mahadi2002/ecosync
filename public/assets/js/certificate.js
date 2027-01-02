@@ -17,8 +17,15 @@
     $('stamp').textContent = text;
   }
 
+  // Shows the figures. A damaged text has none: then null, and the page still says that it is not genuine.
   function show(payload) {
-    const data = JSON.parse(payload);
+    let data;
+    try {
+      data = JSON.parse(payload);
+    } catch {
+      $('figures').replaceChildren();
+      return null;
+    }
     $('figures').replaceChildren(...FIGURES.filter(([key]) => data[key] !== null && data[key] !== undefined).map(([key, label, unit, of]) => {
       const box = document.createElement('div');
       const dt = document.createElement('dt');
@@ -44,6 +51,7 @@
       certificate = await ask(`api/public/certificate.php?code=${encodeURIComponent(code)}`);
       const data = show(certificate.payload);
       stamp(certificate.genuine, certificate.genuine ? 'Genuine: no number was changed' : 'Not genuine: the signature does not fit these figures');
+      if (!data) return;
       $('explain').hidden = false;
       $('cheat-kwh').value = String(data.saved_kwh);
       $('cheat').hidden = false;

@@ -38,6 +38,7 @@ final class CertificateServiceTest extends DatabaseTestCase
             self::assertSame(43.208, json_decode($found['payload'], true)['saved_kwh']);
             self::assertFalse($service->checkText(str_replace('43.208', '43.218', $found['payload']), $found['signature']));
             $this->refused(NotFoundException::class, fn () => $service->check('nope'));
+            $this->refused(NotFoundException::class, fn () => $service->check(str_repeat('é', 6))); // 12 bytes, no code
             $this->refused(ValidationException::class, fn () => $service->checkText(null, 'x'));
         } finally {
             @unlink($file);

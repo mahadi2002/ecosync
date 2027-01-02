@@ -71,7 +71,7 @@ final class CertificateService
     /** @return array{code: string, payload: string, signature: string, genuine: bool} */
     public function check(mixed $code): array
     {
-        $found = is_string($code) && strlen($code) === 12 ? $this->certificates->byCode($code) : null;
+        $found = is_string($code) && strlen($code) === 12 && ctype_alnum($code) ? $this->certificates->byCode($code) : null;
         if ($found === null) {
             throw new NotFoundException('There is no certificate with this code');
         }
