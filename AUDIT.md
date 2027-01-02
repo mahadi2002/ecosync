@@ -16,6 +16,9 @@ found, on the branch or live.
 | Kept | 0 | 1 | 8 | 9 |
 | **All** | 2 | 39 | 56 | 97 |
 
+**Check before the show, 1 and 2 January 2027:** 45 more findings, none Critical or High; 40 are fixed on the branch
+`fix/show-recheck` and wait for their release. Details: [docs/audit/2027-01-show-recheck.md](docs/audit/2027-01-show-recheck.md).
+
 ## Still open
 
 | ID | Severity | Status | Item | What to do |
