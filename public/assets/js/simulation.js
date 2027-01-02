@@ -86,7 +86,7 @@ const SimPanel = (() => {
   // changed: the clock moved and the scenario or the rules may have changed devices.
   function apply(state, changed) {
     render(state);
-    hooks.onTick(state, changed);
+    return hooks.onTick(state, changed);
   }
 
   // The seconds of the day, 0 to 86399.
@@ -177,8 +177,8 @@ const SimPanel = (() => {
     }
   }
 
+  // Gives the page's own refresh after this tick, if there is one (Api.cardsFirst waits for it).
   async function tick() {
-    if (ticking || acting) return;
     ticking = true;
     const before = actions;
     try {
@@ -187,8 +187,8 @@ const SimPanel = (() => {
       const changed = state.events.length > 0 || state.rule_decisions.length > 0
         || (state.mode === 'simulation' && !state.running && last?.also_real === true); // only the other places moved
       showError('');
-      if (before === actions) apply(state, changed);
-      else if (changed) hooks.onTick(state, true); // still reload what this tick changed
+      if (before === actions) return apply(state, changed);
+      if (changed) return hooks.onTick(state, true); // still reload what this tick changed
     } catch (error) {
       showError(`Simulation stopped updating: ${error.message}`);
       // Logged out or no longer allowed: ticking again every second would only repeat the error.
@@ -196,13 +196,18 @@ const SimPanel = (() => {
     } finally {
       ticking = false;
     }
+    return undefined;
   }
 
   function startTicking(ms) {
     if (timer !== null && timerMs === ms) return;
     stopTicking();
     timerMs = ms;
-    timer = window.setInterval(tick, ms);
+    timer = window.setInterval(() => {
+      if (ticking || acting) return;
+      const drawn = tick();
+      Api.cardsFirst?.(drawn); // the recorded demo has no server to wait for
+    }, ms);
   }
 
   function stopTicking() {

@@ -542,7 +542,7 @@ function onSimTick(state, changed) {
   const minute = state.sim_time.slice(0, 16);
   const minuteChanged = minute !== simMinute;
   simMinute = minute;
-  if (changed || occupancyChanged || minuteChanged) refreshForSim();
+  return changed || occupancyChanged || minuteChanged ? refreshForSim() : undefined;
 }
 
 async function refresh() {

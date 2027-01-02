@@ -288,7 +288,8 @@ Without the file a new key is made without a word, and then:
   cannot be read; only their recovery codes still do (`SignInCodeService`);
 - every caretaker's phone has to enter the caretaker code again (`CaretakerPass`);
 - sign-in forgets the sign-ups of the last week that used an address with an account, and answers "Invalid email or password" there
-  instead of "not confirmed yet" (`SignupEcho`).
+  instead of "not confirmed yet" (`SignupEcho`);
+- every savings certificate that was already printed or shared says "Not genuine" (`CertificateService`).
 
 **Going back:** extract the previous zip the same way and put the three files back. A migration that only adds a table
 or a column can stay. If the clock was Reset on the old code after 032, import 032 again and press **Reset** once after

@@ -13,4 +13,5 @@
 .honest-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: baseline; margin-top: 12px; }
 .honest-row p { margin: 0; }
 .honest-row .budget-bar { grid-column: 1 / -1; margin: 0; }
-#certificate-qr svg { width: 220px; max-width: 100%; height: auto; border-radius: 12px; }
+/* Large enough for a phone a metre or more away. */
+#certificate-qr svg { width: 440px; max-width: 100%; height: auto; border-radius: 12px; }
