@@ -260,14 +260,15 @@ final class PlacePlanService
     }
 
     /**
-     * With rooms set aside the place takes back what it was: a society or a mosque that grows back is one again.
+     * With rooms set aside the place takes back what it was: a society or a mosque that grows back is one again. A kind
+     * chosen meanwhile that fits the level stays.
      *
      * @param array{type: string, type_label: ?string}|null $was
      * @return array{type: string, type_label: ?string}
      */
     private static function nextType(string $level, string $type, ?array $was): array
     {
-        return $was !== null && self::typeFor($level, $was['type']) === $was['type'] ? $was : ['type' => self::typeFor($level, $type), 'type_label' => null];
+        return $was !== null && self::typeFor($level, $type) !== $type && self::typeFor($level, $was['type']) === $was['type'] ? $was : ['type' => self::typeFor($level, $type), 'type_label' => null];
     }
 
     /** A place keeps a type that already fits the level: a society stays a society. */

@@ -107,6 +107,7 @@ final class PlaceShareService
         }
         if (!$switch) {
             $this->shares->withdrawInvites($site, true); // a code for several people would give the right back
+            $this->shares->setCanSwitch($site, $memberId, false); // used in the moment between the two
         }
     }
 
@@ -119,6 +120,7 @@ final class PlaceShareService
         }
         if ($memberId !== $user->id) {
             $this->shares->withdrawInvites($site, false); // they may still have a code for several people
+            $this->shares->removeMember($site, $memberId); // or used it in the moment between the two
         }
     }
 

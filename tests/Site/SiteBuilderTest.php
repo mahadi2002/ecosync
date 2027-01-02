@@ -50,6 +50,7 @@ final class SiteBuilderTest extends TestCase
     private function link(string $target, string $link): void
     {
         if (!@symlink($target, $link)) {
+            self::assertSame('Windows', PHP_OS_FAMILY, 'only Windows may refuse a symlink');
             self::markTestSkipped('this Windows account may not create symlinks');
         }
     }

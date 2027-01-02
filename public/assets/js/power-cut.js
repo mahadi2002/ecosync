@@ -53,7 +53,7 @@
     $('power-cut').hidden = !place || place.battery_kwh <= 0;
     const down = !$('power-cut').hidden && place.since !== null;
     $('power-cut-top').hidden = !down;
-    $('power-cut-top').textContent = down ? `Power cut in ${place.name} since ${place.since.slice(11, 16)}. ${place.sheds.count} ${place.sheds.count === 1 ? 'device is' : 'devices are'} off; the rest runs on the battery.` : '';
+    $('power-cut-top').textContent = down ? `Power cut in ${place.name} since ${place.since.slice(11, 16)}. ${place.sheds.count} ${place.sheds.count === 1 ? 'device is' : 'devices are'} off${place.charge_kwh > 0 ? '; the rest runs on the battery' : ''}.` : '';
     if ($('power-cut').hidden) return;
     $('power-cut').classList.toggle('down', down);
     $('power-cut-line').textContent = down
@@ -89,7 +89,7 @@
   }
 
   async function press() {
-    if (document.querySelector('#sim-jump:not([hidden])')) { // else the cut starts at an hour the day only passes through
+    if (place.since === null && document.querySelector('#sim-jump:not([hidden])')) { // else the cut starts at an hour the day only passes through
       $('power-cut-message').textContent = 'The day is still being played up to the chosen time. Wait until the clock stops, then start the power cut.';
       $('power-cut-message').hidden = false;
       return;
