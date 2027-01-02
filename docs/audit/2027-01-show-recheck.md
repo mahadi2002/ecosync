@@ -43,7 +43,7 @@ about 08:37. PR #198 went live with them: no course, section or team names on th
 | J-2 | A power cut started while the clock still jumped began at a wrong hour | 344d253 |
 | K-1 | After a release a browser could keep the old dashboard for a while and load the new script with it: the power cut box was empty. The server now asks browsers to check pages too | PR #200 |
 
-Found after the release `abfa92a` and fixed in PR #200, not live before the release that AUDIT.md names: K-1 above, and
+Found after the release `abfa92a`, fixed in PR #200 and live since `7370595` (about 08:58): K-1 above, and
 **H-1** (Low): the sign-in page scrolled a little in many tablet-sized and half-screen windows.
 
 ## Open, for the owner to decide

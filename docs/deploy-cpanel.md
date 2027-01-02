@@ -235,7 +235,9 @@ One run counts at most 2 minutes of UIU's day, so with no dashboard open its clo
    `public/.user.ini`. They hold cPanel's PHP handler and the `error_log` line from step 3.
 4. Build a new zip from `main` (step 0), upload it and extract it over `ecosync-app/`. `.env` stays: the zip has only
    `env.production`.
-5. Put the three files from step 3 back, then repeat the checks of step 9.
+5. Put the three files from step 3 back, then repeat the checks of step 9. If `deploy/cpanel/.htaccess` changed since the
+   live version, make the same change in the copy of `public/.htaccess` first, or the old rules come back. `curl -I` on
+   `/dashboard.html` must show `Cache-Control: no-cache`.
 6. When the update brought `032_energy_hours.sql`, import that file once more **after** the new code is up. The clock
    keeps running during the update, and the hours it plays in between reach the reports only this way. It is safe to
    run again.
