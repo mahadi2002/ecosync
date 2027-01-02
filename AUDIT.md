@@ -5,7 +5,7 @@ accessibility and speed. This page holds the verdict and what is still open. Eve
 releases, the way back, the scores and the test results are in the full history:
 [docs/audit/2026-12-second-round.md](docs/audit/2026-12-second-round.md).
 
-**Verdict: READY.** The live version is `c744fad` (PR #194, 1 January 2027, about 21:14). No critical problem was
+**Verdict: READY.** The live version is `abfa92a` (PR #198, 2 January 2027, about 08:37). No critical problem was
 found, on the branch or live.
 
 | Second round | High | Medium | Low | Total |
@@ -16,8 +16,8 @@ found, on the branch or live.
 | Kept | 0 | 1 | 8 | 9 |
 | **All** | 2 | 39 | 56 | 97 |
 
-**Check before the show, 1 and 2 January 2027:** 45 more findings, none Critical or High; 40 are fixed on the branch
-`fix/show-recheck` and wait for their release. Details: [docs/audit/2027-01-show-recheck.md](docs/audit/2027-01-show-recheck.md).
+**Check before the show, 1 and 2 January 2027:** 46 more findings, none Critical or High; 40 are fixed and live
+since `abfa92a`. Details: [docs/audit/2027-01-show-recheck.md](docs/audit/2027-01-show-recheck.md).
 
 ## Still open
 

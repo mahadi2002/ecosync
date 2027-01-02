@@ -1,15 +1,15 @@
 # Full check before the project show, 1 and 2 January 2027
 
 Every page and action was tried on local copies with every kind of account, then the live site was compared with git
-without changing it. No Critical or High problem was found. The fixes are on the branch `fix/show-recheck`; they are live
-only from the release that [AUDIT.md](../../AUDIT.md) names.
+without changing it. No Critical or High problem was found. The fixes (PR #197) are live since `abfa92a`, 2 January 2027,
+about 08:37. PR #198 went live with them: no course, section or team names on the website.
 
 | | Medium | Low | Total |
 |---|---|---|---|
 | Fixed | 15 | 25 | 40 |
-| Open, a decision of the owner | 0 | 4 | 4 |
+| Open, a decision of the owner | 0 | 5 | 5 |
 | Kept | 0 | 1 | 1 |
-| **All** | 15 | 30 | 45 |
+| **All** | 15 | 31 | 46 |
 
 ## What was checked
 
@@ -49,6 +49,7 @@ only from the release that [AUDIT.md](../../AUDIT.md) names.
 | D-4 | Low | Reject on a sign-up sends its email at once, without a question | Ask first, like Deactivate |
 | E2 | Low | Changing your own email shows whether another address has an account | After the show |
 | E3 | Low | An opened invitation stays on a shared computer for the next person who signs in | After the show: let it end after an hour |
+| H-1 | Low | In some tablet-like windows (about 850 to 1000 px wide, 800 px high) the sign-in page scrolls by 17 to 85 px; laptops and common phones don't scroll. It was so before | Small fix in the next release |
 | F-17 | Low | The first button is yellow on the start page and black inside the app | After the show |
 
 Kept: **C-4 (LEAD-4)**, the Eco Board is nearly empty right after a Reset. That is true for midnight. Press Go with 14:30 first.
