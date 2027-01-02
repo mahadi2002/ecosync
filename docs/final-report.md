@@ -375,7 +375,7 @@ For the evening release of that day (PR #150) CI could not start either. On the 
 | 23 December 2026 | Notification bell, announcements, room off and monthly budget (PR #132 before its merge, 4220fc5) | 51273897050 | 1,552 | 9,299 | 89.10% (5453 / 6120) |
 | 1 January 2027 | Everything up to sharing a place and What's new (PR #196 before its merge, 60cf218) | 53163069968 | 1,919 | 14,194 | 86.41% (8014 / 9274) |
 
-- The tests run in CI on PHP 8.1, 8.2 and (since the end of December) 8.5 with MariaDB, for pull requests to `main` that change more than documents or pictures. Until 24 December 2026 they ran on every pull request and every push to `main`. That morning the billing limit stopped them (§7); they run again since 26 December 2026.
+- The tests run in CI on PHP 8.1, 8.2 and (since the end of December) 8.5 with MariaDB, for pull requests to `main` that change more than documents or pictures. Until 24 December 2026 they ran on every pull request and every push to `main`. That morning the billing limit stopped them (§7); they run again since 27 December 2026.
 - Every new feature is merged with a regression proof: the new test was shown to fail with the change removed.
 
 ```
