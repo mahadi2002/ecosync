@@ -66,7 +66,8 @@ try {
     await ctx.addInitScript((t) => localStorage.setItem('ecosync-theme', t), theme);
     const page = await ctx.newPage();
     page.on('console', (m) => { if (m.type() === 'error') problems.push(`console (${theme}): ${m.text()}`); });
-    page.on('pageerror', (e) => problems.push(`page error (${theme}): ${e.message}`));
+    // A page left before its transition ends is reported by Chromium; it is no error of the page.
+    page.on('pageerror', (e) => /ViewTransition|Transition was/.test(e.message) || problems.push(`page error (${theme}): ${e.message}`));
 
     await login(page, USER);
     await page.waitForURL(/setup\.html/);

@@ -1,5 +1,22 @@
 [
  {
+  "id": 11,
+  "date": "2027-01-02",
+  "title": "What stays on in a power cut",
+  "items": [
+   {
+    "kind": "new",
+    "text": "The start page shows how long the battery lasts in a power cut, with a plan and without one.",
+    "link": "home.html#power-cut",
+    "label": "See it"
+   },
+   {
+    "kind": "improved",
+    "text": "Rejecting a sign-up asks first, because the email it sends cannot be taken back."
+   }
+  ]
+ },
+ {
   "id": 10,
   "date": "2027-01-02",
   "title": "A full check of every page",

@@ -22,7 +22,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://ecosync.mahadihasantanmay.com/">
   <link rel="stylesheet" href="/assets/css/app.css?v=20270102002">
-  <link rel="stylesheet" href="/assets/css/home.css?v=20270102001">
+  <link rel="stylesheet" href="/assets/css/home.css?v=20270102002">
   <script src="/assets/js/home.js?v=20261232" defer></script>
   <script src="/assets/js/install.js?v=1" defer></script>
 </head>
@@ -262,6 +262,16 @@
           <li class="ds-step s4 reveal"><span class="t">Night</span><h3>The grid fills in</h3><p>The grid supplies only what is left, at the cheaper night price.</p></li>
         </ol>
       </div>
+    </section>
+
+    <section id="power-cut" class="outage reveal-group" aria-labelledby="outage-title">
+      <h2 id="outage-title">The power goes out. What stays on?</h2>
+      <p class="muted">On the simulated UIU weekday at 14:30, the building needs 249 kW. Its battery can give 100 kW, so everything goes dark at once. Press one button, and EcoSync switches off what can wait. The server, lights, fans and fridges stay on.</p>
+      <div class="bars reveal" role="img" aria-label="Without a plan the building goes dark at once. With EcoSync the battery lasts 2 hours 27 minutes">
+        <div class="bar-row"><span class="bar-label">No plan</span><span class="bar"><span class="fill dark"></span></span><span class="bar-value">0 min</span></div>
+        <div class="bar-row"><span class="bar-label">EcoSync</span><span class="bar"><span class="fill battery"></span></span><span class="bar-value">2 h 27 min</span></div>
+      </div>
+      <p class="small muted">When the grid is back, exactly the same devices come on again. Counted without sun, with 88 kWh in a simulated battery. EcoSync does not notice a power cut by itself: you press the button.</p>
     </section>
 
     <section id="results" class="results reveal-group" aria-labelledby="results-title">

@@ -5,7 +5,7 @@ Team: Mahadi Hasan Tanmay, Masud Sarrowar, Rohana Akter Nisha and Nushrat Shormi
 
 > **Still to add before the hand-in** (each place is marked **TO FILL** in the text):
 > - the 13 manual test cases that need a browser, phone, stopwatch or lab laptop (§5.6, SCRUM-60);
-> - the rest of the device run and the 1-second measurement of NFR-02 (§5.6, SCRUM-71);
+> - the rest of the device run (§5.6, SCRUM-71 and SCRUM-169);
 > - the Jira board and burndown screenshots (Appendix);
 > - the course's own requirement numbers and report template, if the instructor gives them (§2.2).
 
@@ -123,7 +123,7 @@ Two names changed during the project. Until 22 December 2026 an ordinary account
 | ID | Requirement | How it is met | Evidence |
 |---|---|---|---|
 | NFR-01 | Security: every API checks login, role and CSRF. Passwords use bcrypt. SQL uses prepared statements only. | `Guard`, repositories | HTTP tests for 401 (not logged in) and 403 (wrong role, missing CSRF token); code review (§9.3) |
-| NFR-02 | The dashboard updates within 1 second of a simulation tick. | Polling and a reload on change | **TO FILL:** stopwatch measurement during SCRUM-71 |
+| NFR-02 | The dashboard updates within 1 second of a simulation tick. | Polling and a reload on change | Partly met: 8 changes measured, 0.40 to 1.45 s, average 0.86 s (TC-37) |
 | NFR-03 | Safety: rules never switch off or pause a safety-critical device. | `DeviceStateMachine`, `RuleEngine` | 100% line coverage on both classes; `BLOCKED_SAFETY` tests |
 | NFR-04 | Every refused state change is logged and counted. | `DeviceStateMachine` error log line | Unit tests |
 | NFR-05 | When an external API is down, the app still works with the last known values and says so. | `external_cache` LIVE / STALE / NO_DATA | Integration tests; the dashboard badge "APIs: last known values" |
@@ -403,7 +403,7 @@ NFR-06 is met: the rule engine and state machine are well above 80%.
 To rerun: `composer coverage`. An early summary page is in the appendix. `src/Http`, `src/External` and `bootstrap.php` show 0% because they run only inside a real web request. Those requests are made by the Selenium tests, the automated dry run and 18 HTTP-level test classes, in separate PHP processes that PCOV does not measure.
 
 ### 5.3 Browser tests (Selenium)
-`tests/selenium` covers sign-in for each role, device switching, the question before a safety-critical device is switched off, privacy between Spaces, creating a rule, and the Reports page of an ordinary User. The suite was updated for the CR-002 roles and run on 23 December 2026 against a freshly seeded local database (Python 3, Selenium 4.55.0, headless Chrome on Windows): 8 of 8 passed.
+`tests/selenium` covers sign-in for each role, device switching, the question before a safety-critical device is switched off, privacy between Spaces, creating a rule, and the Reports page of an ordinary User. The suite was run again on 2 January 2027 on a fresh copy of the live code: 8 of 8 passed (one clean-up step timed out on a busy laptop and passed when repeated). It was updated for the CR-002 roles and run on 23 December 2026 against a freshly seeded local database (Python 3, Selenium 4.55.0, headless Chrome on Windows): 8 of 8 passed.
 
 ```
 tests/selenium/test_device_toggle.py::test_owner_switches_normal_device_off_and_on PASSED
@@ -460,7 +460,7 @@ Of the 26 checks, 25 passed and 1 is left for a person. One check failed at firs
 A User's sign-in ends after 7 days without use and after 30 days in all; it survives closing the browser. For the Super Admin and Admins it is 24 hours and 7 days. Its session file is kept in the app's own folder, outside the web root (`src/Http/Session.php`, `SessionLifetimeTest`).
 
 ### 5.6 Manual test cases
-These runs were made before the account roles changed (CR-002, 22 December 2026). [`docs/testing/manual-test-cases.md`](testing/manual-test-cases.md): 82 cases (TC-01 to TC-82) covering FR-01 to FR-25 and NFR-01 to NFR-07, 27 of them negative. Summary: 82 cases, 69 run, 69 passed (TC-11 and TC-48 failed first and passed after the SCRUM-107 and SCRUM-125 fixes), 13 to run. The first 42 (FR-01 to FR-18 and the NFRs) were run through the API on a fresh install on 19 December 2026: 35 run, all 35 passed. TC-11 (a zone name sent as a list) failed at first with a server error; it was logged as SCRUM-107, fixed (PR #71) and passed when run again. The 40 cases for the platform features (TC-43 to TC-82, FR-19 to FR-25) were run the same way on 20 December 2026: 34 run, all 34 passed. TC-48 failed at first: an Admin/Operator could move a UIU campus room or device into their own place. It was logged as SCRUM-125, fixed (84fa8ff) and passed when run again, and TC-82 was added for the switching half of that fix. The 13 cases still to run need a browser, a phone, a stopwatch (NFR-02) or a lab laptop: TC-17, TC-19, TC-27, TC-34, TC-37, TC-41, TC-42, TC-49, TC-59, TC-64, TC-72, TC-77 and TC-81. **TO FILL** after the UI pass: their pass/fail, screenshots and any bug keys.
+These runs were made before the account roles changed (CR-002, 22 December 2026). [`docs/testing/manual-test-cases.md`](testing/manual-test-cases.md): 82 cases (TC-01 to TC-82) covering FR-01 to FR-25 and NFR-01 to NFR-07, 27 of them negative. Summary: 82 cases, 79 run, 77 passed (TC-11 and TC-48 failed first and passed after the SCRUM-107 and SCRUM-125 fixes), 2 failed, 3 to run. Ten of them were run in a browser on 2 January 2027, with the current roles. The two that failed: some dashboard updates took a little over 1 second on a busy laptop (TC-37: 0.40 to 1.45 s, average 0.86 s), and the yearly summary prints on two pages, not one (TC-81). The first 42 (FR-01 to FR-18 and the NFRs) were run through the API on a fresh install on 19 December 2026: 35 run, all 35 passed. TC-11 (a zone name sent as a list) failed at first with a server error; it was logged as SCRUM-107, fixed (PR #71) and passed when run again. The 40 cases for the platform features (TC-43 to TC-82, FR-19 to FR-25) were run the same way on 20 December 2026: 34 run, all 34 passed. TC-48 failed at first: an Admin/Operator could move a UIU campus room or device into their own place. It was logged as SCRUM-125, fixed (84fa8ff) and passed when run again, and TC-82 was added for the switching half of that fix. The 3 cases still to run need a phone (TC-27), a big screen (TC-34) and a clean laptop (TC-42). **TO FILL** after that: their pass/fail, screenshots and any bug keys.
 
 Accessibility (SCRUM-81, [accessibility audit](testing/accessibility.md)), 19 December 2026: all 14 app pages were checked with Lighthouse (Accessibility, Mobile) and with axe-core for WCAG 2.2 A and AA, in light and dark theme and with the forms open. Each page's main task was also done by keyboard only, and each page was checked at 200% zoom. After the fixes, every page scores 100 in Lighthouse, axe finds no violations, every task works by keyboard with a visible focus indicator at every stop, and nothing scrolls sideways or is cut off at 200%. Four Minor problems were found and fixed (SCRUM-116 to 119):
 
@@ -817,7 +817,7 @@ Status is **Met** when the code is on `main` and a test or check shows it, **Par
 | ID | Evidence | Status |
 |---|---|---|
 | NFR-01 Login, role and CSRF on every API; bcrypt; prepared statements | `WeeklyReportApiTest::testLoggedOutIs401`; `SimulationControlApiTest` and `DemoAccountApiTest` (403 for the wrong role); `DemoAccountApiTest::testTheButtonNeedsTheCsrfToken` (403 without the token); `AuthServiceTest::testSignupStoresAHashNotThePassword`; SQL only in repositories (CONTRIBUTING §4) | Met |
-| NFR-02 Dashboard updates within 1 s of a tick | Not measured yet | Not yet evaluated: **TO FILL** with the stopwatch run (SCRUM-71) |
+| NFR-02 Dashboard updates within 1 s of a tick | TC-37, 2 January 2027, a busy laptop with PHP's one-at-a-time test server: 8 changes, 0.40 to 1.45 s, average 0.86 s | Partly met: 5 of the 8 took 1.00 s or less. Not measured on the live server |
 | NFR-03 Rules never switch off or pause a safety-critical device | `DeviceStateMachineTest::testRuleCannotSwitchOffSafetyCriticalDevice`; 100% line coverage of `DeviceStateMachine` and `RuleEngine` (§5.2); the CI coverage gate | Met |
 | NFR-04 Every refused change is logged and counted | `DeviceStateMachineTest::testRefusalIsLoggedOnceAndThrown`; rule refusals are kept as `BLOCKED_SAFETY` decisions and raise `SAFETY_BLOCKED` alerts | Partly met: every refusal is logged, but the code has no counter for all refusals; a refused manual switch is written only to the PHP error log |
 | NFR-05 Works with last known values when an API is down | `ExternalCacheRepositoryTest::testMarkFailedKeepsTheLastGoodAnswerAndItsTime`; `DashboardServiceTest::testOldOrFailedCacheIsStaleAndMissingCacheIsNoData`; the offline rehearsal (§5.4a) | Met |
@@ -833,7 +833,7 @@ Status is **Met** when the code is on `main` and a test or check shows it, **Par
 | CR-001: the website becomes the live app on a free server | App-side work merged (PRs #61, #62); the Oracle server dropped on 19 December 2026 (`site/CR-001-live-app.md`); the app hosted on 22 December 2026 on shared cPanel hosting the team lead already pays for (ADR-6, SCRUM-138) | Met differently: the website is the live app, on existing hosting instead of a free VM, so live mode's MQTT bridge does not run there (§10) |
 | Website online | The showcase from 18 December 2026; the real app from 22 December 2026, at `https://ecosync.mahadihasantanmay.com` (§7) | Met |
 
-In total, 30 of the 31 functional requirements are met and 1 is partly met (FR-09). Of the 7 non-functional requirements, 5 are met, 1 is partly met (NFR-04) and 1 is not yet evaluated (NFR-02).
+In total, 30 of the 31 functional requirements are met and 1 is partly met (FR-09). Of the 7 non-functional requirements, 5 are met and 2 are partly met (NFR-02 and NFR-04).
 
 ## 10. Limitations and future work
 

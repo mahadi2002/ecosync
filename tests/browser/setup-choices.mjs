@@ -52,7 +52,8 @@ async function newUser(admin, tag) {
   await api(admin, 'patch', `api/users.php?id=${users.find((u) => u.email === user.email).id}`, { action: 'approve' });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
-  page.on('pageerror', (e) => problems.push(`${tag}: page error ${e.message}`));
+  // A page left before its transition ends is reported by Chromium; it is no error of the page.
+  page.on('pageerror', (e) => /ViewTransition|Transition was/.test(e.message) || problems.push(`${tag}: page error ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error' && !/open-meteo|Failed to load resource/.test(m.text())) problems.push(`${tag}: console ${m.text()}`); });
   await login(page, user);
   await page.waitForURL(/setup\.html/);
