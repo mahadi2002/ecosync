@@ -11,11 +11,27 @@ const Api = (() => {
   let failures = 0;
   let pageLoaded = false; // after the first data load, background refreshes (GET) do not show the loading bar
 
+  // The dashboard's clock: what it asks goes first. While a tick is on its way and until the device cards show what it
+  // changed, the other reads wait, because a server that answers one request at a time would do them before the cards.
+  const WAIT_MS = 3000; // no read waits longer than this
+  const GOES_FIRST = /api\/(dashboard|auth\/me)\.php/; // the cards, and the form token that a tick may need
+  let cards = null; // settles when the newest tick is drawn
+  function cardsFirst(drawn) {
+    const done = drawn.catch(() => {}).then(() => { if (cards === done) cards = null; });
+    cards = done;
+  }
+  async function afterCards() {
+    let late = false;
+    const limit = new Promise((go) => { window.setTimeout(() => { late = true; go(); }, WAIT_MS); });
+    while (cards !== null && !late) await Promise.race([cards, limit]); // the next tick may be on its way already
+  }
+
   async function send(method, url, body) {
     const showBar = typeof EcoMotion !== 'undefined' && (method !== 'GET' || !pageLoaded);
     if (showBar) EcoMotion.busy(true);
     inFlight += 1;
     try {
+      if (method === 'GET' && cards !== null && !GOES_FIRST.test(url)) await afterCards();
       return await request(method, url, body);
     } catch (error) {
       failures += 1;
@@ -275,6 +291,7 @@ const Api = (() => {
     patch: (url, body) => send('PATCH', url, body),
     delete: (url, body) => send('DELETE', url, body),
     activity,
+    cardsFirst,
   };
 })();
 
