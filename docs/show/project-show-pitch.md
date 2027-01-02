@@ -24,7 +24,7 @@ click while the speaker talks, not in silence. If the organisers give another ti
 
 ## Before you start
 
-The full check list, to tick off on the day: [presentation/show-day.md](show-day.md).
+The full check list, to tick off on the day: [show-day.md](show-day.md).
 
 - **Two browser windows on the laptop**, zoom 125% on the projector, plus the slides
   (`docs/presentation/project-show.pdf`) in a third tab:
@@ -33,8 +33,9 @@ The full check list, to tick off on the day: [presentation/show-day.md](show-day
 - **The line "New in EcoSync"** covers part of the dashboard after an update. Close it in both windows first.
 - **The clock, about 15 minutes before:** in the UIU window press **Reset** (kind of day: **UIU weekday**), type
   **14:30** in **Start at** and press **Go**. It takes up to a minute (47 seconds on 2 January) and stays paused at 14:30. Scroll to
-  **Energy flow** and open the list under the two times. It must say **Goes dark at once** and **2 h 27 min**. If a
-  device was switched by hand since the Reset, the times are a little different: press Reset once more.
+  **Energy flow** and open the list under the two times. It must say **Goes dark at once** and **2 h 27 min**. If the
+  times differ, somebody switched a device by hand. **Reset does not switch the Server Rack back on:** find it on the
+  Dashboard (Floor 4, Lab 4), switch it on, then press Reset and go to 14:30 again.
 - **Reports:** press **Run savings comparison** (allow 20 seconds), then **Show the certificate**. The QR code must be
   on the screen before the pitch. An older run has no strict figure, so run it again on the day.
 - **Three QR codes printed on paper** for the table: the home page, the certificate of today's run, and
@@ -113,7 +114,7 @@ it on your phone. EcoSync: see every room's power, use less, and use it cleaner.
 
 ## Questions to expect
 
-The 29 hardest ones, with a short answer and a name for each: [judge-questions.md](judge-questions.md). Everybody reads
+The 30 hardest ones, with a short answer and a name for each: [judge-questions.md](judge-questions.md). Everybody reads
 them all; the named person answers first.
 
 ## Things not to claim
@@ -129,6 +130,6 @@ them all; the named person answers first.
 
 - **The page is slow after Start a power cut:** it switches 330 devices; keep talking, it takes a few seconds.
 - **The app does not load:** switch to the laptop's own copy, already open at 14:30. If that fails too, play the video from
-  the USB stick. The three levels are in [presentation/show-day.md](show-day.md).
+  the USB stick. The three levels are in [show-day.md](show-day.md).
 - **The certificate does not open on a phone:** show it in the browser and go on.
 - **Over time in rehearsal:** cut part 3 first.

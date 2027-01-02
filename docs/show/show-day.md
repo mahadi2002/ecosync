@@ -14,7 +14,8 @@ The script is [the pitch](project-show-pitch.md). Tick each line, and write who 
 ## 30 minutes before
 
 - [ ] UIU window: kind of day **UIU weekday**, **Reset**, **14:30**, **Go**. The clock is paused at 14:30.
-- [ ] Energy flow says **249 kW**, **Goes dark at once** and **2 h 27 min**. At any other time these numbers differ.
+- [ ] Energy flow says **249 kW**, **Goes dark at once** and **2 h 27 min**. At any other time these numbers differ. If they
+      differ at 14:30, the **Server Rack** (Floor 4, Lab 4) is off: switch it on by hand, then Reset and 14:30 again.
 - [ ] Reports window: **Run savings comparison**, then **Show the certificate**. It says 43.21 kWh and 21%, and 5% for
       careful people. The certificate has today's date.
 - [ ] Scan each printed code once with a phone on mobile data: home page, certificate, bill split.

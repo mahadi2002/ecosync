@@ -1,4 +1,4 @@
-# 29 hard questions from the judges, with honest answers
+# 30 hard questions from the judges, with honest answers
 
 For the project show on 18 January 2027. It goes with [the pitch](project-show-pitch.md). Every number here has a
 source; the last table says where.
@@ -156,12 +156,16 @@ safety devices stay, the rest goes. The owner changes that for each device, befo
 night the database is copied on the same server, and before every release we download a full copy and restore it on a laptop as a
 test. If the whole server is lost, we lose what came after the last download. A daily copy to another place is the next step."
 
+**28. The planner says 228 kWh for "UIU building". Why don't you claim that?** (Masud)
+"Because we guessed who is in most of those rooms. That day fills every other room hour by hour, to test the software with a
+full building. Our claim stays with the five rooms of the pilot floor: 43 kilowatt-hours at best, about 8 against careful people."
+
 ## Two questions only the team can answer
 
-**28. Which AI tools did you use, and for what?** (everybody)
+**29. Which AI tools did you use, and for what?** (everybody)
 [OWNER: fill in. Say it openly and the same way: which tools, for which work, and how you checked the result.]
 
-**29. Explain this function.** (each member, one file)
+**30. Explain this function.** (each member, one file)
 Pick a file you can explain line by line, and write its name and your three sentences here.
 
 | Member | File and function | What it does, why, and what happens when it fails |
@@ -193,7 +197,8 @@ Pick a file you can explain line by line, and write its name and your three sent
 | 17 | 22 tries against another person's place, 24 December | `docs/audit/2026-12-second-round.md` |
 | 21 | 5 of 173 rooms have people data; 200.80 kW of computers at 14:45 | Eco Board, UIU weekday; `scenarios/uiu-weekday.csv` |
 | 22 | No lift, pump, alarm or generator in the building's data | `database/uiu-building.sql` |
-| 24, 26 | The twelve rules and their devices; what stays in a cut | Report §2.4; `src/Services/PowerCut.php` |
+| 24, 26 | The twelve rules and their devices; what stays in a cut | Report §2.4; `src/Energy/PowerCut.php` |
 | 25 | 21.1% and 5.1% on a weekday, 8.0% in exam week, 0 on a holiday | Report §6, table 15 |
+| 28 | 228.38 kWh (44.6%) on the scenario "UIU building" | Planner on a local copy, 2 January 2027; `docs/uiu-building.md` |
 | 27 | Nightly copies for 14 days on the server, full backups before a release | `docs/deploy-cpanel.md` |
 | 20 | SUS 74.0, five students, no rule created by any of them; 31.1% until 24 December | Report §5.7, §6 |

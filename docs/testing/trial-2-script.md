@@ -19,7 +19,7 @@ stays empty. The consent text, the "watch, don't help" rule and the ten SUS stat
 5. The printed check-in code of Room 302, a phone on the same Wi-Fi, a stopwatch, the sheet and a pen.
 6. In Window A: **Reports**, **Run savings comparison** once, so task 7 has something to find.
 
-**Between two people:** close Window B, press **Reset** and go to 14:30 again in Window A, and delete the rule from
+**Between two people:** close Window B, switch the **Server Rack** back on if it is off (Reset does not do that), press **Reset** and go to 14:30 again in Window A, and delete the rule from
 task 6.
 
 **Time:** about 20 minutes each. At most 2 minutes per task, 4 for tasks 1 and 10. Then mark it "No", show the way only if
@@ -46,13 +46,13 @@ a later task needs it, and go on.
 | # | Done when |
 |---|---|
 | 1 | The sign-in opens the set-up page |
-| 2 | They name the area at the top of the Dashboard's list. Write down what the screen shows before the first person starts |
+| 2 | They name the floor with the most kW in the floor list, or the biggest room on it. There is no ranking of rooms: if they say they can't find one, write that down. Note what the screen shows before the first person starts |
 | 3 | The projector's switch is off |
 | 4 | It stays on, or asks first, and they say in their own words: it is safety-critical, so rules never switch it off |
 | 5 | The phone thanks them and says the room is in use |
 | 6 | The new rule is in the list and reads "15 minutes" and "lights" |
 | 7 | 43.21 kWh, and "AC off in empty zones" |
-| 8 | The weekday. In the first trial all five said "holiday", which saves 0.00 kWh |
+| 8 | Of the three pilot days, the weekday. "UIU building" is right too: the planner shows more for it, because that day fills every room. In the first trial all five said "holiday", which saves 0.00 kWh |
 | 9 | They pressed **Start a power cut** and read the new battery time: 2 h 27 min at 14:30 |
 | 10 | **Share a place** shows a code with **Look only** |
 | 11 | They read the share of the 120 units on **Fair bill split**. Write the amount down yourself before the first person starts |

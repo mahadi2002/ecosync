@@ -43,7 +43,8 @@ Notes:
 - Task 4: the Server Rack correctly stayed on for all 5 (it is safety-critical), but no participant could explain
   why. P1, P2 and P5 said they did not understand what happened.
 - Task 6: rule creation failed for all 5, even with an admin/moderator account.
-- Task 8: all participants answered "UIU holiday".
+- Task 8: all participants answered "UIU holiday". That answer is wrong: the holiday saves 0.00 kWh. The Y above means "done without
+  help". Counting only right answers, it is 20 of 40 (50%), as the final report says (§5.7).
 
 ## SUS scores
 

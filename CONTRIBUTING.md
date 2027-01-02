@@ -57,7 +57,7 @@ More rules:
 - **Schema changes:** a new numbered, re-runnable file in `database/migrations/` (copy the style of `003_sprint3_tables.sql`), the same change in `database/schema.sql`, and seed rows in `database/seed.sql`. Mention it in the PR description.
 - **New dependencies** (Composer or JS) need Mahadi's OK in the ticket first. Everything stays free.
 - **Phones:** every page must work at 390 px wide with no sideways scroll. Tables use `class="stack"` with `data-label` on each cell.
-- **Code map:** a new page or API gets a row in `docs/code-map.md`, a new document a line in `docs/README.md`. `CodeMapTest` fails without it.
+- **Code map:** a new page or API gets a row in `docs/code-map.md`, a new document a line in `docs/README.md`. `CodeMapTest` fails without the row.
 - **What's new:** a change that people notice gets a line in `public/whats-new.json`, in the same pull request. Say what it does for them in one plain sentence. `kind` is `new`, `improved` or `solved`; `"for": "admin"` or `"uiu"` hides it from everybody else. The next `id` is one higher, and `date` is the day it goes live.
 - **Copy the nearest example.** For a new endpoint, copy `public/api/rules.php`; for its tests, copy `tests/Integration/RuleServiceTest.php` (service) and `EcoBoardApiTest.php` (HTTP answer). For a page, copy `rules.html` and `rules.js`. Matching the existing style is part of the review.
 
