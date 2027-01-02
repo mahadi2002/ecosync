@@ -24,7 +24,8 @@ us, who study there. The day and the watts are a model. Your own home is not sim
 **2. Have you ever switched a real device?** (Mahadi)
 "Not a product on a wall yet. We tested the whole loop with a stand-in plug: the rule switches it off, and its power comes
 back as a reading. A real plug is the next step."
-- *If the lamp works:* "This lamp is the first one." Then switch it. Say that it runs from this laptop, not from the website.
+- *If they push:* "This is a software project, and our faculty asked for the software only. The connection for a plug is in the code and
+  tested with the stand-in, so a plug can be added without changing the rules."
 
 **3. Can the live website switch a plug in my house?** (Rohana)
 "Not today. It can receive readings from a sensor over the internet. To switch plugs, a small program has to run all the time,

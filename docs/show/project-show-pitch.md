@@ -42,8 +42,6 @@ The full check list, to tick off on the day: [show-day.md](show-day.md).
   `https://ecosync.mahadihasantanmay.com/bill-split.html`.
 - **Optional, for judges who want to look inside:** as UIU open **Share a place**, choose **Look only** for **50
   people** and show that QR code. They need an account first. Never hand out "Look and switch devices" at the show.
-- **The lamp:** only if it worked in the last rehearsal ([show-lamp.md](show-lamp.md)). It runs from the laptop's own
-  copy of EcoSync, not from the live website. Say so.
 
 ## The script
 
@@ -120,11 +118,10 @@ them all; the named person answers first.
 ## Things not to claim
 
 - That the saving was measured on a meter, or that a real building would save 21%.
-- That a real smart plug has been switched, unless you show the lamp; then only that lamp.
+- That a real smart plug has been switched. We show the software only.
 - That EcoSync detects a power cut by itself.
 - That the whole building's saving is known. The published saving is the pilot floor: five zones, thirteen devices.
 - That a new place saves by itself from the start. Its owner first adds rules on the Rules page.
-- That the live website switches the lamp. The laptop's own copy does.
 
 ## If something fails
 
