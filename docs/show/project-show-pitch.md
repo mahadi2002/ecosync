@@ -8,14 +8,14 @@ Every number is checked against `docs/final-report.md` §6 and a run of the whol
 live version (`5214cd2`) on 1 January 2027; the table at the end says where each one comes from. The steps are for the
 real app at https://ecosync.mahadihasantanmay.com.
 
-**Spoken words: 372** (the lines in quotes below). At a steady 150 words a minute that is about 2:29, so
+**Spoken words: 374** (the lines in quotes below). At a steady 150 words a minute that is about 2:29, so
 click while the speaker talks, not in silence. If the organisers give another time, see "Shorter or longer".
 
 ## Who says what (a suggestion; the team decides in rehearsal)
 
 | Part | On the screen | Speaker | Time | Words |
 |---|---|---|---|---|
-| 1. The problem | slide 2 | Nushrat | 0:00 to 0:22 | 54 |
+| 1. The problem | slide 2 | Nushrat | 0:00 to 0:22 | 56 |
 | 2. The power cut | browser, Energy flow | Mahadi | 0:22 to 0:54 | 82 |
 | 3. Every normal day | slide 3 | Mahadi | 0:54 to 1:15 | 52 |
 | 4. The proof | browser, Savings report | Masud | 1:15 to 1:50 | 87 |
@@ -49,7 +49,7 @@ The full check list, to tick off on the day: [presentation/show-day.md](show-day
 ### 1. The problem (Nushrat, slide 2)
 
 "Load-shedding. The power goes, and everything you have runs from one battery. At the same time, one floor up, the
-lights and the AC of an empty classroom are still on. Nobody sees it, and nobody switches them off. In normal hours
+computers, the lights and the AC of an empty classroom are still on. Nobody sees it, and nobody switches them off. In normal hours
 the same waste costs money, and it burns gas, oil and coal."
 
 ### 2. The power cut (Mahadi, browser: UIU window)
