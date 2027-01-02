@@ -174,7 +174,7 @@ EcoSync shows that a small, framework-free web application can combine carbon-aw
 | Trial figures | `docs/final-report.md` §5.7, `docs/testing/user-trial.md` |
 | PHPStan level 6, 85% gate | `docs/final-report.md` §5.2, §8.5 |
 | Postman 229 requests, 529/529 | `docs/final-report.md` §5.5 |
-| Manual tests 82, 69 passed, 13 to run | `docs/final-report.md` §5.6 |
+| Manual tests 82: 77 passed, 2 failed, 3 to run | `docs/final-report.md` §5.6 |
 | Selenium 4 passed, offline dry run about 37 s | `docs/final-report.md` §5.3, §5.4a |
 | Limitations | `docs/final-report.md` §9, §10 |
 | References [1] to [4], [9] to [11], [16] to [18] | `docs/research-figures.md`. Its own note says most values were read from search extracts; SCRUM-72 checks them. Re-check each before submission |
