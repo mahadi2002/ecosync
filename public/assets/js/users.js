@@ -133,6 +133,20 @@ function confirmThen(text, run, email = null, careful = false) {
   $(email !== null ? 'confirm-email' : careful ? 'confirm-no' : 'confirm-yes').focus();
 }
 
+// Rejecting sends an email at once, and an email cannot be taken back, so it asks first.
+function rejectButton(user) {
+  const button = el('button', 'danger', 'Reject');
+  button.type = 'button';
+  button.setAttribute('aria-label', `Reject ${user.full_name}`);
+  button.addEventListener('click', () => confirmThen(
+    `Reject ${user.full_name} (${user.email})? They get an email at once that says the account was not approved.`,
+    () => act(button, patchUser(user, 'reject'), `${user.full_name} was rejected.`),
+    null,
+    true,
+  ));
+  return button;
+}
+
 function renderPending() {
   const pending = accounts.filter((u) => u.status === 'PENDING');
   setCount('pending-count', pending.length);
@@ -143,7 +157,7 @@ function renderPending() {
     const box = el('div', 'row-actions');
     box.append(
       actionButton('Approve', '', `Approve ${user.full_name}`, patchUser(user, 'approve'), `${user.full_name} was approved.`),
-      actionButton('Reject', 'danger', `Reject ${user.full_name}`, patchUser(user, 'reject'), `${user.full_name} was rejected.`),
+      rejectButton(user),
     );
     const row = keyed(el('tr'), user.id);
     row.append(cell(user.full_name), cell(user.email), cell(Format.date(user.created_at)), cell(box));
