@@ -107,8 +107,10 @@ const OwnRules = (() => {
     return li;
   }
 
+  const isAdded = (s) => place.rules.some((r) => r.suggested_id === s.id || r.name.toLowerCase() === s.name.toLowerCase());
+
   function suggestion(s) {
-    const added = place.rules.some((r) => r.suggested_id === s.id || r.name.toLowerCase() === s.name.toLowerCase());
+    const added = isAdded(s);
     const li = el('li', 'rule-card suggested');
     const head = el('div', 'rule-head');
     head.append(el('h3', 'rule-name', s.name));
@@ -118,7 +120,7 @@ const OwnRules = (() => {
       head.append(button('Add', 'secondary', `Add ${s.name}`, async (b) => {
         if (await run(b, () => Api.post('api/place-rules.php', { site_id: place.id, suggested_id: s.id }), `${s.name} was added to ${place.name}.`)) {
           await load();
-          $('suggested-title').focus(); // the pressed button is gone
+          $($('suggested-panel').hidden ? 'own-title' : 'suggested-title').focus(); // the pressed button is gone
         }
       }));
     }
@@ -129,6 +131,7 @@ const OwnRules = (() => {
   function render() {
     $('own-none').hidden = place !== null;
     $('own-body').hidden = place === null;
+    $('own-add').hidden = place === null; // nothing to make a rule for
     if (!place) return;
     $('own-place').replaceChildren(...data.places.map((p) => new Option(p.name, p.id, false, p === place)));
     $('own-place-row').hidden = data.places.length < 2;
@@ -139,7 +142,7 @@ const OwnRules = (() => {
     $('own-list').replaceChildren(...place.rules.map(card));
     $('own-list').classList.toggle('paused', !place.rules_on);
     $('suggested-list').replaceChildren(...data.suggestions.map(suggestion));
-    $('suggested-panel').hidden = data.suggestions.length === 0;
+    $('suggested-panel').hidden = data.suggestions.every(isAdded); // nothing left to suggest
   }
 
   async function load() {

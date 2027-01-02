@@ -49,7 +49,9 @@ runs rules that switch off what empty rooms do not need, and measures what that 
 
 Show: Window 1, tab 1 (dashboard). Point at the banner, the zone cards and the Live activity list. No clicks.
 
-## 0:15 to 0:55 Mahadi: accounts and approval
+## 0:15 to 0:55 Mahadi: accounts
+
+Normal sign-ups open with the link in the email. The demo address has no mailbox, so this shows the way by hand.
 
 1. Window 2 (private), sign-up page. Full name `Demo Visitor`, email `visitor@ecosync.local`,
    password `Visitor@2026`, click **Create account**.
@@ -174,18 +176,6 @@ Take questions.
 - **Active load** is the rated watts of the devices that are ON, not a reading; occupancy does not change it.
 - The Eco Board's score is **today's** kWh divided by the hours the room was in use, so early in the day it is
   high: devices that ran overnight count too. Say "lower is greener", not that a room uses 15 kWh an hour.
-
-## Steps to add when their tickets are merged
-
-Keep the 5 minutes: each new step replaces seconds from the longest steps above (the simulation and the zones).
-
-| Ticket | Step | Who |
-|---|---|---|
-| SCRUM-84 | Planner page: tick rules, pick a day, **Compare** (30 s) | Masud |
-| SCRUM-85 | "Best time to run" card on the dashboard | Rohana |
-
-Update `tests/rehearsal/dry-run.mjs` in the same pull request as each step, and change the numbers above if the
-savings change.
 
 ## The fallback JSON (no internet)
 

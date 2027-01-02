@@ -126,7 +126,7 @@ Critical: none, on the branch or live.
 | ID | Item | Where | Verdict | Severity | Effort | When | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|
 | J3-2 | Three gaps on the plug path: the sample access list lets no plug read commands, the bridge does not reconnect to the database, and a silent meter's last watts are copied on _(uncertain, read only)_ | deploy/mosquitto/ecosync.acl, bin/mqtt-bridge.php, SimulationRepository.php | Fix | M | M | LATER | Fixed, 79317f4 and e90fa8c: plugs may read their own commands, the bridge comes back after a database break, a silent meter counts nothing | MosquittoAclTest, MqttInboxTest, MeterReadingsTest; no real broker was used |
-| J3-3 | Up to 1.89 million readings a day for 1,311 devices, and one clock row for every place | SimulationRepository.php | Fix | M | L | LATER | Fixed, 65347a7 and 906addf: finished minutes are removed and the hourly sums stay. UIU keeps its simulated clock and every other place follows the real time, so UIU's Reset no longer reaches them (`docs/CR-007-two-clocks.md`). Live since 720a91d, with `040_two_clocks.sql`. An estimated minute stays for two days and a meter's for eight, because the host has 1 GB (642cfcf) | ReadingsGrowthTest, TwoClocksTest, TwoClocksApiTest, Migration040Test |
+| J3-3 | Up to 1.89 million readings a day for 1,311 devices, and one clock row for every place | SimulationRepository.php | Fix | M | L | LATER | Fixed, 65347a7 and 906addf: finished minutes are removed and the hourly sums stay. UIU keeps its simulated clock and every other place follows the real time, so UIU's Reset no longer reaches them (`docs/changes/CR-007-two-clocks.md`). Live since 720a91d, with `040_two_clocks.sql`. An estimated minute stays for two days and a meter's for eight, because the host has 1 GB (642cfcf) | ReadingsGrowthTest, TwoClocksTest, TwoClocksApiTest, Migration040Test |
 | TEST-2 | Two browser tests and the automatic run of the demo script no longer matched the app | tests/browser/, tests/rehearsal/ | Fix | M | S | DEMO | Fixed, 4cb4d29, 33ee774 | All three pass; the demo run took 206 s |
 | TEST-1 | The live-mode test replayed the whole day, so it failed late in the day | tests/Integration/SimulationControlLiveApiTest.php | Fix | L | S | LATER | Fixed, 8295992 | 0 answer at 18:00 before; passes after |
 
@@ -476,7 +476,7 @@ Each judge worked alone, without seeing the others or this file. Full reports: `
 | 25 Dec, 18:00 | Everyone | No more changes to the site. One exception: the evening release at about 22:45, for what the team found in its live test |
 | 26 Dec, one hour before | Masud | UIU: "UIU weekday", **Reset**, comparison, speed **60x**, **Start at** 11:30 and **Go** (under a minute), as in the pitch. Eco Board on the big screen |
 
-**Five-minute demo.** The show uses the 3-minute pitch in `docs/project-show-pitch.md`. This longer version is for a visitor or examiner with five minutes.
+**Five-minute demo.** The show uses the 3-minute pitch in `docs/show/project-show-pitch.md`. This longer version is for a visitor or examiner with five minutes.
 
 | Time | Who | Show | Say | Without internet |
 |---|---|---|---|---|

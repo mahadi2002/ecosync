@@ -225,8 +225,8 @@ Somebody else's id gets the same 404 as one that does not exist, managers get 40
 | `POST {action: "look", code}` | `{place, owner, can_switch, own}`, before the person says yes |
 | `POST {action: "join", code}` | `{site_id, place}`; the pages then show that place |
 | `POST {action: "view", site_id}` | Show a shared place on every page; `null`: one's own places |
-| `PUT ?site_id=N&user_id=N {can_switch}` | The owner changes what a member may do |
-| `DELETE ?site_id=N&user_id=N` | The owner removes a member, or a member leaves |
+| `PUT ?site_id=N&user_id=N {can_switch}` | The owner changes what a member may do. Taking the switches away also withdraws the open invitations that allow switching |
+| `DELETE ?site_id=N&user_id=N` | The owner removes a member, or a member leaves. Removing also withdraws every open invitation of the place |
 | `DELETE ?site_id=N&invite_id=N` | The owner withdraws an invitation |
 
 - A wrong, used, ended and withdrawn code get the same 404. After 10 tries in 15 minutes: 429.
@@ -470,7 +470,7 @@ A place can have rooftop solar. Its size in kW (and an optional battery in kWh) 
 
 `GET api/day.php` (Users) is the curve in the bar under the menu: `time` ("HH:MM" on the place's clock), `points` (for every `step_minutes` with data: `[step of the day, kW in use, kW of it straight from solar]`), `now` (`load_kw` of the devices that are on, `solar_kw`) and `has_solar`. The UIU account gets its building; any other User all their places together.
 
-`GET api/energy.php` (Users, CR-003) returns each of their places' energy flow for the simulated day so far: `now` (solar, load, solar used, battery in and out and the part it buys, export, import in kW, battery charge), `totals` (kWh: solar, load, solar used, battery in and out, export, import, import in the peak, the peak grid draw in kW, the share of solar kept on site and of the load covered without the grid), `money` (BDT bought, sold, net) and kWh per hour. The clock writes one `site_energy_minutes` row per place per minute; `docs/CR-003-solar-grid.md` describes the dispatch (with the battery's top-up from the grid before the peak), the two rules and the settings `peak_start`, `peak_end` and `export_rate_bdt_per_kwh`.
+`GET api/energy.php` (Users, CR-003) returns each of their places' energy flow for the simulated day so far: `now` (solar, load, solar used, battery in and out and the part it buys, export, import in kW, battery charge), `totals` (kWh: solar, load, solar used, battery in and out, export, import, import in the peak, the peak grid draw in kW, the share of solar kept on site and of the load covered without the grid), `money` (BDT bought, sold, net) and kWh per hour. The clock writes one `site_energy_minutes` row per place per minute; `docs/changes/CR-003-solar-grid.md` describes the dispatch (with the battery's top-up from the grid before the peak), the two rules and the settings `peak_start`, `peak_end` and `export_rate_bdt_per_kwh`.
 
 **Estimate.** Solar power (kW) = size (kW) x radiation (W/m²) / 1000 x 0.75 (`App\Solar\SolarMath::PERFORMANCE_RATIO`, the usual PV "performance ratio" for losses from heat, dust, wiring and the inverter). A 2 kW system at 600 W/m² gives 2 x 0.6 x 0.75 = 0.9 kW. The radiation is the one the dashboard shows: the running scenario's `solar` rows, else Open-Meteo's `shortwave_radiation`.
 
@@ -509,7 +509,7 @@ The same app runs on the lab laptop and, once the project's server is set up, as
 | `READINGS_KEEP_DAYS` | the same, but never UIU's simulated day | days of minute readings to keep (8); `bin/live-tick.php` removes older ones |
 | `DEMO_EMAIL` | empty: no demo button | the demo account's email; set it up once with `php bin/create-demo-account.php`, reset it nightly with `php bin/demo-reset.php` |
 
-**Two clocks ([CR-007](CR-007-two-clocks.md)).** In simulation mode only the UIU building plays the scenario day (`sim_state.id = 1`). Every other place follows the real time (`id = 2`), which nobody can play or reset; `bin/sim-tick.php` and an open dashboard move it once a minute. Where this page says "simulated time", it means the clock of the place.
+**Two clocks ([CR-007](changes/CR-007-two-clocks.md)).** In simulation mode only the UIU building plays the scenario day (`sim_state.id = 1`). Every other place follows the real time (`id = 2`), which nobody can play or reset; `bin/sim-tick.php` and an open dashboard move it once a minute. Where this page says "simulated time", it means the clock of the place.
 
 In live mode nobody can play, pause, step or reset the clock (409), and only the UIU account can control the simulation in either mode (403 for others). Devices whose sensor reported in the last 10 minutes show a **Sensor** tag on the dashboard. The scenario's rows skip a device with a meter, also when it is silent: no energy is counted for it until it reports again. The rest follow the simulated day. In simulation mode a meter in the UIU building is counted on the real clock, apart from the simulated day (`meter_readings`, `MeterRepository`), and shown per device as **Measured today, real time**; in every other place it counts in the totals, the rules and the reports. A sensor that goes quiet raises one `SENSOR_SILENT` warning.
 

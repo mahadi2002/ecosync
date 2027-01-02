@@ -9,8 +9,9 @@ Reviewer: Masud (fixes the UI issues).
 
 - An Android phone with Chrome; an iPhone with Safari if anyone in the team has one; Chrome and Firefox on a laptop;
   a TV or projector for the lobby view, or a laptop at full screen (1920 px wide).
-- **Easiest:** the live demo at https://ecosync.mahadihasantanmay.com/demo/ for dashboard, zones, reports, alerts,
-  rules and check-in (no install).
+- **Easiest:** the live app at https://ecosync.mahadihasantanmay.com with a test account of your own. The savings
+  comparison and the simulation need the UIU account, on a local copy.
+- The results of 20 and 21 December below were made on the old recorded demo, which the domain no longer serves.
 - For login, signup and users, use the local app. Ask Mahadi to start it on the lab Wi-Fi so phones can reach it.
   Logins are in [demo-script.md](../demo-script.md).
 
@@ -36,9 +37,9 @@ you could not test (no iPhone in the team, for example) gets **Not tested** and 
 | signup | Create account | To run | To run | To run: not in demo | To run | To run: not in demo |
 | dashboard | Switch a device ON/OFF; Play in the simulation panel | To run | To run | Pass | To run | Pass |
 | zones | Add zone, then Cancel | To run | To run | Pass | To run | Pass |
-| reports | Run savings comparison (Super Admin) | To run | To run | Pass (rerun 21 Dec) | To run | Pass (rerun 21 Dec) |
+| reports | Run savings comparison (UIU account) | To run | To run | Pass (rerun 21 Dec) | To run | Pass (rerun 21 Dec) |
 | alerts | Mark all read | To run | To run | Pass | To run | Pass |
-| rules | Add rule, then Cancel (Super Admin) | To run | To run | Pass, (c) not in demo: see Notes | To run | Pass, (c) not in demo: see Notes |
+| rules | Add rule, then Cancel (owner of the place) | To run | To run | Pass, (c) not in demo: see Notes | To run | Pass, (c) not in demo: see Notes |
 | users | Approve or Deactivate (Super Admin) | To run | To run | To run: not in demo | To run | To run: not in demo |
 | ecoboard | None (read-only); check the numbers show | To run | To run | To run: not in demo | To run | To run: not in demo |
 | checkin | The check-in button | To run | To run | Pass | To run | Pass |

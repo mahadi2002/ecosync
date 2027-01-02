@@ -57,6 +57,16 @@ check(/^Power cut since \d\d:\d\d/.test(await page.locator('#power-cut-line').in
 await page.waitForFunction(() => document.getElementById('ev-grid').textContent === 'power cut');
 check(true, 'the drawing shows the grid is gone');
 check((await page.locator('#power-cut-on').innerText()).includes('Server Rack'), 'the server rack stays on');
+check(/^Power cut in .+ since \d\d:\d\d/.test(await page.locator('#power-cut-top').innerText()) && await page.locator('#banner').isHidden(), 'the top of the page says it too, instead of the grid carbon');
+for (const [what, answer] of [['a lost request', (r) => r.abort()], ['an error page of the server', (r) => r.fulfill({ status: 500, contentType: 'text/html', body: '<h1>500</h1>' })]]) {
+  await page.route(/api\/(energy|power-cut)\.php/, answer);
+  const failed = page.waitForEvent('requestfinished', { predicate: (r) => /api\/energy/.test(r.url()), timeout: 8000 }).catch(() => {});
+  await page.click('#refresh');
+  await Promise.race([failed, page.waitForEvent('requestfailed', (r) => /api\/energy/.test(r.url())).catch(() => {})]);
+  await page.waitForTimeout(2500);
+  check(await page.locator('#energy').isVisible() && await page.locator('#power-cut.down').isVisible(), `${what} does not take the cards away`);
+  await page.unroute(/api\/(energy|power-cut)\.php/);
+}
 
 for (const theme of ['light', 'dark']) {
   const phone = await signIn({ viewport: { width: 375, height: 800 }, colorScheme: theme });

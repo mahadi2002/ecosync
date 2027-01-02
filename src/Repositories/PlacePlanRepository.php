@@ -206,9 +206,18 @@ final class PlacePlanRepository
         $this->pdo->prepare('UPDATE sites SET caretaker_code = ? WHERE id = ?')->execute([$hash, $siteId]);
     }
 
-    public function setType(int $siteId, string $type): void
+    /** @return array{type: string, type_label: ?string}|null what the place was when its rooms were set aside */
+    public function typeBefore(int $siteId): ?array
     {
-        $this->pdo->prepare('UPDATE sites SET type = ?, type_label = NULL WHERE id = ? AND type <> ?')->execute([$type, $siteId, $type]);
+        $stmt = $this->pdo->prepare('SELECT type, type_label FROM sites WHERE parked_for = ?');
+        $stmt->execute([$siteId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return is_array($row) ? ['type' => (string) $row['type'], 'type_label' => $row['type_label'] === null ? null : (string) $row['type_label']] : null;
+    }
+
+    public function setType(int $siteId, string $type, ?string $label = null): void
+    {
+        $this->pdo->prepare('UPDATE sites SET type = ?, type_label = ? WHERE id = ? AND type <> ?')->execute([$type, $label, $siteId, $type]);
     }
 
     public function floorId(int $siteId, string $label): ?int

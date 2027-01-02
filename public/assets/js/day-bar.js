@@ -91,7 +91,7 @@
       day = await Api.get('api/day.php');
       draw();
     } catch (error) {
-      if (day === null && error.status !== 0) bar.hidden = true; // a server without this API shows no day
+      if (day === null && error.status > 0 && error.status < 500) bar.hidden = true; // a server without this API shows no day
     }
   }
   // Soon, but not more often than every five seconds: the dashboard asks after each of its own updates.

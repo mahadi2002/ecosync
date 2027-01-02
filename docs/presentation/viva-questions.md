@@ -52,8 +52,8 @@ and the session id is regenerated at login (`src/Http/Session.php`).
 **8. How are passwords and logins protected?**
 `password_hash` (bcrypt) and `password_verify`. A missing user is checked against a dummy hash, so the answer time
 does not reveal which emails exist. After 5 failed logins per email or 30 per IP in 15 minutes, logins are refused
-(`src/Services/LoginThrottle.php`). New accounts wait for approval by the Super Admin or an
-Admin. A forgotten password is reset by a one-time email link; the database keeps only the link's SHA-256
+(`src/Services/LoginThrottle.php`). A new account opens with the link in its email;
+the team approves by hand only where no email arrives. A forgotten password is reset by a one-time email link; the database keeps only the link's SHA-256
 (`src/Services/AccountService.php`, CR-006).
 
 ## Rules, safety and devices
@@ -125,8 +125,8 @@ Every line ran in at least one test. It does not prove the tests check the right
 of inputs was tried. That is why the tests assert outcomes, and why we also run manual cases and a user trial.
 
 **19. What is checked on every pull request?**
-PHPUnit (1,541 tests, 9,192 assertions, 10 skipped; CI run 51137950193, 23 Dec) on PHP 8.1 and 8.2 against MariaDB, PHPStan level 6, and a coverage gate that fails below 85%
-(90.73% in that run). The showcase site is also built and smoke-tested. The live app on cPanel hosting is deployed
+PHPUnit (1,919 tests, 14,194 assertions, 10 skipped; CI run 53163069968, 1 January 2027) on PHP 8.1, 8.2 and 8.5 against MariaDB, PHPStan level 6, and a coverage gate that fails below 85%
+(86.41% in that run). The showcase site is also built and smoke-tested. The live app on cPanel hosting is deployed
 by hand: a zip built from a commit is uploaded after CI passes and the owner agrees (`docs/deploy-cpanel.md`).
 
 **20. How did you test with real users?**
@@ -152,8 +152,8 @@ expired at the wrong time in a fast-forwarded demo. It was found in review, repr
 using the simulation clock everywhere time matters.
 
 **24. What would you do next?**
-Real sensors and plugs in a real room, then shared Spaces: an owner invites others with a code or QR and decides what
-each may do (CR-004). The planner, "best time to run", comfort and anomaly rules are already built.
+Real sensors and plugs in a real room, then our own hardware. Sharing a place, the planner, "best time to run", comfort
+and anomaly rules are already built.
 
 ## Roles and privacy
 

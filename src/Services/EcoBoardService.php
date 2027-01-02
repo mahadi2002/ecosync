@@ -72,7 +72,7 @@ final class EcoBoardService
      * The carbon intensity is null when no carbon data has been fetched.
      *
      * @return array{generated_at: string, active_load_kw: float, devices_on: int, devices_total: int,
-     *               zones_occupied: int, zones_total: int, carbon_intensity_g_per_kwh: int|null,
+     *               zones_occupied: int, zones_total: int, zones_counted: int, carbon_intensity_g_per_kwh: int|null,
      *               saved_kwh: float|null, saved_co2_kg: float|null, saved_bdt: float|null, saved_price_note: string|null,
      *               leaderboard: list<array{rank: int, zone: string, kwh_per_occupied_hour: float}>,
      *               mode: string, building_time: string, load_now: list<array{key: string, label: string, kw: float}>,
@@ -97,6 +97,7 @@ final class EcoBoardService
             'devices_total' => count($devices),
             'zones_occupied' => count(array_filter($zones, static fn (array $z): bool => (int) $z['occupied'] === 1)),
             'zones_total' => count($zones),
+            'zones_counted' => $this->dashboard->countedZones(),
             'carbon_intensity_g_per_kwh' => DashboardService::carbonIntensity($carbon['payload'] ?? null),
             'saved_kwh' => $saved['saved_kwh'] ?? null,
             'saved_co2_kg' => $saved === null ? null : round($saved['co2_saved_kg'], 2),

@@ -100,8 +100,14 @@ final class PlaceShareService
 
     public function setCanSwitch(User $user, mixed $siteId, int $memberId, mixed $canSwitch): void
     {
-        if (!$this->shares->setCanSwitch($this->ownPlace($user, $siteId), $memberId, self::flag($canSwitch))) {
+        $site = $this->ownPlace($user, $siteId);
+        $switch = self::flag($canSwitch);
+        if (!$this->shares->setCanSwitch($site, $memberId, $switch)) {
             throw new NotFoundException('This person is not in your place');
+        }
+        if (!$switch) {
+            $this->shares->withdrawInvites($site, true); // a code for several people would give the right back
+            $this->shares->setCanSwitch($site, $memberId, false); // used in the moment between the two
         }
     }
 
@@ -111,6 +117,10 @@ final class PlaceShareService
         $site = $memberId === $user->id && is_int($siteId) ? $siteId : $this->ownPlace($user, $siteId);
         if (!$this->shares->removeMember($site, $memberId)) {
             throw new NotFoundException('This person is not in the place');
+        }
+        if ($memberId !== $user->id) {
+            $this->shares->withdrawInvites($site, false); // they may still have a code for several people
+            $this->shares->removeMember($site, $memberId); // or used it in the moment between the two
         }
     }
 

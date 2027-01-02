@@ -59,6 +59,16 @@ check((await page.locator('#message').innerText()).includes('must be a number') 
 await rows.nth(0).locator('input').nth(1).fill('60');
 await split();
 check(await page.locator('#message').isHidden() && await page.locator('#result').isVisible(), 'and gone after the correction');
+for (const typed of ['1,200', '\u09e7,\u09e8\u09e6\u09e6']) {
+  await rows.nth(0).locator('input').nth(1).fill(typed);
+  await split();
+  check((await page.locator('.split-share').count()) === 3 && (await page.locator('.split-share').first().innerText()).includes('1,200 units'), `${typed.length} signs with a comma are one number of 1,200`);
+}
+await rows.nth(0).locator('input').nth(1).fill('12,5');
+await page.click('#split-form button[type=submit]');
+check((await page.locator('#message').innerText()).includes('without a comma') && await page.locator('#result').isHidden(), 'a comma that could mean two things is asked about');
+await rows.nth(0).locator('input').nth(1).fill('60');
+await split();
 
 for (const [width, height] of [[1280, 900], [375, 812], [320, 640]]) {
   for (const scheme of ['light', 'dark']) {

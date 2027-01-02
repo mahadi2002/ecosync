@@ -2,36 +2,40 @@
 
 For the project show on 18 January 2027, where EcoSync is one of the three teams of Section H. It opens with a
 power cut, because everybody in the room knows load-shedding. The slides that go with it are in
-[presentation/project-show.html](presentation/project-show.html).
+[presentation/project-show.html](../presentation/project-show.html).
 
 Every number is checked against `docs/final-report.md` §6 and a run of the whole UIU building on a local copy of the
 live version (`5214cd2`) on 1 January 2027; the table at the end says where each one comes from. The steps are for the
 real app at https://ecosync.mahadihasantanmay.com.
 
-**Spoken words: 372** (the lines in quotes below). At a steady 150 words a minute that is about 2:29, so
+**Spoken words: 377** (the lines in quotes below). At a steady 150 words a minute that is about 2:31, so
 click while the speaker talks, not in silence. If the organisers give another time, see "Shorter or longer".
 
 ## Who says what (a suggestion; the team decides in rehearsal)
 
 | Part | On the screen | Speaker | Time | Words |
 |---|---|---|---|---|
-| 1. The problem | slide 2 | Nushrat | 0:00 to 0:22 | 54 |
-| 2. The power cut | browser, Energy flow | Mahadi | 0:22 to 0:54 | 82 |
-| 3. Every normal day | slide 3 | Mahadi | 0:54 to 1:15 | 52 |
-| 4. The proof | browser, Savings report | Masud | 1:15 to 1:50 | 87 |
-| 5. For everyone | slide 4 | Rohana | 1:50 to 2:13 | 58 |
-| 6. What's next | slide 5 | Rohana | 2:13 to 2:29 | 39 |
+| 1. The problem | slide 2 | Nushrat | 0:00 to 0:23 | 57 |
+| 2. The power cut | browser, Energy flow | Mahadi | 0:23 to 0:55 | 82 |
+| 3. Every normal day | slide 3 | Mahadi | 0:55 to 1:16 | 52 |
+| 4. The proof | browser, Savings report | Masud | 1:16 to 1:52 | 89 |
+| 5. For everyone | slide 4 | Rohana | 1:52 to 2:15 | 58 |
+| 6. What's next | slide 5 | Rohana | 2:15 to 2:31 | 39 |
 
 ## Before you start
+
+The full check list, to tick off on the day: [show-day.md](show-day.md).
 
 - **Two browser windows on the laptop**, zoom 125% on the projector, plus the slides
   (`docs/presentation/project-show.pdf`) in a third tab:
   - **UIU window:** signed in as the **UIU account**, on the Dashboard.
   - **Reports window:** the same account, on Reports, Savings report.
+- **The line "New in EcoSync"** covers part of the dashboard after an update. Close it in both windows first.
 - **The clock, about 15 minutes before:** in the UIU window press **Reset** (kind of day: **UIU weekday**), type
-  **14:30** in **Start at** and press **Go**. It takes about half a minute and stays paused at 14:30. Scroll to
-  **Energy flow** and open the list under the two times. It must say **Goes dark at once** and **2 h 27 min**. If a
-  device was switched by hand since the Reset, the times are a little different: press Reset once more.
+  **14:30** in **Start at** and press **Go**. It takes up to a minute (47 seconds on 2 January) and stays paused at 14:30. Scroll to
+  **Energy flow** and open the list under the two times. It must say **Goes dark at once** and **2 h 27 min**. If the
+  times differ, somebody switched a device by hand. **Reset does not switch the Server Rack back on:** find it on the
+  Dashboard (Floor 4, Lab 4), switch it on, then press Reset and go to 14:30 again.
 - **Reports:** press **Run savings comparison** (allow 20 seconds), then **Show the certificate**. The QR code must be
   on the screen before the pitch. An older run has no strict figure, so run it again on the day.
 - **Three QR codes printed on paper** for the table: the home page, the certificate of today's run, and
@@ -45,9 +49,9 @@ click while the speaker talks, not in silence. If the organisers give another ti
 
 ### 1. The problem (Nushrat, slide 2)
 
-"Load-shedding. The power goes, and everything you have runs from one battery. At the same time, one floor up, the
-lights and the AC of an empty classroom are still on. Nobody sees it, and nobody switches them off. In normal hours
-the same waste costs money, and it burns gas, oil and coal."
+"Load-shedding. The power goes, and one battery has to carry everything: the server, and every computer in every lab.
+And on a normal day, one floor up, the lights and the AC of an empty classroom are still on. Nobody sees it, and nobody
+switches them off. That costs money, and it burns gas, oil and coal."
 
 ### 2. The power cut (Mahadi, browser: UIU window)
 
@@ -62,7 +66,7 @@ battery now lasts two hours and twenty-seven minutes. When the grid is back, exa
 ### 3. Every normal day (Mahadi, slide 3)
 
 "On normal days, rules do the work. A room is empty for thirty minutes: its lights and AC go off. Somebody comes back:
-they come on. Solar is used first. The car waits for cleaner hours, and is still ready when you asked. And no rule
+they come on. Solar is used first. The car waits for cleaner hours, unless you say when you need it. And no rule
 can switch off a safety-critical device."
 
 ### 4. The proof (Masud, browser: Reports window)
@@ -71,8 +75,8 @@ can switch off a safety-critical device."
 
 "Does it save? We replay the same day twice, with and without the rules. If nobody ever switches anything off, EcoSync
 saves forty-three kilowatt-hours on our pilot floor: twenty-one percent, or about six hundred and sixteen taka a day.
-If people are already careful, it is five percent. We show both, because the truth lies between them. And you don't
-have to trust us. Scan this code, change a number, and the signature breaks. It is a simulated day, not a meter, and
+If people are already careful, it is five percent. We show both, because the truth lies between them. And you can
+check that nobody changed the number. Scan this code, change a digit, and the signature breaks. It is a simulated day, not a meter, and
 the certificate says so."
 
 ### 5. For everyone (Rohana, slide 4)
@@ -110,7 +114,7 @@ it on your phone. EcoSync: see every room's power, use less, and use it cleaner.
 
 ## Questions to expect
 
-The 20 hardest ones, with a short answer and a name for each: [judge-questions.md](judge-questions.md). Everybody reads
+The 30 hardest ones, with a short answer and a name for each: [judge-questions.md](judge-questions.md). Everybody reads
 them all; the named person answers first.
 
 ## Things not to claim
@@ -125,7 +129,7 @@ them all; the named person answers first.
 ## If something fails
 
 - **The page is slow after Start a power cut:** it switches 330 devices; keep talking, it takes a few seconds.
-- **The app does not load:** switch to the team laptop's own copy, or play `ecosync-demo.mp4` from the USB stick. It
-  shows the older design.
+- **The app does not load:** switch to the laptop's own copy, already open at 14:30. If that fails too, play the video from
+  the USB stick. The three levels are in [show-day.md](show-day.md).
 - **The certificate does not open on a phone:** show it in the browser and go on.
 - **Over time in rehearsal:** cut part 3 first.

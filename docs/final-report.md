@@ -1,12 +1,12 @@
 # EcoSync: final report (draft)
 
 CSE 3422 Software Engineering Laboratory, Section H, United International University, Fall 2026.
-Team: Mahadi Hasan Tanmay, Masud Sarrowar, Rohana Akter Nisha and Nushrat Shormi. Last checked: 23 December 2026.
+Team: Mahadi Hasan Tanmay, Masud Sarrowar, Rohana Akter Nisha and Nushrat Shormi. Last checked: 2 January 2027.
 
 > **Still to add before the hand-in** (each place is marked **TO FILL** in the text):
 > - the 13 manual test cases that need a browser, phone, stopwatch or lab laptop (§5.6, SCRUM-60);
 > - the rest of the device run and the 1-second measurement of NFR-02 (§5.6, SCRUM-71);
-> - the user manual's 9 new screenshots, and the Jira board and burndown screenshots (Appendix);
+> - the Jira board and burndown screenshots (Appendix);
 > - the course's own requirement numbers and report template, if the instructor gives them (§2.2).
 
 ## 1. Introduction
@@ -29,7 +29,7 @@ The UIU campus floor is the first pilot place on the platform. Everything measur
 **Built in this course:**
 
 - Places: a site of type home, flat, office floor, office building, society, campus or "something else" (the user types their own word for it, such as "Mosque"), with floors, units and rooms (SCRUM-110, SCRUM-120). A set-up wizard creates a place, its rooms and appliances in one step, with a kWh and bill estimate (SCRUM-112). A home or flat is set up as the whole home or as one room (SCRUM-120). The appliance catalogue has 93 common Bangladeshi household and office items with typical label watts, and each appliance row has a search box that finds an item by its name (SCRUM-120; names are in English only since 22 December 2026); a device's watts come from the label, from its amps, or from the typical value (SCRUM-111).
-- Solar and the grid (CR-003, `docs/CR-003-solar-grid.md`): every simulated minute each place's power is dispatched solar first, then into the battery, then sold to the grid, and the battery is saved for the evening peak, topped up from the grid in the 4 hours before it if the sun has not filled it; the grid supplies only the rest. Two rules use it: a peak grid limit holds the EV chargers back in the peak hours, and chargers run on the place's own surplus solar even when grid carbon is high. The dashboard's Energy flow card shows the flows live and the day's kWh and BDT bought and sold. The pilot floor has 30 kW of panels, a 15 kWh battery and a 6 kW peak limit.
+- Solar and the grid (CR-003, `docs/changes/CR-003-solar-grid.md`): every simulated minute each place's power is dispatched solar first, then into the battery, then sold to the grid, and the battery is saved for the evening peak, topped up from the grid in the 4 hours before it if the sun has not filled it; the grid supplies only the rest. Two rules use it: a peak grid limit holds the EV chargers back in the peak hours, and chargers run on the place's own surplus solar even when grid carbon is high. The dashboard's Energy flow card shows the flows live and the day's kWh and BDT bought and sold. The pilot floor has 30 kW of panels, a 15 kWh battery and a 6 kW peak limit.
 - Schedules: a device switches on and off at set times on chosen days, or from dusk to dawn, with sunset and sunrise worked out offline from `LAT` and `LON` in `.env` (SCRUM-121).
 - After-hours alerts: outside a place's working hours, every device still on gets an alert that is answered with **Keep on** or **Turn off**. A device is switched off when nobody answers only if it is ticked on the Rooms page, and a Keep on is never overruled (SCRUM-122).
 - Rooftop solar: a place's panel size in kW and an optional battery in kWh, with a solar estimate on the dashboard and in the monthly report, replaced by an inverter's own readings when it sends them (SCRUM-124). A yearly report adds up the twelve monthly reports (SCRUM-124).
@@ -39,12 +39,12 @@ The UIU campus floor is the first pilot place on the platform. Everything measur
 - Weather (Open-Meteo) and grid carbon (Electricity Maps) are live when reachable. Otherwise the last known values are shown with their time.
 - Reports: the savings comparison per rule, the weekly, monthly and yearly reports, the what-if planner and the "best time to run" card.
 - Room climate: temperature, CO2 and PM2.5 per room, from the room's sensor key or the scenario file, with a warning on the dashboard and comfort rules that switch on fans, ACs or heaters in an occupied room that is too hot or cold, then back off (SCRUM-123).
-- Roles (CR-002, [CR-002](CR-002-three-role-bems.md)): the **Super Admin** and **Admins** manage accounts only and never see a place. A **User** owns private Spaces and sees only those. The **UIU account** is an ordinary User that owns the UIU campus, so it also runs the building controls: the simulation clock, the rules, the planner's what-if and the savings run.
+- Roles (CR-002, [CR-002](changes/CR-002-three-role-bems.md)): the **Super Admin** and **Admins** manage accounts only and never see a place. A **User** owns private Spaces and sees only those. The **UIU account** is an ordinary User that owns the UIU campus, so it also runs the building controls: the simulation clock, the rules, the planner's what-if and the savings run.
 - Report a problem: a User sends a short report, an Admin or the Super Admin answers and resolves it in the Account panel, and every action is kept in an audit trail.
 - Place plans (CR-005): the owner fills a building floor by floor from a short list, each room with its usual equipment, and moves a place between room, home, floor and building at any time. Going down sets rooms aside instead of deleting them.
 - Accounts (CR-006): sign in with the email or a user name, confirm the email by a link, and reset a forgotten password by email, for every role.
 
-**After the course:** a real smart plug in the demo (the loop is rehearsed with a stand-in plug, SCRUM-114), sharing a Space with other people by a code or QR ([CR-004](CR-004-ux-proposals.md) §2), brand clouds such as Tuya, and our own hardware.
+**After the course:** a real smart plug in a room (the loop is rehearsed with a stand-in plug, SCRUM-114), brand clouds such as Tuya, and our own hardware.
 
 ### 1.4 Team
 
@@ -73,7 +73,7 @@ Two names changed during the project. Until 22 December 2026 an ordinary account
 | Super Admin (one) | Manages every account: adds and removes Admins, approves, rejects, deactivates and reactivates, answers reported problems, and sees the audit trail. Gets 403 for every Space: no rooms, devices, readings or alerts. |
 | Admin | The same for User accounts only. No Space data. |
 | User | Owns private Spaces and sees only those: rooms, devices, schedules, comfort limits, working hours, solar, alerts and reports. Sends problem reports. The owner is the only person who can switch off a safety-critical device by hand. |
-| UIU account (a User that owns the UIU campus) | Also runs the building: the simulation clock and scenario, the rules (they also act in another Space when its owner switches them on), the planner's what-if and the savings run. |
+| UIU account (a User that owns the UIU campus) | Also runs the building: the simulation clock and scenario, the rules of the building, the planner's what-if and the savings run. |
 | Visitor (no login) | Sees the public Eco Board (no private data) and checks in to a room with its QR code. |
 
 ### 2.2 Functional requirements
@@ -112,9 +112,9 @@ Two names changed during the project. Until 22 December 2026 an ordinary account
 | FR-28 | Place plans: fill a building from a list of floors with ready room kits, and move between room, home, floor and building without losing rooms. | `api/plan.php`, `PlacePlanService`, `RoomKits`, `place.html`, migration `025` | Done (CR-005) |
 | FR-29 | Sign in with the email or a user name, confirm the email, and reset a forgotten password by a one-time link. | `api/auth/recover.php`, `api/account.php`, `AccountService`, `recover.html`, `account.html`, migration `026` | Done (CR-006) |
 | FR-30 | Leaving EcoSync: the Super Admin deletes any Admin or User account by typing its email, and a person closes or deletes their own account with their password. Deleting removes the places, devices and history. | `api/users.php`, `api/account.php`, `AccountService::leave`, `UserRepository::deleteWithPlaces`, migrations `029`, `030` | Done |
-| FR-31 | Sharing a place: its owner invites people with a code, link or QR code to look at it or also switch its devices; a member changes nothing else, never switches a safety-critical device off, and is out at once when removed |
+| FR-31 | Sharing a place: its owner invites people with a code, link or QR code to look at it or also switch its devices; a member changes nothing else, never switches a safety-critical device off, and is out at once when removed | `api/sharing.php`, `share.html`, migration 051 | Done (PR #188) |
 
-**TO FILL:** if the course SRS numbered the requirements differently, map them here. The code comments use FR-01 to FR-17; for FR-18 to FR-29 the table above is the link to the code.
+**TO FILL:** if the course SRS numbered the requirements differently, map them here. The code comments use FR-01 to FR-17; for FR-18 to FR-31 the table above is the link to the code.
 
 ### 2.3 Non-functional requirements
 
@@ -153,7 +153,7 @@ Rules 1 to 4 save energy; rules 5 to 8 give comfort back once the reason for a s
 
 Rules 11 and 12 were added on 23 December 2026, after the audit. Rule 11 is a saving rule: it switches off the ACs of a room that has been empty for 30 minutes. It leaves an AC on when a safety-critical IT device of 500 W or more is running in the same room, so the Lab 4 AC keeps cooling the Server Rack. A manual switch, a running schedule and a comfort setting win over it. Rule 12 is its comfort rule.
 
-Rules 9 and 10 (CR-003, `docs/CR-003-solar-grid.md`) manage solar and the grid. While the peak rule holds, rule 6 cannot restart a charger, and rule 1 does not pause a charger that runs on the place's own surplus solar.
+Rules 9 and 10 (CR-003, `docs/changes/CR-003-solar-grid.md`) manage solar and the grid. While the peak rule holds, rule 6 cannot restart a charger, and rule 1 does not pause a charger that runs on the place's own surplus solar.
 
 How conflicts resolve, in order:
 
@@ -182,7 +182,7 @@ src/Repositories      the only place with SQL, prepared statements only
 MariaDB               schema.sql + seed.sql + migrations/
 ```
 
-CI (GitHub Actions) runs PHPUnit on PHP 8.1 and 8.2 with MariaDB for pull requests to `main` that change more than documents or pictures, plus a coverage job and PHPStan (§8.5).
+CI (GitHub Actions) runs PHPUnit on PHP 8.1, 8.2 and 8.5 with MariaDB for pull requests to `main` that change more than documents or pictures, plus a coverage job and PHPStan (§8.5).
 
 The platform features follow the same layers. Schedules: `api/schedules.php`, `ScheduleService`, `ScheduleRepository`, with `ScheduleRunner`, `ScheduleWindow` and `SunTimes` in `src/Schedules`; each tick runs them before the rules (`SchedulesThenRules`). After-hours alerts: `api/after-hours.php`, `AfterHoursService`, `AfterHoursRepository` and `WorkingHours` (`src/AfterHours`), called from `AlertService` on each tick. Solar and the yearly report: `api/solar.php`, `api/solar-readings.php`, `api/reports/yearly.php`, `SolarService`, `SolarReportService`, `YearlyReportService`, `SolarRepository` and `SolarMath` (`src/Solar`). New pages: `yearly.html`; the schedule form, the after-hours banner and the solar panel are parts of the existing pages.
 
@@ -195,7 +195,7 @@ All diagrams are in `docs/diagrams/`. The `.mmd` Mermaid sources sit next to the
 |---|---|---|
 | Use case | `docs/diagrams/use-case.mmd` | FR-01 to FR-30 with the five kinds of user of §2.1 |
 | Class | `docs/diagrams/class-diagram.mmd` | The main classes and their public methods, with the energy flow, account roles, problem reports, place plans and account recovery |
-| ER | `docs/diagrams/er-diagram.mmd` | 34 of the 36 tables of `database/schema.sql` with their main columns; `meter_readings` (037) and `signup_echoes` (039) are not drawn |
+| ER | `docs/diagrams/er-diagram.mmd` | 34 of the 42 tables of `database/schema.sql` with their main columns; not drawn: `meter_readings`, `signup_echoes`, `suggested_rules`, `charge_jobs`, `tariff_slabs`, `savings_certificates`, `place_members` and `place_invites` |
 | Device state | `docs/diagrams/device-state.mmd` | Which source may make each change, as `DeviceStateMachine::TRANSITIONS` allows it |
 
 The sources were updated on 24 December 2026 (SCRUM-149) and the pictures rendered from them. A script compared the class names, methods and parameters with `src/`, and the tables and columns with `database/schema.sql`. The class and ER pictures are large: open the files to read them.
@@ -287,7 +287,7 @@ Each entry is a short architecture decision record (ADR): the context, the decis
 #### ADR-3: Simulation instead of real hardware
 
 - **Context.** The project has no budget for meters or smart plugs (free tiers only, `site/PLAYBOOK.md`; CONTRIBUTING §4). The demo has to give the same result every time and work without internet: the rehearsal script blocks every outside host (§5.4a).
-- **Decision.** A scenario CSV (`scenarios/uiu-weekday.csv`) plays one working day minute by minute on a simulated clock (`SimulationEngine`). Everything time-based reads the clock of its place in `sim_state`, never NOW() (CONTRIBUTING §4, "Time"). Only the UIU building plays the simulated day; every other place's clock is the real time (CR-007, `docs/CR-007-two-clocks.md`). During a run, grid carbon and sunshine also come from the scenario (SCRUM-89). Real devices came later as an option: sensor readings over HTTPS or MQTT and an MQTT plug driver (SCRUM-93, SCRUM-99, SCRUM-100; `docs/real-devices.md`).
+- **Decision.** A scenario CSV (`scenarios/uiu-weekday.csv`) plays one working day minute by minute on a simulated clock (`SimulationEngine`). Everything time-based reads the clock of its place in `sim_state`, never NOW() (CONTRIBUTING §4, "Time"). Only the UIU building plays the simulated day; every other place's clock is the real time (CR-007, `docs/changes/CR-007-two-clocks.md`). During a run, grid carbon and sunshine also come from the scenario (SCRUM-89). Real devices came later as an option: sensor readings over HTTPS or MQTT and an MQTT plug driver (SCRUM-93, SCRUM-99, SCRUM-100; `docs/real-devices.md`).
 - **Consequences.** Every rule fires at a known minute. The savings replay runs the same day twice, without and with rules, in a throwaway copy (§4). Tests and CI need no hardware. The costs: the results describe a scenario day, not measured use, and the scenario's carbon and sunshine values are illustrative until their sources are checked (§10, SCRUM-72). Mixing the two clocks caused a real bug (manual overrides used `NOW()`); it was fixed with a regression test (§4, `docs/testing/bug-log.md`).
 - **Source.** `docs/api.md`, §1.3 and §4 of this report, `CONTRIBUTING.md` §4.
 
@@ -352,7 +352,7 @@ Not measured: humidity and light level. Each would need a new reading type and a
 ## 5. Testing
 
 ### 5.1 Automated tests (PHPUnit)
-The latest CI run in the table (PR #132, 23 December 2026) has **1,552 tests and 9,299 assertions, with no failures**; 10 tests are skipped.
+The latest CI run in the table (PR #196, 1 January 2027) has **1,919 tests and 14,194 assertions, with no failures**; 10 tests are skipped.
 
 For PR #138 (24 December 2026) CI could not start (§7). The unit and integration tests were run on a Windows laptop with PHP 8.2 instead: 1,460 tests, of which 1,456 passed, 2 were skipped and 2 failed because they start outside programs in a way that does not work on Windows. One speed test failed while other tests shared the laptop, and passed when run alone. The tests of the showcase build were not run.
 
@@ -373,8 +373,9 @@ For the evening release of that day (PR #150) CI could not start either. On the 
 | 22 December 2026 | CR-003, solar and grid (7f36ffc) | 50969941080 | 1,456 | 8,557 | 89.95% (4573 / 5084) |
 | 23 December 2026 | Account roles, UIU building, place plans, account recovery and the sign-in fixes (60a0e18) | 51251223088 | 1,544 | 9,205 | 90.53% (5442 / 6011) |
 | 23 December 2026 | Notification bell, announcements, room off and monthly budget (PR #132 before its merge, 4220fc5) | 51273897050 | 1,552 | 9,299 | 89.10% (5453 / 6120) |
+| 1 January 2027 | Everything up to sharing a place and What's new (PR #196 before its merge, 60cf218) | 53163069968 | 1,919 | 14,194 | 86.41% (8014 / 9274) |
 
-- The tests run in CI on PHP 8.1 and 8.2 with MariaDB, for pull requests to `main` that change more than documents or pictures. Until 24 December 2026 they ran on every pull request and every push to `main`. Since that morning the runs cannot start because of the billing limit (§7).
+- The tests run in CI on PHP 8.1, 8.2 and (since the end of December) 8.5 with MariaDB, for pull requests to `main` that change more than documents or pictures. Until 24 December 2026 they ran on every pull request and every push to `main`. That morning the billing limit stopped them (§7); they run again since 27 December 2026.
 - Every new feature is merged with a regression proof: the new test was shown to fail with the change removed.
 
 ```
@@ -500,7 +501,7 @@ The changes were tested by the team, not by the trial's participants, so the sco
 
 - The eight tasks in user-trial.md do not match the ten tasks in trial-script.md, so the results cannot be traced to the script.
 - The answer recorded for task 8, the planner question ("UIU holiday"), is wrong: the holiday saves 0.00 kWh (§6). The 25 of 40 therefore includes 5 wrong answers; without them it is 20 of 40 (50%).
-- Task 6 is recorded as run with an "admin/moderator" account. There was no moderator role, and at the time of the trial only the Super Admin could add rules, so the refusal behind SCRUM-132 may have been that limit and not a fault. Since CR-002 the rules belong to the UIU account, and other accounts have no Rules page.
+- Task 6 is recorded as run with an "admin/moderator" account. There was no moderator role, and at the time of the trial only the Super Admin could add rules, so the refusal behind SCRUM-132 may have been that limit and not a fault. Since CR-002 the rules belong to the UIU account, and other accounts had no Rules page. Since 31 December 2026 every place has its own rules, and its owner adds a suggested one with one press.
 
 ### 5.8 Bug log
 Every problem found by testing, the trial or a review is logged in [`docs/testing/bug-log.md`](testing/bug-log.md) (SCRUM-44), with its severity, status, fix and who verified it. Blocker and Major bugs are fixed; Minor bugs are fixed if time allows or listed in §10. The rows found before the formal test runs are already there; the trial and the test runs add the rest. Two came from the test runs on 20 December 2026 and one from the team's own use of the live site on 23 December; all three are fixed:
@@ -599,7 +600,7 @@ Since 22 December 2026, **https://ecosync.mahadihasantanmay.com** is the real Ec
 - the public Eco Board;
 - the simulated pilot day, kept running by a cron job every minute (ADR-6).
 
-The live site runs commit `c744fad` (PR #194, What's new) since 1 January 2027, about 21:14; `c525a42` (PR #192, a correction in the user manual) ran from about 20:46, `73c9f0f` (PR #190, the new user manual) ran from about 20:30, `5214cd2` (PR #188, sharing a place) ran from about 17:08, `7b472a9` (PR #186, EcoSync as an app on the phone) ran from about 13:58, `683f956` (PR #184, the day bar and the window blind) ran from about 13:16, `8d963f1` (PR #182, sign-up by email link) ran from about 11:52, `4fcbafd` (PR #181, the budget forecast and alerts) ran from about 07:24 and `4e25a62` (PR #180) ran from about 06:57. After CR-003 (`7f36ffc`) came, on 22 and 23 December: the account roles, private Spaces and the Account panel (CR-002); the UIU building; place plans (CR-005); a sign-in page that fits one screen; account recovery (CR-006); the notice that a report was answered; and the notification bell with announcements, room off and the monthly budget. The morning release of 24 December (`399ad08`, PR #138) added the fixes from the audit (`AUDIT.md` in git history at cdbf183), the two AC rules for empty rooms, account deletion, room QR codes and sensor keys for every owner. The afternoon release (PR #139) added the tabbed Account panel, the My account page, messages by audience, emails to account managers, the page bar and the fixes from the live test. The evening release (PR #141) added the fixes from the second audit: the corrected saving, the charger's load, the set-up wizard and the redrawn dashboard, Reports and set-up pages. The four releases of 25 December (PRs #144, #146, #147 and #150) are described below. Migrations 019 to 050 were applied to the live database, each after a backup (there is no 036). The domain has SPF and DKIM records since 23 December, and a real reset email reached a Gmail inbox that night. Choosing a new password from that link has been tested on a local copy, not on the live site. PR #182 needed no migration. Before its upload a full backup was made and restored on a laptop: all 420 files and 952,842 rows matched, and the new version opened 26 pages on that data without errors. After the upload the team lead signed up on the live site with a real address: the email arrived and its link opened the account. The error logs did not grow in the 15 minutes after the upload.
+The live site runs commit `c744fad` (PR #194, What's new) since 1 January 2027, about 21:14; `c525a42` (PR #192, a correction in the user manual) ran from about 20:46, `73c9f0f` (PR #190, the new user manual) ran from about 20:30, `5214cd2` (PR #188, sharing a place) ran from about 17:08, `7b472a9` (PR #186, EcoSync as an app on the phone) ran from about 13:58, `683f956` (PR #184, the day bar and the window blind) ran from about 13:16, `8d963f1` (PR #182, sign-up by email link) ran from about 11:52, `4fcbafd` (PR #181, the budget forecast and alerts) ran from about 07:24 and `4e25a62` (PR #180) ran from about 06:57. After CR-003 (`7f36ffc`) came, on 22 and 23 December: the account roles, private Spaces and the Account panel (CR-002); the UIU building; place plans (CR-005); a sign-in page that fits one screen; account recovery (CR-006); the notice that a report was answered; and the notification bell with announcements, room off and the monthly budget. The morning release of 24 December (`399ad08`, PR #138) added the fixes from the audit (`AUDIT.md` in git history at cdbf183), the two AC rules for empty rooms, account deletion, room QR codes and sensor keys for every owner. The afternoon release (PR #139) added the tabbed Account panel, the My account page, messages by audience, emails to account managers, the page bar and the fixes from the live test. The evening release (PR #141) added the fixes from the second audit: the corrected saving, the charger's load, the set-up wizard and the redrawn dashboard, Reports and set-up pages. The four releases of 25 December (PRs #144, #146, #147 and #150) are described below. Migrations 019 to 051 were applied to the live database, each after a backup (there is no 036). The domain has SPF and DKIM records since 23 December, and a real reset email reached a Gmail inbox that night. Choosing a new password from that link has been tested on a local copy, not on the live site. PR #182 needed no migration. Before its upload a full backup was made and restored on a laptop: all 420 files and 952,842 rows matched, and the new version opened 26 pages on that data without errors. After the upload the team lead signed up on the live site with a real address: the email arrived and its link opened the account. The error logs did not grow in the 15 minutes after the upload.
 
 Checked on the live app after each release: protected pages and endpoints refuse visitors; `.env`, `src/` and `database/` cannot be fetched; the security headers are sent and HTTP goes to HTTPS; a new account is refused until it is opened, then the wizard opens and saves a place; a rule switched lights off at 01:27 simulated time with no page open, moved by the cron alone (the clock went from 00:17:55 to 02:26:18 in two real minutes at 60x); the savings run matches §6. The first upload, from PR #116 at `c6843b7`, was made on 21 December 2026 and the domain switched to it on 22 December; the audit fixes (`41480bb`) and the landing page with its animations (`5f6b2b6`) followed the same night, each after CI passed. The animations move only `transform` and `opacity` and stop when the visitor's system asks for reduced motion.
 
@@ -724,7 +725,7 @@ Two GitHub Actions workflows run the checks.
 
 | Workflow | Job | Runs on | What it does |
 |---|---|---|---|
-| CI (`ci.yml`) | PHPUnit (PHP 8.1) and PHPUnit (PHP 8.2) | pull requests to `main`, except those that change only documents or pictures; manual runs. Until 24 December 2026: every pull request and every push to `main` (PR #135) | `composer install`, then `vendor/bin/phpunit` against a MariaDB 10.11 service with `TEST_DB_REQUIRED=1`, so a missing database fails the run |
+| CI (`ci.yml`) | PHPUnit (PHP 8.1, 8.2 and 8.5) | pull requests to `main`, except those that change only documents or pictures; manual runs. Until 24 December 2026: every pull request and every push to `main` (PR #135) | `composer install`, then `vendor/bin/phpunit` against a MariaDB 10.11 service with `TEST_DB_REQUIRED=1`, so a missing database fails the run |
 | | Coverage (PHP 8.2, PCOV) | same | `composer coverage`; `bin/coverage-gate.php` fails below 85% of lines, or when `RuleEngine` or `DeviceStateMachine` loses a covered line; uploads the HTML and Clover report |
 | | PHPStan | same | `composer analyse`: level 6 on `src/` and `public/api/` (`phpstan.neon`), no baseline |
 | Site (`site.yml`) | Build and test | pull requests and pushes to `main` that touch `site/`, `public/`, `docs/demo-script.md`, `docs/diagrams/`, `composer.json` or the workflow; manual runs | records the progress page from merged PRs, builds the site, runs the Playwright smoke and demo tests, uploads `site/dist` |
@@ -750,7 +751,7 @@ Read from the GitHub REST API (`pulls`, `pulls/{n}/reviews`, `pulls/{n}/comments
 
 GitHub's review feature was used on 4 of the 106 merged pull requests; any other review is not recorded in GitHub. Some reviews happened outside it: PR #100 says in its merge commit that the review was delegated through Masud and is in the PR comments. PRs #111 and #112 were merged on 21 December 2026 with the repository owner's admin bypass of the one-approval rule, because GitHub does not let an author approve their own pull request and the release for the project show was due. Each had green CI and a review comment written with Claude Code and posted from the team lead's account, so neither had an independent human review. Seven production releases were recorded on SCRUM-74 by 18 December 2026, and the release of 21 December 2026 on SCRUM-131; each was checked on a preview first (§7).
 
-By 23 December 2026 the repository had 129 pull requests, 115 of them merged into `main`, and none open. The other counts were not read again.
+By 23 December 2026 the repository had 129 pull requests, 115 of them merged into `main`, and none open. By 1 January 2027 there were 196: 187 merged and 9 closed without a merge. The other counts were not read again.
 
 ## 9. Evaluation against the goals
 Status is **Met** when the code is on `main` and a test or check shows it, **Partly met** when part of the requirement is missing or depends on something outside the repository, **Not met** when it was dropped, and **Not yet evaluated** when the measurement belongs to a test run that has not happened. Test files are in `tests/`; a name after `::` is one test.
@@ -828,21 +829,21 @@ Status is **Met** when the code is on `main` and a test or check shows it, **Par
 | CR-001: the website becomes the live app on a free server | App-side work merged (PRs #61, #62); the Oracle server dropped on 19 December 2026 (`site/CR-001-live-app.md`); the app hosted on 22 December 2026 on shared cPanel hosting the team lead already pays for (ADR-6, SCRUM-138) | Met differently: the website is the live app, on existing hosting instead of a free VM, so live mode's MQTT bridge does not run there (§10) |
 | Website online | The showcase from 18 December 2026; the real app from 22 December 2026, at `https://ecosync.mahadihasantanmay.com` (§7) | Met |
 
-In total, 28 of the 29 functional requirements are met and 1 is partly met (FR-09). Of the 7 non-functional requirements, 5 are met, 1 is partly met (NFR-04) and 1 is not yet evaluated (NFR-02).
+In total, 30 of the 31 functional requirements are met and 1 is partly met (FR-09). Of the 7 non-functional requirements, 5 are met, 1 is partly met (NFR-04) and 1 is not yet evaluated (NFR-02).
 
 ## 10. Limitations and future work
 
 - The savings comparison (§6) does not include CR-003: its replays run without the energy view, so the solar and peak rules never act there and the 43.21 kWh weekday result does not include them; the Energy flow reports their effect. Solar in the minute flow is estimated from size and sunlight, the export rate and peak prices are settings (Bangladesh's net-metering credit terms were not confirmed from an official source), and only EV chargers are flexible loads.
 - **The empty-room AC rule relies on knowing that a room is empty.** On the pilot floor the scenario says so; in a real building check-outs or sensors must. The Lab 4 AC stays on in an empty lab because it also cools the Server Rack, which costs 16.67 kWh on the weekday; a separate cooler for the rack would let that AC go off too.
 - Without the EV charger's part (20.40 kWh, charging held back) the weekday saves 43.21 kWh, 21.1% of the baseline. The baseline assumes that nobody switches anything off by hand, which favours the system.
-- The twelve automatic rules always act on the UIU building. In another place they act only when its owner switches them on (My place), and a room there counts as empty only after a check-out. The savings comparison and the planner cover the UIU pilot floor only.
+- The twelve rules of the UIU building act there only. Every other place has its own rules, which its owner adds or makes, and a room there counts as empty only after a check-out. The savings comparison and the planner cover the UIU pilot floor only.
 - Real devices are supported but not yet installed: sensors can report over HTTPS or MQTT and plugs can be switched over MQTT, tested with a local broker only. The hosted app (ADR-6) accepts sensor readings over HTTPS, but shared hosting allows no long-running process, so the MQTT bridge, and with it switching real plugs, needs a VPS (the kit is in `deploy/` and `site/SERVER.md`). On the host the clocks move in one-minute cron steps between page loads.
 - Rule 2's saving is estimated from the setpoint (6% per °C), not measured. Rule 1's saving is mostly charging moved out of the evening: the car leaves with less charge.
 - Rooms are sensed for occupancy, temperature, CO2 and PM2.5, and devices for power; humidity and light level are not read (§3.5). No real room sensor has been tried: the pilot day's climate comes from the scenario file (SCRUM-123).
 - The platform holds any number of places, but only the UIU pilot has been run and measured. Every other place gets an estimate from its switch-offs, at most one hour each (`EstimatedSavingsService`). The simulation plays scenario rows for the pilot site only. There are three scenario days (weekday, exam week, holiday; SCRUM-82). Their occupancy and loads are modelled from the UIU calendar and routine, not measured (`docs/research-figures.md`).
 - The scenario's hourly grid carbon and sunshine values are illustrative. The source check (SCRUM-72, 19 December 2026) found no published hourly grid carbon for Bangladesh, so the 680 g/kWh evening value is a modelled figure. For comparison, Ember's lifecycle average for 2025 is 696 g/kWh [1], and the app's 550 g/kWh default is below every recent average (`docs/research-figures.md`), so the CO2 savings are on the low side.
 - Live grid carbon needs an Electricity Maps API key, and the team has none: SCRUM-19 and SCRUM-20 record that the API is now paid-only. Without a key the app uses the sample value in `scenarios/fallback-external.json` (550 g/kWh, marked as estimated and not live). Weather from Open-Meteo stays live.
-- A shared place has two rights, looking and switching. Members limited to some rooms, and a member who also manages rooms or rules, are proposed, not built ([CR-002](CR-002-three-role-bems.md)).
+- A shared place has two rights, looking and switching. Members limited to some rooms, and a member who also manages rooms or rules, are proposed, not built ([CR-002](changes/CR-002-three-role-bems.md)).
 - Schedules use one sunset and sunrise for the whole app, from `LAT` and `LON` in `.env`, not each place's own location. Schedules are not part of the savings replay.
 - After-hours alerts reach a person only while an app page is open (the banner, or a browser notification with permission). A notification for a closed page (web push) is not built.
 - The solar figures are estimates unless an inverter sends readings, and no real inverter has been tried. Inverter readings are stored on the real clock, so they line up with the reports only in live mode.
@@ -850,7 +851,7 @@ In total, 28 of the 29 functional requirements are met and 1 is partly met (FR-0
 - No real smart plug has been tried. The project had no budget for one, so SCRUM-114 closed under its fallback: the whole loop was rehearsed with a stand-in Tasmota plug on a local broker (`tests/rehearsal/plug-rehearsal.sh`). The rule switched the plug off, and its power came back as measured watts ([real-devices.md](real-devices.md)).
 - The live site's reset emails depend on the domain's SPF and DKIM records and the host's mail server. Accounts with an `@ecosync.local` address must add a real one before they can recover a password (CR-006).
 - The UIU building's wattages, lampposts, cameras and shared lights are modelled, and its real solar system, if any, was not found, so only the pilot floor's savings are reported (§6).
-- After the course: a real smart plug (the checklist is in `docs/real-devices.md`), shared Spaces, brand clouds such as Tuya (devices are reached over MQTT today), and our own sensors and plugs.
+- After the course: a real smart plug (the checklist is in `docs/real-devices.md`), brand clouds such as Tuya (devices are reached over MQTT today), and our own sensors and plugs.
 
 ## 11. References
 Copied unchanged from `docs/research-figures.md`, where every link was opened on 19 December 2026 and the quoted value compared with the page (SCRUM-72). The numbers in brackets in `docs/research-figures.md`, such as [1], refer to this list; most entries are cited there and not in this report.
@@ -941,9 +942,6 @@ Copied unchanged from `docs/research-figures.md`, where every link was opened on
   guide for the Super Admin, Admins, Users and visitors, with 36 screenshots taken on 19 December 2026 (35 are kept in
   [its picture folder](archive/user-manual-2026-12-19/user-manual/); no page used the other one). Sections added to it on
   20 December 2026: 4.4 device schedules, 4.7 after-hours alerts, 4.8 rooftop solar and 4.10 the yearly summary.
-  **TO FILL:** the 9 screenshots for those sections (`37-schedule-form.png` to `45-yearly.png`), new copies of
-  `06-wizard-type.png`, `09-wizard-appliances.png` and `10-wizard-summary.png` (taken before SCRUM-120 and SCRUM-124),
-  and Masud's accuracy check of the new sections.
 - An early coverage summary (PCOV, 18 December 2026); the current figures are in §5.2:
 
   ![Coverage summary](screenshots/coverage-summary.png)

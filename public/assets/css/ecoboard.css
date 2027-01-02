@@ -5,10 +5,10 @@
    "cut wire". All transform/opacity, all off with the Pause button or reduced motion (app.css). */
 
 .ecoboard {
-  --g-always: var(--text); --g-ev: var(--primary); --g-cool: #0E7490; --g-light: var(--text-3); --g-it: #3E74D6; /* green is kept for savings */ --g-other: var(--surface-3);
+  --g-always: var(--text); --g-ev: var(--primary); --g-cool: #0E7490; --g-light: var(--text-3); --g-it: #3E74D6; /* green is kept for savings */ --g-other: #A1A1AA;
   min-height: 100vh;
 }
-[data-theme="dark"] .ecoboard { --g-cool: #67C7D6; --g-it: #7FA8F0; }
+[data-theme="dark"] .ecoboard { --g-cool: #67C7D6; --g-it: #7FA8F0; --g-other: #71717A; }
 .board { display: flex; flex-direction: column; gap: clamp(12px, 1.4vw, 24px); min-height: 100vh; margin: 0 auto; padding: clamp(14px, 1.8vw, 36px); max-width: 2400px; }
 
 /* Header: brand (back to the site), title and place, status, pause and theme */
@@ -59,7 +59,7 @@
 .split { display: flex; gap: 2px; height: clamp(12px, 1.1vw, 18px); margin-top: clamp(12px, 1.3vh, 20px); overflow: hidden; border-radius: 999px; background: var(--surface-2); transform-origin: left center; animation: grow-x var(--dur-fill) var(--ease-out) .25s both; }
 .seg { flex: var(--w, 0) 1 0; min-width: 3px; }
 .g-always { background: var(--g-always); } .g-ev { background: var(--g-ev); } .g-cool { background: var(--g-cool); }
-.g-light { background: var(--g-light); } .g-it { background: var(--g-it); } .g-other { background: var(--g-other); box-shadow: inset 0 0 0 1px var(--border-strong); }
+.g-light { background: var(--g-light); } .g-it { background: var(--g-it); } .g-other { background: var(--g-other); box-shadow: inset 0 0 0 1px var(--text-3); }
 @keyframes grow-x { from { transform: scaleX(0); } }
 .split-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; padding: 0; list-style: none; color: var(--text-2); font-size: clamp(.875rem, .85vw, 1.0625rem); }
 .split-legend li { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
@@ -171,9 +171,9 @@
   .saves { grid-template-columns: minmax(0, 1fr); }
   .saves > div { flex-direction: row; align-items: baseline; justify-content: space-between; }
 }
-/* A lobby screen: fill the height exactly, never scroll (1920x1080 and other screens 900 px tall or more;
-   shorter laptop screens scroll rather than cut a tile). */
-@media (min-width: 1100px) and (min-height: 900px) {
+/* A lobby screen: fill the height exactly, never scroll (1920x1080 and other screens 1040 px tall or more;
+   a shorter screen or window scrolls rather than cut a tile). */
+@media (min-width: 1100px) and (min-height: 1040px) {
   .board { height: 100vh; min-height: 0; }
   .board-grid { min-height: 0; }
   .tile { min-height: 0; overflow: hidden; }

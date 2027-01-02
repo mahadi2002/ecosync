@@ -51,8 +51,10 @@
 
   function render() {
     $('power-cut').hidden = !place || place.battery_kwh <= 0;
+    const down = !$('power-cut').hidden && place.since !== null;
+    $('power-cut-top').hidden = !down;
+    $('power-cut-top').textContent = down ? `Power cut in ${place.name} since ${place.since.slice(11, 16)}. ${place.sheds.count} ${place.sheds.count === 1 ? 'device is' : 'devices are'} off${place.charge_kwh > 0 ? '; the rest runs on the battery' : ''}.` : '';
     if ($('power-cut').hidden) return;
-    const down = place.since !== null;
     $('power-cut').classList.toggle('down', down);
     $('power-cut-line').textContent = down
       ? `Power cut since ${place.since.slice(11, 16)}. ${place.sheds.count} ${place.sheds.count === 1 ? 'device is' : 'devices are'} off to save the battery (${place.charge_kwh} kWh, without sun).`
@@ -79,13 +81,19 @@
     try {
       const { places } = await Api.get('api/power-cut.php');
       place = places.find((p) => String(p.site_id) === id) ?? null;
-    } catch {
+    } catch (error) {
+      if (String(place?.site_id) === id && (error.status === 0 || error.status >= 500)) return; // a lost answer: keep what is shown
       place = null; // an older server without the drill shows none
     }
     render();
   }
 
   async function press() {
+    if (place.since === null && document.querySelector('#sim-jump:not([hidden])')) { // else the cut starts at an hour the day only passes through
+      $('power-cut-message').textContent = 'The day is still being played up to the chosen time. Wait until the clock stops, then start the power cut.';
+      $('power-cut-message').hidden = false;
+      return;
+    }
     busy = true;
     switching = true;
     render();

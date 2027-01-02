@@ -6,7 +6,7 @@ Everything runs on 5 V from USB. **Nothing on the table is connected to 220 V.**
 If it does not work by **12 January**, we leave it out and say openly that the devices are simulated.
 
 **State on 1 January 2027:** not built yet. EcoSync's side was rehearsed with a stand-in for the plug
-([real-devices.md](real-devices.md)), and the part that sends the command was tried on Windows. The steps for the board
+([real-devices.md](../real-devices.md)), and the part that sends the command was tried on Windows. The steps for the board
 come from the Tasmota documentation and have not been tried on hardware.
 
 ## How it works

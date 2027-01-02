@@ -580,7 +580,10 @@ document.addEventListener('ecosync:team-news', () => {
 
 let mayManage = false;
 $('refresh').addEventListener('click', () => {
-  if (mayManage) loadAll().catch((error) => showMessage(error.message, true));
+  if (!mayManage) return;
+  loadAll()
+    .then(() => { if ($('message').classList.contains('error')) showMessage('', false); }) // the list is fresh, the old error is not
+    .catch((error) => showMessage(error.message, true));
 });
 
 $('logout').addEventListener('click', async () => {

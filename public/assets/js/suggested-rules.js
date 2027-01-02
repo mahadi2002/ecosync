@@ -42,7 +42,7 @@
     actions.append(
       button('Edit', `Edit ${rule.name}`, () => openForm(rule)),
       button(rule.offered ? 'Stop offering' : 'Offer it', `${rule.offered ? 'Stop offering' : 'Offer'} ${rule.name}`, (b) => run(b, () => Api.patch(`api/suggested-rules.php?id=${rule.id}`, { offered: !rule.offered }), `${rule.name} is ${rule.offered ? 'not offered any more. Users who added it keep it' : 'offered to users again'}.`)),
-      button('Remove', `Remove ${rule.name}`, (b) => run(b, () => Api.delete(`api/suggested-rules.php?id=${rule.id}`), `${rule.name} was removed. Users who added it keep it.`)),
+      button('Remove', `Remove ${rule.name}`, (b) => confirmThen(`Remove ${rule.name} from the suggestions for every user? Users who added it keep it.`, () => run(b, () => Api.delete(`api/suggested-rules.php?id=${rule.id}`), `${rule.name} was removed. Users who added it keep it.`))),
     );
     li.append(head, make('p', 'rule-sentence', ruleSentenceText(rule)), actions);
     return li;

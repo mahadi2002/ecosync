@@ -12,7 +12,7 @@ use DateTimeImmutable;
 final class EcoBoardServiceTest extends DatabaseTestCase
 {
     private const KEYS = [
-        'generated_at', 'active_load_kw', 'devices_on', 'devices_total', 'zones_occupied', 'zones_total',
+        'generated_at', 'active_load_kw', 'devices_on', 'devices_total', 'zones_occupied', 'zones_total', 'zones_counted',
         'carbon_intensity_g_per_kwh', 'saved_kwh', 'saved_co2_kg', 'saved_bdt', 'saved_price_note', 'held_back_kwh', 'leaderboard',
         'mode', 'building_time', 'load_now', 'load_today', 'saved_at', 'indoor_pm2_5', 'air', 'weather', 'carbon',
     ];
@@ -76,6 +76,11 @@ final class EcoBoardServiceTest extends DatabaseTestCase
         self::assertSame(13, $board['devices_total']);
         self::assertSame(0, $board['zones_occupied']);
         self::assertSame(5, $board['zones_total']);
+        self::assertSame(0, $board['zones_counted'], 'no room has people data yet');
+        $zone = (int) $this->pdo()->query('SELECT MIN(id) FROM zones WHERE site_id = 1')->fetchColumn();
+        $this->pdo()->exec("INSERT INTO occupancy_log (zone_id, occupied, source, sim_time) VALUES ($zone, 1, 'SCENARIO', '2026-12-17 09:00:00'), ($zone, 0, 'SCENARIO', '2026-12-17 09:30:00')");
+        self::assertSame(1, $this->board()['zones_counted'], 'one room, however often it is counted');
+        $this->pdo()->exec("DELETE FROM occupancy_log WHERE zone_id = $zone AND sim_time LIKE '2026-12-17 09%'");
         self::assertNull($board['carbon_intensity_g_per_kwh']);
         self::assertNull($board['saved_kwh']);
         self::assertNull($board['saved_co2_kg']);

@@ -48,7 +48,7 @@ Figures with sources for the EcoSync final report. EcoSync is a smart-building e
 ### Comparison with the app
 
 - The app's 550 g (0.55 kg/kWh) is **below every recent average figure** (588-696 g). It is close only to the 2019 IFI combined margin (565 g for intermittent).
-- So the app's CO2 savings are **conservative** (they understate savings) by about 6-21%, depending on the source (our calculation: 550/588 and 550/696).
+- So the app's CO2 savings are **conservative** (they understate savings) by about 6-21%, depending on the source (our calculation: 550/588 and 550/696). This is the fixed factor. The simulated UIU weekday counts 680 g from 17:00 to 20:00, so its 25.73 kg for 43.21 kWh is 595 g/kWh on average: inside the published 588 to 696, not below it.
 - With 0.55, the banner thresholds mean a typical Bangladesh hour (588-696 g) shows MEDIUM or HIGH. This is reasonable for a gas- and coal-heavy grid.
 
 ### What the project should cite
@@ -74,13 +74,13 @@ Figures with sources for the EcoSync final report. EcoSync is a smart-building e
 ### Comparison with the app
 
 - The app prices a campus at **MT-5** (11 kV, education above 80 kW): 12.58 flat, 11.32 off-peak and 15.72 from 17:00 to 23:00, before VAT and the demand charge (BERC retail order of 3 June 2026, page 2). That UIU is above 80 kW is our assumption from its size; its bill would settle it.
-- If UIU is billed as commercial, the app is about **48% too low** (15.36).
+- If UIU is billed as low-voltage commercial, the app's flat price is about **18% too low** (12.58 against 15.36).
 - Not verified: which category and voltage UIU is billed under. A private university campus may take supply at 11 kV (medium voltage), which has a different rate. Check a UIU electricity bill.
 
 ### What the project should cite
 
 - For a customer up to 80 kW, cite **Tk 9.05/kWh (LT-D1, from the June 2026 billing month)** from the DPDC or DESCO tariff page [7], [8].
-- Suggest updating the setting from 8 to 9.05 in a separate task. This research task does not change the seed.
+- Done: on 25 December 2026 the setting changed from 8 to class MT-5 (see the decision below).
 
 ---
 

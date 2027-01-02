@@ -99,6 +99,7 @@ const Floors = (() => {
 
   return {
     filter,
+    show: (zone) => { if (zone) save(keyOf(zone)); }, // the next drawing starts on this room's floor
     /** "Ground floor", "Floor 3", or the name the owner gave it. */
     label,
     /** Whether a floor is picked, i.e. the user has many rooms. */

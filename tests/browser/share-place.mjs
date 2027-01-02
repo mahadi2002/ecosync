@@ -78,6 +78,12 @@ await owner.getByText('look and switch devices.').first().waitFor();
 await guest.goto(`${BASE}dashboard.html`);
 await guest.locator('#zones input[role=switch]:not([disabled])').first().waitFor({ state: 'attached', timeout: 8000 }).catch(() => {});
 check(await guest.locator('#zones input[role=switch]:not([disabled])').count() > 0, 'with the right to switch, the switches work');
+await guest.goto(`${BASE}zones.html`);
+await guest.locator('#zone-rows tr').first().waitFor();
+check(await guest.locator('#zone-add').isHidden() && await guest.locator('#device-add').isHidden() && await guest.getByRole('button', { name: /^Edit / }).count() === 0, 'Rooms shows a guest no button to change the place');
+await guest.goto(`${BASE}rules.html`);
+await guest.waitForLoadState('networkidle');
+check(await guest.locator('#own-add').isHidden() === await guest.locator('#own-body').isHidden(), 'who has no place of their own gets no button to make a rule');
 
 await owner.getByRole('button', { name: /^Remove / }).first().click();
 await owner.getByText('no longer sees').waitFor();

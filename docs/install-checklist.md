@@ -1,6 +1,6 @@
 # Demo laptop checklist (SCRUM-24)
 
-For the 50% update on Saturday 19 Dec 2026. One laptop runs everything: XAMPP on Windows,
+For the project show on 18 January 2027. One laptop runs everything: XAMPP on Windows,
 repo at `C:\xampp\htdocs\ecosync`, database `ecosync`. The spoken part is in `docs/demo-script.md`.
 
 Commands below are for **Command Prompt (cmd)**, not PowerShell: PowerShell does not accept `<` for
@@ -43,7 +43,7 @@ the `mysql` imports.
      C:\xampp\mysql\bin\mysql -u root ecosync < database\migrations\017_site_type_other.sql
      ```
      In phpMyAdmin: select `ecosync`, **Import**, one file at a time in that order. Since this
-     list was written 015, 016, 018 to 049 were added (there is no 036): import every file of `database/migrations/`,
+     list was written 015, 016, 018 to 051 were added (there is no 036): import every file of `database/migrations/`,
      all in number order ([upgrading.md](upgrading.md)).
 5. **`.env`.** `C:\xampp\htdocs\ecosync\.env` exists (copy of `.env.example`) with
    `DB_NAME=ecosync`, `DB_USER=root`, `DB_PASS=` (empty on a default XAMPP) and `APP_DEBUG=0`.
@@ -106,8 +106,8 @@ rehearsal shows up again when the clock passes that time.
 5. **Window 2**: a private / incognito window on http://localhost/ecosync/public/signup.html.
 6. **Phone** on the same network as the laptop, the Room 302 check-in page open and showing "Empty".
    Screen timeout off. Nushrat holds it.
-7. Check the network state: with internet the top badge says "APIs live"; without it,
-   "APIs: last known values". Both are fine; the presenter says which one it is.
+7. Check the network state: with internet the top badge says "Weather: live. Carbon: simulated"; without it, when
+   the weather was last read. Both are fine; the presenter says which one it is.
 8. Notifications off (Windows Focus assist), other apps closed, laptop on the charger.
 
 ## If something fails

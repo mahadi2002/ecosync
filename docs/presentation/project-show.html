@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>EcoSync: project show</title>
-<!-- Source of project-show.pdf (SCRUM-130): 5 slides for the 3-minute pitch in docs/project-show-pitch.md.
+<!-- Source of project-show.pdf (SCRUM-130): 5 slides for the 3-minute pitch in docs/show/project-show-pitch.md.
      Same design as slides.html (SCRUM-87). Edit here, then rebuild: node docs/presentation/build-pdf.mjs -->
 <style>
 @font-face { font-family: "Inter"; src: url("../../public/assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
@@ -96,14 +96,14 @@ ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; widt
   <div class="cols wide-right">
     <div>
       <div class="eyebrow">The problem</div>
-  <h2>The power goes. The battery runs an empty classroom.</h2>
+  <h2>The power goes. One battery carries everything.</h2>
   <ul class="points">
-    <li>In a power cut, lights and ACs nobody needs drain the battery first.</li>
-    <li>On a normal day they cost money, and burn gas, oil and coal.</li>
+    <li>In a power cut, every lab computer drains the battery that the server needs.</li>
+    <li>On a normal day, lights and ACs run in empty rooms. That costs money, and burns gas, oil and coal.</li>
     <li>Nobody sees it, and nobody switches them off.</li>
   </ul>
     </div>
-    <img class="shot" src="img/show-power-cut.png" alt="EcoSync during a power cut: what stays on, and how long the battery lasts">
+    <img class="shot" src="img/close-power-cut.png" alt="EcoSync during a power cut: what stays on, and how long the battery lasts">
   </div>
   <div class="num">2</div><div class="who">Nushrat, then Mahadi in the browser</div>
 </section>
@@ -117,11 +117,11 @@ ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; widt
       <ul class="points">
         <li>Room empty for 30 minutes: lights and AC off. Somebody back: on again.</li>
         <li>Solar first, then the battery, then the grid.</li>
-        <li>The car waits for cleaner hours, and is ready on time.</li>
+        <li>The car waits for cleaner hours, unless you say when you need it.</li>
         <li>No rule switches off a safety-critical device.</li>
       </ul>
     </div>
-    <img class="shot" src="img/show-dashboard.png" alt="The EcoSync dashboard of the UIU building">
+    <img class="shot" src="img/close-rules.png" alt="Three rules as sentences: lights off, AC off, lights on again">
   </div>
   <div class="num">3</div><div class="who">Mahadi, then Masud in the browser</div>
 </section>
@@ -139,7 +139,7 @@ ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; widt
         <li>One meter, several rooms: a fair split of the bill, without an account.</li>
       </ul>
     </div>
-    <img class="shot" src="img/show-bill-split.png" alt="The public page that splits one meter's bill between rooms" style="height: 860px; width: auto; justify-self: center;">
+    <img class="shot" src="img/close-bill-split.png" alt="The public page that splits one meter's bill between rooms">
   </div>
   <div class="num">4</div><div class="who">Rohana</div>
 </section>
@@ -180,7 +180,7 @@ ul.points li::before { content: ""; position: absolute; left: 0; top: 14px; widt
       </div>
       <p class="src">A simulated pilot floor, not a meter. Final report §6.</p>
     </div>
-    <img class="shot" src="img/show-savings.png" alt="Savings report of the UIU weekday">
+    <img class="shot" src="img/close-compare.png" alt="The saving compared with two kinds of day">
   </div>
   <div class="num">6</div><div class="who">Spare, Masud</div>
 </section>

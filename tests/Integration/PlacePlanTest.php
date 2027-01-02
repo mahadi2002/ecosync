@@ -145,6 +145,28 @@ final class PlacePlanTest extends DatabaseTestCase
         self::assertSame(0, (int) $pdo->query("SELECT COUNT(*) FROM sites WHERE parked_for = {$place['id']}")->fetchColumn());
     }
 
+    public function testASocietyOrAMosqueThatGrowsBackIsOneAgain(): void
+    {
+        foreach ([['SOCIETY', null], ['OTHER', 'Mosque']] as [$type, $label]) {
+            $id = $this->build([['Floor 1', 2, 101, 'OFFICE'], ['Floor 2', 2, 201, 'OFFICE']])['place']['id'];
+            $this->pdo()->prepare('UPDATE sites SET type = ?, type_label = ? WHERE id = ?')->execute([$type, $label, $id]);
+            $floors = $this->plans()->change(['site_id' => $id, 'level' => 'BUILDING'], $this->owner)['floors'];
+            $down = $this->plans()->change(['site_id' => $id, 'level' => 'FLOOR', 'keep_floor_id' => $floors[0]['id']], $this->owner);
+            self::assertSame('OFFICE_FLOOR', $down['type']);
+            $up = $this->plans()->change(['site_id' => $id, 'level' => 'BUILDING'], $this->owner);
+            self::assertSame($type, $up['type']);
+            self::assertSame($up['prices']['BUILDING'], $down['prices']['BUILDING'], 'the price shown before the change is the one that comes');
+            $row = $this->pdo()->query("SELECT type, type_label FROM sites WHERE id = $id")->fetch();
+            self::assertSame([$type, $label], [$row['type'], $row['type_label']]);
+            // A kind chosen while the rooms are set aside is the newer decision.
+            $this->plans()->change(['site_id' => $id, 'level' => 'FLOOR', 'keep_floor_id' => $floors[0]['id']], $this->owner);
+            $this->pdo()->exec("UPDATE sites SET type = 'CAMPUS', type_label = NULL WHERE id = $id");
+            self::assertSame('CAMPUS', $this->plans()->change(['site_id' => $id, 'level' => 'BUILDING'], $this->owner)['type']);
+            $this->removeOwner();
+            $this->owner = $this->user(self::EMAIL, User::USER);
+        }
+    }
+
     public function testARoomAddedMeanwhileWithTheSameNameKeepsItsName(): void
     {
         $place = $this->build([['Floor 1', 2, 101, 'EMPTY']])['place'];

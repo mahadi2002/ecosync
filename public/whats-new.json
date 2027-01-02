@@ -1,5 +1,36 @@
 [
  {
+  "id": 10,
+  "date": "2027-01-02",
+  "title": "A full check of every page",
+  "items": [
+   {
+    "kind": "improved",
+    "text": "During a power cut the top of the dashboard says so, and one lost answer no longer takes the cards away."
+   },
+   {
+    "kind": "improved",
+    "text": "The weekly and monthly reports of a large building start with its floors and largest rooms. Every device is one button away.",
+    "link": "weekly.html",
+    "label": "Open the weekly report"
+   },
+   {
+    "kind": "solved",
+    "text": "The bill splitter reads 1,200 as one number, not as two rooms.",
+    "link": "bill-split.html",
+    "label": "Split a bill"
+   },
+   {
+    "kind": "solved",
+    "text": "A place you made smaller and then larger again keeps its kind, its name and its price."
+   },
+   {
+    "kind": "solved",
+    "text": "When you remove somebody from your place, every open invitation to it ends too."
+   }
+  ]
+ },
+ {
   "id": 9,
   "date": "2027-01-01",
   "title": "A page for every update",

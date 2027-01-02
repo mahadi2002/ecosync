@@ -49,4 +49,7 @@ const Format = (() => {
 })();
 
 // The charts use the font of the page, not the chart library's Arial.
-if (typeof Chart !== 'undefined') Chart.defaults.font.family = '"Inter", system-ui, sans-serif';
+if (typeof Chart !== 'undefined') {
+  Chart.defaults.font.family = '"Inter", system-ui, sans-serif';
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) Chart.defaults.animation = false;
+}

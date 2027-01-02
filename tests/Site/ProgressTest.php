@@ -436,10 +436,12 @@ final class ProgressTest extends TestCase
     public function testCliWritesProgressJsonFromSavedResponseWithoutToken(): void
     {
         $out = $this->tmp . '/progress.json';
-        $cmd = 'GITHUB_TOKEN=' . escapeshellarg(self::TOKEN) . ' ' . escapeshellarg(PHP_BINARY) . ' '
+        $cmd = escapeshellarg(PHP_BINARY) . ' '
             . escapeshellarg(self::REPO . '/site/recorder/progress.php')
             . ' --input=' . escapeshellarg(self::FIXTURE) . ' --out=' . escapeshellarg($out) . ' 2>&1';
+        putenv('GITHUB_TOKEN=' . self::TOKEN); // the child inherits it, on Windows too
         exec($cmd, $lines, $status);
+        putenv('GITHUB_TOKEN');
         $this->assertSame(0, $status, implode("\n", $lines));
         $this->assertStringNotContainsString(self::TOKEN, implode("\n", $lines));
         $data = json_decode((string) file_get_contents($out), true, 512, JSON_THROW_ON_ERROR);

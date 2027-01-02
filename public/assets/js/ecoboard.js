@@ -252,19 +252,21 @@
   const MAX_ROOM_DOTS = 40;
 
   function renderRooms(d) {
-    $('zones').textContent = `${d.zones_occupied} of ${d.zones_total}`;
+    // Only some rooms have people data. "3 of 173" beside 200 kW of computers read as an empty building full of machines.
+    const counted = Math.max(d.zones_counted || d.zones_total, d.zones_occupied);
+    $('zones').textContent = `${d.zones_occupied} of ${counted}`;
     const dots = $('room-dots');
     // A dot per room for a floor; one bar for a building, where the dots would push the tile off the screen.
-    const bar = d.zones_total > MAX_ROOM_DOTS;
-    const parts = bar ? 1 : d.zones_total;
+    const bar = counted > MAX_ROOM_DOTS;
+    const parts = bar ? 1 : counted;
     dots.classList.toggle('as-bar', bar);
     if (dots.childElementCount !== parts) {
       dots.replaceChildren(...Array.from({ length: parts }, () => { const s = document.createElement('span'); s.className = 'rd'; return s; }));
     }
-    if (bar) dots.firstElementChild.style.setProperty('--w', String(d.zones_occupied / d.zones_total));
+    if (bar) dots.firstElementChild.style.setProperty('--w', String(d.zones_occupied / counted));
     [...dots.children].forEach((s, i) => s.classList.toggle('on', i < d.zones_occupied));
     renderGreenest(Array.isArray(d.leaderboard) ? d.leaderboard : []);
-    $('rooms-meta').textContent = `${d.mode === 'live' ? 'Room check-ins (QR) and sensors' : 'Counts only rooms the simulated day has people for, and QR check-ins'} · ${d.mode === 'live' ? `updated ${hhmm(d.generated_at)}` : `building clock ${hhmm(d.building_time)}`}`;
+    $('rooms-meta').textContent = `${d.mode === 'live' ? 'Room check-ins (QR) and sensors' : counted < d.zones_total ? `People are counted in ${counted} of ${d.zones_total} rooms. The others follow the class timetable` : 'Counts only rooms the simulated day has people for, and QR check-ins'} · ${d.mode === 'live' ? `updated ${hhmm(d.generated_at)}` : `building clock ${hhmm(d.building_time)}`}`;
   }
 
   // SCRUM-86: the greenest rooms today, lowest kWh per occupied hour first. Hidden until there is a ranking.
