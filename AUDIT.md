@@ -16,7 +16,7 @@ found, on the branch or live.
 | Kept | 0 | 1 | 8 | 9 |
 | **All** | 2 | 39 | 56 | 97 |
 
-**Check before the show, 1 and 2 January 2027:** 46 more findings, none Critical or High; 40 are fixed and live
+**Check before the show, 1 and 2 January 2027:** 47 more findings, none Critical or High; 40 are fixed and live
 since `abfa92a`. Details: [docs/audit/2027-01-show-recheck.md](docs/audit/2027-01-show-recheck.md).
 
 ## Still open
